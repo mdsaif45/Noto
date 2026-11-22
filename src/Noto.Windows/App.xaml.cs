@@ -945,6 +945,8 @@ public partial class App : Application
 
         // How a note is saved or copied as a picture (#254), as Settings › Export pictures has it.
         main.PictureExport = preferences.PictureExport;
+        // What a card's colour swatch copies (#257).
+        MarkdownReadView.ColorCopyFormat = preferences.ColorCopyFormat;
         main.StepNoteSize = direction =>
         {
             double next = NoteText.Step(preferences.NoteSize, direction);
@@ -1538,6 +1540,10 @@ public partial class App : Application
         else if (key == SettingKeys.EditorFileLinks && _main is not null)
         {
             _main.ApplyFileLinks(preferences.FileLinks);
+        }
+        else if (key == SettingKeys.EditorColorCopyFormat)
+        {
+            MarkdownReadView.ColorCopyFormat = preferences.ColorCopyFormat;
         }
         else if (key == SettingKeys.ImportingPicture)
         {

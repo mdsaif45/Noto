@@ -48,6 +48,7 @@ public sealed class SettingsSurfaceGuardTests
             ("EditorPasteCodeBlock", @"NoteEditorHost\.PastesCodeBlock = preferences\.PasteCodeBlock"),
             ("EditorCheckedTasksToBottom", @"NoteEditorHost\.MovesCheckedTasks = preferences\.CheckedTasksToBottom"),
             ("EditorFileLinks", @"_main\.ApplyFileLinks\(preferences\.FileLinks\)"),
+            ("EditorColorCopyFormat", @"MarkdownReadView\.ColorCopyFormat = preferences\.ColorCopyFormat"),
             ("ImportingPicture", @"NoteEditorHost\.PictureDrops = preferences\.PictureDrop"),
             ("ImportingTextFile", @"NoteEditorHost\.TextFileDrops = preferences\.TextFileDrop"),
             ("ImportingRecycleFiles", @"_main\.RecyclesImportedFiles = preferences\.RecycleImportedFiles"),
@@ -121,7 +122,7 @@ public sealed class SettingsSurfaceGuardTests
 
         var used = forbidden.Where(f => Page.Contains(f, StringComparison.Ordinal)).ToList();
         Assert.True(used.Count == 0, "Settings page bypasses the typed preferences: " + string.Join(", ", used));
-        Assert.Equal(42, Regex.Count(Page, @"Write\(p => [^;]*p\.Set\w+\("));
+        Assert.Equal(43, Regex.Count(Page, @"Write\(p => [^;]*p\.Set\w+\("));
         Assert.Contains("_context.SetLogin(requested)", Page, StringComparison.Ordinal);
     }
 
@@ -433,8 +434,8 @@ public sealed class SettingsSurfaceGuardTests
         // Side and drag to reveal (#185), the Open Bar and its drop (#185 part 2), the backup folder (#233), moving
         // imported files to the Windows Recycle Bin (#267), asking which folder for a note from a shortcut (#243),
         // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
-        // (#254), and Ctrl+Enter to hide Noto (#255).
-        Assert.Equal(55, rows.Count);
+        // (#254), Ctrl+Enter to hide Noto (#255), and the colour copy format (#257).
+        Assert.Equal(56, rows.Count);
 
         foreach (XElement row in rows)
         {
