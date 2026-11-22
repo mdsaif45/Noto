@@ -1,4 +1,5 @@
 using Noto.Core.Activation;
+using Noto.Core.Editing;
 using Noto.Core.Folders;
 using Noto.Core.Notes;
 using Noto.Core.Settings;
@@ -306,6 +307,7 @@ public sealed class WorkspacePreferencesTests
         Assert.False(preferences.AskFolder);
         Assert.Null(preferences.NewNoteColor);
         Assert.True(preferences.ColorChips);
+        Assert.Equal(ColorCopyFormat.AsWritten, preferences.ColorCopyFormat);
     }
 
     [Theory]
@@ -366,6 +368,7 @@ public sealed class WorkspacePreferencesTests
         { "SetAskFolder", SettingKeys.NotesAskFolder.Name, true },
         { "SetNewNoteColor", SettingKeys.AppearanceNewNoteColor.Name, "note3" },
         { "SetColorChips", SettingKeys.AppearanceColorChips.Name, false },
+        { "SetColorCopyFormat", SettingKeys.EditorColorCopyFormat.Name, ColorCopyFormat.Rgb },
         { "SetHotkeyEnabled", SettingKeys.HotkeyEnabled.Name, false },
         { "SetHotkeyBinding", SettingKeys.HotkeyBinding.Name, "Ctrl+Alt+Win+K" },
         { "SetBackupFolder", SettingKeys.BackupFolder.Name, @"D:\Backups\Noto" },
@@ -400,6 +403,7 @@ public sealed class WorkspacePreferencesTests
     [InlineData("SetParagraphSpacing", 3)]
     [InlineData("SetNewNoteMode", 3)]
     [InlineData("SetOpenBar", 3)]
+    [InlineData("SetColorCopyFormat", 4)]
     public void A_value_that_is_not_a_member_is_refused_and_nothing_is_written(string setter, int undefined)
     {
         var store = new FakeSettings();
@@ -413,6 +417,7 @@ public sealed class WorkspacePreferencesTests
             "SetLineHeight" or "SetParagraphSpacing" => (TextSpacing)undefined,
             "SetNewNoteMode" => (NoteMode)undefined,
             "SetOpenBar" => (OpenBarMode)undefined,
+            "SetColorCopyFormat" => (ColorCopyFormat)undefined,
             _ => (WorkspaceTheme)undefined,
         };
 
@@ -562,6 +567,7 @@ public sealed class WorkspacePreferencesTests
         "SetAskFolder" => preferences.SetAskFolder((bool)value),
         "SetNewNoteColor" => preferences.SetNewNoteColor((string)value),
         "SetColorChips" => preferences.SetColorChips((bool)value),
+        "SetColorCopyFormat" => preferences.SetColorCopyFormat((ColorCopyFormat)value),
         "SetHotkeyEnabled" => preferences.SetHotkeyEnabled((bool)value),
         "SetHotkeyBinding" => preferences.SetHotkeyBinding(HotkeyChord.Parse((string)value)),
         "SetBackupFolder" => preferences.SetBackupFolder((string)value),
@@ -590,6 +596,7 @@ public sealed class WorkspacePreferencesTests
         "SetAskFolder" => preferences.AskFolder,
         "SetNewNoteColor" => preferences.NewNoteColor!,
         "SetColorChips" => preferences.ColorChips,
+        "SetColorCopyFormat" => preferences.ColorCopyFormat,
         "SetHotkeyEnabled" => preferences.HotkeyEnabled,
         "SetHotkeyBinding" => preferences.HotkeyBinding,
         "SetBackupFolder" => preferences.BackupFolder,
