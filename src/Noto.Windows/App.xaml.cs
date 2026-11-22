@@ -941,6 +941,9 @@ public partial class App : Application
         NoteEditorHost.TextFileDrops = preferences.TextFileDrop;
         NoteEditorHost.PastesCodeBlock = preferences.PasteCodeBlock;
         NoteEditorHost.MovesCheckedTasks = preferences.CheckedTasksToBottom;
+
+        // How a note is saved or copied as a picture (#254), as Settings › Export pictures has it.
+        main.PictureExport = preferences.PictureExport;
         main.StepNoteSize = direction =>
         {
             double next = NoteText.Step(preferences.NoteSize, direction);
@@ -1554,6 +1557,10 @@ public partial class App : Application
         else if (key == SettingKeys.EditorCheckedTasksToBottom)
         {
             NoteEditorHost.MovesCheckedTasks = preferences.CheckedTasksToBottom;
+        }
+        else if ((key == SettingKeys.ExportingPictureBackground || key == SettingKeys.ExportingPictureMargins || key == SettingKeys.ExportingPictureShape || key == SettingKeys.ExportingPictureFooter) && _main is not null)
+        {
+            _main.PictureExport = preferences.PictureExport;
         }
         else if (key == SettingKeys.BackupAutomatic || key == SettingKeys.BackupFrequency || key == SettingKeys.BackupFolder)
         {
