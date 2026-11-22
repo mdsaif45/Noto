@@ -2169,6 +2169,8 @@ public sealed partial class MainWindow : Window
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(MenuItem("Export as Markdown…", string.Empty, () => ExportFromMenu(new Infrastructure.Portability.ExportScope.Note(card.Id), fromStack: true), Portability is { Busy: false }));
         menu.Items.Add(MenuItem("Print…", "Ctrl+P", () => QueuePrint(card.Id), _printer is not { Busy: true }));
+        menu.Items.Add(MenuItem("Save as picture…", string.Empty, () => SaveCardPicture(card.Id)));
+        menu.Items.Add(MenuItem("Copy as picture", string.Empty, () => CopyCardPicture(card.Id)));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(MenuItem("Move to the Recycle Bin", "Ctrl+Alt+Backspace", () => DeleteCard(card.Id)));
 

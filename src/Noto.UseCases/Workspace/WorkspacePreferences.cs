@@ -1,5 +1,6 @@
 using Noto.Core.Activation;
 using Noto.Core.Folders;
+using Noto.Core.Images;
 using Noto.Core.Links;
 using Noto.Core.Notes;
 using Noto.Core.Portability;
@@ -112,6 +113,16 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
 
     /// <summary>Whether files dropped on the list go to Windows' Recycle Bin once their notes are stored (J29, #267).</summary>
     public bool RecycleImportedFiles => _settings.Read(SettingKeys.ImportingRecycleFiles);
+
+    /// <summary>
+    /// How a note is saved or copied as a picture (#254; I4, J31 to J34): its background, margins, shape and footer,
+    /// read together at each export.
+    /// </summary>
+    public PictureExport PictureExport => new(
+        _settings.Read(SettingKeys.ExportingPictureBackground),
+        _settings.Read(SettingKeys.ExportingPictureMargins),
+        _settings.Read(SettingKeys.ExportingPictureShape),
+        _settings.Read(SettingKeys.ExportingPictureFooter));
 
     /// <summary>Whether plain text that reads as code is pasted in a fenced code block (D39).</summary>
     public bool PasteCodeBlock => _settings.Read(SettingKeys.EditorPasteCodeBlock);
@@ -278,6 +289,22 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Sets whether files dropped on the list go to Windows' Recycle Bin once their notes are stored.</summary>
     /// <returns>Whether it was kept.</returns>
     public bool SetRecycleImportedFiles(bool recycle) => TryWrite(SettingKeys.ImportingRecycleFiles, recycle);
+
+    /// <summary>Sets what is behind a note picture (#254, J31).</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetPictureBackground(PictureBackground background) => TryWrite(SettingKeys.ExportingPictureBackground, background);
+
+    /// <summary>Sets the space around a note in its picture (#254, J32).</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetPictureMargins(PictureMargins margins) => TryWrite(SettingKeys.ExportingPictureMargins, margins);
+
+    /// <summary>Sets a note picture's shape (#254, J33).</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetPictureShape(PictureShape shape) => TryWrite(SettingKeys.ExportingPictureShape, shape);
+
+    /// <summary>Sets whether a note picture ends with its date and "Noto" (#254, J34).</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetPictureFooter(bool shown) => TryWrite(SettingKeys.ExportingPictureFooter, shown);
 
     /// <summary>Sets whether plain text that reads as code is pasted in a fenced code block.</summary>
     /// <returns>Whether it was kept.</returns>

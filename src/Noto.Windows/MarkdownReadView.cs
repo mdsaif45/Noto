@@ -56,6 +56,9 @@ internal sealed partial class MarkdownReadView : UserControl
     // On paper (#248): the pictures and the room a page gives them; null on a card.
     private readonly Paper? _paper;
 
+    // This render's pictures, each done once it is drawn or its notice shown.
+    private readonly List<Task> _pictures = [];
+
     public MarkdownReadView()
     {
         Content = _view;
@@ -249,6 +252,7 @@ internal sealed partial class MarkdownReadView : UserControl
         _marked.Clear();
         _spacing = (NoteSpacing.LineHeight, NoteSpacing.Paragraphs);
         _chips = ShowsColorChips;
+        _pictures.Clear();
         string source = Source ?? string.Empty;
 
         // A Code or plain text note is its text as typed (#195), as a very long note is on a card; paper has room for it.
@@ -316,7 +320,7 @@ internal sealed partial class MarkdownReadView : UserControl
                 paragraph.Inlines.Add(new InlineUIContainer { Child = picture });
                 if (holder is not null)
                 {
-                    _ = Picture(holder, ReferenceOf(document, block, image), room, markup);
+                    _pictures.Add(Picture(holder, ReferenceOf(document, block, image), room, markup));
                 }
 
                 pictures = true;
@@ -340,6 +344,12 @@ internal sealed partial class MarkdownReadView : UserControl
         }
     }
 
+    /// <summary>
+    /// Done once every picture of the last render is decoded and drawn, or its notice shown: a note saved as a picture
+    /// (#254) waits for it, since a picture still loading would come out blank.
+    /// </summary>
+    internal Task Drawn => Task.WhenAll(_pictures);
+
     /// <summary>The image's source as written, if it has one; the printer decodes pictures by it (#248).</summary>
     internal static string? ReferenceOf(MarkdownDocument document, MarkdownBlock block, MarkdownSpan image) =>
         block.Spans.Where(s => s.Kind == MarkdownSpanKind.LinkTarget && s.Start > image.Start && s.End < image.End)
@@ -349,6 +359,7 @@ internal sealed partial class MarkdownReadView : UserControl
     /// <summary>
     /// Draws the image in <paramref name="holder"/> once its size is read: no wider than the card or taller than
     /// <see cref="ImageMaxHeight"/>, never enlarged; a one-line notice when its file is not there or cannot be read.
+    /// Done once the picture is decoded, or the notice shown (<see cref="Drawn"/>).
     /// </summary>
     private static async Task Picture(Border holder, string? reference, double room, Brush? markup)
     {
@@ -363,8 +374,15 @@ internal sealed partial class MarkdownReadView : UserControl
             Border picture = ImageFiles.Picture(bitmap, width, height);
             var image = new Viewbox { Child = picture, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(0, gap, 0, gap) };
             AutomationProperties.SetAccessibilityView(image, AccessibilityView.Raw);
-            bitmap.ImageFailed += (_, _) => holder.Child = Notice("This image can't be shown", markup);
+            var decoded = new TaskCompletionSource();
+            bitmap.ImageOpened += (_, _) => decoded.TrySetResult();
+            bitmap.ImageFailed += (_, _) =>
+            {
+                holder.Child = Notice("This image can't be shown", markup);
+                decoded.TrySetResult();
+            };
             holder.Child = image;
+            await decoded.Task;
             return;
         }
 
