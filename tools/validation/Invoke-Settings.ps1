@@ -89,6 +89,9 @@
        from another app brings Noto in front with the folder chooser focused, every folder listed, the recently opened
        first and the count said; typing "ask" leaves the one folder it matches; Enter makes the note there, edited;
        pressed again, Escape closes the chooser and makes nothing, Noto still shown and in front; both set back off
+    26 Ctrl+Enter hides Noto (#255, A11, G13): off by default, and off Ctrl+Enter on a card does what it always did
+       (edits it; Noto stays shown); turned on, it is stored, Ctrl+Enter on a card hides Noto through the one dismissal,
+       and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; set back off
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Settings.ps1 -NotoExe <frozen Release>\Noto.exe
@@ -120,7 +123,7 @@ $NoteId = '01J0000000000000000000N0S1'
 $AskFolderId = '01J0000000000000000000F0S2'
 $RunPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
-$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled')
+$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'workspace.ctrl-enter-hides')
 
 # ---------------------------------------------------------------- helpers
 
@@ -169,7 +172,7 @@ function Items([string] $ListId) {
     @((Find-ById $ListId).FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
 }
 function Count-In($Under, [string] $Id) { @($Under.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id))).Count }
-$SettingsControls = @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton')
+$SettingsControls = @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton')
 function Settings-Wrong {
     <# What is wrong with the open page as UI Automation has it: one SettingsRoot named Settings, each control exactly once in the window and inside it. Empty when nothing. #>
     $window = $AE::FromHandle($noto.Hwnd)
@@ -892,6 +895,60 @@ try {
             Close-Settings-ByBack
         }
 
+        # ------------------------------------------------ 26 Ctrl+Enter hides Noto (#255, A11, G13)
+        if (Want 26) {
+            Noto-Front '26'
+            To-FolderList; Open-Settings-ByButton
+            $offByDefault = -not (Is-On 'CtrlEnterHidesSetting')
+            Close-Settings-ByBack
+            function To-Card {
+                <# Into the folder by Ctrl+Down, focus on its first card, nothing being edited. #>
+                To-FolderList
+                $row = (Items 'FolderList')[0]; $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 200
+                Send-ToNoto @(0x11) 0x28
+                $card = (Items 'NoteList')[0]; $card.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $card.SetFocus(); Start-Sleep -Milliseconds 300
+            }
+
+            # Off: Ctrl+Enter on a card edits it, as Enter does; Noto stays shown and nothing is dismissed.
+            To-Card
+            $m = Trace-Mark; Send-ToNoto @(0x11) 0x0D
+            $edits = Until { (Focused-Id) -eq 'NoteEditor' }
+            $stayed = (Ev).WsVisible -and (Trace-Since $m) -notmatch 'request=Dismiss'
+            Add-Result $run '26 off by default; off, Ctrl+Enter on a card edits it as before and Noto stays shown' ($offByDefault -and $edits -and $stayed) "off by default=$offByDefault edits=$edits focus=$(Focused) trace: $(Trace-Since $m)"
+            if ($edits) { Send-ToNoto @() 0x1B }   # Escape leaves the editor
+
+            # On: stored, and Ctrl+Enter on a card hides Noto through the dismissal Ctrl+W takes.
+            To-FolderList; Open-Settings-ByButton
+            Set-Toggle 'CtrlEnterHidesSetting' $true
+            $stored = (Stored 'workspace.ctrl-enter-hides') -eq 'True'
+            Close-Settings-ByBack
+            To-Card
+            $onCard = (Focused) -match 'ListItem'
+            $m = Trace-Mark; Send-ToNoto @(0x11) 0x0D
+            $hid = Until { -not (Ev).WsVisible }
+            Add-Result $run '26 on (stored): Ctrl+Enter on a card hides Noto' ($stored -and $onCard -and $hid -and (Trace-Since $m) -match 'Noto\.Workspace request=Dismiss action=Hide') "stored=$stored onCard=$onCard hid=$hid trace: $(Trace-Since $m)"
+            Noto-Front '26 after the card'
+
+            # In a note: typed keys, the caret at the end on plain text, then Ctrl+Enter hides with the text saved.
+            To-Card
+            Send-ToNoto @() 0x0D       # Enter: edit the card
+            $editor = Find-ById 'NoteEditor'; $null = Until { (Focused-Id) -eq 'NoteEditor' }
+            $before = $editor.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+            Send-ToNoto @(0x11) 0x23; Send-ToNoto @() 0x20; Send-ToNoto @() 0x51; Send-ToNoto @() 0x5A   # Ctrl+End, then " qz"
+            $typed = (Find-ById 'NoteEditor').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+            $m = Trace-Mark; Send-ToNoto @(0x11) 0x0D
+            $hid = Until { -not (Ev).WsVisible }
+            $saved = Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT Content FROM Notes WHERE Id = $n' -Parameters @{ '$n' = $NoteId }
+            $ok = $typed -eq "$before qz" -and $hid -and $saved -eq "$before qz" -and (Trace-Since $m) -match 'Noto\.Workspace request=Dismiss action=Hide'
+            Add-Result $run '26 on: Ctrl+Enter in a note on plain text hides Noto, the typed text saved' $ok "typed=[$typed] hid=$hid saved=[$saved] trace: $(Trace-Since $m)"
+
+            # Set back off.
+            Noto-Front '26 end'
+            To-FolderList; Open-Settings-ByButton
+            Set-Toggle 'CtrlEnterHidesSetting' $false
+            Close-Settings-ByBack
+        }
+
         # ------------------------------------------------ 1 entry, back, focus restored
         if (Want 1) {
             To-FolderList
@@ -970,7 +1027,7 @@ try {
             $null = Until { (Focused-Id) -ne '' }
             $login = Login-Expected
             $expected = @('SettingsBackButton') + $(if ($login -ne 'WindowsDisabled') { @('LaunchAtLoginSetting') } else { @('OpenStartupAppsButton') }) +
-                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
+                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
             # The sequence must name every keyboard-reachable control on the page, so a control added to the page without
             # being added here fails by name instead of as a sequence that merely ends early.
             $page = @($expected | Where-Object { $_ -notin 'SearchButton', 'SettingsButton', 'PinToggle' } | Sort-Object -Unique)
