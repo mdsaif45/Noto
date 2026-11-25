@@ -34,6 +34,7 @@ public sealed class SettingsSurfaceGuardTests
         (string Key, string Owner)[] owners =
         [
             ("AppearanceTheme", @"ApplyTheme\(_main, preferences\.Theme\)"),
+            ("AppearanceThemeFile", @"_themes\.Apply\(preferences\.ThemeFile, _main\.Drawer\)"),
             ("AppearanceNoteFont", @"_main\.ApplyNoteText\(preferences\.NoteFont, preferences\.NoteSize\)"),
             ("AppearanceNoteSize", @"_main\.ApplyNoteText\(preferences\.NoteFont, preferences\.NoteSize\)"),
             ("AppearanceLineHeight", @"NoteSpacing\.Apply\(preferences\.LineHeight, preferences\.ParagraphSpacing\)"),
@@ -434,8 +435,9 @@ public sealed class SettingsSurfaceGuardTests
         // Side and drag to reveal (#185), the Open Bar and its drop (#185 part 2), the backup folder (#233), moving
         // imported files to the Windows Recycle Bin (#267), asking which folder for a note from a shortcut (#243),
         // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
-        // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), and Help's About Noto and Logs (#315).
-        Assert.Equal(58, rows.Count);
+        // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), and the theme
+        // file (#269).
+        Assert.Equal(59, rows.Count);
 
         foreach (XElement row in rows)
         {
