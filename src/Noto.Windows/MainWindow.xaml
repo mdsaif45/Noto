@@ -159,6 +159,8 @@
                     <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCreateAccelerator" />
                     <!-- Ctrl+Shift+O enters the folder last opened (G10, C6, #193). -->
                     <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="OnLastFolderAccelerator" />
+                    <!-- Pin or unpin the focused folder (C8, G26, #274). Exactly Alt: AltGr and Alt+Shift are not it. -->
+                    <KeyboardAccelerator Key="P" Modifiers="Menu" Invoked="OnPinFolderAccelerator" />
                 </Grid.KeyboardAccelerators>
 
                 <Grid.RowDefinitions>
@@ -406,6 +408,8 @@
                     <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="OnLastFolderAccelerator" />
                     <!-- Print the current card (B21, G25, I6, #248) in Windows' print dialog, from a card or its editor. -->
                     <KeyboardAccelerator Key="P" Modifiers="Control" Invoked="OnPrintAccelerator" />
+                    <!-- Pin or unpin the current card (B14, G26, #274), from a card or its editor. Exactly Alt: AltGr and Alt+Shift are not it. -->
+                    <KeyboardAccelerator Key="P" Modifiers="Menu" Invoked="OnPinCardAccelerator" />
                 </Grid.KeyboardAccelerators>
 
                 <Grid.RowDefinitions>

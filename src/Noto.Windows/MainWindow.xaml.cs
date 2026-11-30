@@ -2183,8 +2183,8 @@ public sealed partial class MainWindow : Window
 
         menu.Items.Add(move);
         menu.Items.Add(card.IsPinned
-            ? MenuItem("Unpin", string.Empty, () => PinCard(card.Id, pinned: false))
-            : MenuItem("Pin", string.Empty, () => PinCard(card.Id, pinned: true)));
+            ? MenuItem("Unpin", "Alt+P", () => PinCard(card.Id, pinned: false))
+            : MenuItem("Pin", "Alt+P", () => PinCard(card.Id, pinned: true)));
         menu.Items.Add(card.IsFolded
             ? MenuItem("Unfold", "Ctrl+Alt+Right or Alt+Shift+Right", () => FoldCard(card.Id, folded: false))
             : MenuItem("Fold", "Ctrl+Alt+Left or Alt+Shift+Left", () => FoldCard(card.Id, folded: true)));
@@ -2509,8 +2509,8 @@ public sealed partial class MainWindow : Window
         menu.Items.Add(MenuItem("New folder", "Ctrl+N", FocusInput));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(folder.IsPinned
-            ? MenuItem("Unpin", string.Empty, () => PinFolder(folder.Id, pinned: false))
-            : MenuItem("Pin", string.Empty, () => PinFolder(folder.Id, pinned: true)));
+            ? MenuItem("Unpin", "Alt+P", () => PinFolder(folder.Id, pinned: false))
+            : MenuItem("Pin", "Alt+P", () => PinFolder(folder.Id, pinned: true)));
         IReadOnlyList<Folder> folders = Execute(_listFolders.Execute);
         // The same one-place move as the chords, for a Narrator user who cannot press them (#273).
         menu.Items.Add(MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => MoveFolder(folder.Id, RepositionDirection.Up), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Up).Moves));
@@ -2630,6 +2630,24 @@ public sealed partial class MainWindow : Window
     private static bool IsShiftDown() =>
         InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift)
             .HasFlag(CoreVirtualKeyStates.Down);
+
+    /// <summary>
+    /// Alt+P (G26, #274): toggles the pin of the current card, from the card or its editor, through
+    /// <see cref="PinCard"/>, as the card menu's Pin and Unpin do.
+    /// </summary>
+    /// <remarks>
+    /// Always handled, so that with nothing to pin it neither beeps nor opens the window's menu mode. The accelerator's
+    /// modifier is exactly Alt: Ctrl+Alt+P (AltGr) and Alt+Shift+P do not match it.
+    /// </remarks>
+    private void OnPinCardAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+
+        if (_noteState == NoteState.Loaded && CurrentCard() is { } id && Notes.FirstOrDefault(n => n.Id == id) is { } card)
+        {
+            PinCard(id, pinned: !card.IsPinned);
+        }
+    }
 
     /// <summary>
     /// Pins or unpins a card's note (B14). It re-sorts into or out of the pinned group and keeps focus there; the card
@@ -3449,6 +3467,23 @@ public sealed partial class MainWindow : Window
         if (e.Key == VirtualKey.Escape)
         {
             e.Handled = OnEscape(WorkspaceSurface.RecycleBin);
+        }
+    }
+
+    /// <summary>
+    /// Alt+P (G26, #274): toggles the pin of the focused folder, through <see cref="PinFolder"/>, as the folder menu does.
+    /// Handled always, so that with no folder it is silent; not while a name box has focus, where it is no folder's.
+    /// </summary>
+    private void OnPinFolderAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        object? focused = FocusManager.GetFocusedElement(Content.XamlRoot);
+
+        FolderListItem? folder = focused is TextBox ? null : (focused as ListViewItem)?.Content as FolderListItem ?? FolderList.SelectedItem as FolderListItem;
+
+        if (folder is not null)
+        {
+            PinFolder(folder.Id, pinned: !folder.IsPinned);
         }
     }
 

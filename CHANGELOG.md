@@ -12,6 +12,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
+  on. The Pin and Unpin menu items show the chord (#274).
 - Space shows a picture full size inside Noto: on a card it opens the note's first picture, and in a note being
   edited the selected picture. Left and Right move between the note's pictures; Escape or Space closes it (#268).
 - Settings › Importing › *Move imported files to the Windows Recycle Bin* (off by default): files dropped on Noto

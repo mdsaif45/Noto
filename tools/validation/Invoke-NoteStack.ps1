@@ -1001,6 +1001,33 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @() 0x1B
     Add-Result $run '55 Move up on the second card puts it first in the store; Move up is disabled on the first card' ($after55[0] -eq $order55[1] -and $after55[1] -eq $order55[0] -and -not $upEnabled) "before=$($order55[0..1] -join '|') after=$($after55[0..1] -join '|') up enabled on first=$upEnabled"
 
+    # 55 - #274 (G26): Alt+P pins and unpins a card, from its editor with the unsaved text kept, and a folder
+    $card55 = Card 'Saved by Back'
+    $card55.SetFocus(); Start-Sleep -Milliseconds 300
+    Send-ToNoto @(0x12) 0x50   # Alt+P
+    $pinned = Flag $A 'IsPinned'
+    $menuOpen = (Menu-Items).Count
+    Send-ToNoto @(0x12) 0x50
+    Add-Result $run '55 Alt+P on a focused card pins it (store), again unpins; no menu mode' ($pinned -eq 1 -and (Flag $A 'IsPinned') -eq 0 -and $menuOpen -eq 0) "pinned=$pinned then=$(Flag $A 'IsPinned') menu items=$menuOpen"
+    Edit-Card 'Saved by Back'
+    Set-EditorText 'Typed, not yet saved'
+    Send-ToNoto @(0x12) 0x50
+    $heldText = Editor-Value
+    Add-Result $run '55 Alt+P in the card''s editor pins it and the editor keeps the unsaved text and keeps editing' ((Flag $A 'IsPinned') -eq 1 -and $heldText -eq 'Typed, not yet saved' -and (Editors).Count -eq 1) "pinned=$(Flag $A 'IsPinned') editor=$heldText editors=$((Editors).Count)"
+    Send-ToNoto @(0x12) 0x50
+    Set-EditorText 'Saved by Back'
+    Send-ToNoto @() 0x1B
+    Add-Result $run '55 Alt+P in the editor again unpins it' ((Flag $A 'IsPinned') -eq 0) "pinned=$(Flag $A 'IsPinned')"
+    (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800
+    $stackRow = @((Find-ById 'FolderList').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))) | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Stack' } | Select-Object -First 1
+    $stackRow.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $stackRow.SetFocus(); Start-Sleep -Milliseconds 300
+    Send-ToNoto @(0x12) 0x50
+    $folderPinned = [int](Sql $script:data 'SELECT IsPinned FROM Folders WHERE Id = $f' @{ '$f' = $FolderId } -Scalar)
+    Send-ToNoto @(0x12) 0x50
+    $folderUnpinned = [int](Sql $script:data 'SELECT IsPinned FROM Folders WHERE Id = $f' @{ '$f' = $FolderId } -Scalar)
+    Add-Result $run '55 Alt+P on the folder list pins the focused folder (store), again unpins' ($folderPinned -eq 1 -and $folderUnpinned -eq 0) "pinned=$folderPinned then=$folderUnpinned"
+    Enter-Folder
+
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'
     Set-EditorText 'Saved by close'

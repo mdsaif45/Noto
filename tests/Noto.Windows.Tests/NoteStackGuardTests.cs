@@ -235,6 +235,36 @@ public sealed class NoteStackGuardTests
     }
 
     [Fact]
+    public void Alt_p_pins_through_the_same_commands_as_the_menus_on_exactly_alt_and_is_always_handled()
+    {
+        // #274 (G26): one accelerator on each surface's root, so it works from a card, its editor, and the folder list.
+        foreach ((string invoked, string root) in new[] { ("OnPinCardAccelerator", "NoteRoot"), ("OnPinFolderAccelerator", "PaneRoot") })
+        {
+            XElement key = MainXaml.Root!.Descendants().Single(e => e.Name.LocalName == "KeyboardAccelerator" && (string?)e.Attribute("Invoked") == invoked);
+            Assert.Equal(("P", "Menu"), ((string?)key.Attribute("Key"), (string?)key.Attribute("Modifiers")));
+            Assert.Equal(root, (string?)key.Ancestors().First(e => e.Attribute(X + "Name") is not null).Attribute(X + "Name"));
+            Assert.Matches(@"^\{\s*args\.Handled = true;", Body(Main, invoked));
+        }
+
+        // Nothing else in Noto takes Alt+P: the editor's Chord() has no P, and no other accelerator uses Menu with P.
+        Assert.Equal(2, MainXaml.Root!.Descendants().Count(e => e.Name.LocalName == "KeyboardAccelerator" && (string?)e.Attribute("Key") == "P" && (string?)e.Attribute("Modifiers") == "Menu"));
+
+        // The same command as the menus: PinCard and PinFolder, toggled from the item's own flag.
+        Assert.Contains("PinCard(id, pinned: !card.IsPinned)", Body(Main, "OnPinCardAccelerator"), StringComparison.Ordinal);
+        Assert.Contains("PinFolder(folder.Id, pinned: !folder.IsPinned)", Body(Main, "OnPinFolderAccelerator"), StringComparison.Ordinal);
+        Assert.Contains("focused is TextBox ? null", Body(Main, "OnPinFolderAccelerator"), StringComparison.Ordinal);
+
+        // The menus show the chord, and PinCard still keeps the editor's unsaved text and announces.
+        string cardMenu = Body(Main, "OnNoteListContextRequested");
+        Assert.Contains(@"MenuItem(""Unpin"", ""Alt+P"", () => PinCard(card.Id, pinned: false))", cardMenu, StringComparison.Ordinal);
+        Assert.Contains(@"MenuItem(""Pin"", ""Alt+P"", () => PinCard(card.Id, pinned: true))", cardMenu, StringComparison.Ordinal);
+        string folderMenu = Body(Main, "OnFolderListContextRequested");
+        Assert.Contains(@"MenuItem(""Unpin"", ""Alt+P"", () => PinFolder(folder.Id, pinned: false))", folderMenu, StringComparison.Ordinal);
+        Assert.Contains(@"MenuItem(""Pin"", ""Alt+P"", () => PinFolder(folder.Id, pinned: true))", folderMenu, StringComparison.Ordinal);
+        Assert.Contains(@"Announce(pinned ? ""Pinned"" : ""Unpinned"")", Body(Main, "PinCard"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Duplicating_a_folder_is_in_its_menu_and_dispatches_one_command_then_focuses_the_copy()
     {
         // #232 (C12).
@@ -400,23 +430,23 @@ public sealed class NoteStackGuardTests
     }
 
     [Fact]
-    public void Menus_name_the_pin_and_fold_action_that_applies_and_pin_has_no_key()
+    public void Menus_name_the_pin_and_fold_action_that_applies_and_pin_shows_alt_p()
     {
         string card = Body(Main, "OnNoteListContextRequested");
         Assert.Contains(@"card.IsPinned
-            ? MenuItem(""Unpin"", string.Empty, () => PinCard(card.Id, pinned: false))
-            : MenuItem(""Pin"", string.Empty, () => PinCard(card.Id, pinned: true))", card, StringComparison.Ordinal);
+            ? MenuItem(""Unpin"", ""Alt+P"", () => PinCard(card.Id, pinned: false))
+            : MenuItem(""Pin"", ""Alt+P"", () => PinCard(card.Id, pinned: true))", card, StringComparison.Ordinal);
         Assert.Contains(@"card.IsFolded
             ? MenuItem(""Unfold"", ""Ctrl+Alt+Right or Alt+Shift+Right"", () => FoldCard(card.Id, folded: false))
             : MenuItem(""Fold"", ""Ctrl+Alt+Left or Alt+Shift+Left"", () => FoldCard(card.Id, folded: true))", card, StringComparison.Ordinal);
 
         string folder = Body(Main, "OnFolderListContextRequested");
         Assert.Contains(@"folder.IsPinned
-            ? MenuItem(""Unpin"", string.Empty, () => PinFolder(folder.Id, pinned: false))
-            : MenuItem(""Pin"", string.Empty, () => PinFolder(folder.Id, pinned: true))", folder, StringComparison.Ordinal);
+            ? MenuItem(""Unpin"", ""Alt+P"", () => PinFolder(folder.Id, pinned: false))
+            : MenuItem(""Pin"", ""Alt+P"", () => PinFolder(folder.Id, pinned: true))", folder, StringComparison.Ordinal);
 
-        // Decision 3: no pin chord anywhere.
-        Assert.DoesNotContain(MainXaml.Root!.Descendants(), e => e.Name.LocalName == "KeyboardAccelerator" && ((string?)e.Attribute("Invoked"))?.Contains("Pin", StringComparison.Ordinal) == true);
+        // #274: the pin chord is Alt+P only, and no Ctrl chord.
+        Assert.DoesNotContain(MainXaml.Root!.Descendants(), e => e.Name.LocalName == "KeyboardAccelerator" && ((string?)e.Attribute("Invoked"))?.Contains("Pin", StringComparison.Ordinal) == true && (string?)e.Attribute("Modifiers") != "Menu");
     }
 
     [Fact]
