@@ -266,10 +266,10 @@ compete is for invocation to cost nothing perceptible. A sidebar that takes
 
 | Question | Resolved by |
 | -------- | ----------- |
-| How is a contextual note visually distinguished from an ordinary one? | M5 |
-| Where does a contextual note appear — near the window, or in the sidebar? | M5 |
-| What happens when several notes bind to the same application? | M5 |
-| How does a user discover that context binding exists at all? | M5 |
+| How is a contextual note visually distinguished from an ordinary one? | M6 |
+| Where does a contextual note appear — near the window, or in the sidebar? | M6 |
+| What happens when several notes bind to the same application? | M6 |
+| How does a user discover that context binding exists at all? | M6 |
 
 The last one matters more than it looks. The differentiating feature is
 invisible until used, and a feature nobody finds is a feature that does not

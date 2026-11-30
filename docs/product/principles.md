@@ -1,7 +1,7 @@
 # Noto — Product Principles
 
 **Status:** Draft
-**Last updated:** 2026-09-14
+**Last updated:** 2026-11-30: where the measured budgets live, and capture exclusion marked as not built
 
 These are decision rules, not values. Each one is written so that it can
 actually *reject* a proposal. A principle that never says no is decoration.
@@ -62,7 +62,9 @@ use a scratch file instead.
 | Window follow | no perceptible lag |
 
 These are **requirements, not aspirations**. Performance claims in a PR must be
-measured and the numbers stated. "It feels fine" is not a measurement.
+measured and the numbers stated. "It feels fine" is not a measurement. The
+budget for each measured path, and what it measured at, is in
+[quality-gates.md](../architecture/quality-gates.md).
 
 > **Test:** would this feature survive if it cost 200ms of startup? If not, it
 > does not get 200ms of startup.
@@ -206,7 +208,7 @@ Commitments:
   documented permission model
 - validate every path, URL scheme and attachment
 - screen-capture exclusion, so notes do not leak into shared screens and
-  recordings
+  recordings (planned for M5, ADR-007 §5; not built yet)
 
 > **Test:** if this note content appeared in a log, a crash report, or a shared
 > screen, how bad would it be? Design for the bad answer.
