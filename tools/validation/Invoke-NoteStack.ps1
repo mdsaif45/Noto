@@ -90,6 +90,7 @@
         folder stores Name; no note's SortOrder changes. Ctrl+Alt+Shift+Up is refused with "Sorted by name: choose
         Manual to arrange notes yourself" and writes nothing; the card menu's Move to top is disabled. Sort by › Manual:
         the cards are in the order they were before, stored Manual
+    55  #273: Shift+F10 on the second card, Choose 'Move up': it is first in the store; Move up is disabled on the first card
     56  #256 (B26): Ctrl+N makes a note whose editor has the Markdown placeholder as its help text and an empty value;
         text set in it takes the help text away, emptied it comes back; left empty, the card's row is named "Empty
         note" and the note is stored empty, the placeholder never in it
@@ -405,7 +406,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @(0x10) 0x79
     $menu = Menu-Items
     Send-ToNoto @() 0x1B
-    Add-Result $run '12 Shift+F10 opens the card menu; Escape closes it' (($menu -join ',') -eq 'Edit,New note,Duplicate,Move to,Pin,Fold,Colour,Mode,Move to top,Move to bottom,Export as Markdown…,Print…,Save as picture…,Copy as picture,Move to the Recycle Bin' -and (Menu-Items).Count -eq 0 -and (Focused) -match 'ListItem') "menu=$($menu -join ',') after=$((Menu-Items).Count) focus=$(Focused)"
+    Add-Result $run '12 Shift+F10 opens the card menu; Escape closes it' (($menu -join ',') -eq 'Edit,New note,Duplicate,Move to,Pin,Fold,Colour,Mode,Move up,Move down,Move to top,Move to bottom,Export as Markdown…,Print…,Save as picture…,Copy as picture,Move to the Recycle Bin' -and (Menu-Items).Count -eq 0 -and (Focused) -match 'ListItem') "menu=$($menu -join ',') after=$((Menu-Items).Count) focus=$(Focused)"
 
     # 13 - Settings and back while editing
     Send-ToNoto @() 0x0D
@@ -434,7 +435,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $menu = Menu-Items
     Send-ToNoto @() 0x1B
     Send-ToNoto @(0x11) 0x4E
-    Add-Result $run '16 folder menu (Open, Rename, Copy link, New folder); Ctrl+N focuses the name box' (($menu -join ',') -eq 'Open,Rename,Copy link,Duplicate,New folder,Pin,Move to top,Move to bottom,Export as Markdown…,Delete' -and (Focused) -match 'id=FolderNameInput') "menu=$($menu -join ',') focus=$(Focused)"
+    Add-Result $run '16 folder menu (Open, Rename, Copy link, New folder); Ctrl+N focuses the name box' (($menu -join ',') -eq 'Open,Rename,Copy link,Duplicate,New folder,Pin,Move up,Move down,Move to top,Move to bottom,Export as Markdown…,Delete' -and (Focused) -match 'id=FolderNameInput') "menu=$($menu -join ',') focus=$(Focused)"
 
     # 17 - named actions
     Enter-Folder
@@ -987,6 +988,18 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $leaked = [int](Sql $script:data 'SELECT COUNT(*) FROM Notes WHERE Content LIKE ''%Write something%''' @{} -Scalar)
     $markdownHint = 'Write something… # for a heading, - for a list'
     Add-Result $run '56 a new note''s placeholder is its editor''s help text, not its value; text takes it away, emptying brings it back; left empty, its row is "Empty note"' ($hint -eq $markdownHint -and $value -eq '' -and $typedHint -eq '' -and $backHint -eq $markdownHint -and $emptied -eq '' -and $row -like 'Empty note*' -and $emptyAfter -eq $emptyBefore + 1 -and $leaked -eq 0) "help='$hint' value='$value' typed help='$typedHint' emptied help='$backHint' value='$emptied' row='$row' empty notes=$emptyBefore->$emptyAfter leaked=$leaked"
+
+    # 55 - #273: Move up from the card menu, for a Narrator user who cannot press Ctrl+Alt+Shift+Up
+    $order55 = Order
+    (Cards)[1].SetFocus(); Start-Sleep -Milliseconds 300
+    Send-ToNoto @(0x10) 0x79
+    Choose 'Move up'
+    $after55 = Order
+    (Cards)[0].SetFocus(); Start-Sleep -Milliseconds 300
+    Send-ToNoto @(0x10) 0x79
+    $upEnabled = Menu-Enabled 'Move up'
+    Send-ToNoto @() 0x1B
+    Add-Result $run '55 Move up on the second card puts it first in the store; Move up is disabled on the first card' ($after55[0] -eq $order55[1] -and $after55[1] -eq $order55[0] -and -not $upEnabled) "before=$($order55[0..1] -join '|') after=$($after55[0..1] -join '|') up enabled on first=$upEnabled"
 
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'

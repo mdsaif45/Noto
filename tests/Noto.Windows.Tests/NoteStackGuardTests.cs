@@ -159,6 +159,12 @@ public sealed class NoteStackGuardTests
         Assert.Contains(@"MenuItem(""Edit"", ""Enter"",", menu, StringComparison.Ordinal);
         Assert.Contains(@"MenuItem(""New note"", ""Ctrl+N"",", menu, StringComparison.Ordinal);
         Assert.Contains(@"MenuItem(""Move to the Recycle Bin"", ""Ctrl+Alt+Backspace"",", menu, StringComparison.Ordinal);
+
+        // #273: Narrator takes Ctrl+Alt+Shift+arrows, so the menus carry Move up and Move down, right before Move to
+        // top, running the chords' own commands and disabled at the edge (and in a sorted folder, by CanReorder).
+        Assert.Contains(@"MenuItem(""Move up"", ""Ctrl+Alt+Shift+Up"", () => ReorderCard(card.Id, RepositionDirection.Up), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Up))", menu, StringComparison.Ordinal);
+        Assert.Contains(@"MenuItem(""Move down"", ""Ctrl+Alt+Shift+Down"", () => ReorderCard(card.Id, RepositionDirection.Down), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Down))", menu, StringComparison.Ordinal);
+        Assert.True(menu.IndexOf(@"MenuItem(""Move down""", StringComparison.Ordinal) < menu.IndexOf(@"MenuItem(""Move to top""", StringComparison.Ordinal));
         Assert.Equal("OnNoteListContextRequested", (string?)Named(MainXaml.Root!, "NoteList").Attribute("ContextRequested"));
 
         // A keyboard request (Shift+F10, the Menu key) comes from the row's container, whose item is its Content: both
@@ -172,6 +178,9 @@ public sealed class NoteStackGuardTests
         Assert.Contains("ItemOf<FolderListItem>(args.OriginalSource) is not { } folder", folders, StringComparison.Ordinal);
         Assert.Contains(@"MenuItem(""Rename"", ""F2"", BeginRename)", folders, StringComparison.Ordinal);
         Assert.Contains(@"MenuItem(""New folder"", ""Ctrl+N"", FocusInput)", folders, StringComparison.Ordinal);
+        Assert.Contains(@"MenuItem(""Move up"", ""Ctrl+Alt+Shift+Up"", () => MoveFolder(folder.Id, RepositionDirection.Up), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Up).Moves)", folders, StringComparison.Ordinal);
+        Assert.Contains(@"MenuItem(""Move down"", ""Ctrl+Alt+Shift+Down"", () => MoveFolder(folder.Id, RepositionDirection.Down), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Down).Moves)", folders, StringComparison.Ordinal);
+        Assert.True(folders.IndexOf(@"MenuItem(""Move down""", StringComparison.Ordinal) < folders.IndexOf(@"MenuItem(""Move to top""", StringComparison.Ordinal));
         Assert.Equal("OnFolderListContextRequested", (string?)Named(MainXaml.Root!, "FolderList").Attribute("ContextRequested"));
     }
 
