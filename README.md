@@ -162,6 +162,7 @@ Two choices worth explaining, because both depart from the obvious answer:
 | [First release](docs/product/first-release.md) | SideNotes parity — what ships first |
 | [SideNotes parity](docs/product/sidenotes-parity.md) | The objective definition of done |
 | [Shortcuts](docs/product/shortcuts.md) | Every chord Noto has, and why in-app chords are fixed |
+| [Window transparency](docs/product/window-transparency.md) | Whether the drawer can be see-through, and how far text stays readable |
 | [Strategy audit](docs/product/strategy-audit-2026-09.md) | Why the plan is shaped this way |
 | [Roadmap](docs/roadmap/roadmap.md) | Milestones as capabilities |
 | [Architecture](docs/architecture/architecture-overview.md) | How it is put together |
