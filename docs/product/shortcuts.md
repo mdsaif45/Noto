@@ -13,7 +13,7 @@ Every chord Noto has, where it lives in the code, and two decisions about them:
 | Row | Decision |
 | --- | -------- |
 | **G52** | **Not now.** In-app chords stay fixed: one documented map, with no conflicts in it. Rebinding is reconsidered only on the [criteria below](#when-to-reconsider). The six global shortcuts stay rebindable, as they are today (G50). |
-| **G26** | **`Alt+P`** pins or unpins the current note: the card, or the card being edited. On the folder list it does the same for the focused folder. Decided here and built in its own feature issue. |
+| **G26** | **`Alt+P`** pins or unpins the current note: the card, or the card being edited. On the folder list it does the same for the focused folder. Decided here, built in #274. |
 
 The map below was read from the code on `main` at `5e9c1bc`, not from the parity table or the implementation plan.
 Three open PRs add chords, and the map includes them, marked *(PR)*: `Ctrl+P` print (#262), `Ctrl+Enter` hide
@@ -91,6 +91,7 @@ another application holds, refuses another of these six by name, and refuses any
 | ----- | ------- | --- | ------ |
 | `Ctrl+N` | New folder (focuses the name box) | C2, G14 | `MainWindow.xaml`, PaneRoot |
 | `Ctrl+Shift+O` | The folder open before this one | G10 | `MainWindow.xaml`, PaneRoot |
+| `Alt+P` | Pin or unpin the focused folder | G26 | `MainWindow.xaml`, PaneRoot |
 | `Ctrl+Down` | Enter the folder | G9 | `OnFolderListPreviewKeyDown` |
 | `Ctrl+Alt+Shift+Up` / `Down` | Move the folder one place | C9 | `OnFolderListPreviewKeyDown` |
 | `F2` | Rename | — | `OnFolderListKeyDown` |
@@ -106,6 +107,7 @@ another application holds, refuses another of these six by name, and refuses any
 | `Ctrl+Shift+O` | The folder open before this one | G10 | `MainWindow.xaml`, NoteRoot |
 | `Ctrl+Shift+D` *(PR #237)* | Duplicate the note | B22 | `MainWindow.xaml`, NoteRoot |
 | `Ctrl+P` *(PR #262)* | Print the note | G25 | `MainWindow.xaml`, NoteRoot |
+| `Alt+P` | Pin or unpin the card, from a card or its editor | G26 | `MainWindow.xaml`, NoteRoot |
 | `Ctrl+Alt+Shift+Up` / `Down` | Move the card one place | G17, G18 | `OnNoteListPreviewKeyDown` |
 | `Ctrl+1` … `Ctrl+6`, `Ctrl+0` (number row or keypad) | Colour the card, or clear its colour | G23, G24 | `OnNoteListPreviewKeyDown`, `TryColorKey` |
 | `Ctrl+Alt+Left` / `Right`, `Alt+Shift+Left` / `Right` | Fold or unfold the card | G19, G20 | `OnNoteListPreviewKeyDown` |
@@ -115,8 +117,8 @@ another application holds, refuses another of these six by name, and refuses any
 | `Space` (on a card with pictures, not in the editor) | Preview the note's pictures, from the first. On a card without, Space stays the list's own: it selects the focused card, which focus has already selected | D35, G44 | `OnNoteListPreviewKeyDown` |
 | `Shift+F10`, Menu key | The card's menu | — | `ShowMenu` |
 
-Pin and unpin are on the card's menu and the folder's menu today, with no chord. Their key column is empty
-(`MainWindow.xaml.cs`, the `"Pin"` and `"Unpin"` items). G26 below gives them one.
+Pin and unpin are on the card's menu and the folder's menu too, and both show `Alt+P` (`MainWindow.xaml.cs`, the
+`"Pin"` and `"Unpin"` items). G26 below gives the chord.
 
 ### Editor (the card being edited)
 
@@ -213,7 +215,7 @@ not held. The stack's `Ctrl+Alt` chords use arrows and Backspace, and AltGr type
    five global chords, and the `HotkeyChord` grammar accepts any `Ctrl+<letter>`. Suppose a user records `Ctrl+B` as
    show and hide. It registers, because no other application holds it, and from then on Windows delivers `Ctrl+B` to
    the hotkey: bold stops working in Noto's editor, and in every other application. The same goes for `Ctrl+N`,
-   `Ctrl+Shift+P`, and `Alt+P` once G26 is built. **Fix:** refuse, by name, any chord in the window, list or editor
+   `Ctrl+Shift+P`, and `Alt+P`. **Fix:** refuse, by name, any chord in the window, list or editor
    tables above, as another global chord is refused today. A bug issue follows.
 2. **Moving a card or a folder one place with Narrator on (resolved, #273).** Narrator takes every
    `Ctrl+Alt+arrow` and `Ctrl+Alt+Shift+arrow` for itself (#202, recorded in `NoteStackGuardTests`). #202 gave fold and

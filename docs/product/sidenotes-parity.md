@@ -690,7 +690,7 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 | `[x]` | G23 | Set note color 1–6 | `⌘1`…`⌘6` | `Ctrl+1`…`Ctrl+6` | MUST | — | **v0.2 score (2026-11-13):** F7 (#150): Ctrl+1–Ctrl+6 (`Invoke-NoteStack` case 46). |
 | `[x]` | G24 | Clear note color | `⌘0` | `Ctrl+0` | MUST | — | ⚠ collides with "reset zoom" convention **v0.2 score (2026-11-13):** F7 (#150): Ctrl+0. |
 | `[x]` | G25 | Print note | `⌘P` | `Ctrl+P` | SHOULD | — | **v0.4 score (2026-11-22):** Ctrl+P is a stack chord, from a card and from its editor; free, since the editor takes only Ctrl+Shift+P (#248). |
-| `[ ]` | G26 | Pin note | none documented | `Alt+P` | SHOULD | — | **v0.4 decision (2026-11-24):** Alt+P, see docs/product/shortcuts.md (#266). Pins or unpins the current card, from the card or its editor, and the focused folder on the folder list; not built yet, a feature issue follows |
+| `[x]` | G26 | Pin note | none documented | `Alt+P` | SHOULD | #274 | **v0.4 decision (2026-11-24):** Alt+P, see docs/product/shortcuts.md (#266). Pins or unpins the current card, from the card or its editor, and the focused folder on the folder list. **v0.4 score (2026-11-30):** Alt+P (`Modifiers="Menu"`, exactly Alt) is an accelerator on NoteRoot and on PaneRoot, through PinCard and PinFolder as the menus are; both menus show it (#274). |
 
 ### 7.4 Editing
 
