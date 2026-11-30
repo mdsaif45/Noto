@@ -1,7 +1,7 @@
 # Core Note Engine — Design Gate
 
 **Issue:** [#13](https://github.com/mdsaif45/Noto/issues/13)
-**Status:** Design proposal — **not implemented**
+**Status:** Design proposal, since **implemented**: the engine, its commands and migration 002 shipped (2026-11-30: see §10 and the contract)
 **Date:** 2026-09-14
 **Verdict:** **ACCEPTED** — the three schema prerequisites shipped in migration 002 (§10)
 **Superseded in part by:** [deletion-semantics.md](deletion-semantics.md) — `DeletedWithFolderId` is **rejected** there after working the lifecycle cases

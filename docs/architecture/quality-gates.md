@@ -1,7 +1,7 @@
 # Quality Gates — Performance, Testing, Privacy
 
 **Status:** Draft — budgets provisional; first baseline measured (#11)
-**Last updated:** 2026-11-17
+**Last updated:** 2026-11-30 (privacy block and threat model checked against `main`)
 
 ---
 
@@ -345,11 +345,13 @@ Confidence in the foundation, not maximum test count.
 ```
   Noto.Core.Tests             fast, no OS         the bulk
     domain rules
-    command handlers
-    events
+    command results
     ARCHITECTURE tests        <- the boundary guards (#20)
 
+  Noto.UseCases.Tests         no database         the dispatcher, autosave, the failure boundary
+
   Noto.Infrastructure.Tests   real SQLite         correctness of data
+    command handlers and events
     every migration upgrade path
     FTS5 index consistency
     search, including query escaping
@@ -400,9 +402,10 @@ checked:
   ON THIS MACHINE ONLY
   ────────────────────────────────────────────
   %LOCALAPPDATA%\Noto\
-    noto.db          notes, folders, tags
-    attachments\     files, GUID-named
-    backups\         plain .db snapshots
+    noto.db          notes, folders, tags, settings
+    attachments\     pictures, named by Noto (ULIDs)
+    backups\         .notobackup archives (a snapshot of noto.db and the pictures)
+    failures.txt     the times of Noto's last failures
     logs\            NEVER note content or user paths
 
   LEAVES THE MACHINE
@@ -426,8 +429,8 @@ checked:
 ### Threat model boundary
 
 Noto does **not** defend against an attacker who already controls the Windows
-user account. Per-note locking defends against a shoulder or a shared screen —
-the realistic threat — not against a compromised OS.
+user account. Per-note locking (planned, M5 with Windows Hello; **not built**) would defend against a shoulder or a
+shared screen — the realistic threat — not against a compromised OS.
 
 Stating this prevents the more damaging error of implying stronger protection
 than exists. The same applies to screen-capture exclusion, which is described

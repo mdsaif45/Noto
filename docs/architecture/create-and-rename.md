@@ -1,6 +1,6 @@
 # Create and rename: design gate (P1.2)
 
-**Status:** Accepted 2026-10-21. Step 1 (engine) built on `p1/2-create-rename-tmp`; step 2 (UI) waits for the card-stack surface.
+**Status:** Accepted 2026-10-21. Step 1 (engine) and step 2 (the card-stack UI, ADR-016) are both built; the placement choice is Settings › General › *Where new notes go*.
 **Related:**
 - ADR-010 (commands and events), ADR-016 (card-stack workspace)
 - deletion-semantics §13 (I7), core-note-engine-contract §11

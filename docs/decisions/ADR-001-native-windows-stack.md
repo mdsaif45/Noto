@@ -123,6 +123,17 @@ None of these is a framework-viability question. Each is behaviour under
 conditions, and every API involved is documented as supported on Windows 10
 1809+ (capture exclusion: 2004+).
 
+> **Where those three stand, 2026-11-30.** Explorer drag and drop works: files dropped
+> on the window, on a folder row and on the Open Bar import (#31, closed 2026-11-13;
+> ADR-020). **Mixed-DPI multi-monitor (#30) and Windows 10 22H2 (#32) are still open:**
+> neither has been run, for want of a second display and a Windows 10 machine
+> ([release-v0.2-checklist.md](../roadmap/release-v0.2-checklist.md)).
+>
+> The capabilities the spike passed are not all built into Noto. Window opacity,
+> click-through and capture exclusion (ADR-007) are not: no setting or code for them
+> exists on `main`. `SetLayeredWindowAttributes` is used once, by the Open Bar's own
+> handle window (#185), which holds no XAML; the workspace window is not layered.
+
 ## Rationale
 
 ### Why WinUI 3 despite the known weaknesses

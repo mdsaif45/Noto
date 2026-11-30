@@ -84,6 +84,13 @@ Rules:
 This gives one place to add, uniformly: validation, undo/redo, the `UpdatedAt`
 stamp, and diagnostics.
 
+> **As built, 2026-11-30.** The list above is the first sketch; it is not the command
+> set. `ArchiveNote`, `MoveFolder`, `AddAttachment`, `RemoveAttachment` and `ToggleTask`
+> were never built (notes are not archived, folders are flat, a picture is a file the
+> note's text refers to, a task is a line of markdown). The set that exists is in
+> [core-note-engine-contract.md](../architecture/core-note-engine-contract.md) §1 and its
+> *Since the freeze* note; the composition root registers 27 commands.
+
 ### Events
 
 Commands raise events after a successful mutation. Subscribers react.
@@ -102,6 +109,14 @@ Commands raise events after a successful mutation. Subscribers react.
       ├──> search index (though FTS5 triggers handle the primary path)
       └──> later: backup, sync, context re-evaluation
 ```
+
+> **As built, 2026-11-30.** 16 events exist, announced by 19 of the commands:
+> `NoteCreated`, `NoteMoved`, `NotePinChanged`, `NoteFoldChanged`, `NotesFoldedInFolder`,
+> `NoteReordered`, `NoteRestored`, `NotePurged`, `FolderCreated`, `FolderRenamed`,
+> `FolderPinChanged`, `FolderReordered`, `FolderDeleted`, `FolderRestored`, `FolderPurged`
+> and `RecycleBinEmptied`. The names above are the first sketch: there is no
+> `NoteUpdated`, `NoteDeleted`, `NoteColorChanged` or `TaskToggled`. One subscriber
+> exists in the application, on `NoteMoved`.
 
 Rules:
 

@@ -96,6 +96,12 @@ who already controls the Windows user account.
 SECURITY.md states this boundary explicitly: Noto does not defend against a
 compromised OS user.
 
+> **Status of per-note locking, 2026-11-30.** It is **not built.** `Notes` has no lock
+> column and no surface offers one. The roadmap places it at M5, with Windows Hello for
+> locked notes ([roadmap.md](../roadmap/roadmap.md)). Until then local-first is the whole
+> of Noto's privacy mechanism. The decision above, that locking comes before at-rest
+> encryption, stands.
+
 ---
 
 ## Consequences
