@@ -1,8 +1,8 @@
 # Product Slices — M3 and the product phase
 
-**Status:** Proposed — nothing here is implemented
-**Last updated:** 2026-10-13
-**Starts when:** M0 is closed (see [progress.md](../project/progress.md))
+**Status:** Delivered. Slices 1, 2 and 3 shipped in v0.1 to v0.3 (step 1.4, the Open Bar and Hot Side, in #185), except the rows the parity table still shows open, such as B26 and G26, which are in open PRs (#259, #286). The plan below is as written on 2026-10-13, kept as the record of what each slice set out to do; what exists now is in [progress.md](../project/progress.md) and the release plans.
+**Last updated:** 2026-11-30: the status line only
+**Started when:** M0 was far enough along to begin (M0 is still not closed: #5)
 
 M3 is delivered as **product slices**. A slice is a capability a user can see
 and use, not a layer. Each one names the parity rows it moves, what "done"

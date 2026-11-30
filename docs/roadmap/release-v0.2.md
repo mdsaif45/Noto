@@ -1,6 +1,6 @@
 # v0.2 plan
 
-**Status:** planned. **Order set by the owner:** 2026-11-06. **Recorded:** 2026-11-06.
+**Status:** released 2026-11-15 ([v0.2.0](https://github.com/mdsaif45/Noto/releases/tag/v0.2.0); [checklist](release-v0.2-checklist.md)). **Order set by the owner:** 2026-11-06. **Recorded:** 2026-11-06.
 **GitHub:** the [v0.2 milestone](https://github.com/mdsaif45/Noto/milestone/11).
 **Related:** [roadmap.md](roadmap.md) (the capability milestones), [basic-release.md](basic-release.md) (the rows moved from v0.1), [release-v0.1.md](release-v0.1.md), [sidenotes-parity.md](../product/sidenotes-parity.md)
 
@@ -98,7 +98,7 @@ ADR-007 already says "slide-in and auto-hide implemented by Noto".
 
 **Decided (owner, 2026-11-06):** inside Noto only, never global. In-app shortcuts stay short; only global hotkeys need long chords.
 
-Ctrl+K was the owner's first choice, but it is the editor's *link* shortcut. Ctrl+P is reserved for printing (parity B21, G25). Ctrl+D is free in the chord map ([implementation-plan.md](implementation-plan.md)), and the owner chose it on 2026-11-06. It is not the note pin, which has no chord (decision 3).
+Ctrl+K was the owner's first choice, but it is the editor's *link* shortcut. Ctrl+P is reserved for printing (parity B21, G25). Ctrl+D is free in the chord map ([implementation-plan.md](implementation-plan.md)), and the owner chose it on 2026-11-06. It is not the note pin, which had no chord (decision 3). *Since 2026-11-24:* the pin is `Alt+P` ([shortcuts.md](../product/shortcuts.md), #266); it is built in the open PR #286.
 
 ### F4. Note counts on folder rows (#147)
 
@@ -247,7 +247,7 @@ A `#rrggbb` code in a note shows a small swatch beside it. The text is unchanged
 - Codes are found by `ColorCode.Find` in Core: exactly six hex digits after `#`, standing on their own, so not part of a word, an eight-digit code, a character reference such as `&#123456;`, or a path fragment.
 - On a card, the read view splits the run at each code, keeping its formatting, and places a swatch after it. The swatch is sized to the note text and edged in the markup colour (the row's own colour in high contrast), and marked `Raw` for UI Automation. The card's text reads exactly as written, with no object character (measured).
 - A code inside a link gets no swatch. The editor shows the code as typed: its RichEdit cannot hold inline elements.
-- Not built: the parity SHOULDs, a setting to turn swatches off (F14, J18) and a copy format (J17).
+- Not built: the parity SHOULDs, a setting to turn swatches off (F14, J18) and a copy format (J17). *Since 2026-11-30* both are in open PRs (#250, #260), not merged.
 
 ### F15. Automatic backups and retention (#15)
 
@@ -260,7 +260,7 @@ v0.1 has manual backup and restore. v0.2 adds scheduled backups and keeps a boun
 - The time is in the name, so a copy or sync tool changing file times doesn't affect the schedule. A newest backup dated in the future (the clock moved back) makes one due.
 - The first check runs 30 s after a start, never on its path, then hourly. It is skipped while another backup, restore, export or import runs.
 - A failure is traced and tried again at the next check, and never interrupts.
-- Settings › Data: *Back up automatically*, on by default.
+- Settings › Data: *Back up automatically*, on by default. *Since v0.2:* how often (every day, or every 45, 30 or 15 minutes, #199, v0.3) and a backup folder of the user's choice (#233, v0.4), both on `main`; the seven-newest rule is unchanged.
 - The old issue's Markdown export and manual `.db` backup scope shipped in v0.1 (ADR-020).
 
 ### F16. Crash-loop detection (#10)

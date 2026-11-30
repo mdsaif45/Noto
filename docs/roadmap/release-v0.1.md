@@ -1,6 +1,7 @@
 # v0.1 release checklist
 
-**Status:** releasing. **Owner decisions recorded:** 2026-11-06.
+**Status:** released 2026-11-06, as a draft. **Owner decisions recorded:** 2026-11-06.
+**Checked 2026-11-30:** the v0.1.0 release on GitHub is still a draft, with the installer attached and no tag `v0.1.0`; v0.2 (2026-11-15) is the first published release, and the README links to the latest one.
 **Related:** [basic-release.md](basic-release.md) (scope and order), [rc-accessibility-checklist.md](rc-accessibility-checklist.md), [ADR-008](../decisions/ADR-008-packaging-and-identity.md), [CHANGELOG](../../CHANGELOG.md)
 
 This is the release path to a published v0.1, and what follows it. A box is ticked in the PR that does it.
@@ -24,11 +25,11 @@ This is the release path to a published v0.1, and what follows it. A box is tick
    - `Invoke-Install.ps1`: install, upgrade while running, and uninstall, 24/24;
    - the startup comparison (#140).
 3. [x] **Date the CHANGELOG:** `[0.1.0] - 2026-11-06`.
-4. [ ] **Run the release workflow:** Actions › Release › Run, with version `0.1.0`. It:
+4. [x] **Run the release workflow:** Actions › Release › Run, with version `0.1.0`. It:
    - checks the version and the CHANGELOG;
    - builds the installer from `main`;
    - creates a **draft** GitHub release with `Noto.App-win-Setup.exe`, the package and the feed attached.
-5. [ ] **Publish:** the owner reads the draft and publishes it. Publishing creates the tag `v0.1.0`.
+5. [ ] **Publish:** the owner reads the draft and publishes it. Publishing creates the tag `v0.1.0`. Not done as of 2026-11-30: the draft stays a draft.
 
 ## After the release (owner)
 

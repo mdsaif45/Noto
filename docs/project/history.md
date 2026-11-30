@@ -5,6 +5,9 @@ current-state summary. **Historical record, not maintained:** it describes each
 piece of work as it was when it merged, and its "NOW" and "Outstanding
 validation" headings mean *at that time*. The current state is
 [progress.md](progress.md).
+It is not extended. Delivery since 2026-10-13 is recorded in the
+release plans ([v0.1](../roadmap/release-v0.1.md), [v0.2](../roadmap/release-v0.2.md),
+[v0.3](../roadmap/release-v0.3.md)) and the [CHANGELOG](../../CHANGELOG.md).
 
 ---
 

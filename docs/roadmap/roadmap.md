@@ -1,7 +1,7 @@
 # Roadmap
 
-**Status:** Proposed — milestone status reconciled with the code on 2026-10-13
-**Last updated:** 2026-11-06: the *Releases* section
+**Status:** Proposed — milestone status reconciled with the code on 2026-11-30
+**Last updated:** 2026-11-30: the *Releases* table, the status block and the M0–M2 tables
 **Strategy:** [strategy-audit-2026-09.md](../product/strategy-audit-2026-09.md)
 
 Milestones are **capability targets, not dates.** Noto has no external deadline,
@@ -29,10 +29,10 @@ Releases ship slices of the capability milestones below. On GitHub, a release is
 
 | Release | State | Plan | What it is |
 |---|---|---|---|
-| **v0.1** | released 2026-11-06 | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) | The Basic Release: M0, M1 and M2, and the core of M3 |
+| **v0.1** | released 2026-11-06 (the owner's decision); its GitHub release is still a draft, so v0.2 is the first published one | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) | The Basic Release: M0, M1 and M2, and the core of M3 |
 | **v0.2** | released 2026-11-15 | [release-v0.2.md](release-v0.2.md), [milestone](https://github.com/mdsaif45/Noto/milestone/11) | The v0.1 scope that was not built, the owner's feedback and the gaps found with it; mostly M3, with M0, M1, M2 and M4 items |
 | **v0.3** | built, tag gates open | [release-v0.3.md](release-v0.3.md), [milestone](https://github.com/mdsaif45/Noto/milestone/12) | The 20 MUST rows v0.2 left open, the edge surfaces included; every MUST row but A8 and A18 is `[x]` |
-| **v0.4** | in progress | [sidenotes-parity.md](../product/sidenotes-parity.md) | SHOULD and ADAPT rows: printing, themes, shortcuts, and window transparency (F11) first |
+| **v0.4** | in progress | [sidenotes-parity.md](../product/sidenotes-parity.md), [milestone](https://github.com/mdsaif45/Noto/milestone/13) | SHOULD and ADAPT rows: printing, themes, shortcuts, and window opacity (F11, #293) first. Merged so far: duplicate, the backup folder, line height and paragraph spacing, clear formatting, folder sort, ask which folder, checked tasks to the bottom, imported files to the Recycle Bin, the picture preview, and the theme-file and shortcut decisions; eleven PRs await their harness runs ([release-v0.3.md](release-v0.3.md), batch 9) |
 
 ```
   v0.2 by capability milestone
@@ -50,9 +50,10 @@ The owner's feedback also named two items that belong to later milestones: F10, 
 
 ---
 
-## Where it stands (2026-10-13)
+## Where it stands (2026-11-30)
 
-> This block predates v0.1. It is refreshed when the parity table is scored against v0.1 (#162).
+> Reconciled with `main` on 2026-11-30. The block it replaces, dated 2026-10-13, predated v0.1. How each piece was
+> delivered is in [history.md](../project/history.md); the evidence is in [progress.md](../project/progress.md).
 
 Every item below carries one status, from this vocabulary only:
 
@@ -68,20 +69,24 @@ Every item below carries one status, from this vocabulary only:
 | **dropped** | Deliberately not done, with the reason |
 
 ```
-M0  Foundation          #20 #7 #10 #11 in review (#98 #99 #100 #101); #21 in review (#104,
-                        draft); #5 research in review (#103); #19 decided (#105)   NOT COMPLETE
-M1  Core Note Engine    engine complete for notes, folders, tags (#13);
-                        markdown (#14) and export/backup (#15) not started     ENGINE DONE, PRODUCT NO
-M2  Workspace           shell validated: dock, resize, hotkey, drawer, tray,
-                        single instance, run at login (#96); icon in review (#102);
-                        multi-monitor, slide-in, settings UI not built          PARTIAL
-M3  Parity              15 of 264 rows [x] (13 of 147 MUSTs)                    NOT STARTED as M3 work
-M4+                                                                          NOT STARTED
+M0  Foundation          implemented, except the code-signing RFC (#5): its research is
+                        merged, the publisher's identity is the owner's input        NOT CLOSED
+M1  Core Note Engine    implemented: notes, folders, tags, markdown, search, pictures,
+                        export, backup, restore and import (schema v6)               DONE
+M2  Workspace           implemented and validated on one display; open: exclusive
+                        full-screen (#186 decided, code in #287), multi-monitor and
+                        mixed DPI (#30), a dock that reserves space (#203)           MOSTLY DONE
+M3  Parity              199 of 264 rows [x]; 145 of 147 MUSTs (A8 and A18 partial)   IN PROGRESS
+M4  Hardening           the v0.1 performance and stability campaign is run; open: the
+                        hand accessibility check (#161), Windows 10 22H2 (#32), the
+                        #11 baseline                                                 NOT STARTED as a gate
+M5+                                                                                  NOT STARTED
 ```
 
 The detail, with evidence, is [docs/project/progress.md](../project/progress.md).
-The parity count is read from
-[sidenotes-parity.md](../product/sidenotes-parity.md), never asserted here.
+The parity counts above are copied from
+[sidenotes-parity.md](../product/sidenotes-parity.md), *Current status*, as of
+the date in the heading.
 
 ---
 
@@ -136,22 +141,22 @@ architectural boundaries are enforced by tests rather than intentions.*
 
 | Item | Status | Evidence |
 | ---- | ------ | -------- |
-| Repository governance, research, ADRs | implemented | `docs/`, ADR-001–015 |
+| Repository governance, research, ADRs | implemented | `docs/`, ADR-001–023 |
 | **Window behaviour spike** — framework gate | validated on Windows 11 | ADR-001. Windows 10 22H2 is not verified (#32, M4) |
 | Solution and project structure per ADR-009 | implemented | 6 source and 4 test projects |
-| **Architecture tests** — `Noto.Core` has no platform or presentation dependency | implemented | Core boundary guards on `main`; #20 adds the layer graph, ADR-010 handler rules and `Noto.UI` isolation over the built output — in review (PR #98) |
+| **Architecture tests** — `Noto.Core` has no platform or presentation dependency | implemented | Core boundary guards, the layer graph, ADR-010 handler rules and `Noto.UI` isolation over the built output (#20) |
 | CI builds and tests the real solution | implemented | build and test, C# analysis, CodeQL, docs governance |
-| Command infrastructure (ADR-010) | in review | Every mutation is a UseCases handler returning `CommandResult`; #20 enforces it. The registry and dispatcher are in PR #104 (#21, draft) |
-| Domain event infrastructure (ADR-010) | in review | #21, PR #104 (draft): `EventHub`, events only after success; `NoteCreated` is the reference |
+| Command infrastructure (ADR-010) | implemented | Every mutation is a UseCases handler returning `CommandResult`, dispatched through the registry; #20 enforces it (#21) |
+| Domain event infrastructure (ADR-010) | implemented | #21: `EventHub`, events only after success |
 | Design token foundation (ADR-011) | implemented | #22, PR #56: `Noto.UI` |
-| SQLite, connection management, migration runner (ADR-003) | implemented | schema v1, migration 002, safety copy |
-| Structured logging that never records note content | in review | #7, PR #99 |
-| Global error handling | in review | #10, PR #100 |
+| SQLite, connection management, migration runner (ADR-003) | implemented | schema v6, with a safety copy before each migration |
+| Structured logging that never records note content | implemented | #7 |
+| Global error handling | implemented | #10: one failure boundary, and crash-loop detection since v0.2 |
 | Settings persistence | implemented | #9, PR #65 |
-| Test infrastructure | implemented | pool isolation (#47, #85); runtime validation harness (`tools/validation`) |
-| Performance measurement harness and baseline | in review | #11; `quality-gates.md` |
+| Test infrastructure | implemented | pool isolation (#47, #85); runtime validation harness (`tools/validation`); 3,901 tests on 2026-11-30 |
+| Performance measurement harness and baseline | implemented; **#11 open** | `Invoke-Performance.ps1`, `Invoke-Baseline.ps1`; budgets and verdicts in `quality-gates.md` |
 | Project board | decided: optional | #19, option B: GitHub Issues are the source of truth (PR #105) |
-| Code-signing RFC | in review | #5, PR #103: options, prices, lead times and the unsigned fallback recorded in ADR-008. The roadmap requires this to be confirmed **during M0**; the publisher's identity is the owner's input |
+| Code-signing RFC | **#5 open** | [code-signing.md](../research/code-signing.md) and ADR-008: options, prices, lead times and the unsigned fallback; v0.1 and v0.2 shipped unsigned. The roadmap requires this to be confirmed **during M0**; the publisher's identity is the owner's input |
 
 ### The framework gate
 
@@ -184,21 +189,20 @@ months later.
 
 | Item | Status | Evidence |
 | ---- | ------ | -------- |
-| `Note`, `Folder`, `Tag` domain types, no platform dependency (ADR-009) | implemented | frozen engine contract; #13 slices 1–6 |
-| `Attachment`, `Task` domain types | not started | no consumer until D-rows (M3) |
-| Repositories and migrations | implemented | three repositories; schema v2 |
-| Commands and handlers for every mutation (ADR-010) | implemented | 23 commands, 7 queries. Dispatching them through a registry is #21 (M0), not built |
-| Domain events | not started | #21 (M0) |
+| `Note`, `Folder`, `Tag` domain types, no platform dependency (ADR-009) | implemented | frozen engine contract; #13 |
+| Pictures and tasks | implemented | pictures are kept beside the notes (ADR-019, `AttachmentStore`); a task is a markdown line, not a type (ADR-017) |
+| Repositories and migrations | implemented | three repositories; schema v6 |
+| Commands and handlers for every mutation (ADR-010) | implemented | dispatched through the registry (#21) |
+| Domain events | implemented | #21 |
 | Note content as markdown source (ADR-004) | implemented | content is stored as markdown source |
-| Markdown parsing and rendering (#14) | not started | the editor is a plain `TextBox`; invisible markdown is M3 |
-| Soft delete and restore | implemented | engine only; no recycle-bin UI (parity B23) |
-| Attachment storage on disk | designed, not implemented | `NotoStoragePaths` names the folder; nothing writes to it |
-| **Backup and export to markdown** (#15) | not started | ADR-002's promise is unbacked until this exists |
-| Search indexing foundation (FTS5) | deferred to M3 | `SchemaV1.cs`: FTS5 arrives with search (#17) |
+| Markdown parsing and rendering (#14) | implemented | ADR-017: a rendered editor with hidden markup |
+| Soft delete and restore | implemented | with the Recycle Bin surface (B7, B23) |
+| **Backup and export to markdown** (#15) | implemented | ADR-020: backup, restore, export, import and automatic backups |
+| Search indexing (FTS5) | implemented | ADR-018, #17 |
 
-**Engine foundation is not product capability.** Every command above is
-tested and reachable from code; a user reaches eight of them (create and
-rename folder; list folders and notes; get, create, update and delete a note).
+**Engine foundation is not product capability.** On 2026-10-13 a user could
+reach eight commands; since v0.2 the card stack, the menus and the keyboard
+reach every note and folder command; tags still have no UI ([progress.md](../project/progress.md), section 3).
 
 > The domain must be exercisable entirely from tests, with no UI. If it cannot
 > be, the boundary is wrong and it is cheaper to fix here than anywhere later.
@@ -211,28 +215,30 @@ rename folder; list folders and notes; get, create, update and delete a note).
 
 | Item | Status | Evidence |
 | ---- | ------ | -------- |
-| Edge-docked sidebar, topmost drawer (ADR-007) | validated | #16 slices 1–3, 6 |
-| Left / right edge | partially implemented | the `workspace.edge` setting is honoured; nothing a user can press switches it (parity A2) |
+| Edge-docked sidebar, topmost drawer (ADR-007) | validated | #16 slices 1–3, 6; over a borderless full-screen window too |
+| Left / right edge | validated | Settings › Side, and a global change-side shortcut, off by default (parity A2, #198) |
 | Auto-hide (put away on deactivation) | validated | #16 slice 6 |
-| Slide-in | not started | hide is `AppWindow.Hide()`; no animation (parity A20) |
+| Slide-in | validated | #145 (`Invoke-Motion`); none when Windows' animation effects are off |
 | Adjustable width | validated | inner-edge resize, remembered per display (#16 slice 3) |
-| Global shortcut | validated | `Ctrl+Alt+Win+Space`, shows and hides (#16 slices 4–5) |
-| **Every activation surface independently disableable** (principle 7) | partially implemented | the hotkey has a stored on/off with no UI; the tray cannot be disabled; Open Bar and Hot Side do not exist |
+| Global shortcut | validated | `Ctrl+Alt+Win+Space`, shows and hides (#16 slices 4–5); five more, off by default, rebindable |
+| **Every activation surface independently disableable** (principle 7) | partially implemented | the shortcuts, the Open Bar, Hot Side and drag to reveal each have a switch in Settings (#185); the tray cannot be turned off |
 | Note list, folder navigation, selection | validated | M2-1, M2-2 |
-| Note editor | partially implemented | plain-source `TextBox`; save on leave, hide and close; no autosave (B19) |
-| Create, edit, delete | implemented | note create, edit, delete; folder create and rename |
-| Reorder, drag & drop, folder delete, pin, colour, fold, move | not started in the UI | engine commands exist |
+| Note editor | validated | a rendered markdown editor with hidden markup (ADR-017); autosave after a second without a change, and on leave, hide and close |
+| Create, edit, delete | implemented | notes and folders, with the Recycle Bin |
+| Reorder, drag & drop, folder delete, pin, colour, fold, move | validated | the card stack (ADR-016); `Invoke-NoteStack` |
 | System tray | validated | #16 slice 7 |
 | Run at login | validated | #94, PR #96 |
 | Single instance | validated | A17, PRs #90, #91 |
-| The design system applied to real surfaces (ADR-011) | implemented | all three surfaces use `Noto.UI` tokens |
-| Per-monitor DPI and multi-monitor correctness | not started | #16 slices 8a/8b; #30 |
-| Settings surface | not started | every preference lives only in the settings table |
+| The design system applied to real surfaces (ADR-011) | implemented | every surface uses `Noto.UI` tokens; theme files (ADR-023) are decided, not built |
+| Per-monitor DPI and multi-monitor correctness | partially implemented | the drawer picks its monitor deterministically; mixed-DPI and two-monitor layouts are not validated (#30) |
+| Settings surface | validated | v0.1 (`Invoke-Settings`) |
+| Open Bar, Hot Side, drag to reveal | implemented | #185; `Invoke-Settings` cases 23 and 24 |
+| Topmost over an exclusive full-screen app | designed, not implemented | ADR-007 decides to do nothing there; the code is #287 (#186) |
 
-**What M2 does not yet provide as a finished product:** a way to change any
-preference, multi-monitor placement, motion, a recycle bin, reordering or
-organising notes, and rendered markdown. The shell is strong; the product on
-top of it is early.
+**What M2 does not yet provide:** exclusive full-screen (a documented limit),
+multi-monitor placement checked on real hardware, and a dock that reserves
+screen space (#203, after the spike #153). The shell and the product on top of
+it are in daily use.
 
 > From here on, Noto is used daily by its author. Every subsequent milestone
 > should be re-examined against what that reveals.
