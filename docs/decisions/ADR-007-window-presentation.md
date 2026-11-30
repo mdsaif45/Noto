@@ -525,8 +525,95 @@ ends shown. Measured: a shown Noto is above a maximized window and above a
 borderless full-screen window, including one that is itself topmost (the most
 recently activated topmost window wins). An **exclusive** full-screen
 application (DXGI exclusive mode) is out of reach: summoning Noto makes it
-leave exclusive mode, as Alt+Tab does. Not validated. A hidden Noto has no
-place in the z-order; a minimized one stays minimized until restored.
+leave exclusive mode, as Alt+Tab does. Decided 2026-11-30 (#186, below). A
+hidden Noto has no place in the z-order; a minimized one stays minimized until
+restored.
+
+**Over an exclusive full-screen application.** *Added 2026-11-30 by #186.*
+
+```
+  what is in front              Noto's topmost window    Noto's decision
+  normal / maximized window     above it                 show (measured)
+  borderless full-screen        above it                 show (measured)
+  "fullscreen optimized" game   above it (composited)    show (to validate)
+  exclusive D3D full-screen     cannot be seen           do nothing (decided)
+```
+
+How Windows works, and where the sources stop:
+
+- An exclusive full-screen application owns the display: the desktop compositor
+  is out of the picture, so no other window, topmost or not, is drawn over it.
+  `WS_EX_TOPMOST`, `SetWindowPos(HWND_TOPMOST)` and `IsAlwaysOnTop` order
+  windows inside the compositor and do not change this. Taking activation
+  gives the foreground to Noto, and an exclusive application that loses it
+  leaves exclusive mode (a mode switch, a minimize); that is what the pre-#186
+  text above measured for Alt+Tab.
+- Since Windows 10 most games, including DirectX 9 and 12 ones, run
+  "fullscreen optimized": a flip-model swap chain on a borderless window the
+  compositor can still show windows over ([DXGI flip model](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model),
+  [Windows 11 windowed-game optimizations](https://support.microsoft.com/en-us/topic/3f006843-2c7e-4ed0-9a5e-f9389e535952)).
+  There a topmost window shows, as over any borderless window. Neither page
+  states this about topmost windows; the first row of the validation below
+  checks it.
+- SideNotes' own pages (Product Hunt, App Store) promise "always available,
+  even in full screen" for macOS full-screen spaces. Nothing found documents
+  Windows exclusive mode for it or for any comparable utility, so there is no
+  parity behaviour to copy; A8 stays `[~]` for that reason.
+
+**Decision.**
+
+- **Borderless full-screen: yes.** Already measured under #16 slice 6 (a
+  borderless full-screen window, topmost or not, with Noto above it). Fullscreen
+  optimized games are the same case and are validated below.
+- **Exclusive full-screen: a documented limit, and Noto does not end it.** A
+  workspace show request (hotkey, second launch) that arrives while exclusive
+  full-screen is running is dropped: no show, no activation, no notice, no
+  setting. Why: showing is impossible there, taking activation costs the user
+  their game, and a notice would be the only thing Noto could put over it
+  (principle 2). A setting would be a preference for a state in which Noto
+  cannot be seen (principle 9). The edge reveals and the Open Bar are already
+  refused over a full-screen window (§9, §10); this makes the hotkey agree.
+- **Detection: `SHQueryUserNotificationState`, `QUNS_RUNNING_D3D_FULL_SCREEN`
+  only** ([function](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryusernotificationstate),
+  [enum](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ne-shellapi-query_user_notification_state)).
+  `QUNS_BUSY` is not used: it also means any full-screen application or
+  Presentation Settings, which includes the borderless case where Noto shows.
+  Read once per request, never polled (Windows sends no message when a
+  full-screen application starts or stops). A failed query counts as "not
+  exclusive". The read is pure over one enum value, so it is unit tested for
+  every value.
+- **Not implemented here.** The code change is tracked in #287 (p3, v0.4). Until
+  it lands, the pre-decision behaviour stands: the hotkey summons and ends
+  exclusive mode.
+
+**Open risk, for the validation.** Which state the shell reports for a
+"fullscreen optimized" game (it may still say D3D full-screen, or only busy) is
+not documented. If it reports D3D full-screen for those games, #287's check
+would drop a summon where Noto could have shown. Row 2 below decides this
+before #287 is built: if so, the check must also require a window that is not
+borderless (§9's FillsDisplay says it is), or the decision is reopened.
+
+**Validation procedure** (the owner's, on real hardware, after the
+no-desktop-testing window; run `tools/validation` as usual, nothing here is
+scripted). A game that offers all three display modes in its settings, or
+any D3D11 sample that can run exclusive; note its mode each run.
+
+```
+  1  game in "Borderless / Windowed fullscreen"
+     press the hotkey            -> Noto is shown above the game, game keeps running
+  2  game in "Fullscreen" with Windows fullscreen optimizations ON (default)
+     press the hotkey            -> record: shown above it, or not
+     read SHQueryUserNotificationState (a one-line PowerShell/C# probe) while it runs
+                                 -> record the value, for the open risk above
+  3  same game, optimizations OFF (exe Properties > Compatibility > Disable
+     fullscreen optimizations), true exclusive
+     before #287: hotkey         -> game leaves exclusive mode (confirms the limit)
+     after  #287: hotkey         -> nothing happens, game undisturbed, no flash
+  4  leave the game; hotkey      -> Noto shows normally (the check does not stick)
+```
+
+Evidence recorded as a dated line under A8 in the parity table; A8 becomes
+`[x]` when rows 1 to 4 pass with #287 merged.
 
 **Putting it away.** Two more request kinds reach the same coordinator.
 Neither ever shows, restores or brings anything forward:
