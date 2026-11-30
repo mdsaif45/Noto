@@ -235,6 +235,12 @@ internal sealed class WindowCoordinator(
                 ActivationLanded: activationLanded,
                 Hiding: _hide.Hiding));
 
+        // ADR-007, over an exclusive full-screen application (#287): a show that would take activation is dropped.
+        if (DroppedOverExclusiveFullScreen(request, action))
+        {
+            action = WorkspaceAction.None;
+        }
+
         // The request and what it decided, never content: evidence for the
         // runtime harness, read through the debug-output channel.
         Trace.WriteLine($"Noto.Workspace request={request} action={action}{detail}");
@@ -311,6 +317,26 @@ internal sealed class WindowCoordinator(
         }
 
         return action;
+    }
+
+    /// <summary>
+    /// Whether a hotkey or launch request that would bring the workspace forward is dropped because an exclusive
+    /// Direct3D full-screen application is running (ADR-007, #287): Noto cannot be seen over it, and taking activation
+    /// ends the application's exclusive mode. The shell is read once per such request, never polled; a failed read
+    /// counts as "not exclusive". Hides, and activation that already landed, are never dropped. Traces the state, never
+    /// an application's name.
+    /// </summary>
+    private static bool DroppedOverExclusiveFullScreen(WorkspaceRequest request, WorkspaceAction action)
+    {
+        if (request is not (WorkspaceRequest.Toggle or WorkspaceRequest.Launch) || !WorkspaceToggle.BringsForward(action))
+        {
+            return false;
+        }
+
+        UserNotificationState? state = UserNotification.Query();
+        bool mayShow = ExclusiveFullScreen.MayTakeActivation(state);
+        Trace.WriteLine($"Noto.Workspace fullscreen={(mayShow ? "may-show" : "exclusive")} state={(state?.ToString() ?? "failed")}");
+        return !mayShow;
     }
 
     /// <summary>

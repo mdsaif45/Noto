@@ -24,6 +24,8 @@
     18b shown on desktop A, chord from desktop B -> Windows switches back to A; Noto in front
     19 taskbar button absent while hidden, present when shown
     20 Alt+Tab, the real switcher: hidden -> never selectable; shown -> selectable
+    21 ordinary desktop (no exclusive full-screen app) -> a show works and the coordinator traces fullscreen=may-show
+       (#287; the harness cannot create exclusive full-screen: that check is manual, ADR-007's validation procedure)
 
   Cases 11-13 (closing) are Invoke-EditorSaveOnClose.ps1.
 
@@ -34,6 +36,7 @@ param([Parameter(Mandatory)] [string] $NotoExe)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'NotoValidation.psm1') -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+if (-not ('NotoVal.Instance' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'helpers/single-instance.cs') }
 $NotoExe = (Resolve-Path $NotoExe).Path
 
 $run = New-ValidationRun 'show-hide'
@@ -348,6 +351,24 @@ exit (Invoke-IsolatedRun $run -Title '#16 slice 5: show/hide' -Body {
     Add-Result $run '17 chords during startup -> Noto ends shown and docked, not hidden' ($sent -gt 0 -and $e17.WsVisible -and -not $e17.Minimized -and (Test-DockedAt $e17 'Right')) "chords sent=$sent $(Show-State $e17)"
     Start-Sleep -Seconds 2
     Add-Result $run '17 ... and stays shown (no delayed toggle)' ((Ev $noto17).WsVisible) ''
+
+    # 21 - #287: with no exclusive full-screen application, the show path reads the shell and says "may show".
+    # Only the ordinary state can be made here; the exclusive one is ADR-007's manual procedure. Before 20, which must be last.
+    $noto = $noto17
+    $log21 = [NotoVal.DebugLog]::new()
+    try {
+        Bring-NotoForward $noto $target
+        Chord @($noto.Hwnd)
+        $null = Wait-Presence $noto { param($e) -not $e.WsVisible }
+        $null = Set-ForegroundByKeyboard $target
+        Locked $noto.Hwnd '21 before'
+        Chord @($target.Hwnd)
+        $s21 = Wait-Presence $noto { param($e) $e.WsVisible -and $e.IsForeground }
+        $trace21 = @($log21.Lines($noto.Pid)) -join ' | '
+        Add-Result $run '21 ordinary desktop: hidden + chord -> shown, in front (the exclusive check does not stick)' ($s21.WsVisible -and $s21.IsForeground -and $s21.Cloaked -eq 0) (Show-State $s21)
+        Add-Result $run '21 ... the show path read the shell: Noto.Workspace fullscreen=may-show' ($trace21 -match 'Noto\.Workspace fullscreen=may-show') "trace: $trace21"
+    }
+    finally { $log21.Dispose() }
 
     # 20 - Alt+Tab through the real switcher. Last on purpose: an injected Alt press can unlock the foreground
     # for the next SetForegroundWindow, so no negative-control-bracketed claim may follow it.
