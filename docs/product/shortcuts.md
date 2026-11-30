@@ -69,7 +69,8 @@ the G52 decision below:
 | `Ctrl+Shift+Win+K` | Keep Noto open | off | G6 | `SettingKeys.KeepOpenHotkeyBinding` |
 
 Each one can be recorded again in Settings (`SettingsPage` recorders, `App.RebindHotkey`). The recorder refuses a chord
-another application holds, and refuses another of these six by name.
+another application holds, refuses another of these six by name, and refuses any chord Noto uses inside its own window
+(`InAppChords`, #272).
 
 ### Window (every surface)
 

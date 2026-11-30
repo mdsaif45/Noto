@@ -260,6 +260,14 @@ public partial class App : Application
             return (HotkeyRebindOutcome.Off, HotkeyRebinding.Describe(HotkeyRebindOutcome.Off, HotkeyRegistrationStatus.Failed, candidate, current));
         }
 
+        // A chord Noto answers inside its own window is refused by name too: registered system-wide it would take the
+        // chord from the editor and every other app (#272).
+        if (InAppChords.CommandFor(candidate) is { } command)
+        {
+            Trace.WriteLine($"Noto.Hotkey rebind outcome=Refused refusal=Noto from={current} to={candidate} action={action}");
+            return (HotkeyRebindOutcome.Refused, $"{HotkeyRebinding.Show(candidate)} is Noto's {command} shortcut. The shortcut is still {HotkeyRebinding.Show(current)}.");
+        }
+
         // Another of Noto's own shortcuts is refused by name: Windows would only say the chord is taken.
         foreach (GlobalAction other in Enum.GetValues<GlobalAction>().Where(a => a != action))
         {
