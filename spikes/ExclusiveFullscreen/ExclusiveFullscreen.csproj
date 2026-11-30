@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SPIKE - throwaway. Not production code, not referenced by src/, not in Noto.sln.
+    Supports #186 / ADR-007 "Over an exclusive full-screen application": a tiny app that takes REAL exclusive
+    full-screen (DXGI SetFullscreenState on a flip-model swap chain) so Noto's behaviour over it can be checked.
+
+    Raw P/Invoke and vtable calls on purpose: no NuGet packages, no Windows App SDK, nothing to install.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Noto.Spike.ExclusiveFullscreen</RootNamespace>
+    <AssemblyName>Noto.Spike.ExclusiveFullscreen</AssemblyName>
+    <!-- A spike, not held to production standards (spikes/README.md). -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <AnalysisLevel>none</AnalysisLevel>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+</Project>
