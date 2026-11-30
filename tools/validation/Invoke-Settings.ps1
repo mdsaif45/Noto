@@ -92,6 +92,8 @@
     26 Ctrl+Enter hides Noto (#255, A11, G13): off by default, and off Ctrl+Enter on a card does what it always did
        (edits it; Noto stays shown); turned on, it is stored, Ctrl+Enter on a card hides Noto through the one dismissal,
        and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; set back off
+    27 a chord Noto uses in its own window is refused (#272): recording Ctrl+B for show and hide is refused by name
+       ("Ctrl+B is Noto's bold shortcut"), the stored binding is unchanged
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Settings.ps1 -NotoExe <frozen Release>\Noto.exe
@@ -947,6 +949,18 @@ try {
             Noto-Front '26 end'
             To-FolderList; Open-Settings-ByButton
             Set-Toggle 'CtrlEnterHidesSetting' $false
+            Close-Settings-ByBack
+        }
+
+        # ------------------------------------------------ 27 a window chord is refused (#272)
+        if (Want 27) {
+            Noto-Front '27'
+            Open-Settings-ByButton
+            $before = Stored 'activation.hotkey.binding'
+            $m = Trace-Mark; Recorder-Start
+            Send-ToNoto @($VK.CTRL) 0x42   # Ctrl+B
+            $refused = Wait-Trace $m 'Noto\.Hotkey rebind outcome=Refused refusal=Noto .*to=Ctrl\+B .*action=ShowHide'
+            Add-Result $run "27 recording Ctrl+B for show and hide is refused by name; the stored binding stays $before" ($refused -and (Recorder-Status) -match "Ctrl\+B is Noto's bold shortcut" -and (Stored 'activation.hotkey.binding') -eq $before) "status='$(Recorder-Status)' stored=$(Stored 'activation.hotkey.binding') trace: $(Trace-Since $m)"
             Close-Settings-ByBack
         }
 

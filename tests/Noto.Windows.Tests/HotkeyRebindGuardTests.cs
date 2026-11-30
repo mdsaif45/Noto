@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Noto.Core.Activation;
 using Xunit;
 
 namespace Noto.Windows.Tests;
@@ -182,6 +183,48 @@ public sealed class HotkeyRebindGuardTests
 
         // The current chord is part of the recorder's name, kept current.
         Assert.Contains("AutomationProperties.SetName(HotkeyRecorder, $\"Show and hide shortcut, {shown}. Select to change it.\");", Page, StringComparison.Ordinal);
+    }
+
+    // ---------------------------------------------------------------- window chords (#272)
+
+    [Fact]
+    public void The_rebind_refuses_a_chord_noto_uses_in_its_own_window_by_name_and_keeps_the_old_one()
+    {
+        string rebind = Body(App, "RebindHotkey");
+
+        Assert.Contains("InAppChords.CommandFor(candidate) is { } command", rebind, StringComparison.Ordinal);
+        Assert.Contains("is Noto's {command} shortcut. The shortcut is still {HotkeyRebinding.Show(current)}.", rebind, StringComparison.Ordinal);
+
+        // Refused before Windows is asked, so nothing is registered, released or stored.
+        int refused = rebind.IndexOf("InAppChords.CommandFor(candidate)", StringComparison.Ordinal);
+        Assert.True(refused < rebind.IndexOf("HotkeyRebinding.Rebind(", StringComparison.Ordinal));
+
+        // It reuses the refusal trace the settings harness reads.
+        Assert.Matches(@"CommandFor\(candidate\) is \{ \} command\)\s*\{\s*Trace\.WriteLine\(\$""Noto\.Hotkey rebind outcome=Refused refusal=Noto ", rebind);
+    }
+
+    [Fact]
+    public void Every_chord_the_editor_and_the_window_bind_is_on_the_refusal_list()
+    {
+        // The editor's table: (VirtualKey.B, false) is Ctrl+B, (VirtualKey.P, true) is Ctrl+Shift+P. A letter missing from
+        // the list is a chord a global shortcut could take, so a new editor chord fails here until it is listed.
+        string editor = Body(Code(Path.Join(Windows, "NoteEditorHost.xaml.cs")), "Chord");
+        var chords = Regex.Matches(editor, @"\(VirtualKey\.(?<key>[A-Z0-9]),\s*(?<shift>true|false)\)")
+            .Select(m => "Ctrl+" + (m.Groups["shift"].Value == "true" ? "Shift+" : string.Empty) + m.Groups["key"].Value)
+            .ToList();
+        Assert.True(chords.Count >= 15, "The editor's chord table was not read.");
+
+        // The window's accelerators in MainWindow.xaml: Key="N" Modifiers="Control,Shift".
+        string xaml = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml"));
+        var accelerators = Regex.Matches(xaml, @"<KeyboardAccelerator Key=""(?<key>[A-Z0-9])"" Modifiers=""(?<mods>[A-Za-z,]+)""")
+            .Select(m => m.Groups["mods"].Value.Replace("Control", "Ctrl", StringComparison.Ordinal).Replace(',', '+') + "+" + m.Groups["key"].Value);
+        Assert.NotEmpty(accelerators);
+
+        var missing = chords
+            .Concat(accelerators)
+            .Where(c => InAppChords.CommandFor(HotkeyChord.Parse(c)) is null)
+            .ToList();
+        Assert.True(missing.Count == 0, "Not on the InAppChords refusal list: " + string.Join(", ", missing));
     }
 
     // ---------------------------------------------------------------- helpers
