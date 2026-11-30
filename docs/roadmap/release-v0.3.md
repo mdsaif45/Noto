@@ -144,7 +144,7 @@ merged, and only then is the next one started.
 | 37 | Rebinding in-app shortcuts, and a chord for pinning | #266 | G52, G26 | A product decision before any building. Documentation only |
 | 38 | Move imported files to the Windows Recycle Bin | #267 | J29 | Off by default. Only files whose note was stored, only by a drop, and never deleted outright |
 | 39 | Preview a picture with Space | #268 | D35, G44 | An in-app full-size preview; Space keeps every meaning it already has |
-| 40 | Theme files: install, choose and manage | #269 | F2–F7, J22 | Built from #265's ADR; blocked until it merges |
+| 40 | Theme files: install, choose and manage | #269 | F2–F7, J22 | Built from #265's ADR, which merged as #271; the feature is the open PR #282 |
 
 The two documentation items come first, because they can merge while the desktop is unavailable for harness runs.
 
@@ -160,6 +160,9 @@ The two documentation items come first, because they can merge while the desktop
 | #277 | Preview a picture with Space (#268) |
 | #281 | Export, backup and restore retry a rename another process holds for a moment (#280) |
 | #283 | The parity recount: MUST 145 / 2 / 0 |
+| #289 | ADR-007 decides exclusive full-screen (#186): Noto does nothing over it; the code is #287 |
+| #290 | The code-signing research (#5) |
+| #291 | A test simulates the held handle instead of timing a real one (#280) |
 
 **Open, awaiting their harness runs on 2026-11-30:** #250, #259, #260, #261, #262, #263, #282, #284 (#272), #285 (#273),
 #286 (#274), and #264 (SDK 2.7.0). None is scored in the parity table until it merges.
@@ -167,7 +170,7 @@ The two documentation items come first, because they can merge while the desktop
 **Next:**
 
 1. The v0.3 tag gates. The owner: #161 and #30; #32 narrows the Windows claim. The #11 baseline is run by the agent after
-   the queue. The #5 research PR.
+   the queue. (The #5 research merged as #290; #5 itself stays open for the owner's publisher identity.)
 2. The v0.4 close-out: F11 window transparency first, then at most three more SHOULD rows.
 3. M5 and M6 later.
 
@@ -175,8 +178,8 @@ The two documentation items come first, because they can merge while the desktop
 
 | Item | Issue | Why last |
 |---|---|---|
-| Edge activation: Open Bar, Hot Side, drag to reveal | #185 | New always-present surfaces, so ADR-007 needs amending first |
-| Topmost over exclusive full-screen | #186 | Needs a decision in ADR-007 and a real exclusive full-screen app |
+| Edge activation: Open Bar, Hot Side, drag to reveal | #185 | **Done** (batches 4 and 5), after ADR-007 was amended |
+| Topmost over exclusive full-screen | #186 | **Decided 2026-11-30** (#289): ADR-007 says Noto does nothing over an exclusive full-screen app. The code is #287, which needs a real exclusive full-screen app to validate |
 | Dock mode | #203 | After #153's two-monitor half |
 
 ## Carried from v0.2: the owner's checks

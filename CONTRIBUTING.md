@@ -90,7 +90,10 @@ Noto uses [Conventional Commits](https://www.conventionalcommits.org/).
 Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`.
 
 Scopes follow the `area:` labels: `workspace`, `notes`, `windows`, `context`,
-`capture`, `search`, `storage`, `security`, `settings`, `installer`, `ui`.
+`capture`, `clipboard`, `search`, `storage`, `sync`, `security`, `settings`,
+`accessibility`, `installer`, `build`, `ui`. Where the feature has a better
+name, use it: `editor`, `folders`, `images`, `backup`, `import`, `shortcuts`.
+A documentation commit names the document: `parity`, `roadmap`, `adr-007`.
 
 ```text
 feat(workspace): add edge sidebar auto-hide
@@ -169,7 +172,7 @@ Noto is a background utility. These are requirements, not aspirations:
 
 | Budget | Target |
 | ------ | ------ |
-| Cold start to usable | under 1 second |
+| Cold start to usable | under 1 second (the first start after an install is held to 4 seconds: [quality-gates.md](docs/architecture/quality-gates.md#v01-budgets-2026-11-06-the-performance-and-stability-slice)) |
 | Sidebar open | perceptually instant |
 | Idle CPU | effectively zero |
 | Idle memory | small enough to forget about |

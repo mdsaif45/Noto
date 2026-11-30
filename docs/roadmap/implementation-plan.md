@@ -2,6 +2,13 @@
 
 Status: **Locked 2026-10-20.** The decisions are in section 9; the shortcut map is in section 10. A change to a locked decision is recorded here before code depends on it.
 
+**Amended 2026-11-30.** The plan is kept as locked on 2026-10-20: section 0 and every *Current status* column describe that day, not today (the current state is [progress.md](../project/progress.md)). Three locked decisions have since changed:
+- **Decision 3** (no default pin chord): the pin chord is `Alt+P`, decided in [shortcuts.md](../product/shortcuts.md) (#266) and built in the open PR #286. `Ctrl+Shift+P` stays insert picture.
+- **Decision 6** (no guided tour): a four-step welcome shipped in v0.1 ([ADR-021](../decisions/ADR-021-welcome.md)).
+- **Decision 8** (link titles opt-in): link titles are not fetched at all, since Noto never uses the network (v0.3, batch 3).
+
+In section 10, `Ctrl+P` for print (G25) is still unbuilt (the open PR #262).
+
 Sources audited:
 - `docs/product/*`, `docs/roadmap/roadmap.md`, `docs/project/progress.md`, the ADRs and `quality-gates.md`.
 - Code, tests and harness on `feat/slice1-motion`, which is main plus the whole Slice 1 stack.

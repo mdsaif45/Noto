@@ -16,8 +16,8 @@ Native, local-first, keyboard-first, and quiet.
 
 ---
 
-> **Status: v0.1, the Basic Release.** What is in it, and what is not yet, is
-> in the [CHANGELOG](CHANGELOG.md).
+> **Status: v0.2 is the latest release** (2026-11-15). What each release holds,
+> and what is not yet released, is in the [CHANGELOG](CHANGELOG.md).
 >
 > Noto is a drawer docked to a screen edge, shown and hidden by a global hotkey
 > and a tray icon. It holds:
@@ -138,7 +138,7 @@ The full set, with the trade-off each one commits us to:
 
 ```
   C# / .NET  +  WinUI 3  +  Windows App SDK  +  Win32 interop
-  SQLite (Microsoft.Data.Sqlite + Dapper), FTS5 for search
+  SQLite (Microsoft.Data.Sqlite, hand-written SQL), FTS5 for search
   Markdown as the note format
 ```
 
@@ -146,9 +146,9 @@ Two choices worth explaining, because both depart from the obvious answer:
 
 - **Not EF Core** — it cannot model FTS5, and full-text search is a core
   feature, not an add-on. ([ADR-003](docs/decisions/ADR-003-sqlite-data-access.md))
-- **WinUI 3 is provisional** — it is weak at translucency, click-through and
-  drag & drop, so the decision is gated on a full window-behaviour spike with
-  WPF as the designated fallback.
+- **WinUI 3 had to earn its place** — it is weak at translucency, click-through
+  and drag & drop, so it was accepted only after a full window-behaviour spike,
+  with WPF as the designated fallback. It passed on 2026-09-14.
   ([ADR-001](docs/decisions/ADR-001-native-windows-stack.md))
 
 ---
