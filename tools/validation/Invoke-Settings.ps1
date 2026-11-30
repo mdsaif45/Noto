@@ -938,9 +938,10 @@ try {
             $typed = (Find-ById 'NoteEditor').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
             $m = Trace-Mark; Send-ToNoto @(0x11) 0x0D
             $hid = Until { -not (Ev).WsVisible }
-            $saved = Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT Content FROM Notes WHERE Id = $n' -Parameters @{ '$n' = $NoteId }
-            $ok = $typed -eq "$before qz" -and $hid -and $saved -eq "$before qz" -and (Trace-Since $m) -match 'Noto\.Workspace request=Dismiss action=Hide'
-            Add-Result $run '26 on: Ctrl+Enter in a note on plain text hides Noto, the typed text saved' $ok "typed=[$typed] hid=$hid saved=[$saved] trace: $(Trace-Since $m)"
+            # The first card is the one edited, which an earlier case's new note may be rather than $NoteId: the typed text is looked for in the stored notes.
+            $saved = [int](Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT COUNT(*) FROM Notes WHERE Content = $c AND DeletedAt IS NULL' -Parameters @{ '$c' = "$before qz" })
+            $ok = $typed -eq "$before qz" -and $hid -and $saved -eq 1 -and (Trace-Since $m) -match 'Noto\.Workspace request=Dismiss action=Hide'
+            Add-Result $run '26 on: Ctrl+Enter in a note on plain text hides Noto, the typed text saved' $ok "typed=[$typed] hid=$hid stored copies=$saved trace: $(Trace-Since $m)"
 
             # Set back off.
             Noto-Front '26 end'
