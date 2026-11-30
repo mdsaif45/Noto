@@ -628,9 +628,9 @@ exit (Invoke-IsolatedRun $run -Title 'Images (ADR-019)' -Body {
         $since = @(Traces 'Noto\.Picture' | Select-Object -Skip $mark)
         $rendered = @($since | Where-Object { $_ -match 'Noto\.Picture rendered' })
         $size = [string]@($copied | Where-Object { $_ -like 'image=*' })[0]
-        $red = [int](@($copied | Where-Object { $_ -match '^red=(\d+)$' } | ForEach-Object { $Matches[1] })[0])
+        $redPixels = [int](@($copied | Where-Object { $_ -match '^red=(\d+)$' } | ForEach-Object { $Matches[1] })[0])
         Shot 'picture-copied'
-        Add-Result $run '19 Copy as picture from the card menu puts the note on the clipboard as a picture, its own picture drawn, and says so' ($saveOffered -and $null -ne $item -and $size -match '^image=[1-9]' -and $red -gt 0 -and $said -eq 'Picture copied.' -and $rendered.Count -eq 1) "save offered=$saveOffered copy offered=$($null -ne $item) clipboard='$($copied -join ' | ')' status='$said' trace='$($since -join ' | ')'"
+        Add-Result $run '19 Copy as picture from the card menu puts the note on the clipboard as a picture, its own picture drawn, and says so' ($saveOffered -and $null -ne $item -and $size -match '^image=[1-9]' -and $redPixels -gt 0 -and $said -eq 'Picture copied.' -and $rendered.Count -eq 1) "save offered=$saveOffered copy offered=$($null -ne $item) clipboard='$($copied -join ' | ')' status='$said' trace='$($since -join ' | ')'"
     }
     finally { if ($null -ne $savedClip) { Set-Clipboard -Value $savedClip } else { Set-Clipboard -Value $null } }
 
