@@ -30,7 +30,9 @@ Releases ship slices of the capability milestones below. On GitHub, a release is
 | Release | State | Plan | What it is |
 |---|---|---|---|
 | **v0.1** | released 2026-11-06 | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) | The Basic Release: M0, M1 and M2, and the core of M3 |
-| **v0.2** | planned | [release-v0.2.md](release-v0.2.md), [milestone](https://github.com/mdsaif45/Noto/milestone/11) | The v0.1 scope that was not built, the owner's feedback and the gaps found with it; mostly M3, with M0, M1, M2 and M4 items |
+| **v0.2** | released 2026-11-15 | [release-v0.2.md](release-v0.2.md), [milestone](https://github.com/mdsaif45/Noto/milestone/11) | The v0.1 scope that was not built, the owner's feedback and the gaps found with it; mostly M3, with M0, M1, M2 and M4 items |
+| **v0.3** | built, tag gates open | [release-v0.3.md](release-v0.3.md), [milestone](https://github.com/mdsaif45/Noto/milestone/12) | The 20 MUST rows v0.2 left open, the edge surfaces included; every MUST row but A8 and A18 is `[x]` |
+| **v0.4** | in progress | [sidenotes-parity.md](../product/sidenotes-parity.md) | SHOULD and ADAPT rows: printing, themes, shortcuts, and window transparency (F11) first |
 
 ```
   v0.2 by capability milestone
