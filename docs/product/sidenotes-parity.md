@@ -70,17 +70,17 @@ not scored, even when the application happens to meet it today (B25, C3).
 
 ### Current status
 
-Counted from the rows below on 2026-11-17, after v0.3's batches 1–3 merged (#208–#225). Each row a v0.3
+Counted from the rows below on 2026-11-30, after v0.4's merges. Open PRs #250, #259–#263 and #282 are not merged, so their rows are not scored. Each row a v0.3
 slice delivered says so in its Notes (**v0.3 score**), with its harness case:
 
 | Level | Rows | `[x]` | `[~]` | `[ ]` |
 | ----- | ---: | ----: | ----: | ----: |
-| MUST | 147 | 138 | 2 | 7 |
-| SHOULD | 66 | 23 | 2 | 41 |
-| ADAPT | 23 | 8 | 4 | 11 |
+| MUST | 147 | 145 | 2 | 0 |
+| SHOULD | 66 | 36 | 2 | 28 |
+| ADAPT | 23 | 14 | 3 | 6 |
 | BETTER | 5 | 4 | 0 | 1 |
 | DROP | 23 | — | — | 23 (never checked) |
-| **Total** | **264** | **173** | **8** | **83** |
+| **Total** | **264** | **199** | **7** | **35** |
 
 ```
 MUST [x]   A1 A2 A7 A9 A10 A12 A13 A14 A16 A17 A19 · B1–B5 B8 B10–B16 B19 B20
@@ -270,7 +270,7 @@ never as the only path to anything (principle 7).
 | `[x]` | B22 | Duplicate note | Not documented (folder duplication is) | Duplicate note | SHOULD | — | ⚠ provisional — UNKNOWN in SideNotes **v0.3 score (2026-11-16):** Duplicate in the card menu and Ctrl+Shift+D: a copy directly below with the same text, colour and mode, not pinned, not edited; pictures shared, never swept while any note references them (#232; `Invoke-NoteStack` case 53). |
 | `[x]` | B23 | Trash / restore | **None.** Recovery is backups only | Soft delete + recycle bin + restore | BETTER | — | ADR-002; M1 **v0.2 score (2026-11-13):** The Recycle Bin restores and permanently deletes notes and folders (`Invoke-RecycleBin`); B7 makes the pair whole. |
 | `[ ]` | B24 | Note templates | Not documented | **Not a parity requirement** | DROP | — | No evidence it exists. Do not build speculatively |
-| `[ ]` | B25 | Per-note width | Notes fill panel width; no per-note size | Notes fill panel width | MUST | — | ⚠ provisional — INFERRED. Met by construction today (the editor fills the panel); scored when the row stops being provisional |
+| `[x]` | B25 | Per-note width | Notes fill panel width; no per-note size | Notes fill panel width | MUST | — | ⚠ provisional — INFERRED. Met by construction today (the editor fills the panel); scored when the row stops being provisional **v0.4 score (2026-11-30):** Met by construction, verified in the code: `NoteEditorHost` is placed in the note card's single grid column with no width set (src/Noto.Windows/MainWindow.xaml, `CardEditor`), so it fills the pane; `Note` carries no width field (src/Noto.Core/Notes/Note.cs). No per-note width exists, and the requirement is that none does. |
 | `[ ]` | B26 | Empty note placeholder | Placeholder UI for empty notes | Placeholder text in an empty note | SHOULD | — | |
 
 **B7 and B23 are one decision, not two.** SideNotes deletes immediately behind
@@ -356,7 +356,7 @@ would be inventing a SideNotes feature, which this document forbids.
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
 | `[x]` | C1 | Folders | Folder list is top level; entering shows notes | Same two-level navigation model | MUST | — | **Done** — M2-1 (#57) + M2-2 (#60): replacing navigation, folder list ⇄ note list |
 | `[x]` | C2 | Create folder | `⌘N` in folder list; also via automation | `Ctrl+N` in folder list; also via URI / CLI | MUST | #192 | **Partial** — M2-1 (#57): `Ctrl+N` in the folder list focuses the name box, and Create adds the folder. No URI or CLI (H-rows) **v0.2 score (2026-11-13):** Unchanged: Ctrl+N, the **+** button (#148) and the folder menu; no URI or CLI. **v0.3 score (2026-11-16):** Also `noto://new-folder?name=` and `--new-folder` (#192). |
-| `[ ]` | C3 | Nesting depth | Flat, one level (no sub-folders documented) | **Flat, one level** | MUST | — | ⚠ provisional — INFERRED from absence. Met by construction (no `ParentId`; the UI is flat); scored when Q6 is resolved. Do not add nesting |
+| `[x]` | C3 | Nesting depth | Flat, one level (no sub-folders documented) | **Flat, one level** | MUST | — | ⚠ provisional — INFERRED from absence. Met by construction (no `ParentId`; the UI is flat); scored when Q6 is resolved. Do not add nesting **v0.4 score (2026-11-30):** Met by construction, verified in the code: `Folder` has no `ParentId` and says why (src/Noto.Core/Folders/Folder.cs), and the schema has none (src/Noto.Infrastructure/Storage/Migrations/SchemaV1.cs). Folders are one flat level. |
 | `[x]` | C4 | Enter folder | `⌘↓`; double-click, or single-click if enabled | `Ctrl+Down`; same single-click setting | MUST | — | **Partial** — M2-2 (#60): `Ctrl+Down` and double-click. The single-click **setting** is deferred with #9 settings **v0.2 score (2026-11-13):** Ctrl+Down, and Settings › Open with a single click (`Invoke-Settings` case 7). |
 | `[x]` | C5 | Leave folder / back | `⎋`; long-press back → recent folders | `Esc`; back control exposes recent folders | MUST | #193 | **Partial** — M2-2 (#60): `Esc` (A12 mode 1) and a visible Back control. Recent folders deferred — long-press is macOS-specific and no Windows equivalent is decided. A12's four behaviours landed with #16 slice 6 **v0.2 score (2026-11-13):** Unchanged: Back does not list recent folders. **v0.3 score (2026-11-16):** Back's menu (right-click, Shift+F10) and a Recent folders chevron list the folders last opened, never the open one (#193; `Invoke-NoteStack` case 52). |
 | `[x]` | C6 | Switch to last folder | `⌘⌥O` | Same action, Windows chord | MUST | #193 | **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** Ctrl+Shift+O switches to the folder open before this one, and back again; the card being edited is saved first (#193; case 52). |
@@ -508,8 +508,8 @@ architecturally.
 | `[~]` | D38 | Save web address quickly | Via the system Share extension | Clipboard capture + URI protocol | ADAPT | — | No Windows share sheet equivalent **v0.2 score (2026-11-13):** A note from the clipboard (F18, #157). No URI protocol. |
 | `[x]` | D39 | Code detection on paste | Detects pasted code → code block or code note | Same, with the same setting | SHOULD | — | **v0.3 score (2026-11-16):** Settings › Paste code as a code block, off by default: a conservative check in Core (`PastedCode`) fences pasted code; never inside a block, never on Ctrl+Shift+V (#187; `Invoke-Editor` case 24). |
 | `[x]` | D40 | Better pasting from ChatGPT | Cleanup of pasted LLM output | Sane paste cleanup for HTML/rich sources | SHOULD | — | Generalized; no per-product special case **v0.2 score (2026-11-13):** Ctrl+V pastes a page's HTML as Markdown, scripts and styles dropped (ADR-017 §10; `Invoke-Editor` case 17). |
-| `[ ]` | D41 | No auto-spaces on paste | Setting | Same setting | SHOULD | — | **v0.3 score (2026-11-16):** No setting needed: Noto never adds spaces. Paste inserts exactly the clipboard text (RichEdit's own paste never runs), pinned by a guard test and `Invoke-Editor` case 24. Left unchecked: the row asks for a setting, and the owner may still want one (#187). |
-| `[ ]` | D42 | Smarter pasted links | Resolves link titles when accessible | Same, **off by default** | SHOULD | — | Title resolution is a network call — principle 4 and 10 **v0.3 score (2026-11-16):** Deliberate difference: link titles are never fetched (principles 4 and 10, Noto never uses the network). A web address pasted over a selection makes a link (D53, always on since v0.1) (#187). |
+| `[ ]` | D41 | No auto-spaces on paste | Setting | Same setting | SHOULD | — | **v0.3 score (2026-11-16):** No setting needed: Noto never adds spaces. Paste inserts exactly the clipboard text (RichEdit's own paste never runs), pinned by a guard test and `Invoke-Editor` case 24. Left unchecked: the row asks for a setting, and the owner may still want one (#187). **v0.4:** The decision not to build a setting is final for now; it is recorded in this note and in the v0.3 score above. |
+| `[ ]` | D42 | Smarter pasted links | Resolves link titles when accessible | Same, **off by default** | SHOULD | — | Title resolution is a network call — principle 4 and 10 **v0.3 score (2026-11-16):** Deliberate difference: link titles are never fetched (principles 4 and 10, Noto never uses the network). A web address pasted over a selection makes a link (D53, always on since v0.1) (#187). **v0.4:** The decision not to build this is final for now; it is recorded here and in the D42 paragraph under this table (principles 4 and 10). |
 | `[x]` | D43 | Paste clipboard as note | Note from clipboard contents | Same (= B3) | MUST | #187 | Duplicate of B3 **v0.2 score (2026-11-13):** As B3: a global shortcut and the tray menu, no **+** menu. **v0.3 score (2026-11-16):** = B3: the **+** menu now offers it (#187). |
 | `[ ]` | D44 | Text replacement | macOS system Text Replacement works in notes | **No equivalent; do not build one** | DROP | — | Windows has no system-wide equivalent service |
 | `[x]` | D45 | Spell check | Active in notes; off in code mode | Windows spell check; off in code mode | ADAPT | — | Windows spell-check API, not NSSpellChecker **v0.2 score (2026-11-13):** Windows spell check is on in the editor. There is no code mode to turn it off in (D27). **v0.3 score (2026-11-16):** Windows spell check on in Markdown and Plain text, off in Code (#195). |
@@ -718,7 +718,7 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
 | `[x]` | G50 | Rebind global shortcuts | Record-shortcut UI for the global set | Same, for the global set | MUST | #198 | **v0.2 score (2026-11-13):** Four global shortcuts are rebindable in Settings: show and hide, new note, note from clipboard, search. No global change-side shortcut. **v0.3 score (2026-11-16):** All six global shortcuts are rebindable in Settings with a recorder: show and hide, new note, note from clipboard, Search, change side, keep open (#198). |
 | `[x]` | G51 | Escape behavior setting | 4 options | Same 4 options | MUST | — | The four options exist and are stored (A12); no settings UI to choose one. Re-scored 2026-10-13 from `[~]`: this row is the setting, and no user can reach it **v0.2 score (2026-11-13):** Settings › Escape, four options (`Invoke-Settings` case 5). |
-| `[ ]` | G52 | Rebind in-app shortcuts | Undocumented whether possible | Rebindable, with conflict detection | SHOULD | — | ⚠ provisional — UNKNOWN in SideNotes **v0.4 decision (2026-11-24):** Not now. In-app chords stay fixed, in one documented, conflict-free map (docs/product/shortcuts.md, #266); reopened only on the criteria there. A known gap at the M4 gate, not a DROP |
+| `[ ]` | G52 | Rebind in-app shortcuts | Undocumented whether possible | Rebindable, with conflict detection | SHOULD | — | ⚠ provisional — UNKNOWN in SideNotes **v0.4 decision (2026-11-24):** Not now. In-app chords stay fixed, in one documented, conflict-free map (docs/product/shortcuts.md, #266); reopened only on the criteria there. A known gap at the M4 gate, not a DROP. **v0.4:** The decision is final for now; it is recorded in [shortcuts.md](shortcuts.md) (#266) |
 
 ### Collisions with standard Windows shortcuts
 
