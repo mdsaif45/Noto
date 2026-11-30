@@ -72,6 +72,9 @@ These are left for later:
 - **E2** (a global search hotkey): P6.
 - **E4** (launching the URL on a note's second line): the rich-content slice, which brings scheme validation.
 - **E5** (Ctrl+Click opens the result's folder): the modifier is unknown.
+
+> **Dated note (2026-11-30).** All three have since been built: E2 as a rebindable global shortcut, off by default (#159); E4 as
+> Ctrl+R in Search (#197); E5 as Ctrl+Click or Ctrl+Enter on a result (#197).
 - **In-note find, filters and tags:** not documented in SideNotes (E8 note).
 
 ## Consequences

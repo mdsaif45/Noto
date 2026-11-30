@@ -119,9 +119,9 @@ The decoder rejects every one of these:
 
 There is no negotiation: a newer client is rejected and says so.
 
-`Uri` and `Cli` are reserved so that `noto://` links and command-line verbs
-need no second channel later. Their payloads are not defined, and they are
-rejected until a feature defines them. Code: `ActivationEnvelope`.
+`Uri` and `Cli` were reserved so that `noto://` links and command-line verbs
+need no second channel later. `Uri` is now defined (ADR-022); `Cli` is still
+reserved and rejected. Code: `ActivationEnvelope`.
 
 ### Pipe server
 
@@ -195,8 +195,9 @@ already inside it.
 - An owner it found shutting down also gets a refusal, not a takeover.
 
 **Requests:** v1's one command shows a window, so nothing destructive is
-reachable. Future payloads must be validated by their feature against an
-allow-list and never executed as text.
+reachable. A `Uri` payload (ADR-022) is validated against a closed allow-list
+of create-or-show verbs, and never executed as text. Future payloads must be
+validated the same way.
 
 ### Shutdown
 
@@ -261,7 +262,8 @@ Release builds.
 - A second launch shows Noto: hidden, minimized, behind another app, or on
   another desktop.
 - Crash recovery is immediate.
-- The envelope reserves `noto://` and CLI kinds without implementing them.
+- The envelope carries `noto://` links and command-line verbs (the `Uri` kind,
+  ADR-022) with no second channel; the `Cli` kind stays reserved.
 
 ### Negative
 
@@ -276,15 +278,17 @@ Release builds.
 
 ## Non-goals
 
-- `noto://` handling and command-line verbs: their payloads and validation.
+- `noto://` handling and command-line verbs: their payloads and validation
+  (decided later, in ADR-022).
 - A generic IPC or command bus.
 - The tray, always-on-top, login startup.
 - Logging (#7) and crash handling (#10).
 
 ## Future reconsideration criteria
 
-- **A protocol handler or CLI verbs arrive:** define the kind's payload, its
-  allow-list, and its version.
+- **Another verb kind arrives** (the `noto://` link and the command line are
+  ADR-022's `Uri` kind): define the kind's payload, its allow-list, and its
+  version.
 - **Noto ships as a sparse package (ADR-008):** the mechanism is unchanged,
   because it depends on neither identity nor `AppInstance`. Re-run the runtime
   harness on the packaged build.

@@ -19,7 +19,7 @@ The requirements that bear on it:
 | Requirement | Source |
 | ----------- | ------ |
 | Export must be lossless and round-trippable | ADR-002 — the data outlives the app |
-| Notes get stable URLs (`noto://note/<id>`) | SideNotes parity, row H2 |
+| Notes get stable URLs (`noto://note/<id>`) | SideNotes parity, row H5. As built (ADR-022), the scheme names folders, `noto://open/<folder-id>`; note links are a non-goal there |
 | Sync is possible later, bring-your-own-storage | ADR-002 |
 | The user can inspect the database directly | ADR-002 |
 

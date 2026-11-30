@@ -116,7 +116,7 @@ An earlier measurement of 46.9 s for the backup was the validation harness, not 
 - **Negative:**
   - Restore needs a restart (it replaces the open database). It is announced in the confirmation, and takes as long as the safety backup of what is there now.
   - Import cannot keep identifiers, so anything that refers to a note by id (none in v0.1) would not follow it.
-  - Automatic, scheduled backups (I8) and a user-chosen backup folder (I11) are not in this change; `backups\` holds only the restore safety copies.
+  - Automatic, scheduled backups (I8) and a user-chosen backup folder (I11) are not in this change; `backups\` holds only the restore safety copies. *Dated note (2026-11-30):* both have since been built (#15, #199, #233; see the amendment below), so `backups\` also holds the `auto-*` backups by default.
 
 ## Verification
 
@@ -134,3 +134,10 @@ Automatic backups (F15, #15; #199) go to the data root's `backups\` or a folder 
 - **A folder gone or not writable never costs a backup:** gone, it is not made again and the check is the data root's backups', as if none were chosen; one that refuses the backup has it written to the data root's backups instead. The trace says `written fell-back=default`, and Settings says so on its notice line each time it opens, while that folder is still the one chosen, until a backup lands there again.
 - **Changing the folder moves nothing:** the newest-backup cache is kept per folder, so a new folder is read at once and one with no automatic backups has one due.
 - **Restore** opens in the chosen folder while it exists, through the Windows App SDK's picker (Windows' own can start only in a known location); otherwise Windows' own in Documents, as before. **Back up…** still asks where to save. The safety backup a restore takes stays in the data root's `backups\`.
+
+## Amendment: dropped files, and a rename another process holds (2026-11-30)
+
+Two things built after this ADR touch its flows, and change none of its rules:
+
+- **Dropped files are imported too** (F9, #152). A Markdown or text file dropped on a folder or on its note stack becomes a note, and a picture a note holding it, first in that folder, through the same importer: one drop is one result and one Undo, which moves its notes to Noto's Recycle Bin. The files are copied, never changed. When Settings › Importing › *Move imported files to the Windows Recycle Bin* is on (off by default; J29, #267), the files whose notes were stored are then moved to **Windows'** Recycle Bin, only from a local fixed drive and never a read-only file, since the shell deletes outright where a drive has no bin (`ImportedFiles`). The folder Import of §5 does not move anything.
+- **A held rename is retried** (#280). Export, backup and restore each end by renaming a finished temporary into place. Windows Defender or the search indexer often has a just-written file open, so each tries again after 50, 100, 200, 400 and 800 ms (`TransientMove`) before it reports a failure. A missing source or folder fails at once.

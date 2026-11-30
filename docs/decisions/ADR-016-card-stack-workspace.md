@@ -55,6 +55,9 @@ folders  ──enter──▶  note stack (cards, edited in place)
 list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 ```
 
+> **Dated note (2026-11-30).** The card's bar on `main` is colour · Format · fold · delete (ADR-017 added Format). Pin and move
+> (to top, to bottom) are in the card's context menu (right-click, Shift+F10), not on the bar.
+
 | State | Body | How it is entered |
 |---|---|---|
 | Inactive | read view: the whole note; first line only when folded | default |
@@ -75,6 +78,9 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 | `event ContentChanged` | the source changed (P2.1 continuous persistence subscribes here) |
 | `event LeaveRequested(EditorLeave)` | the user asked to leave: `Escape`, `Next`, `Previous` |
 | `void PlaceCaret(CaretPlacement)` | `Start`, `End`, or a point (P2: a hit-tested position) |
+
+> **Dated note (2026-11-30).** `Load` now also takes the note's mode (`Load(NoteId, string markdown, NoteMode mode)`, ADR-017's mode amendment).
+> The other members are as listed.
 
 - In P1 the host contains a `TextBox`: the plain source, exactly as today.
 - In P2 its *inside* becomes the rich editor, driven by Core's markdown model and edit transforms. Callers do not change.
@@ -107,7 +113,7 @@ The **read view** has the same kind of seam: one method builds a card's body fro
 | card focused | Shift+F10, Menu key | the card's context menu |
 | editing | Esc | leave editing (save); the card stays focused |
 | editing | Ctrl+Alt+Up / Down | edit the previous / next card (G11, G12) |
-| editing | Tab | leaves the editor (no tab character in P1; list indentation arrives in P2) |
+| editing | Tab | leaves the editor (no tab character in P1). Since P2 it indents a list item, and in a Code note types four spaces (ADR-017); elsewhere it still moves focus |
 | anywhere in the stack | Ctrl+N | new note at the configured placement (B5), editing |
 | anywhere in the stack | Ctrl+Alt+Backspace | delete the focused / editing note (soft) |
 

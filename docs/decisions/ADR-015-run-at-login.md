@@ -16,6 +16,10 @@ and with it `StartupTask`. None of that exists yet:
 - there is no manifest, installer or updater;
 - signing (#5) is unresolved.
 
+> **Dated note (2026-11-30).** Since this was written, the packaging slice shipped an unsigned Velopack
+> installer (ADR-008), so an installer and an updater's hooks exist. The sparse package, its manifest and
+> signing do not: Noto is still unpackaged, and the `Run` value is still the mechanism.
+
 ADR-008 itself names the substitute while unpackaged: the registry `Run` key.
 
 A start at sign-in must not show anything. The user did not ask for the
@@ -43,13 +47,16 @@ workspace; Noto should simply be there when they do.
 - **The command never carries a data root.** A login start uses the default
   one.
 - **The only writes** are the tray's "Start Noto with Windows" turning it on or
-  off. Nothing registers or corrects itself at startup, so another copy of Noto
+  off, and, since the Settings surface arrived, its "Start Noto with Windows"
+  switch (the same registration, read the same way). The installer's uninstall
+  hook removes the value only when it starts that installed copy (ADR-008).
+  Nothing registers or corrects itself at startup, so another copy of Noto
   (a debug build, a test copy) never takes over the registration by running.
 
-`StartupTask`, the sparse package, signing and an installer are not part of
-this decision. When the packaging slice lands, it moves the registration to
-`StartupTask` and removes the `Run` value. There is one mechanism per
-deployment, never both.
+`StartupTask`, the sparse package and signing are not part of this decision.
+When the sparse package lands (it waits for signing; the unsigned installer
+shipped without it, ADR-008), it moves the registration to `StartupTask` and
+removes the `Run` value. There is one mechanism per deployment, never both.
 
 ### Windows' registration is the only truth
 
@@ -176,4 +183,5 @@ or make that process exit.
   `Run` value, once, on the first packaged run.
 - **Windows documents or changes the Startup apps format:** revisit the reading.
 - **The settings surface arrives (J4):** it shows the same three states, read
-  the same way.
+  the same way. (It has: Settings' "Start Noto with Windows" switch, with a note
+  and an "Open Startup apps" button when Windows has it disabled.)

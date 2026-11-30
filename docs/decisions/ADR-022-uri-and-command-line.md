@@ -167,14 +167,14 @@ A folder's context menu has **Copy link**, which copies `noto://open/<folder-id>
 
 ## Non-goals
 
-- Reading from Noto (list, export, query results) and a PowerShell module (H4).
+- Reading from Noto (list, export, query results) and a PowerShell module (H3).
 - Note links (`noto://note/<id>`), and opening a note at a position.
 - Opening a `noto://` link from inside a note: ADR-019's allow-list does not include it.
 - Any destructive verb.
 
 ## Future reconsideration criteria
 
-- **A read-side automation surface is wanted (H3, H4):** it needs a reply channel, which a link does not have; a named-pipe or COM surface, with its own ADR.
+- **A read-side automation surface is wanted (H3):** it needs a reply channel, which a link does not have; a named-pipe or COM surface, with its own ADR.
 - **Note links are wanted:** add the verb here, with its allow-list entry and its own reference rule.
 - **Noto ships as a sparse package (ADR-008):** declare the protocol in the manifest and stop writing the registry.
 - **A verb that changes or removes data is proposed:** it must not be reachable from a web page; it needs a confirmation the page cannot give, or a channel the page cannot reach.

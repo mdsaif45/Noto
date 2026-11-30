@@ -31,7 +31,7 @@ These records are the defense against that.
 | [ADR-014](ADR-014-tray-and-application-lifetime.md) | The notification-area icon and the application's lifetime | Accepted |
 | [ADR-015](ADR-015-run-at-login.md) | Run at login | Accepted |
 | [ADR-016](ADR-016-card-stack-workspace.md) | The card-stack workspace | Accepted |
-| [ADR-017](ADR-017-editor-model.md) | The editor model: hidden markup over the source | Accepted |
+| [ADR-017](ADR-017-editor-model.md) | The editor model: hidden markup over the source | Accepted — architecture; the long-note limits are **Provisional**, the Narrator and IME checks are release-candidate gates |
 | [ADR-018](ADR-018-search.md) | Search: one FTS5 index, one keyboard-first surface | Accepted |
 | [ADR-019](ADR-019-rich-content.md) | Rich content: links that open safely, and images kept beside the text | Accepted |
 | [ADR-020](ADR-020-data-portability.md) | Data portability: backup, restore, export and import | Accepted |
@@ -60,6 +60,7 @@ that does not change to accommodate them.
 | Spike | Question | Outcome |
 | ----- | -------- | ------- |
 | [Window behaviour](../architecture/spikes/window-behaviour.md) | Can WinUI 3 deliver Noto's window model? | **GO** — ADR-001 confirmed, provisional status removed |
+| [Hidden markdown](../architecture/spikes/hidden-markdown.md) | Can a `RichEditBox` hide markup while its text stays the source? | **GO** for the model — ADR-017; large-note speed and screen-reader output stay open |
 
 ---
 
