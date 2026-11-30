@@ -4,8 +4,8 @@ using Xunit;
 namespace Noto.Infrastructure.Tests.Portability;
 
 /// <summary>
-/// A move another process blocks for a moment is tried again; a real failure still fails (#280). The hold is made the way
-/// Windows Defender or the indexer holds a just-written file: a handle that shares nothing, let go a moment later.
+/// A move another process blocks for a moment is tried again; a real failure still fails (#280). The hold is simulated
+/// by a move that fails as a held file does for its first attempts, so no timing is involved; the last test holds a real file.
 /// </summary>
 public sealed class TransientMoveTests : IDisposable
 {
@@ -14,23 +14,44 @@ public sealed class TransientMoveTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public async Task A_folder_held_open_for_a_moment_moves_once_it_is_let_go()
+    public void A_move_blocked_for_a_moment_is_tried_again_until_it_succeeds()
     {
+        // The hold is simulated, not timed: a real handle released by a timer made this test flaky under load.
+        int attempts = 0;
         string work = Path.Join(_root, "export.partial");
         string final = Path.Join(_root, "export");
         Directory.CreateDirectory(work);
-        string file = Path.Join(work, "note.md");
-        await File.WriteAllTextAsync(file, "text");
+        File.WriteAllText(Path.Join(work, "note.md"), "text");
 
-        using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+        TransientMove.Run(() =>
         {
-            Task letGo = Task.Delay(300).ContinueWith(_ => held.Dispose(), TaskScheduler.Default);
-            TransientMove.Run(() => Directory.Move(work, final));
-            await letGo;
-        }
+            if (++attempts <= 3)
+            {
+                throw new IOException("The process cannot access the file because it is being used by another process.");
+            }
 
+            Directory.Move(work, final);
+        });
+
+        Assert.Equal(4, attempts);
         Assert.True(File.Exists(Path.Join(final, "note.md")));
         Assert.False(Directory.Exists(work));
+    }
+
+    [Fact]
+    public void An_access_denied_is_tried_again_too()
+    {
+        int attempts = 0;
+
+        TransientMove.Run(() =>
+        {
+            if (++attempts == 1)
+            {
+                throw new UnauthorizedAccessException();
+            }
+        });
+
+        Assert.Equal(2, attempts);
     }
 
     [Fact]
