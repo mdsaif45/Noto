@@ -111,9 +111,17 @@ repeated across events seconds apart. The receive time is read with
   Hide Noto          enabled when shown and a coordinator exists           -> dismissal (saves first)
   ───────
   Keep Noto open     ✓ when pinned; enabled when a coordinator exists      -> the pin path
+  Start Noto with Windows   ✓ when registered                              -> ADR-015
+  ───────
+  New note from clipboard   always                                         -> a launch, then a note (F18)
+  Settings…                 always                                         -> a launch, with Settings open
   ───────
   Quit Noto          always                                                -> the close path
 ```
+
+> **Dated note (2026-11-30).** The menu when this was written was Show, Hide, Keep Noto open and Quit. The
+> diagram above is the menu on `main`: Run at login (ADR-015), **New note from clipboard** (#157) and
+> **Settings…** were added later.
 
 - **Opened by** a right-click, Shift+F10 or the menu key (`WM_CONTEXTMENU`).
   Enter and Space on the icon arrive as `NIN_SELECT`.
@@ -132,9 +140,10 @@ repeated across events seconds apart. The receive time is read with
     foreground goes back to where it was.
 - **The choice is returned by the menu loop** (`TPM_RETURNCMD`). `WM_COMMAND` is
   not handled, so another process cannot choose Quit by sending one.
-- **Not in the menu:** settings, diagnostics, update checks. Run at login was
-  added later as "Start Noto with Windows" (ADR-015), read from Windows when the
-  menu opens.
+- **Not in the menu when this was written:** settings, diagnostics, update
+  checks. Run at login was added later as "Start Noto with Windows" (ADR-015),
+  read from Windows when the menu opens, and so were "New note from clipboard"
+  and "Settings…". Diagnostics and update checks are still not in it.
 
 ### Closing still quits
 

@@ -155,6 +155,8 @@ Both the number and the fallback are **provisional**. They are an engineering bo
 
 Today's plain TextBox takes 479 ms for 100 KB. **No fallback is implemented: every note is styled.** The constraint stays provisional only until the RC reference machine confirms these numbers. Scrolling a very long note is not yet measured.
 
+> **Dated note (2026-11-30).** `StyledSpanLimit` was the spike's working name: no such constant exists in the code. The fallback is not implemented and every note is styled, as the paragraph above says. The 400-span number stays provisional; only the RC reference machine can retire it.
+
 **The rule meanwhile:** a normal note is never silently degraded from polished rendered editing to raw markdown merely because it is long. If any fallback survives into v0.1, it is an intentional, documented UX decision, validated on representative real-world notes, with its own visible presentation, and it gets its own entry in this ADR.
 
 ### 6. Accessibility (RELEASE-CANDIDATE GATE)
@@ -216,7 +218,7 @@ Parity B19: notes save themselves; there is no save command. Before P2.1, text w
   - `Invoke-NoteStack.ps1` cases 8, 9, 32 and 40, which now expect the write;
   - every harness that forces a failed save bins the note before typing, so autosave cannot write first.
 
-Parity B19 stays `[ ]` until the RC re-score (implementation plan, decision 4).
+Parity B19 stayed `[ ]` until the RC re-score (implementation plan, decision 4). It is `[x]` since the v0.2 score (2026-11-13).
 
 ### 9. The editor slice precisely (2026-11-03)
 

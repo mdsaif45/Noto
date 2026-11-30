@@ -86,6 +86,7 @@ UNC paths are refused: opening one contacts a server, as a web link does, but si
 - **Removal:** deleting the image's line deletes the reference. Undo brings it back, since the file is still there.
 - **Sweep:** once per start, off the UI thread, a file in `attachments` is deleted when Noto named it, no note refers to it (binned notes included) and it is older than 7 days. The 7 days let undo, the bin and a crash mid-edit all keep their image. A sweep that cannot read the notes or the folder deletes nothing.
 - **Not in v0.1:** an image's own menu (copy, save, preview: D32, D33, D35) and screenshots by hotkey.
+  - *Dated note (2026-11-30):* the menu has since been built: Copy picture (#187), Save picture as… (#235) and an in-app preview on Space (#268). Screenshots by hotkey are still not built.
 
 ### 5. Order: two PRs, one design
 
