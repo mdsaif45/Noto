@@ -168,7 +168,7 @@ public sealed partial class MainWindow
     {
         PictureExport export = PictureExport;
         var root = (Grid)((DataTemplate)WorkspaceContent.Resources["NotePictureTemplate"]).LoadContent();
-        var fill = (UIElement)root.Children[0];
+        UIElement fill = root.Children[0];
         var tints = (Grid)root.Children[1];
         var note = (StackPanel)root.Children[2];
         var view = (MarkdownReadView)note.Children[0];
