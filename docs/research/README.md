@@ -11,6 +11,7 @@ Research conducted before implementation, September 2026.
 | [windows-landscape.md](windows-landscape.md) | What Windows supports, what it does not, and where the obvious implementation is a trap |
 | [ux-analysis.md](ux-analysis.md) | Interaction lessons, drawn mainly from competitors' unresolved complaints |
 | [product-opportunity.md](product-opportunity.md) | The conclusion: where the gap is and whether it is worth building |
+| [code-signing.md](code-signing.md) | What signing costs, how long it takes, what an unsigned build shows users, and the owner decisions (#5) |
 
 ## Raw material
 
