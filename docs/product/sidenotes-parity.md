@@ -1,7 +1,7 @@
 # SideNotes Parity Specification
 
 **Status:** Draft
-**Last updated:** 2026-11-24 — G26's chord and G52 decided ([shortcuts.md](shortcuts.md), #266); the counts unchanged (see *Current status*)
+**Last updated:** 2026-11-30 — B25 and C3 scored with evidence, status recounted (see *Current status*); G26's chord and G52 decided 2026-11-24 ([shortcuts.md](shortcuts.md), #266)
 **Milestone:** [M3 — SideNotes Parity](../roadmap/roadmap.md#m3--sidenotes-parity--the-first-product)
 **Source:** [sidenotes-feature-inventory.md](../research/_raw/sidenotes-feature-inventory.md) — SideNotes 1.6.5, macOS
 
