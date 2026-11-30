@@ -32,7 +32,7 @@
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
         content is pinned Dark under a see-through window, and the chosen theme is set on the drawer below it)
-    19  a theme file (#269, ADR-023): docs/themes/example.nototheme ("Harbour") seeded into the isolated data root's
+    20  a theme file (#269, ADR-023): docs/themes/example.nototheme ("Harbour") seeded into the isolated data root's
         themes folder and chosen in the setting draws the drawer in its light background, on the very brushes Colors.xaml
         declares (trace shared=True); Settings' Theme row shows Harbour; choosing Default there applies it live
         (trace applied=Default), stores an empty setting, and gives Noto's own surface back
@@ -499,7 +499,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
 
     Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 14) ($shots -join ' ')
 
-    # 19 - #269: a theme file. Seeded the way the harness seeds settings: copied into this run's data root only.
+    # 20 - #269: a theme file. Seeded the way the harness seeds settings: copied into this run's data root only.
     $themes = Join-Path $script:data 'themes'; Assert-UnderRun $run $themes
     New-Item -ItemType Directory $themes -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot '..' '..' 'docs' 'themes' 'example.nototheme') (Join-Path $themes 'Harbour.nototheme')
@@ -528,7 +528,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
     Start-Sleep -Milliseconds 400
     $own = [System.Drawing.ColorTranslator]::FromHtml((Top-Edge).Surface)
     $stored = Stored-ThemeFile
-    Add-Result $run '19 a theme file draws the drawer in its colours on the shared brushes; Settings shows it; Default restores Noto''s own, live and stored' ($applied -and (Distance $themed $harbourBackground) -le 3 -and $shown -eq 'Harbour' -and $restored -and $stored -eq '' -and (Distance $own $ownBackground) -le 3) "themed surface=$($themed.Name) (want EEF2F5) row='$shown' default surface=$($own.Name) (want F3F3F3) stored='$stored'; trace: $(@($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match 'Noto\.Theme' }) -join ' | ')"
+    Add-Result $run '20 a theme file draws the drawer in its colours on the shared brushes; Settings shows it; Default restores Noto''s own, live and stored' ($applied -and (Distance $themed $harbourBackground) -le 3 -and $shown -eq 'Harbour' -and $restored -and $stored -eq '' -and (Distance $own $ownBackground) -le 3) "themed surface=$($themed.Name) (want EEF2F5) row='$shown' default surface=$($own.Name) (want F3F3F3) stored='$stored'; trace: $(@($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match 'Noto\.Theme' }) -join ' | ')"
     if (-not (Stop-Noto $script:noto)) { throw 'Noto did not exit cleanly' }
 }) }
 finally {
