@@ -1,7 +1,7 @@
 # Competitor-Derived Enhancements
 
 **Status:** Placeholder — populated at M7
-**Last updated:** 2026-09-14
+**Last updated:** 2026-11-30: the per-note lock and automation API rows
 
 ---
 
@@ -64,9 +64,9 @@ committed** — each needs the five questions answered when M7 is reached.
 | Notezilla | Reminders with snooze | Four of eight competitors have them; principle 1 rules out a scheduling *subsystem*, not a simple per-note reminder | post-v1 |
 | Notezilla | Memoboards | A patch for desktop clutter Noto avoids by design — probably REJECT | — |
 | Zhorn | Sleep / wake scheduling | Genuinely good idea, unusual | M7 |
-| Zhorn | A public automation API | Only automation surface in the Windows set | M5 |
+| Zhorn | A public automation API | Only automation surface in the Windows set. Partly met already: `noto://` and the command line shipped in v0.3 as parity rows (ADR-022) | M5 |
 | MS Sticky Notes | Automatic source capture and recall | The same instinct as contextual notes, narrowly implemented | M6 |
-| Simple Sticky | Per-note password lock | Table stakes; already an MVP privacy item | M3 |
+| Simple Sticky | Per-note password lock | Table stakes. ADR-002 calls it the first privacy mechanism, but it is not built and has no parity row, so it is out until a row exists (implementation-plan §7, CE13) | undecided |
 
 ---
 

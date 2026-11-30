@@ -3,6 +3,12 @@
 **Status:** Complete
 **Verdict:** **CHANGE** — proceed, but not into implementation until the items below are closed.
 
+> **Note, 2026-11-30.** This audit is a snapshot of 2026-09-14 and is kept as
+> written. Since then B1 and B2 are closed: the framework gate passed the same
+> day (ADR-001, Accepted) and `sidenotes-parity.md` exists, with a row for every
+> documented SideNotes feature. Noto now has an implementation: v0.1 shipped on
+> 2026-11-06. ADR-005 and ADR-006 are still Proposed, deferred to M6.
+
 ---
 
 ## Why this audit exists

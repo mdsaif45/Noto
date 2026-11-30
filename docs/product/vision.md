@@ -1,7 +1,7 @@
 # Noto — Product Vision
 
 **Status:** Draft
-**Last updated:** 2026-09-14
+**Last updated:** 2026-11-30: where the four modes stand; the editor question
 
 ---
 
@@ -98,6 +98,11 @@ Four modes over one set of notes:
 
 They are not four features. They are four answers to *where should this
 information be right now*, and a note moves freely between them.
+
+> **Where the four stand, 2026-11-30.** Workspace and capture are built: the
+> drawer, and global shortcuts for a new note and a note from the clipboard.
+> Floating notes are not built. Contextual notes are not built either; they are
+> M6, and ADR-005 and ADR-006 stay Proposed until then.
 
 ---
 
@@ -260,8 +265,9 @@ This vision deliberately does not yet settle:
 - **Is there patent risk** around window-following notes? @/Anchored asserts
   "Patent Pending" on the anchoring concept. Scope is unknown and prior art
   exists, but this needs a real check before it becomes a headline claim.
-- **How much editor is enough?** Markdown and checklists, certainly. Tables and
-  images are less clear.
+- **How much editor is enough?** Markdown and checklists, certainly. Images are
+  in (ADR-019). Tables are out: SideNotes does not document them (parity D18,
+  DROP).
 - **Does Noto ever sync?** Post-v1 at the earliest, and bring-your-own cloud
   drive if at all.
 

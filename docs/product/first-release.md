@@ -1,9 +1,17 @@
 # The First Release — SideNotes Parity on Windows
 
 **Status:** Proposed
-**Last updated:** 2026-09-14
+**Last updated:** 2026-11-30: a note on release numbers; privacy, domain and
+floating-note rows corrected
 **Supersedes:** the earlier `mvp.md`, which framed the first release around
 validating the contextual-notes thesis
+
+> **Note, 2026-11-30.** The release numbers below are the 2026-09-14 plan. The
+> Basic Release plan ([basic-release.md](../roadmap/basic-release.md), 2026-11-02)
+> superseded them: v0.1 was released 2026-11-06, v0.2 on 2026-11-15, v0.3 is
+> built and v0.4 is in progress ([roadmap.md](../roadmap/roadmap.md#releases)).
+> v0.9, parity hardened, is still the target this document describes. The count
+> of rows scored is in [sidenotes-parity.md](sidenotes-parity.md), never here.
 
 ---
 
@@ -118,17 +126,17 @@ Driven by the parity specification, not by this list. Summarised:
 | Area | Notes |
 | ---- | ----- |
 | **Foundation** | Native Windows shell, local SQLite, migrations, logging, settings, tray, startup, error handling, crash recovery |
-| **Domain** | Notes, folders (flat), tags, attachments, tasks — with commands and events (ADR-010) |
+| **Domain** | Notes, folders (flat), tags — with commands and events (ADR-010). Pictures are files beside the text, named in the markdown, and tasks are checklist lines in it: there is no `Attachment` or `Task` type (ADR-019) |
 | **Workspace** | Edge drawer, left/right, auto-hide, width, global shortcut, note list, folder navigation, drag & drop |
 | **Editor** | **Invisible markdown** (ADR-004, revised), formatting, checklists, code mode, colour swatches, links, separators |
 | **Organization** | Pinning, folding, reordering, colours, moving between folders |
 | **Search** | FTS5 full-text, keyboard-first |
-| **Floating notes** | A presentation kind (ADR-009), not a separate architecture |
+| **Floating notes** | A presentation kind (ADR-009), not a separate architecture. Not built, and no parity row yet ([sidenotes-parity.md](sidenotes-parity.md) §14) |
 | **Appearance** | Light/dark/system, high contrast, fonts, text size, design tokens (ADR-011) |
 | **Keyboard** | The full parity shortcut set; **every activation surface independently disableable** |
 | **Data** | Import, **export to markdown**, backup, restore |
 | **Integration** | `noto://` protocol, clipboard, drag & drop |
-| **Privacy** | Per-note lock, no telemetry, capture exclusion |
+| **Privacy** | No telemetry, and nothing a note holds in a log. Per-note lock and capture exclusion are **not built**: capture exclusion is M5 (ADR-007 §5), and the lock has no parity row, so it waits for one (ADR-002 names it the first privacy mechanism; implementation-plan §7, CE13) |
 | **Quality** | Performance budgets measured, accessibility, mixed-DPI multi-monitor, Win10 22H2 and Win11 24H2 |
 
 ---
@@ -184,7 +192,7 @@ the work in M4, and that milestone is a gate for this reason.
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| Framework gate fails and Noto moves to WPF | The window spike is the first work in M0, before any application code |
+| Framework gate fails and Noto moves to WPF | The window spike is the first work in M0, before any application code. It passed on 2026-09-14 (ADR-001, Accepted) |
 | **Parity scope is larger than it looks** — the inventory found ~273 items, 47 shortcuts and 40 preferences | The specification is derived from source documentation, so the size is known rather than discovered. M3 is deliberately the longest milestone. |
 | The invisible-markdown editor is underestimated | SideNotes needed a full editor rebuild (1.5) to ship it. Treated as a major piece of work, not a display toggle. |
 | Mixed-DPI multi-monitor defects | In the test matrix from M2 |

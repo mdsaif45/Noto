@@ -29,10 +29,10 @@ blog, Stack Overflow, or GitHub issue. **UNKNOWN** = unverified.
 | R3 | Window following will visibly lag | HIGH | **Managed** — scoped hooks, coalescing, hide during drag |
 | R4 | No stable window identity exists | HIGH | **Designed around** — composite fingerprint (ADR-006) |
 | R5 | Virtual desktop APIs undocumented, IIDs change per build | HIGH | **Avoided** — derive from `DWMWA_CLOAKED` (ADR-007) |
-| R6 | Explorer drag & drop has open WinUI 3 bugs | MED-HIGH | **Gated** — validation spike in M0 (ADR-001) |
+| R6 | Explorer drag & drop has open WinUI 3 bugs | MED-HIGH | **Validated** — the M0 spike passed (ADR-001) and Explorer drops work (#31 closed) |
 | R7 | Package identity required for notifications/startup | MED | **Resolved** — sparse package (ADR-008) |
 | R8 | No built-in tray icon in WinUI 3 | MED | `H.NotifyIcon.WinUI` or raw `Shell_NotifyIcon` |
-| R9 | WinUI 3 maturity; slow bug turnaround | MED | **Gated** — ADR-001 is provisional, WPF is the fallback |
+| R9 | WinUI 3 maturity; slow bug turnaround | MED | **Accepted** — the gate passed and ADR-001 is Accepted; WPF stays the fallback only if a later defect demands it |
 | R10 | AppBar + per-monitor DPI is a minefield | MED | **Avoided** — snapped topmost window (ADR-007) |
 
 **The two that shaped the architecture most:** R4, because it has no clean
@@ -191,7 +191,7 @@ hardware-accelerated windows.
 
 ### Drag and drop (R6)
 
-Open WinUI 3 bugs spanning 2020–2025. Validated by an M0 spike (ADR-001).
+Open WinUI 3 bugs spanning 2020–2025. Validated by an M0 spike (ADR-001); Explorer drops are verified (#31).
 
 **Noto must never run elevated** — drag and drop is broken in elevated
 processes, and no feature needs elevation.
@@ -270,7 +270,7 @@ The honest summary from research:
 `AllowsTransparency=true` with `WindowStyle=None`. The cost is dated visuals
 and no Mica.
 
-ADR-001 takes WinUI 3 **provisionally**, because the blocking-severity problem
+ADR-001 took WinUI 3 **provisionally** (it is now Accepted: the spikes passed on 2026-09-14), because the blocking-severity problem
 (per-pixel click-through) is not a Noto requirement and the highest remaining
 risk (opacity) has a clean workaround — but requires three validation spikes in
 M0, with WPF as the designated fallback:

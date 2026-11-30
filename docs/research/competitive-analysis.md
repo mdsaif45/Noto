@@ -367,4 +367,4 @@ Recorded rather than guessed. None currently blocks the MVP decision.
 | 5 | New Sticky Notes — whether it now hard-requires a Microsoft account | Sharpens the local-first contrast |
 | 6 | Simple Sticky Notes — several feature pages returned 404 | Minor |
 
-Items 2 and 3 should be done before the Context Engine milestone (M5) begins.
+Items 2 and 3 should be done before the Context Engine milestone (M6) begins.

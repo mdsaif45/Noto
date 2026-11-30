@@ -6,6 +6,13 @@
 **Constrained by:** [`../product/principles.md`](../product/principles.md), [`../product/first-release.md`](../product/first-release.md)
 
 
+> **Note, 2026-11-30.** The Noto column has moved on in places: images in notes
+> shipped (ADR-019), and Print went from REJECT to a SHOULD parity row
+> ([printing.md](printing.md)). Capture exclusion and per-note lock are still
+> unbuilt (M5, and no parity row; see
+> [first-release.md](../product/first-release.md)). The parity specification is
+> the live record.
+>
 > **Note, 2026-09-14.** This matrix was written when the plan was sequenced
 > around validating contextual notes. The strategy has since changed to
 > **SideNotes parity first** — see

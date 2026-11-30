@@ -3,6 +3,13 @@
 **Research date:** 2026-09-14
 **Status:** Conclusion of the research phase
 
+> **Note, 2026-11-30.** The version numbers here (v0.5 for application-level
+> context, v0.6 for window-level) are from the plan that was sequenced around
+> validating context. The strategy changed to SideNotes parity first
+> ([strategy-audit-2026-09.md](../product/strategy-audit-2026-09.md)): contextual
+> notes are now M6, after hardening, and the version labels were superseded by
+> the Basic Release plan. The findings and the thesis are unchanged.
+
 ---
 
 ## The thesis in one paragraph
