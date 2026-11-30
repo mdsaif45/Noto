@@ -215,11 +215,12 @@ not held. The stack's `Ctrl+Alt` chords use arrows and Backspace, and AltGr type
    the hotkey: bold stops working in Noto's editor, and in every other application. The same goes for `Ctrl+N`,
    `Ctrl+Shift+P`, and `Alt+P` once G26 is built. **Fix:** refuse, by name, any chord in the window, list or editor
    tables above, as another global chord is refused today. A bug issue follows.
-2. **With Narrator on, moving a card or a folder one place has no keyboard path.** Narrator takes every
+2. **Moving a card or a folder one place with Narrator on (resolved, #273).** Narrator takes every
    `Ctrl+Alt+arrow` and `Ctrl+Alt+Shift+arrow` for itself (#202, recorded in `NoteStackGuardTests`). #202 gave fold and
-   unfold and previous and next an `Alt+Shift` chord. Fold all has the list bar's menu. But G17, G18 and C9 (move one
-   place) have neither: the menus offer only Move to top and Move to bottom. **Fix:** Move up and Move down in the card
-   and folder menus, with the existing chords shown beside them. A bug issue follows.
+   unfold and previous and next an `Alt+Shift` chord, and fold all has the list bar's menu. Move one place (G17, G18,
+   C9) now has the card and folder menus' **Move up** and **Move down**, before Move to top, with the chords shown
+   beside them. They run the chords' own command, are disabled at the edge of the pin group and in a sorted folder,
+   and are reached by Shift+F10 or the Menu key.
 3. **`Ctrl+.` (G33) against the Microsoft Pinyin IME**, which uses `Ctrl+.` to switch its punctuation. This is known
    and accepted ([plan §10.3](../roadmap/implementation-plan.md#103-conflict-matrix)): while that IME is on, it wins, and
    Check or uncheck in the format menu still works. It is listed here so it is not found again.

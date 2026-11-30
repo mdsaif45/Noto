@@ -2204,6 +2204,10 @@ public sealed partial class MainWindow : Window
         }
 
         menu.Items.Add(mode);
+        // Move up and Move down run the chords' own command: Narrator takes Ctrl+Alt+Shift+arrows, so the menu is the
+        // keyboard path for a Narrator user (#273).
+        menu.Items.Add(MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => ReorderCard(card.Id, RepositionDirection.Up), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Up)));
+        menu.Items.Add(MenuItem("Move down", "Ctrl+Alt+Shift+Down", () => ReorderCard(card.Id, RepositionDirection.Down), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Down)));
         menu.Items.Add(MenuItem("Move to top", string.Empty, () => ReorderCard(card.Id, RepositionDirection.Top), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Top)));
         menu.Items.Add(MenuItem("Move to bottom", string.Empty, () => ReorderCard(card.Id, RepositionDirection.Bottom), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Bottom)));
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -2508,6 +2512,9 @@ public sealed partial class MainWindow : Window
             ? MenuItem("Unpin", string.Empty, () => PinFolder(folder.Id, pinned: false))
             : MenuItem("Pin", string.Empty, () => PinFolder(folder.Id, pinned: true)));
         IReadOnlyList<Folder> folders = Execute(_listFolders.Execute);
+        // The same one-place move as the chords, for a Narrator user who cannot press them (#273).
+        menu.Items.Add(MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => MoveFolder(folder.Id, RepositionDirection.Up), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Up).Moves));
+        menu.Items.Add(MenuItem("Move down", "Ctrl+Alt+Shift+Down", () => MoveFolder(folder.Id, RepositionDirection.Down), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Down).Moves));
         menu.Items.Add(MenuItem("Move to top", string.Empty, () => MoveFolder(folder.Id, RepositionDirection.Top), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Top).Moves));
         menu.Items.Add(MenuItem("Move to bottom", string.Empty, () => MoveFolder(folder.Id, RepositionDirection.Bottom), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Bottom).Moves));
         menu.Items.Add(new MenuFlyoutSeparator());
