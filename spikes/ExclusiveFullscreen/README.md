@@ -54,7 +54,7 @@ dotnet build spikes/ExclusiveFullscreen/ExclusiveFullscreen.csproj -c Release
 ```
 
 Output: `spikes/ExclusiveFullscreen/bin/Release/net9.0-windows/win-x64/Noto.Spike.ExclusiveFullscreen.exe`
-(framework-dependent, needs the .NET 9 desktop runtime; Noto's own machine has it).
+(framework-dependent, needs the .NET 9 desktop runtime).
 
 ## Run
 
