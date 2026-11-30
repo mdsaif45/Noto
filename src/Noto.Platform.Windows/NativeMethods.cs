@@ -158,6 +158,10 @@ internal static unsafe partial class NativeMethods
         ref DISPLAY_DEVICEW lpDisplayDevice,
         uint dwFlags);
 
+    /// <summary>The shell's QUERY_USER_NOTIFICATION_STATE, as an HRESULT and the value (UserNotification.Query).</summary>
+    [LibraryImport("shell32.dll")]
+    internal static partial int SHQueryUserNotificationState(out int pquns);
+
     [LibraryImport("shcore.dll")]
     internal static partial int GetDpiForMonitor(nint hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
