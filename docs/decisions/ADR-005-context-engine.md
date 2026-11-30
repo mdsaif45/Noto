@@ -110,11 +110,11 @@ Noto resolves the most specific identity it can obtain cheaply and reliably:
   ----------------------------------------------------------------------
   finest        document / file path            UI Automation        later
                 URL (browser address)           UI Automation        later
-                window (durable identity)       ADR-006              M5
-  coarsest      application (exe / AUMID)       process query        M5
+                window (durable identity)       ADR-006              M6
+  coarsest      application (exe / AUMID)       process query        M6
 ```
 
-**MVP (M5) ships the bottom two rungs only.** Application-level and
+**MVP (M6) ships the bottom two rungs only.** Application-level and
 window-level binding are achievable with cheap, documented, reliable signals.
 The finer rungs are deliberately deferred to their own milestone and ADR —
 they are the differentiator, and getting them wrong is worse than not having
@@ -207,7 +207,7 @@ unoccupied position is automatic *and* exact, and principle 6 commits us to it.
 
 **Layering makes it shippable.** Full document-level resolution is a research
 problem. Application-level resolution is a week. The ladder lets Noto deliver
-real value in M5 while keeping the harder rungs as clearly-scoped later work,
+real value in M6 while keeping the harder rungs as clearly-scoped later work,
 rather than as a milestone that never completes.
 
 **Pure resolution logic makes it testable.** Windows integration cannot be

@@ -1,7 +1,7 @@
 # Deletion Semantics — Design Gate
 
 **Related:** [#13 design gate](core-note-engine-design.md), migration 002
-**Status:** Proposal — **not implemented**
+**Status:** Proposal, since **implemented**: delete and restore (#13), then purge, empty and the Recycle Bin (§13, P1.1 and P1.3)
 **Date:** 2026-09-14
 **Verdict:** **ACCEPTED** — `DeletedWithFolderId` rejected (§5); the revised migration shipped as 002
 
@@ -456,10 +456,10 @@ I7's test oracle is now strict: every active note lives in a live folder.
 It is not observable through any current entry point:
 - every command is dispatched on the UI thread;
 - one process owns a data root (ADR-013);
-- the planned CLI routes through that owner (implementation plan R12).
+- the command line routes through that owner: a second launch hands its request to the running Noto (ADR-013, ADR-022), and its five verbs never delete.
 
 When a second writer becomes possible, the repository should report why it refused, and the handler should map that.
 
 ### Purge and later content
 
-Attachments (P3) are removed by the same purge transactions: the P3.0 design extends this table, never a second purge path.
+Pictures are not removed by a purge. A picture is a file beside the database that a note's text refers to (ADR-019 §4; there is no `Attachments` table), so a file no note refers to, binned notes included, is swept once per start when it is more than seven days old.

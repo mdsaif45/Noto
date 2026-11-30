@@ -152,10 +152,13 @@ Before the first public release:
 > unchanged; this records that it is not built yet.
 
 Noto ships unpackaged today (`WindowsPackageType=None`): there is no sparse
-manifest, installer, updater or certificate. Signing (#5): see *Signing* below.
+manifest, updater or certificate. (The Velopack installer was built later:
+see *The installer, unsigned* below.) Signing (#5): see *Signing* below.
 Until the sparse package lands, run at login uses the registry `Run` key this
 ADR names as the substitute (ADR-015). The packaging slice owns moving it to
-`StartupTask` and removing the `Run` value; uninstall must remove it too.
+`StartupTask` and removing the `Run` value; the uninstall hook already removes it
+(*Uninstall*, below). `noto://` does not wait for the sparse package either: the
+installer's hooks register the scheme per user in the registry (ADR-022).
 
 ### Single instance (A17)
 
@@ -171,6 +174,8 @@ build.
 > unchanged: the sparse package still has to be signed. This records the
 > options, prices and lead times found, and the recommendation. Prices are as
 > published on the dates checked; they change, so re-check before buying.
+> [The 2026-11-30 research](../research/code-signing.md) extends it and is the more
+> recent source for prices and rules.
 
 **What must be signed, and why.**
 - **The identity (sparse) package.** Microsoft: it "must be signed with a

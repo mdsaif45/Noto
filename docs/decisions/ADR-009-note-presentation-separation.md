@@ -202,13 +202,22 @@ decided before any code exists.
 
 ### Testing requirements
 
-- [ ] **Architecture test: `Noto.Core` has no reference to `Noto.Windows`,
+- [x] **Architecture test: `Noto.Core` has no reference to `Noto.Windows`,
       `Noto.Presentation`, or any UI framework assembly**
-- [ ] **Architecture test: no `Noto.Core` type exposes a coordinate, size,
+      (`ArchitectureBoundaryTests.Core_does_not_reference_platform_or_presentation_assemblies`, #20)
+- [x] **Architecture test: no `Noto.Core` type exposes a coordinate, size,
       monitor or window handle**
+      (`ArchitectureBoundaryTests.Core_exposes_no_presentation_concept`, #20)
 - [ ] A note with sidebar plus two floating presentations round-trips
 - [ ] Deleting a note cascades its presentations
 - [ ] Deleting a presentation leaves the note intact
+
+> **2026-11-30.** The last three are for presentations that do not exist yet: there is
+> no `NotePresentations` table, no `Noto.Presentation` project, and the sidebar is the
+> only surface. The workspace's presentation logic lives in `Noto.UseCases.Workspace`
+> (architecture-overview.md). `Noto.Core` has no `Attachment` or `Task` type either,
+> though the diagrams above list them: a picture is a file the note's text refers to,
+> and a task is a line of markdown.
 
 ---
 

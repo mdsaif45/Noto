@@ -94,6 +94,11 @@ the editor is built. It is not an acceptable end state for parity.
 - images — depends on the attachment model
 - footnotes, definition lists, math — no evidence of need
 
+> **2026-11-30.** Images are no longer deferred: ADR-019 §4 keeps them as files beside
+> the database and the note refers to them as `![name](attachments/…)`. Live-styled
+> editing is built (ADR-017), so "the MVP ships without it" under *Negative*
+> below is history. Tables remain deferred.
+
 **Explicitly rejected:**
 
 - arbitrary embedded HTML — a security surface (principle 10) with no

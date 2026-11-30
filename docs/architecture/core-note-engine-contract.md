@@ -30,6 +30,19 @@ order — a product-visible decision the contract had not made.
 **Q2 needed no amendment.** Its obligation already cites O1/O2, and O2 is stated
 in full in §5; the ordering was specified, not silent (see §5a).
 
+**Since the freeze (2026-11-30).** This contract is the engine as it was frozen for v0.1; its rules still hold, and it is not
+rewritten. What has been added or built since, none of it altering a rule above:
+
+- **Commands.** `SetNoteMode` (a note's mode, schema v5), `DuplicateNote` and `DuplicateFolder` (B22, #232), `FoldNotesInFolder`
+  (fold all) and `SetFolderNoteSort` (#242, schema v6) join the 27 below, 32 in all. The composition root registers 27 of them: the five tag commands
+  have no surface yet.
+- **Ordering.** `ListNotesInFolder` still returns O2. A folder's `NoteSort` (Name, Created, Modified) is applied to that list afterwards
+  (`NoteSorts.Apply`), so `SortOrder` is never rewritten by a sort.
+- **Schema.** The database is at version 6 (data-model.md). §12's "SchemaV2 is sufficient" was true at the freeze.
+- **§14, deferred.** Purge and the bin (deletion-semantics §13), search (#17, ADR-018), export (ADR-020) and Markdown rendering (the
+  editor, ADR-017) are built. Attachments are files, not rows (ADR-019). Presentations and context bindings are still not built.
+- **`StorageFailure.WriteFailed`**, "declared and currently unused" in §6, is the value every repository write now raises.
+
 **Authoritative sources:**
 
 | Document | Status |
@@ -384,8 +397,8 @@ a business constraint on `Tags.Name`. It is **never** used for an existing
 
 **Infrastructure stays as-is:** `StorageException` + `StorageFailure`
 (`Unknown, CannotOpen, Corrupt, MigrationFailed, SchemaTooNew, WriteFailed`).
-`WriteFailed` is declared and currently unused — it is the value the #13 write
-path will use. **`StorageFailure` gains no domain values.**
+`WriteFailed` was unused when this was frozen; it is the value the #13 write
+path raises. **`StorageFailure` gains no domain values.**
 
 **Error messages never contain note content** (principle 10, and
 `StorageException`'s own doc comment).

@@ -1,7 +1,7 @@
 # Architecture Overview
 
 **Status:** Draft
-**Last updated:** 2026-10-12 (implementation status; the tray and the application's lifetime, ADR-014)
+**Last updated:** 2026-11-30 (audited against `main`: implementation status, projects, performance budgets, open questions)
 **Decisions:** [ADR-001](../decisions/ADR-001-native-windows-stack.md),
 [ADR-003](../decisions/ADR-003-sqlite-data-access.md),
 [ADR-005](../decisions/ADR-005-context-engine.md)
@@ -10,22 +10,22 @@
 
 ## Implementation status
 
-> **Added 2026-10-05, measured on `main` @ `6917692`; single-instance rows
-> updated by A17.** This document describes
+> **Added 2026-10-05, measured on `main` @ `6917692`; rows re-measured on
+> `main` @ `a073573`, 2026-11-30.** This document describes
 > the **target** architecture. Several components below are designed but not
 > built, and the code differs where noted. Nothing in this section changes the
 > design; it stops the design being read as the current state.
 
 | Described below | On `main` today |
 |---|---|
-| `WindowCoordinator` owns every window (*The four surfaces*) | **Partly built.** A small `WindowCoordinator` carries out every activation request for the one workspace window — the hotkey's toggle and a second launch (#16 slice 5, A17). `App.xaml.cs` still creates and docks the window; window behaviour lives in `Noto.Platform.Windows` |
+| `WindowCoordinator` owns every window (*The four surfaces*) | **Partly built.** A small `WindowCoordinator` carries out every activation request for the one workspace window — the hotkey's toggle and a second launch (#16 slice 5, A17). `App.xaml.cs` still creates and docks the workspace window, and creates the Open Bar's handle window (#185); window behaviour lives in `Noto.Platform.Windows`. Only the sidebar surface exists: there are no floating, contextual or capture windows |
 | Single process (*Shape*) | **Built (A17, ADR-013).** One process per data root: a named mutex decides the owner before the database opens; a second launch hands its request over one local named pipe and exits |
-| Command dispatch and events, e.g. `NoteCreated` (*Commands and events*, *Data flow*) | **Built** (#21). The registry, dispatcher and event hub exist; the UI's five mutations are dispatched; `CreateNote` announces `NoteCreated`. No other event exists yet and nothing in the application subscribes; queries stay direct |
+| Command dispatch and events, e.g. `NoteCreated` (*Commands and events*, *Data flow*) | **Built** (#21). The registry, dispatcher and event hub exist. The composition root registers 27 commands (the tag commands exist in `Noto.UseCases` but no surface calls them yet), 19 of which announce one of 16 events. One subscriber exists, on `NoteMoved` (the recent move targets); the window refreshes by re-reading. Queries stay direct |
 | `NoteService`; a repository using Dapper (*Data flow*) | **Not as described.** Handlers carry the rules; repositories use hand-written SQL on `Microsoft.Data.Sqlite`. Dapper was removed |
-| Database and file I/O on the thread pool (*Threading*) | **Not built.** All database work is synchronous on the UI thread |
-| Startup phases: tray in phase 1, window created lazily (*Startup*) | **Not as described.** The data root is claimed first and the activation pipe started (A17); then settings load and the hotkey registers before the window, but the window is created and activated eagerly in `OnLaunched`. The tray icon is added after the window and its coordinator exist, not in phase 1 (#16 slice 7, ADR-014). A start at sign-in (`--login`, ADR-015) creates the window hidden and never activates it until the user asks |
-| Error policy: an unreadable database is refused with a message; unhandled exceptions are logged and open notes saved (*Error handling*) | **Built** (#10, on #7's log). A database that cannot start is refused with a message naming the file. An unhandled exception is recorded, the open note saved once and Noto ended once. There is no restart and no crash-loop detection |
-| FTS5, attachment files, logging in Infrastructure (*Projects*) | **Partly built.** Logging is (#7, `RollingFileLog`); FTS5 and attachment files are not (#17, attachments) |
+| Database and file I/O on the thread pool (*Threading*) | **Partly built.** Backup, export, import, restore and the picture sweep run on the thread pool. Ordinary database work (notes, folders, search) is synchronous on the UI thread |
+| Startup phases: tray in phase 1, window created lazily (*Startup*) | **Not as described.** The data root is claimed first and the activation pipe started (A17); the failure record is read for a crash loop (#10); then the database opens, settings load and the six global hotkeys register before the window, but the window is created and activated eagerly in `OnLaunched`. The tray icon is added after the window and its coordinator exist, not in phase 1 (#16 slice 7, ADR-014). A start at sign-in (`--login`, ADR-015) creates the window hidden and never activates it until the user asks |
+| Error policy: an unreadable database is refused with a message; unhandled exceptions are logged and open notes saved (*Error handling*) | **Built** (#10, on #7's log). A database that cannot start is refused with a message naming the file. An unhandled exception is recorded, the open note saved once and Noto ended once. There is no restart. A Noto that failed three times soon after a start, within half an hour, stops instead of failing again and asks whether to start anyway (`CrashLoop`) |
+| FTS5, attachment files, logging in Infrastructure (*Projects*) | **Built.** Logging (#7, `RollingFileLog`), FTS5 (schema v4, ADR-018) and the files beside the database (`AttachmentStore`, ADR-019 §4). There is no `Attachments` table: a note refers to its pictures from its text |
 
 ## Shape
 
@@ -43,7 +43,7 @@ launch hands its request to the running Noto and exits (ADR-013).
   |   commands, handlers, events, queries (ADR-010)           |
   +----------------------------------------------------------+
   |                     Noto.Core                             |
-  |   Note  Folder  Tag  Attachment  Task  (M1)               |
+  |   Note  Folder  Tag  Markdown  Images  Search             |
   |   domain rules and services                               |
   |                                                           |
   |   NO Win32. NO SQL. NO XAML.                              |
@@ -54,8 +54,8 @@ launch hands its request to the running Noto and exits (ADR-013).
   |  Noto.Infrastructure  |    |   Noto.Platform.Windows      |
   |                       |    |                              |
   |  SQLite, migrations   |    |  P/Invoke, window management |
-  |  repositories, FTS5   |    |  hotkeys, tray, clipboard    |
-  |  files, settings, log |    |  DPI, monitors, capture      |
+  |  repositories, FTS5   |    |  hotkeys, tray, login        |
+  |  files, settings, log |    |  DPI, monitors, shell        |
   +-----------------------+    +------------------------------+
               |                              |
         +-----v------+              +--------v--------+
@@ -105,12 +105,13 @@ implementation or a test seam that earns it — nowhere else.
 | `Noto.UseCases` | Commands, handlers, events, queries (ADR-010) | Core |
 | `Noto.Core` | Domain model and services. Targets plain `net9.0`, so a Windows dependency is impossible rather than merely discouraged | — |
 | `Noto.Infrastructure` | SQLite, repositories, migrations, FTS5, files, settings, logging | Core |
-| `Noto.Platform.Windows` | All Win32 interop: window management, hotkeys, clipboard, capture, DPI, monitors | Core |
+| `Noto.Platform.Windows` | All Win32 interop: window management, hotkeys, tray, run at login, shell, DPI, monitors | Core |
 | `Noto.UI` | The design system: tokens, themes and styles as XAML resources (ADR-011) | — |
 | `Noto.Windows` | The WinUI 3 application: startup, composition root, XAML, views | UseCases, Infrastructure, Platform.Windows, UI |
 | `Noto.Core.Tests` | Domain, command and **architecture boundary** tests | Core |
 | `Noto.UseCases.Tests` | Use-case and boundary tests | UseCases |
-| `Noto.Infrastructure.Tests` | Storage, migration, search tests | Infrastructure |
+| `Noto.Infrastructure.Tests` | Storage, migration, search, portability tests, and the command handlers against real SQLite | Infrastructure |
+| `Noto.Windows.Tests` | Platform primitives, wiring guards that read the application's source, and the architecture enforcement tests below. It reads the built `Noto.Windows`; it does not reference it | Platform.Windows |
 
 **The layer is named `Noto.UseCases`, not `Noto.Application`.** The latter
 shadows `Microsoft.UI.Xaml.Application` and forces fully-qualified names
@@ -124,8 +125,10 @@ architecture tests.
 The rules that span layers are checked against the built application in
 `Noto.Windows.Tests` (`ArchitectureEnforcementTests`, #20):
 - a repository write is reachable only from a command handler (ADR-010);
-- `Noto.UI` references no other Noto layer. Presentation view models arrive with the workspace in M2;
-creating an empty project for them now would be a directory for appearance.
+- `Noto.UI` references no other Noto layer.
+
+The workspace's presentation logic (`NoteStackSession`, `RecycleBin`, `WorkspacePreferences`) lives framework-free in
+`Noto.UseCases.Workspace`, so no `Noto.Presentation` project was created for it (2026-11-30).
 
 `Noto.Sync` is **not created yet**. ADR-002 defers sync past v1, and empty
 directories for appearance are forbidden.
@@ -219,7 +222,7 @@ Reads do not go through commands — wrapping queries in command ceremony buys
 nothing. Dispatch is an explicit registry, not reflection, because startup time
 is a hard budget.
 
-**As built (#21), in `Noto.UseCases.Commands`:**
+**As built (#21), in `Noto.UseCases.Commands`** (the command and event counts today are in the status table):
 
 - `CommandRegistry` names each command, its handler's `Handle` and, if it has
   one, its event, in the composition root. Registering a command twice throws.
@@ -250,18 +253,18 @@ is a hard budget.
   user types in editor
         |
         v
-  NoteViewModel          debounced, ~300ms
+  MainWindow             autosave: 1 s after the last key, 5 s at most
+        |                (Autosave); also on hide and on leaving the note
+        v
+  UpdateNoteContent      command: validation, UpdatedAt stamp (ADR-010)
         |
         v
-  NoteService            validation, domain rules
-        |
-        v
-  NoteRepository         Dapper, parameterised SQL
+  SqliteNoteRepository   hand-written, parameterised SQL
         |
         v
   SQLite                 UPDATE Notes ...
         |
-        +--> AFTER UPDATE trigger --> NotesFts reindexed
+        +--> AFTER UPDATE OF Content trigger --> NotesFts reindexed
 ```
 
 Search index maintenance is a database trigger, not application code. The index
@@ -306,6 +309,10 @@ Principle 3 allows under one second, cold. The work is staged accordingly:
 
 The sidebar window is not created until it is first needed. The user's
 perception of startup is "the hotkey works", not "everything is loaded".
+
+*As built (2026-11-30):* the staging is the target, not the code. The window is created in `OnLaunched`, after the
+hotkeys and before the tray icon (see the status table). What is deferred is the picture sweep and the automatic
+backup check, which run a little after the start, off its path.
 
 ---
 
@@ -355,7 +362,12 @@ anything else succeeding: a log write that throws is skipped, the shutdown runs
 in a `finally`, and the exit runs even if releasing a resource throws.
 
 An unobserved task is only recorded: .NET does not end the process for it.
-There is no restart, no crash-loop detection and no telemetry.
+There is no restart and no telemetry.
+
+**A crash loop** (F16, #10). The failure record (`failures.txt` in the data root, times only) keeps the last ten
+failures. When the start finds three that each came within a minute of their start, within the last half hour
+(`CrashLoop`), Noto does not start again by itself: it says so, names the data folder and asks whether to start
+anyway. A start at sign-in (`--login`) ends without a message.
 
 ### Logging
 
@@ -390,16 +402,18 @@ in the data root.
 
 ## Performance budgets
 
-From principle 3. These are enforced, not aspirational.
+From principle 3. These are enforced, not aspirational. The numbers below are the v0.1 budgets, set from measurement;
+where one differs from this document's first draft, the reason and the measurements are in
+[quality-gates.md](quality-gates.md).
 
 | Budget | Target | How it is held |
 | ------ | ------ | -------------- |
-| Cold start to usable | < 1s | staged startup; no EF Core (ADR-003) |
-| Sidebar open | instant | window pre-created after first use, then reused |
-| Search | as fast as typing | FTS5, debounced input |
-| Idle CPU | ~0 | event-driven; no polling; scoped hooks only |
-| Idle memory | small | lazy windows; no full note cache |
-| Window follow | no visible lag | coalesced to ~16ms; hidden during drag |
+| Start | hotkey registered ≤ 350 ms warm; folder list drawn ≤ 1 s p90; first start after an install ≤ 4 s | no EF Core (ADR-003); settings read once; one window |
+| Sidebar open | < 100 ms, hotkey to in front | the window is kept and shown again, not rebuilt |
+| Search | < 100 ms p90 at 10,000 notes | FTS5 (ADR-018), debounced input |
+| Idle CPU | < 0.1% | event-driven; no polling; scoped hooks only |
+| Idle memory | < 150 MB working set | after 5 s hidden Noto trims its working set (`ProcessMemory.Trim`); no full note cache |
+| Window follow | no visible lag | contextual notes (M6), not built: coalesced to ~16ms; hidden during drag |
 
 ---
 
@@ -407,10 +421,11 @@ From principle 3. These are enforced, not aspirational.
 
 ```
   Noto.Core.Tests             fast, no OS      the bulk of the tests
-    context resolution
-    binding matching
-    visibility rules
-    markdown parsing
+    markdown parsing, titles, ordering
+    command results, settings keys
+    architecture boundary tests
+    (context resolution, binding matching
+     and visibility rules arrive with M6)
 
   Noto.Infrastructure.Tests   real SQLite      correctness of data
     migrations, every upgrade path
@@ -437,7 +452,7 @@ identified it as the dominant recurring defect theme in comparable software.
 
 | Question | Resolved by |
 | -------- | ----------- |
-| Does WinUI 3 survive the validation gate? | ADR-001 spikes, in M0 |
-| Markdown renderer choice | M1, must be small and maintained |
-| Where the visibility policy lives when several bindings match at once | M5 |
-| Attachment storage layout on disk | M1, blocks backup/export |
+| Does WinUI 3 survive the validation gate? | **Resolved 2026-09-14:** yes (ADR-001) |
+| Markdown renderer choice | **Resolved:** none. Noto parses a SideNotes-sized subset itself (`Noto.Core.Markdown`, ADR-017) and styles a `RichEditBox` |
+| Where the visibility policy lives when several bindings match at once | M6 (contextual notes) |
+| Attachment storage layout on disk | **Resolved:** `attachments\<ULID>.<type>` beside the database, referred to from the note's text (ADR-019 §4); backup and export carry them (ADR-020) |

@@ -115,6 +115,17 @@ wired correctly — only that no deferred reference has been rendered yet.
 | **Motion** | WinUI's own: Faster 83 ms, Fast 167 ms, Normal 250 ms, curve `0,0,0,1` (amended 2026-10-19; see *Amendments*) |
 | **Interaction states** | Rest, Hover, Pressed, Selected, Disabled, **Focused** |
 
+> **As built, 2026-11-30.** The table above is the design, and rule 4 below keeps the set
+> small: tokens are added when a surface needs one. What `Noto.UI` holds is a subset.
+> Spacing is 4, 8, 12, 16 and 24 (`SpaceXS` to `SpaceXL`); radius is Small, Medium and
+> Pill; typography is Body, Caption and Heading (three sizes) with Code and Symbol
+> families; there is no Elevation group. Surfaces are Window, Sidebar, Card (with hover
+> and selected), Input, Code and Scrim; there is no Floating, Overlay or Dialog surface,
+> and no Success, Warning or Info colour (Danger is a text colour). The component styles
+> are `ListRow`, `FolderRow`, `NoteRow`, `FolderPane`, buttons and the Settings controls;
+> the note card is built in `Noto.Windows`, and the rest of the component list is not
+> built. Each theme (Light, Dark, HighContrast) has the same keys.
+
 ### The note palette
 
 Parity B15 requires **six note colours plus none** ("Six, not 'some'"), G23/G24
@@ -395,7 +406,8 @@ value is a token; nothing here adds a literal.
 - A theme file may set only the colour properties ADR-023 lists, each mapped to
   tokens here; never high contrast, focus or the search-match pair. Two tokens
   join the text group, `TextQuote` and `TaskMark` (Light and Dark: the
-  `TextSecondary` values; high contrast: GrayText).
+  `TextSecondary` values; high contrast: GrayText). **Decided, not built:** neither
+  token is in `Noto.UI` yet; they arrive with the theme loader (#269).
 - A theme is applied by setting the colour of the Light and Dark brushes Noto
   already has, so *brushes per theme* and the Light/Dark switch are unchanged.
   An alias of a token a theme can change names the brush, never the colour.

@@ -71,6 +71,14 @@ migrations versioned by `PRAGMA user_version`.**
 Full-text search uses **FTS5 external-content virtual tables** kept in sync with
 triggers.
 
+> **Amended 2026-11-30: Dapper was never adopted.** The #13 design gate
+> ([core-note-engine-design.md](../architecture/core-note-engine-design.md) §12)
+> recommended removing the unused reference, and the commit that shipped migration 002 did. The
+> repositories use hand-written readers on `Microsoft.Data.Sqlite`, which is Option C
+> below. Nothing else here changed: the FTS5 external-content table and its triggers
+> shipped in schema v4 (ADR-018), and the hand-written migrations run on
+> `PRAGMA user_version`, now at 6. "With Dapper" is the decision as first written.
+
 ---
 
 ## Rationale

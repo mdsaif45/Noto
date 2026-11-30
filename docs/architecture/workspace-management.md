@@ -339,6 +339,15 @@ B6 adds no colour, no template and no motion.
 - **When the item has left the list**, focus goes to the next item, else the previous, else the list or Back. Never nowhere.
 - **Selection** is by id, never by index (ids survive the re-read).
 
+### Since Phase B (2026-11-30)
+
+The sections above record Phase B as designed and built then; they are not rewritten. What has changed since:
+
+- **Menus.** The card menu and the folder menu both have *Duplicate* (B22, #232), and the card's has Ctrl+Shift+D. The note list's *More* menu has *Sort by* (#242).
+- **Pin still has no chord** on `main`. [shortcuts.md](../product/shortcuts.md) decides `Alt+P` (G26); it is not built.
+- **Files from outside Noto** are no longer refused: dropping files on the note list, on a folder row or on the Open Bar imports them (Phase F, ADR-020; #185). The *refused* rows above are Phase B's.
+- **The key map.** The B6 table above is the Phase B map. The current map, with every chord Noto has, is [shortcuts.md](../product/shortcuts.md).
+
 ## 4. PRs
 
 | PR | Contents |

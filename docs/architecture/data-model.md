@@ -1,33 +1,47 @@
 # Data Model
 
-**Status:** Draft
-**Last updated:** 2026-09-14
+**Status:** Current for schema v6. `NotePresentations` and `ContextBindings` are designs, not built.
+**Last updated:** 2026-11-30 (audited against `main`; the SQL below is the shipped schema)
 **Decisions:** [ADR-002](../decisions/ADR-002-local-first-storage.md),
 [ADR-003](../decisions/ADR-003-sqlite-data-access.md),
 [ADR-004](../decisions/ADR-004-markdown-content.md),
 [ADR-006](../decisions/ADR-006-window-binding-identity.md)
 
 
-> **Implementation note, 2026-09-14.** Migrations 001 (#8) and 002 have
-> shipped. The live schema is **Folders, Notes, Tags, NoteTags, Settings**.
-> `Attachments`, `NotesFts`, `NotePresentations` and `ContextBindings` are
-> documented below but **not yet created**; a test asserts their absence so the
+> **Implementation note, updated 2026-11-30.** The database is at **schema version 6**
+> (`PRAGMA user_version`; the migrations are `src/Noto.Infrastructure/Storage/Migrations/SchemaV1.cs` to
+> `SchemaV6.cs`). The live tables are **Folders, Notes, Tags, NoteTags, Settings**, and the FTS5 index
+> **NotesFts**. A test asserts that `Attachments`, `NotePresentations` and `ContextBindings` do not exist, so the
 > schema cannot drift ahead of the code.
 >
-> Four differences from the sketch below, all deliberate:
+> | Version | What it did |
+> | ------- | ----------- |
+> | 1 (#8) | Folders, Notes, Tags, NoteTags, Settings |
+> | 2 | `Notes.Title` removed (an existing title was kept as a heading in the content); `Folders.IsPinned` and `DeletedAt` added |
+> | 3 | Triggers refuse an active note without a folder (I7); any such note was moved to the recycle bin |
+> | 4 (#17) | `NotesFts`, an external-content FTS5 index on `Content`, and the triggers that keep it exact (ADR-018) |
+> | 5 | `Notes.Mode`: `Markdown` (every note already there), `Code` or `PlainText` |
+> | 6 (#242) | `Folders.NoteSort`: `Manual` (every folder already there), `Name`, `Created` or `Modified` |
+>
+> The differences from the first sketch, all deliberate:
 >
 > - **Identifiers are ULIDs stored as `TEXT`**, not `INTEGER PRIMARY KEY`
 >   ([ADR-012](../decisions/ADR-012-entity-identifiers.md)).
+> - **The colour columns are `ColorKey`**, a palette key, never a hex value.
 > - **`Folders` has no `ParentId`.** Folders are flat, matching SideNotes
 >   (parity row C3).
-> - **`Notes` has no `Title`** (migration 002). Parity row B16 states the title
+> - **`Notes` has no `Title`** (migration 2). Parity row B16 states the title
 >   is the first line of the content and there is "no separate title field". A
 >   stored title is a second source of truth that diverges. Existing titles were
 >   preserved into the content as headings, never discarded.
-> - **`Folders` has `IsPinned` and `DeletedAt`** (migration 002), required by
+> - **`Notes` has no `IsArchived` or `IsLocked`.** Neither was ever created: archiving was rejected (design §5) and
+>   per-note locking is not built.
+> - **There is no `Attachments` table.** A picture is a file beside the database, and the note's own text refers to
+>   it (ADR-019 §4).
+> - **`Folders` has `IsPinned` and `DeletedAt`** (migration 2), required by
 >   parity rows C8 and C11.
 >
-> Migration 002 also established two runner capabilities: a pre-migration safety
+> Migration 2 also established two runner capabilities: a pre-migration safety
 > copy for migrations that transform user data, and per-migration control of
 > foreign key enforcement. The second is not optional — rebuilding `Notes` with
 > enforcement on silently empties `NoteTags`, measured.
@@ -43,8 +57,8 @@ outlive the application. That imposes three rules:
 2. the schema is documented, and changing it is a breaking change requiring a
    migration
 3. **only the minimal model actually required.** The initial project direction
-   listed eleven candidate entities; this model has six entity tables plus one
-   join table, one FTS5 virtual table, and one settings table.
+   listed eleven candidate entities; this model has three entity tables
+   (Folders, Notes, Tags) plus one join table, one FTS5 virtual table, and one settings table.
 
 Entities are added when a feature needs them, not in anticipation.
 
@@ -53,20 +67,17 @@ Entities are added when a feature needs them, not in anticipation.
 ## Entities
 
 ```
-  Folder ──┐
-           │ 0..1
-           v
-         Note ──< NoteTag >── Tag
-           │
-           ├──< Attachment
-           │
-           ├──< Task              (checklist items)
-           │
-           └──< NotePresentation  (floating now, contextual at M6)
+  Folder ──< Note ──< NoteTag >── Tag        built
+              │
+              └── pictures: files beside the database, named in the
+                  note's text (ADR-019); no table
 
-  deferred to M6:
-         Note ──< ContextBinding
+  designed, not built:
+  Note ──< NotePresentation   (floating windows; contextual at M6)
+  Note ──< ContextBinding     (M6)
 ```
+
+A checklist item is a line of the note's markdown (`- [ ]`), not a row.
 
 A note owns its content and organization. It does **not** own how it is shown —
 `NotePresentation` references it (ADR-009).
@@ -88,28 +99,30 @@ Deliberately absent from the MVP model:
 
 ```sql
 CREATE TABLE Notes (
-    Id            INTEGER PRIMARY KEY,
-    FolderId      INTEGER     NULL REFERENCES Folders(Id) ON DELETE SET NULL,
-    Title         TEXT        NOT NULL DEFAULT '',
-    Content       TEXT        NOT NULL DEFAULT '',   -- markdown source
-    Color         TEXT        NULL,                  -- palette key, not a hex value
-    IsPinned      INTEGER     NOT NULL DEFAULT 0,
-    IsArchived    INTEGER     NOT NULL DEFAULT 0,
-    IsLocked      INTEGER     NOT NULL DEFAULT 0,
-    SortOrder     REAL        NOT NULL DEFAULT 0,
-    CreatedAt     TEXT        NOT NULL,              -- ISO-8601 UTC
-    UpdatedAt     TEXT        NOT NULL,
-    DeletedAt     TEXT        NULL                   -- soft delete; recycle bin
-);
+    Id         TEXT    PRIMARY KEY NOT NULL,       -- ULID
+    FolderId   TEXT    NULL REFERENCES Folders (Id) ON DELETE SET NULL,
+    Content    TEXT    NOT NULL DEFAULT '',        -- markdown source
+    ColorKey   TEXT    NULL,                       -- palette key, not a hex value
+    IsPinned   INTEGER NOT NULL DEFAULT 0 CHECK (IsPinned IN (0, 1)),
+    IsFolded   INTEGER NOT NULL DEFAULT 0 CHECK (IsFolded IN (0, 1)),
+    SortOrder  REAL    NOT NULL DEFAULT 0,
+    CreatedAt  TEXT    NOT NULL,                   -- ISO-8601 UTC
+    UpdatedAt  TEXT    NOT NULL,
+    DeletedAt  TEXT    NULL,                       -- soft delete; recycle bin
+    Mode       TEXT    NOT NULL DEFAULT 'Markdown' -- v5: Markdown | Code | PlainText
+) STRICT;
 
-CREATE INDEX IX_Notes_Folder    ON Notes(FolderId)   WHERE DeletedAt IS NULL;
-CREATE INDEX IX_Notes_Updated   ON Notes(UpdatedAt)  WHERE DeletedAt IS NULL;
-CREATE INDEX IX_Notes_Pinned    ON Notes(IsPinned)   WHERE DeletedAt IS NULL AND IsPinned = 1;
+CREATE INDEX IX_Notes_Folder  ON Notes (FolderId, SortOrder) WHERE DeletedAt IS NULL;
+CREATE INDEX IX_Notes_Updated ON Notes (UpdatedAt)           WHERE DeletedAt IS NULL;
+CREATE INDEX IX_Notes_Deleted ON Notes (DeletedAt)           WHERE DeletedAt IS NOT NULL;
 ```
+
+Two `BEFORE` triggers (`Notes_ActiveNoteNeedsFolder_Insert` and `_Update`, migration 3) abort any write that leaves an
+active note without a folder: `FolderId` is `NULL` only for a note in the recycle bin.
 
 Notes worth recording:
 
-- **`Color` stores a palette key, not a hex value.** Hex values do not survive a
+- **`ColorKey` stores a palette key, not a hex value.** Hex values do not survive a
   theme change and cannot adapt to dark mode.
 - **`SortOrder` is `REAL`, not `INTEGER`.** Reordering by drag then only needs
   to rewrite one row — the new value is the midpoint of its neighbours —
@@ -117,6 +130,9 @@ Notes worth recording:
 - **`DeletedAt` is a soft delete.** Every competitor has a recycle bin, and for
   a product whose data cannot be recovered from a server, hard deletion on a
   keystroke is unacceptable.
+- **There is no `Title` column.** The title is the first line of `Content` (`NoteTitle`), computed, never stored.
+- **`Mode`** is the note's editing mode (v5): `Markdown` live-styles the text, `Code` and `PlainText` do not.
+  It is a column, so a backup and an export carry it.
 - Timestamps are **ISO-8601 UTC text**. SQLite has no date type; text sorts
   correctly and stays readable when a user inspects the database directly,
   which ADR-002 invites them to do.
@@ -125,76 +141,78 @@ Notes worth recording:
 
 ```sql
 CREATE TABLE Folders (
-    Id           INTEGER PRIMARY KEY,
-    ParentId     INTEGER NULL REFERENCES Folders(Id) ON DELETE CASCADE,
-    Name         TEXT    NOT NULL,
-    Color        TEXT    NULL,
-    SortOrder    REAL    NOT NULL DEFAULT 0,
-    IsCollapsed  INTEGER NOT NULL DEFAULT 0,
-    CreatedAt    TEXT    NOT NULL
-);
+    Id          TEXT    PRIMARY KEY NOT NULL,      -- ULID
+    Name        TEXT    NOT NULL,
+    ColorKey    TEXT    NULL,
+    SortOrder   REAL    NOT NULL DEFAULT 0,
+    IsCollapsed INTEGER NOT NULL DEFAULT 0 CHECK (IsCollapsed IN (0, 1)),
+    CreatedAt   TEXT    NOT NULL,
+    UpdatedAt   TEXT    NOT NULL,
+    IsPinned    INTEGER NOT NULL DEFAULT 0 CHECK (IsPinned IN (0, 1)),   -- v2
+    DeletedAt   TEXT    NULL,                                            -- v2
+    NoteSort    TEXT    NOT NULL DEFAULT 'Manual'                        -- v6
+) STRICT;
+
+CREATE INDEX IX_Folders_SortOrder ON Folders (SortOrder);
+CREATE INDEX IX_Folders_Deleted   ON Folders (DeletedAt) WHERE DeletedAt IS NOT NULL;
 ```
 
-`ParentId` supports nesting in the schema, but **the UI presents a flat,
-single-level folder list**, because that is what SideNotes does.
+**Folders are flat: there is no `ParentId`.** Names are not unique.
+
+`NoteSort` is how the folder's notes are listed (#242): `Manual` keeps the order the user made (`Notes.SortOrder`);
+`Name`, `Created` and `Modified` order them by title, creation or last change. Pinned notes stay first in every sort.
+The sort is applied to the list after it is read (`NoteSorts.Apply`) and never rewrites `SortOrder`, so Manual brings
+the user's own order back.
 
 The feature inventory found no sub-folder capability documented anywhere across
 45 tips, 18 articles and 40+ release notes — INFERRED flat, from documentation
 absence. Noto matches it for parity. **Deeper nesting is not a parity
 requirement and must not be added speculatively** (principle 9).
 
-The column is kept because it costs nothing and avoids a migration if nesting
-is ever justified by evidence. The constraint is enforced in the application,
-not the schema.
+A `ParentId` was in the first sketch and was left out of migration 1: adding one later is a migration, whereas an
+unused hierarchy column invites code that half-supports it.
 
 ### Tags
 
 ```sql
 CREATE TABLE Tags (
-    Id        INTEGER PRIMARY KEY,
-    Name      TEXT NOT NULL COLLATE NOCASE UNIQUE,
-    Color     TEXT NULL,
+    Id        TEXT NOT NULL PRIMARY KEY,           -- ULID
+    Name      TEXT NOT NULL COLLATE NOCASE,
+    ColorKey  TEXT NULL,
     CreatedAt TEXT NOT NULL
-);
+) STRICT;
+
+CREATE UNIQUE INDEX UX_Tags_Name ON Tags (Name COLLATE NOCASE);
 
 CREATE TABLE NoteTags (
-    NoteId INTEGER NOT NULL REFERENCES Notes(Id) ON DELETE CASCADE,
-    TagId  INTEGER NOT NULL REFERENCES Tags(Id)  ON DELETE CASCADE,
+    NoteId TEXT NOT NULL REFERENCES Notes (Id) ON DELETE CASCADE,
+    TagId  TEXT NOT NULL REFERENCES Tags  (Id) ON DELETE CASCADE,
     PRIMARY KEY (NoteId, TagId)
-);
+) STRICT;
 
-CREATE INDEX IX_NoteTags_Tag ON NoteTags(TagId);
+CREATE INDEX IX_NoteTags_Tag ON NoteTags (TagId);
 ```
 
-`COLLATE NOCASE UNIQUE` prevents `work` and `Work` becoming separate tags,
+The `NOCASE` unique index prevents `work` and `Work` becoming separate tags,
 which is a papercut every tagging system eventually has to fix.
 
-Noto has **both folders and tags**. Research found SideNotes has folders only
-and Noticky tags only; neither has both, and the combination is nearly free.
+Noto has **both folders and tags** in its engine. Research found SideNotes has folders only
+and Noticky tags only; neither has both, and the combination is nearly free. The engine has the tag commands and
+queries (`Noto.UseCases.Tags`); no window offers tags yet.
 
-### Attachments
+### Pictures (no `Attachments` table)
 
-```sql
-CREATE TABLE Attachments (
-    Id           INTEGER PRIMARY KEY,
-    NoteId       INTEGER NOT NULL REFERENCES Notes(Id) ON DELETE CASCADE,
-    FileName     TEXT    NOT NULL,   -- display name
-    StoredName   TEXT    NOT NULL,   -- GUID on disk; never user-controlled
-    MimeType     TEXT    NULL,
-    SizeBytes    INTEGER NOT NULL,
-    CreatedAt    TEXT    NOT NULL
-);
-
-CREATE INDEX IX_Attachments_Note ON Attachments(NoteId);
-```
+The `Attachments` table of the first sketch was **never created**, and a test says so. A picture is a file in
+`attachments\`, named by Noto (`<ULID>.<type>`), and the note's own markdown refers to it: `![name](attachments/<ULID>.<type>)`
+(ADR-019 §4). The note's text is the only record of which note uses which picture.
 
 **Files live on disk, not in the database.** A blob column would bloat the
 database, slow backup, and make the store harder to inspect.
 
-`StoredName` is a generated GUID, and the separation from `FileName` is a
-security boundary: a filename arriving from a drag-and-drop is untrusted input
-and must never reach the file system (principle 10). Deleting a note cascades
-the rows; orphaned files are removed by a sweep, not synchronously.
+The generated name is a security boundary: a filename arriving from a drag-and-drop is untrusted input and must never
+reach the file system (principle 10). Noto accepts a file by its bytes, not its name, and refuses one over 25 MB.
+Deleting a note does not delete its pictures. Once per start, off the UI thread, a file Noto named that no note
+refers to (binned notes included) and that is older than seven days is removed (`AttachmentStore.Sweep`).
 
 ### Context bindings — **M6, not in the initial schema**
 
@@ -251,7 +269,9 @@ without probing the OS.
 and `url` are reserved and unimplemented — the column accepts them so that
 adding the finer ladder rungs does not require a schema migration.
 
-### Note presentations
+### Note presentations — **not built**
+
+> This table is **not created**; the design is kept for floating notes and M6 (ADR-009).
 
 **A note is not a window** (ADR-009). Presentation is a separate concern that
 references a note, never a property of it.
@@ -305,37 +325,36 @@ is a required test case.
 
 ### Full-text search
 
-External-content FTS5, per ADR-003:
+Migration 4 (#17, ADR-018) added an external-content FTS5 index over the note text, per ADR-003:
 
 ```sql
 CREATE VIRTUAL TABLE NotesFts USING fts5(
-    Title, Content,
-    content='Notes',
-    content_rowid='Id',
-    tokenize='unicode61 remove_diacritics 2'
+    Content,
+    content = 'Notes',
+    content_rowid = 'rowid',
+    tokenize = 'unicode61 remove_diacritics 2'
 );
 ```
 
-Synchronised by triggers so the index cannot drift from the content:
+The index holds `Content` only. There is no `Title` column to index: the title is the first line of the content, so a
+search finds it there. Synchronised by triggers so the index cannot drift from the content:
 
 ```sql
-CREATE TRIGGER Notes_ai AFTER INSERT ON Notes BEGIN
-  INSERT INTO NotesFts(rowid, Title, Content)
-  VALUES (new.Id, new.Title, new.Content);
+CREATE TRIGGER Notes_Fts_Insert AFTER INSERT ON Notes BEGIN
+  INSERT INTO NotesFts (rowid, Content) VALUES (new.rowid, new.Content);
 END;
 
-CREATE TRIGGER Notes_ad AFTER DELETE ON Notes BEGIN
-  INSERT INTO NotesFts(NotesFts, rowid, Title, Content)
-  VALUES ('delete', old.Id, old.Title, old.Content);
+CREATE TRIGGER Notes_Fts_Delete AFTER DELETE ON Notes BEGIN
+  INSERT INTO NotesFts (NotesFts, rowid, Content) VALUES ('delete', old.rowid, old.Content);
 END;
 
-CREATE TRIGGER Notes_au AFTER UPDATE ON Notes BEGIN
-  INSERT INTO NotesFts(NotesFts, rowid, Title, Content)
-  VALUES ('delete', old.Id, old.Title, old.Content);
-  INSERT INTO NotesFts(rowid, Title, Content)
-  VALUES (new.Id, new.Title, new.Content);
+CREATE TRIGGER Notes_Fts_Update AFTER UPDATE OF Content ON Notes BEGIN
+  INSERT INTO NotesFts (NotesFts, rowid, Content) VALUES ('delete', old.rowid, old.Content);
+  INSERT INTO NotesFts (rowid, Content) VALUES (new.rowid, new.Content);
 END;
 ```
+
+The migration ends with a `rebuild`, so the notes already there are indexed.
 
 > **`MATCH` takes a query language, not a literal string.** Unsanitised user
 > input crashes on an apostrophe. All search input is escaped before it reaches
@@ -411,9 +430,22 @@ passed validation. The two always agree on the value; there is no sentinel.
 write, including a write of the value already stored — it means "persisted",
 not "different" — and never after a rejected or failed one.
 
-Current keys: `activation.hotkey.enabled`, `activation.hotkey.binding` (#9),
-`workspace.edge`, `workspace.width` and the `workspace.width::<monitor>`
-family (#16 slice 3; contract in ADR-007 §4).
+**Current keys** (2026-11-30): 45 static keys and one family, all declared in `SettingKeys.cs` (`SettingKeys.All`
+and `SettingKeys.Families`), in these groups:
+
+```
+  activation.*     the six global chords, each .enabled and .binding (hotkey, new-note, clipboard-note,
+                   search, change-side, keep-open); hot-side.enabled, drag-reveal.enabled,
+                   open-bar.mode, open-bar-drop.enabled
+  workspace.*      edge, width, escape, hide-on-deactivation, single-click-open, open-last-folder,
+                   recent-folders; the family workspace.width::<monitor>   (ADR-007 §4)
+  appearance.*     theme, note-font, note-size, line-height, paragraph-spacing, note-color-style
+  editor.*         format-toolbar, file-links, paste-code-block, checked-tasks-to-bottom
+  importing.*      picture, text-file, recycle-files
+  backup.*         automatic, frequency, folder
+  notes.*          new-placement, new-mode, ask-folder, recent-move-folders
+  onboarding.welcome, diagnostics.log-level
+```
 
 **A validity rule can be a grammar.** `activation.hotkey.binding` is valid
 exactly when it parses as a `HotkeyChord` (#16 slice 4; grammar in ADR-007
@@ -427,14 +459,17 @@ A write of a malformed binding is rejected and writes nothing.
 
 ```
   %LOCALAPPDATA%\Noto\
-  ├── noto.db                 SQLite: notes, folders, tags, bindings
+  ├── noto.db                 SQLite: notes, folders, tags, settings, the search index
   ├── noto.db-wal             write-ahead log
   ├── noto.db-shm             shared memory
   ├── noto-premigration-v<n>-<stamp>.db   the copy taken before a data migration
   ├── attachments\
   │   └── <ULID>.<type>       images, named by Noto; referred to only from note text (ADR-019)
   ├── backups\
+  │   ├── auto-<stamp>.notobackup             the automatic backups, the newest seven, unless a
+  │   │                                       backup folder was chosen (Settings > Data; #233)
   │   └── before-restore-<stamp>.notobackup   what was there before a restore (ADR-020)
+  ├── failures.txt            the times of Noto's last failures, for the crash-loop check
   └── logs\
       └── noto-<stamp>-<seq>.log   never contains note content
 ```
@@ -508,7 +543,7 @@ database snapshot and every image, hashed, restored only as a whole (ADR-020).
 
 | Question | Needed by |
 | -------- | --------- |
-| Attachment size limit, and behavior when exceeded | M1 |
+| Attachment size limit, and behavior when exceeded | **Resolved:** 25 MB, refused with a notice (ADR-019 §4) |
 | Whether `Position` JSON should become typed columns once window binding lands | v0.6 |
-| Automatic backups and their retention (parity I8) | after v0.1 (ADR-020) |
-| Whether `Color` palette keys need to be user-extensible | M1 |
+| Automatic backups and their retention (parity I8) | **Resolved (v0.2, F15):** the newest seven kept; the folder is a setting (#233) |
+| Whether `ColorKey` palette keys need to be user-extensible | **Resolved:** no. Six fixed keys, `note1` to `note6`; a theme decides what they look like (ADR-011) |

@@ -1,9 +1,9 @@
 # The Markdown model (P2.2)
 
-**Status:** Design gate, 2026-11-03
+**Status:** Design gate, 2026-11-03; built. Amended 2026-11-30: images are now parsed (ADR-019 §4), see §2 and §3
 **Related:** [ADR-004](../decisions/ADR-004-markdown-content.md) (the format), [ADR-017](../decisions/ADR-017-editor-model.md) (the editor model; this is its `MarkdownDocument`), `NoteTitle` (the heading rules it must agree with)
 
-`Noto.Core.Markdown` turns a note's source into a description of it: blocks and formatting spans with offsets into that source. It is pure: no WinUI, no RichEdit, no UI Automation, no threading, no HTML, no RTF. The Windows editor host (P2.5) will turn spans into formatting; nothing here knows how.
+`Noto.Core.Markdown` turns a note's source into a description of it: blocks and formatting spans with offsets into that source. It is pure: no WinUI, no RichEdit, no UI Automation, no threading, no HTML, no RTF. The Windows editor host (P2.5) turns spans into formatting; nothing here knows how.
 
 ```
 Noto.Core.Markdown                         Noto.Windows (P2.5)
@@ -68,7 +68,8 @@ Decided per line, in this order of precedence. "Indent ≤ 3" means at most thre
 |---|---|---|---|
 | **Escape** | `\` before ASCII punctuation | The character is literal. Not inside a code span | `Markup` over the backslash |
 | **Code span** | a run of n backticks … the next run of exactly n | Binds first. Its text is raw: no emphasis, link or escape inside. With no matching run, the backticks are text | `Markup` over both runs; `Code` over the text |
-| **Link** | `[text](destination)` | Non-empty text, which may hold emphasis and code. Destination: no whitespace, with balanced parentheses allowed (`…/Foo_(bar)`). Delimiters inside the text pair only with each other. No link inside a link. `![…](…)` is not a link: image syntax is P3's | `Markup` over `[`, `](` and `)`; `Link` over the text; `LinkTarget` over the destination |
+| **Link** | `[text](destination)` | Non-empty text, which may hold emphasis and code. Destination: no whitespace, with balanced parentheses allowed (`…/Foo_(bar)`). Delimiters inside the text pair only with each other. No link inside a link. `![…](…)` is not a link: it is an image, below | `Markup` over `[`, `](` and `)`; `Link` over the text; `LinkTarget` over the destination |
+| **Image** | `![alt](source)` | *Added 2026-11-30 (ADR-019 §4).* The alt text may be empty. The source follows a link destination's rules. An image may sit inside a link's text | `Markup` over `![`, `](` and `)`; `LinkTarget` over the source; `Image` over the whole `![alt](source)` |
 | **Strong** | `**text**`, `__text__` | CommonMark's delimiter-run algorithm: left- and right-flanking, the rule of 3, `_` never opens or closes inside a word | `Markup` over each delimiter; `Strong` over the text between |
 | **Emphasis** | `*text*`, `_text_` | as Strong; `***x***` is both | `Markup`; `Emphasis` |
 | **Strikethrough** | `~~text~~` | exactly two tildes on each side; flanking rules as `*` | `Markup`; `Strikethrough` |
@@ -82,9 +83,8 @@ Nesting and overlap follow from the algorithm, deterministically:
 
 Each case in the tests was checked against a CommonMark reference implementation (markdown-it in CommonMark mode), run locally and not a dependency.
 
-Noto departs from CommonMark in three places, each deliberately:
+Noto departs from CommonMark in two places, each deliberately:
 - **Empty link text is not a link.** `[](u)` would be invisible once its markup is hidden.
-- **`![…](…)` stays text** until P3.
 - **Inline markup never crosses a line** (I7).
 
 ### Deferred, and how each reads meanwhile
@@ -95,11 +95,11 @@ Noto departs from CommonMark in three places, each deliberately:
 | Indented code blocks (4 spaces) | Not recognised: they conflict with nested lists | lists or paragraphs |
 | Blocks inside quotes (`> - item`), lazy quote continuation | Deferred | a quote whose text is `- item` |
 | Tables | Deferred (ADR-004) | paragraphs |
-| Images `![alt](src)` | P3.0 (attachments) | text |
+| Images `![alt](src)` | **Recognised** (ADR-019 §4): an `Image` span. Which file it names, and whether it exists, is the host's business | — |
 | Reference links, autolinks `<…>` | Deferred | text |
 | Bare URLs (`https://…`, `http://…`, `www.…`) | **Recognised** (ADR-019 §3, GFM's extended autolinks): a `Link` span with no markup, its own destination; trailing `?!.,:;*_~"'` and an unbalanced `)` stay outside; never inside code, a written link or markup | — |
 | Link titles `[t](u "title")` | Deferred | text (the space ends the destination) |
-| `#rrggbb` colour swatches | P3.6 | text |
+| `#rrggbb` colour swatches | Not parsed here: the host finds the codes with `ColorCode` (F14, #155) and draws the swatch | text |
 | HTML, entities (`&amp;`) | Rejected (ADR-004: no HTML) | text |
 | Hard line breaks (two trailing spaces) | Deferred: Shift+Enter (D52) writes a plain break | text |
 
@@ -120,11 +120,11 @@ MarkdownBlock(Kind, Start, Length, Level, Indent, IsChecked, Spans)
 MarkdownSpan(Kind, Start, Length, Level)
 MarkdownBlockKind: Paragraph, Blank, Heading, Quote, BulletItem, OrderedItem, TaskItem, CodeFence, Separator
 MarkdownSpanKind:  Markup, Heading, Quote, ListMarker, TaskBox, TaskDone, CodeBlock, Separator,
-                   Strong, Emphasis, Strikethrough, Underline, Highlight, Code, Link, LinkTarget
+                   Strong, Emphasis, Strikethrough, Underline, Highlight, Code, Link, LinkTarget, Image
 ```
 
 - `Markup` is what the host hides, or dims with Show markup.
-- `LinkTarget` is hidden too, but is kept separate so P3.5 can open the destination without re-parsing.
+- `LinkTarget` is hidden too, but is kept separate so the host can open the destination, or find an image's file, without re-parsing.
 - Content spans (`Strong`, `Heading`, …) cover the text between their markers, so a span's own markers are never inside it. An outer span may contain an inner span's markers.
 
 **Incremental use.** The host parses the whole note after an edit. That is cheap (§6) and keeps one code path, so nothing incremental can drift from a full parse. `ChangedRegion` compares the two parses:
