@@ -1,6 +1,6 @@
 # v0.3 plan
 
-**Status:** batches 1–4 merged (PRs #208–#231, 2026-11-17); batches 5–7 built, awaiting their harness runs; batch 8 runs one item at a time. **Planned:** 2026-11-16.
+**Status:** batches 1–4 merged (PRs #208–#231, 2026-11-17); batches 5–8 merged or built; batch 9 (2026-11-30) records the work since, with eleven PRs awaiting their harness runs. **Planned:** 2026-11-16.
 **GitHub:** the [v0.3 milestone](https://github.com/mdsaif45/Noto/milestone/12).
 **Related:** [release-v0.2.md](release-v0.2.md) (the last release), [release-v0.2-checklist.md](release-v0.2-checklist.md),
 [sidenotes-parity.md](../product/sidenotes-parity.md), [roadmap.md](roadmap.md)
@@ -147,6 +147,29 @@ merged, and only then is the next one started.
 | 40 | Theme files: install, choose and manage | #269 | F2–F7, J22 | Built from #265's ADR; blocked until it merges |
 
 The two documentation items come first, because they can merge while the desktop is unavailable for harness runs.
+
+## Batch 9: the work since batch 8 (2026-11-30)
+
+**Merged:**
+
+| PR | Item |
+|---|---|
+| #271 | ADR-023, theme files |
+| #275 | The in-app shortcuts decision (#266) |
+| #276 | Imported files go to the Windows Recycle Bin (#267) |
+| #277 | Preview a picture with Space (#268) |
+| #281 | Export, backup and restore retry a rename another process holds for a moment (#280) |
+| #283 | The parity recount: MUST 145 / 2 / 0 |
+
+**Open, awaiting their harness runs on 2026-11-30:** #250, #259, #260, #261, #262, #263, #282, #284 (#272), #285 (#273),
+#286 (#274), and #264 (SDK 2.7.0). None is scored in the parity table until it merges.
+
+**Next:**
+
+1. The v0.3 tag gates. The owner: #161 and #30; #32 narrows the Windows claim. The #11 baseline is run by the agent after
+   the queue. The #5 research PR.
+2. The v0.4 close-out: F11 window transparency first, then at most three more SHOULD rows.
+3. M5 and M6 later.
 
 ## Later in v0.3, or v0.4: the edge and the platform
 

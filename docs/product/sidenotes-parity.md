@@ -70,7 +70,7 @@ not scored, even when the application happens to meet it today (B25, C3).
 
 ### Current status
 
-Counted from the rows below on 2026-11-30, after v0.4's merges. Open PRs #250, #259–#263 and #282 are not merged, so their rows are not scored. Each row a v0.3
+Counted from the rows below on 2026-11-30, after v0.4's merges. Open PRs #250, #259–#263, #282 and #284–#286 are not merged, so their rows are not scored. Each row a v0.3
 slice delivered says so in its Notes (**v0.3 score**), with its harness case:
 
 | Level | Rows | `[x]` | `[~]` | `[ ]` |
@@ -83,29 +83,42 @@ slice delivered says so in its Notes (**v0.3 score**), with its harness case:
 | **Total** | **264** | **199** | **7** | **35** |
 
 ```
-MUST [x]   A1 A2 A7 A9 A10 A12 A13 A14 A16 A17 A19 · B1–B5 B8 B10–B16 B19 B20
-           C1 C2 C4–C9 C11 C13 · D1–D5 D8–D14 D16 D17 D19 D20 D22 D24 D27 D29 D30
-           D34 D36 D37 D43 D47 D48 D51 · E1 E2 E3 E8 · F1 F10 · G1–G4 G7–G12
-           G14–G24 G27–G42 G45 G46 G47 G50 G51 · H5 H14 H15 · I1 I2 I3 I8 I9 I10
-           J3 J4 J5 J7 J8 J12 J13 J16 J21 J23 J25 J26 J30 J36 J37 J38 J40
-SHOULD [x] A20 B9 B17 B18 C14 C15 C19 D6 D7 D15 D26 D28 D32 D39 D40 E4 E5 G5 G6
-           G48 G49 J10 J20
-ADAPT [x]  A6 C16 D45 E6 H1 H3 I12 I13
-BETTER [x] B7 B23 I7 I15
+MUST [x]   A1–A4 A7 A9 A10 A12–A17 A19 · B1–B5 B8 B10–B16 B19 B20 B25 ·
+           C1–C9 C11 C13 · D1–D5 D8–D14 D16 D17 D19 D20 D22 D24 D27 D29 D30
+           D34 D36 D37 D43 D47 D48 D51 · E1–E3 E8 · F1 F10 · G1–G4 G7–G12
+           G14–G24 G27–G42 G45–G47 G50 G51 · H5 H14 H15 · I1–I3 I8–I10 ·
+           J3–J5 J7 J8 J12 J13 J16 J21 J23 J25–J28 J30 J36–J38 J40
+MUST [~]   A8 A18
+SHOULD [x] A20 · B6 B9 B17 B18 B22 · C10 C12 C14 C15 C19 · D6 D7 D15 D21 D23
+           D26 D28 D32 D33 D39 D40 D49 D50 · E4 E5 · G5 G6 G48 G49 · J9–J11
+           J14 J15 J20
+SHOULD [~] D25 · J6
+SHOULD [ ] A11 · B21 B26 · D41 D42 · F2–F7 F11 F14 · G13 G25 G26 G52 · I4 I6
+           · J17–J19 J22 J24 J31–J34
+ADAPT [x]  A6 · C16 · D35 D45 · E6 · G44 · H1 H3 · I11–I13 · J1 J29 J39
+ADAPT [~]  A5 · D38 · H2
+ADAPT [ ]  A21 · E7 · F9 · G43 · H4 · I5
+BETTER [x] B7 B23 · I7 I15
+BETTER [ ] J2
 ```
 
-**The MUST rows still open (9):**
-- **#185, the edge surfaces:** A3 (Open Bar), A4 (Hot Side), A15, J27 and J28 (drag to the edge). A4, A15, J27 and
-  J28 are in v0.3's batch 4; A3 follows.
-- **#186:** A8, exclusive full-screen.
-- **#30:** A18, two monitors, the owner's check.
-- **Provisional, met by construction:** B25 (per-note width) and C3 (nesting). Scored when they stop being provisional.
+**The MUST rows still open (2, both `[~]`; none is `[ ]`):**
+- **A8, always on top (#186):** topmost over normal and borderless full-screen windows is delivered; exclusive
+  full-screen is out of reach and not validated.
+- **A18, multiple displays (#30):** the monitor choice is deterministic; no follow-focus option, and mixed-DPI
+  multi-monitor is the owner's check.
 
-**The 2026-11-16/17 scoring (v0.3).** Rows were scored as each slice merged, against the code on `main` and that slice's
+B25 (per-note width) and C3 (nesting) were scored `[x]` in the 2026-11-30 recount, with evidence.
+
+**The 2026-11-30 recount (v0.4).** Every row was recounted from the table lines: MUST 145 / 2 / 0, SHOULD 36 / 2 / 28,
+ADAPT 14 / 3 / 6, BETTER 4 / 0 / 1. The edge surfaces (#185) are `[x]` and B25 and C3 are scored. Rows that exist only in
+open PRs (#250, #259-#263, #282, #284-#286) are not scored until they merge.
+
+**The 2026-11-16/17 scoring (v0.3), kept as history.** Rows were scored as each slice merged, against the code on `main` and that slice's
 harness case. B4, H14 and H15 were scored at the recount, from #204's shell drops and #187's two slices. Before v0.3:
 MUST 103 / 24 / 20, SHOULD 11 / 3 / 52, ADAPT 4 / 5 / 14, BETTER 4 / 0 / 1.
 
-**The 2026-11-13 re-score (#162).** Every row was read against its own
+**The 2026-11-13 re-score (#162), kept as history.** Every row was read against its own
 requirement cell and the code on `main`, with the guard tests and the
 validation harnesses as evidence; each changed row says what delivers it in
 its Notes (**v0.2 score**). Before it: MUST 13 / 13 / 121, SHOULD 0 / 1 / 65,
@@ -1107,7 +1120,7 @@ SideNotes keystroke is unknown, and Noto is remapping chords anyway (section 7).
 | **SHOULD** | 66 | Gaps listed and re-decided at the M4 gate |
 | **ADAPT** | 23 | Windows mechanism, same outcome; counted as work |
 | **DROP** | 23 | Decisions, never checked, never re-litigated without a reason |
-| **BETTER** | 5 | Deliberate excess; 4 of 5 planned for M1, 0 of 5 delivered |
+| **BETTER** | 5 | Deliberate excess; 4 of 5 delivered |
 | **Total rows** | **264** | Traced to ~273 inventory items (K. pricing / version history / privacy are not requirements) |
 
 ### Rows by category
