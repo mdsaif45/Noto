@@ -124,6 +124,8 @@ Every theme is measured, per mode, on the resolved colours: after `any` is merge
 | **Disabled text, 2:1** | `textDisabled` on background. WCAG exempts inactive controls; a command that vanishes is still a broken window. The built-ins are 2.5:1 (Light) and 3.6:1 (Dark). |
 | **The mode is honest** | In `light` the background is lighter than `text`; in `dark`, darker. Native controls Noto does not restyle follow the mode, so dark colours in `light` would put them on the wrong ground. |
 
+*The Fill note style (2026-12-02, #331).* The built-in note fills (`NoteNFill`, Light and Dark) are held to the same text rule: `text`, `textSecondary` and `link` on every fill, and on every fill under the hover veil, 4.5:1 (`DesignSystemGuardTests`). Theme files do not set fills or the veil (the schema is unchanged), so the loader's table gains no row; a theme's own tints and markers are measured as above whatever style the user picks, since Background and Bar still draw them.
+
 Secondary text is held to 4.5:1, not 3:1: WCAG makes no exception for it, it is real reading text in Noto (markers, quotes, settings hints), and the built-in themes already meet it.
 
 **How a failure is handled depends on when it is found:**
