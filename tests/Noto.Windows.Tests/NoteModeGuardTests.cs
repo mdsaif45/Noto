@@ -77,7 +77,7 @@ public sealed class NoteModeGuardTests
         Assert.Contains("if (asMarkdown && paths.Count == 0", paste, StringComparison.Ordinal);
         Assert.Contains("plain is not null && asMarkdown ? MarkdownCommands.LinkSelection(", paste, StringComparison.Ordinal);
 
-        Assert.Contains("if (!ShowsFormatToolbar || _mode != NoteMode.Markdown || _selection.IsCaret", Body(Toolbar, "ShowToolbar"), StringComparison.Ordinal);
+        Assert.Contains("if (FormatToolbarPlacement == FormatToolbarPlacement.Off || _mode != NoteMode.Markdown || _selection.IsCaret", Body(Toolbar, "ShowToolbar"), StringComparison.Ordinal);
 
         // The card's Format button shows for Markdown only.
         XElement format = Named(MainXaml, "CardFormatButton");

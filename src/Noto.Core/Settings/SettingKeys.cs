@@ -451,11 +451,26 @@ public static class SettingKeys
         new("appearance.color-chips", true);
 
     /// <summary>
-    /// Whether a small formatting toolbar shows above selected text in the editor (F8, #151).
+    /// Whether a small formatting toolbar shows above selected text in the editor (F8, #151). Before the placement
+    /// setting; kept only so an older store still reads.
     /// </summary>
-    /// <remarks>Default on, as SideNotes has it; the keys and the Format menu do the same either way.</remarks>
-    public static readonly SettingKey<bool> EditorFormatToolbar =
+    /// <remarks>
+    /// Never written any more. <see cref="EditorFormatToolbarPlacement"/> replaces it, and wins once it is stored; until
+    /// then a stored <c>False</c> here reads as <see cref="FormatToolbarPlacement.Off"/>, so an upgrade keeps a toolbar
+    /// the user had turned off.
+    /// </remarks>
+    public static readonly SettingKey<bool> EditorFormatToolbarLegacy =
         new("editor.format-toolbar", true);
+
+    /// <summary>
+    /// Where the formatting toolbar shows on selected text (F8, #151; parity D25, J6): above, below or off.
+    /// </summary>
+    /// <remarks>
+    /// Default <see cref="FormatToolbarPlacement.Above"/>. Stored by member name; a value that is not a member is
+    /// refused when written and reads as the default. The keys and the Format menu format the same whichever is chosen.
+    /// </remarks>
+    public static readonly SettingKey<FormatToolbarPlacement> EditorFormatToolbarPlacement =
+        new("editor.format-toolbar-placement", FormatToolbarPlacement.Above, Enum.IsDefined);
 
     /// <summary>
     /// How a file or folder link is drawn in the editor (J16, #196): Standard or Compact.
@@ -695,7 +710,8 @@ public static class SettingKeys
         AppearanceNoteColorStyle,
         AppearanceNewNoteColor,
         AppearanceColorChips,
-        EditorFormatToolbar,
+        EditorFormatToolbarLegacy,
+        EditorFormatToolbarPlacement,
         EditorFileLinks,
         EditorColorCopyFormat,
         ImportingPicture,

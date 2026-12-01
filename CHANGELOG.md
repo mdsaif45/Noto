@@ -12,6 +12,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings › Appearance › *Formatting toolbar* is now Above the selection (the default, as before), Below the selection
+  or Off. Below puts the bar under the selection's last line; when there is no room on the chosen side the bar takes
+  the other. The change applies on the next selection. A toolbar you had turned off stays off after the update (#316).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game

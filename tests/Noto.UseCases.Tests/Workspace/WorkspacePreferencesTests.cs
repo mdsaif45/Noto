@@ -369,6 +369,7 @@ public sealed class WorkspacePreferencesTests
         { "SetNewNoteColor", SettingKeys.AppearanceNewNoteColor.Name, "note3" },
         { "SetColorChips", SettingKeys.AppearanceColorChips.Name, false },
         { "SetColorCopyFormat", SettingKeys.EditorColorCopyFormat.Name, ColorCopyFormat.Rgb },
+        { "SetFormatToolbar", SettingKeys.EditorFormatToolbarPlacement.Name, FormatToolbarPlacement.Below },
         { "SetHotkeyEnabled", SettingKeys.HotkeyEnabled.Name, false },
         { "SetHotkeyBinding", SettingKeys.HotkeyBinding.Name, "Ctrl+Alt+Win+K" },
         { "SetBackupFolder", SettingKeys.BackupFolder.Name, @"D:\Backups\Noto" },
@@ -404,6 +405,7 @@ public sealed class WorkspacePreferencesTests
     [InlineData("SetNewNoteMode", 3)]
     [InlineData("SetOpenBar", 3)]
     [InlineData("SetColorCopyFormat", 4)]
+    [InlineData("SetFormatToolbar", 3)]
     public void A_value_that_is_not_a_member_is_refused_and_nothing_is_written(string setter, int undefined)
     {
         var store = new FakeSettings();
@@ -418,6 +420,7 @@ public sealed class WorkspacePreferencesTests
             "SetNewNoteMode" => (NoteMode)undefined,
             "SetOpenBar" => (OpenBarMode)undefined,
             "SetColorCopyFormat" => (ColorCopyFormat)undefined,
+            "SetFormatToolbar" => (FormatToolbarPlacement)undefined,
             _ => (WorkspaceTheme)undefined,
         };
 
@@ -546,6 +549,66 @@ public sealed class WorkspacePreferencesTests
         Assert.Empty(preferences.RecentOpenedFolders);
     }
 
+    // ------------------------------------------- formatting toolbar placement (D25, J6)
+
+    [Fact]
+    public void With_nothing_stored_the_toolbar_is_above()
+    {
+        Assert.Equal(FormatToolbarPlacement.Above, new WorkspacePreferences(new FakeSettings()).FormatToolbar);
+    }
+
+    [Theory]
+    [InlineData(FormatToolbarPlacement.Above)]
+    [InlineData(FormatToolbarPlacement.Below)]
+    [InlineData(FormatToolbarPlacement.Off)]
+    public void The_toolbar_placement_is_the_stored_one(FormatToolbarPlacement placement)
+    {
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.EditorFormatToolbarPlacement.Name, placement);
+
+        Assert.Equal(placement, new WorkspacePreferences(store).FormatToolbar);
+    }
+
+    [Theory]
+    [InlineData(false, FormatToolbarPlacement.Off)]
+    [InlineData(true, FormatToolbarPlacement.Above)]
+    public void An_older_store_holding_the_on_off_key_reads_as_off_or_above(bool legacy, FormatToolbarPlacement expected)
+    {
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.EditorFormatToolbarLegacy.Name, legacy);
+
+        Assert.Equal(expected, new WorkspacePreferences(store).FormatToolbar);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_stored_placement_wins_over_the_old_on_off_key_so_the_two_never_contradict(bool legacy)
+    {
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.EditorFormatToolbarLegacy.Name, legacy);
+        var preferences = new WorkspacePreferences(store);
+
+        // The user turned it off before, and now chooses Below: the old False must not bring Off back.
+        Assert.True(preferences.SetFormatToolbar(FormatToolbarPlacement.Below));
+        Assert.Equal(FormatToolbarPlacement.Below, preferences.FormatToolbar);
+
+        Assert.True(preferences.SetFormatToolbar(FormatToolbarPlacement.Above));
+        Assert.Equal(FormatToolbarPlacement.Above, preferences.FormatToolbar);
+
+        // Only the new key is ever written.
+        Assert.Equal([SettingKeys.EditorFormatToolbarPlacement.Name, SettingKeys.EditorFormatToolbarPlacement.Name], store.Writes);
+    }
+
+    [Fact]
+    public void A_stored_value_that_is_not_a_member_reads_as_above_even_after_an_old_off()
+    {
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.EditorFormatToolbarPlacement.Name, (FormatToolbarPlacement)9);
+
+        Assert.Equal(FormatToolbarPlacement.Above, new WorkspacePreferences(store).FormatToolbar);
+    }
+
     private static bool Set(WorkspacePreferences preferences, string setter, object value) => setter switch
     {
         "SetEdge" => preferences.SetEdge((WorkspaceEdge)value),
@@ -568,6 +631,7 @@ public sealed class WorkspacePreferencesTests
         "SetNewNoteColor" => preferences.SetNewNoteColor((string)value),
         "SetColorChips" => preferences.SetColorChips((bool)value),
         "SetColorCopyFormat" => preferences.SetColorCopyFormat((ColorCopyFormat)value),
+        "SetFormatToolbar" => preferences.SetFormatToolbar((FormatToolbarPlacement)value),
         "SetHotkeyEnabled" => preferences.SetHotkeyEnabled((bool)value),
         "SetHotkeyBinding" => preferences.SetHotkeyBinding(HotkeyChord.Parse((string)value)),
         "SetBackupFolder" => preferences.SetBackupFolder((string)value),
@@ -597,6 +661,7 @@ public sealed class WorkspacePreferencesTests
         "SetNewNoteColor" => preferences.NewNoteColor!,
         "SetColorChips" => preferences.ColorChips,
         "SetColorCopyFormat" => preferences.ColorCopyFormat,
+        "SetFormatToolbar" => preferences.FormatToolbar,
         "SetHotkeyEnabled" => preferences.HotkeyEnabled,
         "SetHotkeyBinding" => preferences.HotkeyBinding,
         "SetBackupFolder" => preferences.BackupFolder,
