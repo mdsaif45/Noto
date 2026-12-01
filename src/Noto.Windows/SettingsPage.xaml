@@ -345,6 +345,25 @@
                                     AutomationProperties.HelpText="Shows Noto and imports them, as a drop on Noto does." />
                             </Grid>
 
+                            <!-- TR1 (J1, principle 7): the notification-area icon, on by default; off removes the icon only. Applied at once. -->
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Show the Noto icon in the notification area" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Off removes the icon only. Show Noto with its shortcut or by starting it again." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch
+                                    x:Name="NotificationIconSetting"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingToggleSwitchStyle}"
+                                    Toggled="OnNotificationIconToggled"
+                                    AutomationProperties.Name="Show the Noto icon in the notification area"
+                                    AutomationProperties.HelpText="Off removes the icon only. Show Noto with its shortcut or by starting it again." />
+                            </Grid>
+
                         </StackPanel>
                     </Border>
                 </StackPanel>

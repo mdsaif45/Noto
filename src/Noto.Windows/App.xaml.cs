@@ -1132,7 +1132,7 @@ public partial class App : Application
         // After the coordinator, so every callback finds the wiring final.
         // Callbacks are dispatched only after OnLaunched returns, so one made
         // during startup meets the startup rule (it never hides).
-        StartTray();
+        StartTray(preferences);
 
         // Lets a scripted or CI run verify startup without a human closing the
         // window. Not a product feature.
@@ -1353,19 +1353,19 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Adds the notification-area icon (#16 slice 7, ADR-014). A refusal is
-    /// recorded, not fatal: Noto runs without the icon, and without session-end
+    /// Creates the tray window and adds the notification-area icon (#16 slice 7, ADR-014), unless the user's switch
+    /// has it off (TR1). A refusal is recorded, not fatal: Noto runs without the icon, and without session-end
     /// saving, as before this slice.
     /// </summary>
     /// <remarks>
     /// <c>Trace</c> lines prefixed <c>Noto.Tray</c> and <c>Noto.Session</c>
     /// name outcomes only, never content, for the runtime harness.
     /// </remarks>
-    private void StartTray()
+    private void StartTray(WorkspacePreferences preferences)
     {
         try
         {
-            _tray = TrayIcon.Create("Noto");
+            _tray = TrayIcon.Create("Noto", preferences.NotificationIcon);
         }
         catch (Win32Exception ex)
         {
@@ -1379,7 +1379,30 @@ public partial class App : Application
         tray.SessionEnding += (_, e) => OnSessionEnding(e);
         tray.SessionEnded += (_, e) => OnSessionEnded(e.Ending);
         tray.Readded += (_, _) => Trace.WriteLine($"Noto.Tray readded added={tray.IsAdded} error={tray.LastError}");
-        Trace.WriteLine($"Noto.Tray added={tray.IsAdded} error={tray.LastError} icon={(tray.HasOwnIcon ? "own" : "system")}");
+        Trace.WriteLine($"Noto.Tray added={tray.IsAdded} error={tray.LastError} icon={(tray.HasOwnIcon ? "own" : "system")} shown={tray.IsShown}");
+    }
+
+    /// <summary>
+    /// The notification-area switch (TR1), applied at once: adds or deletes the icon and nothing else. The tray's
+    /// window, the session messages and Quit are the lifetime's and are not touched here.
+    /// </summary>
+    private void ApplyTrayIcon(WorkspacePreferences preferences)
+    {
+        if (_tray is not { } tray)
+        {
+            return;
+        }
+
+        if (preferences.NotificationIcon)
+        {
+            tray.Show();
+        }
+        else
+        {
+            tray.Hide();
+        }
+
+        Trace.WriteLine($"Noto.Tray icon shown={tray.IsShown} added={tray.IsAdded} error={tray.LastError}");
     }
 
     /// <summary>
@@ -1670,6 +1693,10 @@ public partial class App : Application
         else if (key == SettingKeys.OpenBarMode || key == SettingKeys.OpenBarDrop)
         {
             ApplyOpenBar(preferences);
+        }
+        else if (key == SettingKeys.TrayIconEnabled)
+        {
+            ApplyTrayIcon(preferences);
         }
         else if (key == SettingKeys.WorkspaceEscape && _main is not null)
         {

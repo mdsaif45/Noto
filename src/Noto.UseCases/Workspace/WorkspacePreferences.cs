@@ -76,6 +76,9 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Whether files dropped on the Open Bar are imported (#185; parity J27).</summary>
     public bool OpenBarDrop => _settings.Read(SettingKeys.OpenBarDrop);
 
+    /// <summary>Whether Noto's icon is in the notification area (parity J1).</summary>
+    public bool NotificationIcon => _settings.Read(SettingKeys.TrayIconEnabled);
+
     /// <summary>Whether Noto starts in the folder last opened (parity C14, J10, #193).</summary>
     public bool OpenLastFolder => _settings.Read(SettingKeys.WorkspaceOpenLastFolder);
 
@@ -263,6 +266,10 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Sets whether files dropped on the Open Bar are imported (#185).</summary>
     /// <returns>Whether it was kept.</returns>
     public bool SetOpenBarDrop(bool on) => TryWrite(SettingKeys.OpenBarDrop, on);
+
+    /// <summary>Sets whether Noto's icon is in the notification area.</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetNotificationIcon(bool on) => TryWrite(SettingKeys.TrayIconEnabled, on);
 
     /// <summary>Sets the mode a new note starts in (#195, D28). Notes already written keep their own.</summary>
     /// <returns>Whether it was kept: a value that is not a mode is refused.</returns>

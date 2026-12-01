@@ -148,11 +148,90 @@ public sealed class TrayLifetimeGuardTests
     public void The_icon_exists_only_for_the_owner_and_after_the_coordinator()
     {
         string launch = Body(App, "OnLaunched");
-        int tray = Index(launch, "StartTray();");
+        int tray = Index(launch, "StartTray(preferences);");
 
         Assert.True(Index(launch, "ClaimDataRoot(") < tray, "A second launch never shows an icon.");
         Assert.True(Index(launch, "new WindowCoordinator(") < tray, "Every callback finds the coordinator wired.");
         Assert.True(tray < Index(launch, "_coordinator?.MarkReady()"), "Startup callbacks meet the startup rule.");
+    }
+
+    [Fact]
+    public void The_notification_area_switch_only_adds_or_deletes_the_icon()
+    {
+        // TR1: the switch is applied at once by ApplyTrayIcon, from the setting's announcement, and it reaches the
+        // icon through Show and Hide alone. Nothing of the lifetime (the hidden window, the session messages, the
+        // ignored WM_CLOSE, Quit, the shutdown transition) is reachable from it.
+        string code = Code(App);
+        Assert.Matches(@"key == SettingKeys\.TrayIconEnabled\)\s*\{\s*ApplyTrayIcon\(preferences\);\s*\}", code);
+        Assert.Equal(1, Regex.Count(code, @"ApplyTrayIcon\(preferences\);"));
+        Assert.Equal(2, Regex.Count(code, @"\btray\.(Show|Hide)\("));
+        Assert.Equal(0, Regex.Count(code, @"_tray\??\.(Show|Hide)\("));
+
+        string apply = Code(Body(App, "ApplyTrayIcon"));
+        Assert.Contains("tray.Show();", apply, StringComparison.Ordinal);
+        Assert.Contains("tray.Hide();", apply, StringComparison.Ordinal);
+        Assert.Contains("preferences.NotificationIcon", apply, StringComparison.Ordinal);
+
+        foreach (string lifetime in new[] { "_closing", "Dispose", "Quit", "BeginShutdown", "WindowClose", "ProcessEnd", "SaveBeforeHide", "OnSession", "_coordinator", "_window", "_tray =", "TrayIcon.Create" })
+        {
+            Assert.DoesNotContain(lifetime, apply, StringComparison.Ordinal);
+        }
+
+        // In the platform: Show only adds, Hide only deletes, and nothing else in the file reads the switch except the
+        // creation and the Explorer restart.
+        string show = Code(Body(Tray, "Show"));
+        string hide = Code(Body(Tray, "Hide"));
+        Assert.Contains("Add();", show, StringComparison.Ordinal);
+        Assert.DoesNotContain("Delete(", show, StringComparison.Ordinal);
+        Assert.Contains("Delete();", hide, StringComparison.Ordinal);
+        Assert.DoesNotContain("Add(", hide, StringComparison.Ordinal);
+
+        foreach (string member in new[] { show, hide })
+        {
+            foreach (string lifetime in new[] { "Dispose", "DestroyWindow", "SetWindowSubclass", "RemoveWindowSubclass", "ShutdownBlock", "ReleaseBlock", "_blocking", "SessionEnd", "WM_" })
+            {
+                Assert.DoesNotContain(lifetime, member, StringComparison.Ordinal);
+            }
+        }
+
+        Assert.Equal(6, Regex.Count(Code(Tray), @"\b_shown\b"));   // the field, IsShown, Create, Show, Hide, OnTaskbarCreated
+        Assert.DoesNotContain("_shown", Code(Body(Tray, "Proc")), StringComparison.Ordinal);
+        Assert.DoesNotContain("_shown", Code(Body(Tray, "OnQueryEndSession")), StringComparison.Ordinal);
+        Assert.DoesNotContain("_shown", Code(Body(Tray, "OnEndSession")), StringComparison.Ordinal);
+        Assert.DoesNotContain("_shown", Code(Body(Tray, "Dispose")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_icon_is_added_at_start_only_when_it_is_on_and_after_an_explorer_restart_only_while_on()
+    {
+        Assert.Contains("TrayIcon.Create(\"Noto\", preferences.NotificationIcon)", Body(App, "StartTray"), StringComparison.Ordinal);
+
+        string create = Code(Body(Tray, "Create"));
+        Assert.Matches(@"tray\._shown = shown;\s*if \(shown\)\s*\{\s*tray\.Add\(\);\s*\}", create);
+        Assert.Equal(1, Regex.Count(create, @"\.Add\(\)"));
+
+        string created = Code(Body(Tray, "OnTaskbarCreated"));
+        Assert.Contains("if (_disposed || !_shown)", created, StringComparison.Ordinal);
+        Assert.True(Index(created, "!_shown") < Index(created, "Delete();"), "A hidden icon returns before anything is deleted or added.");
+        Assert.True(Index(created, "Delete();") < Index(created, "Add();"));
+    }
+
+    [Fact]
+    public void The_lifetime_code_does_not_depend_on_the_icon()
+    {
+        // ADR-014: the hidden window is the session-ending save and the TaskbarCreated message, with the icon or not.
+        string proc = Code(Body(Tray, "Proc"));
+
+        Assert.Matches(@"case NativeMethods\.WM_QUERYENDSESSION:\s*return self\.OnQueryEndSession\(lParam\) \? 1 : 0;", proc);
+        Assert.Matches(@"case NativeMethods\.WM_ENDSESSION:\s*self\.OnEndSession\(wParam != 0\);\s*return 0;", proc);
+        Assert.Matches(@"case NativeMethods\.WM_CLOSE:\s*return 0;", proc);
+        Assert.Contains("self.OnTaskbarCreated();", proc, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsAdded", Code(Body(Tray, "OnQueryEndSession")), StringComparison.Ordinal);
+        Assert.DoesNotContain("IsAdded", Code(Body(Tray, "OnEndSession")), StringComparison.Ordinal);
+        Assert.DoesNotContain("IsAdded", proc, StringComparison.Ordinal);
+
+        // The menu rows are unchanged by the switch: TrayMenu.For still takes presence, pin and coordinator only.
+        Assert.Matches(@"TrayMenuState state = TrayMenu\.For\(WindowActivation\.PresenceOf\(_windowHandle\), _coordinator\?\.Pinned \?\? false, _coordinator is not null\);", Body(App, "OnTrayMenuRequested"));
     }
 
     [Fact]
