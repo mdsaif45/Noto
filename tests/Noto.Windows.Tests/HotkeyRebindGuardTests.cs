@@ -227,6 +227,57 @@ public sealed class HotkeyRebindGuardTests
         Assert.True(missing.Count == 0, "Not on the InAppChords refusal list: " + string.Join(", ", missing));
     }
 
+    [Fact]
+    public void Every_letter_or_digit_key_a_page_or_the_window_handles_in_code_is_on_the_refusal_list()
+    {
+        // The scan above reads the editor's table and MainWindow.xaml only. Pages and the window also answer keys in code
+        // (SearchPage's Ctrl+R, MainWindow's Ctrl+F and colour chords), and a chord missing here is registered system-wide,
+        // so Windows would consume it before the page saw it (#272). Every VirtualKey.<letter or digit> a Windows source
+        // file names, other than the editor's Chord table (read above), must have its Ctrl+ chord on the list: every
+        // handler names the key beside a Control check. The Shift form cannot be derived from source text, so the next
+        // test lists Search's by hand.
+        string editorFile = Path.Join(Windows, "NoteEditorHost.xaml.cs");
+        var found = new List<string>();
+
+        foreach (string file in Directory.EnumerateFiles(Windows, "*.cs"))
+        {
+            string code = Code(file);
+
+            if (file == editorFile)
+            {
+                code = code.Replace(Body(code, "Chord"), string.Empty, StringComparison.Ordinal);
+            }
+
+            foreach (Match m in Regex.Matches(code, @"VirtualKey\.(?:(?<key>[A-Z])|Number(?<key>[0-9]))\b"))
+            {
+                string chord = "Ctrl+" + m.Groups["key"].Value;
+
+                if (InAppChords.CommandFor(HotkeyChord.Parse(chord)) is null)
+                {
+                    found.Add($"{chord} ({Path.GetFileName(file)})");
+                }
+            }
+        }
+
+        Assert.True(found.Count == 0, "Handled in code but not on the InAppChords refusal list: " + string.Join(", ", found.Distinct()));
+        Assert.Contains("VirtualKey.R", Code(Path.Join(Windows, "SearchPage.xaml.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_chord_a_page_handles_with_shift_is_on_the_refusal_list()
+    {
+        // Hand-listed, because whether a page's handler also answers Shift is a branch (IsDown(VirtualKey.Shift)) that
+        // source text cannot report as a chord. Search's, from SearchPage.OnBoxPreviewKeyDown and OnListPreviewKeyDown:
+        // Ctrl+C and Ctrl+Shift+C copy, Ctrl+R opens the first link. The Recycle Bin, Welcome and Settings answer no
+        // letter chord (the scan above would list one); Settings' recorder takes every key as its own.
+        string search = Code(Path.Join(Windows, "SearchPage.xaml.cs"));
+        Assert.Contains("IsDown(VirtualKey.Shift) ? SearchText.WithoutTitle(note.Content)", search, StringComparison.Ordinal);
+
+        string[] chords = ["Ctrl+C", "Ctrl+Shift+C", "Ctrl+R"];
+        var missing = chords.Where(c => InAppChords.CommandFor(HotkeyChord.Parse(c)) is null).ToList();
+        Assert.True(missing.Count == 0, "Not on the InAppChords refusal list: " + string.Join(", ", missing));
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static XElement Named(string name) => PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);
