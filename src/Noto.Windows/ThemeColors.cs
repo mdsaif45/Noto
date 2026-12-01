@@ -29,6 +29,15 @@ internal sealed record ThemeCheck(byte[]? Bytes, ThemeFile? Theme, string? Refus
 /// instance of it is found and set alike.
 /// </para>
 /// <para>
+/// <b>The reads must not resolve anything.</b> A managed read of a theme dictionary's entry that names another
+/// (<c>Color="{StaticResource SurfaceInputColor}"</c>, or a colour alias) resolves that reference in the application's
+/// theme, Windows' app mode, not the dictionary's own, and caches the answer on the object every consumer shares: under a
+/// Dark Windows the Light drop-down was drawn in Dark's surface (measured, #269). So only brush entries are read, and in
+/// Light and Dark a brush carries its colour as a literal (Colors.xaml; DesignSystemGuardTests holds each equal to its
+/// colour entry). Noto's own colour for a switch alias comes from its role's brush, never from the alias. The own colours
+/// are traced once at start (<c>Noto.Theme own ...</c>), for a harness to compare with Colors.xaml's.
+/// </para>
+/// <para>
 /// <b>High contrast is never touched</b>: its dictionary is never read or written, so while it is on the user's palette
 /// is what is drawn, and turning it off shows the theme again.
 /// </para>
@@ -78,6 +87,9 @@ internal sealed class ThemeColors
         ("textDisabled", "ToggleSwitchStrokeOffDisabled"),
     ];
 
+    /// <summary>The own colours a start-up trace carries: the window's, the card's and the text's surfaces, unambiguous in each theme.</summary>
+    private static readonly string[] TracedKeys = ["background", "card", "text"];
+
     private readonly ThemeStore _store;
     private readonly Func<nint> _window;
     private readonly List<Target> _targets = [];
@@ -96,24 +108,47 @@ internal sealed class ThemeColors
         {
             foreach (ThemeMode mode in Enum.GetValues<ThemeMode>())
             {
+                // Only brush entries are read, and they carry literal colours (Colors.xaml): a brush that named a colour
+                // would be resolved by this managed read in the application's theme, not this dictionary's (ADR-023 §6).
                 var dictionary = (ResourceDictionary)colours.ThemeDictionaries[mode.ToString()];
                 foreach ((string key, string[] brushes) in BrushTargets)
                 {
-                    _targets.AddRange(brushes.Where(b => ColourOf(dictionary, b) is not null).Select(b => new Target(dictionary, b, key, mode, ColourOf(dictionary, b)!.Value)));
+                    foreach (string name in brushes)
+                    {
+                        if (BrushOf(dictionary, name) is { } brush)
+                        {
+                            _targets.Add(new Target(name, key, mode, brush.Color, brush));
+                        }
+                    }
                 }
-
-                _targets.AddRange(ColourTargets.Where(t => ColourOf(dictionary, t.Entry) is not null).Select(t => new Target(dictionary, t.Entry, t.Key, mode, ColourOf(dictionary, t.Entry)!.Value)));
 
                 // Noto's own palette for the rules, from the first Colors.xaml: each key's first brush, and the fixed focus
                 // ring's two tones.
-                _own.TryAdd(mode, new Dictionary<string, ThemeColor>(
-                    BrushTargets.Select(t => (t.Key, ColourOf(dictionary, t.Brushes[0])))
-                        .Append((Focus, ColourOf(dictionary, "BorderFocusBrush")))
-                        .Append((FocusInner, ColourOf(dictionary, "BorderFocusInnerBrush")))
-                        .Where(o => o.Item2 is not null)
-                        .Select(o => KeyValuePair.Create(o.Item1, Of(o.Item2!.Value)))));
+                if (!_own.ContainsKey(mode))
+                {
+                    _own[mode] = new Dictionary<string, ThemeColor>(
+                        BrushTargets.Select(t => (t.Key, BrushOf(dictionary, t.Brushes[0])))
+                            .Append((Focus, BrushOf(dictionary, "BorderFocusBrush")))
+                            .Append((FocusInner, BrushOf(dictionary, "BorderFocusInnerBrush")))
+                            .Where(o => o.Item2 is not null)
+                            .Select(o => KeyValuePair.Create(o.Item1, Of(o.Item2!.Color))));
+                }
             }
         }
+
+        // The switch's colour entries are the application's own to set, once per theme; their own colour is their role's
+        // (the alias in Colors.xaml names it) and is never read from the alias, which would resolve it too.
+        foreach (ThemeMode mode in _own.Keys)
+        {
+            _targets.AddRange(ColourTargets
+                .Where(t => _own[mode].ContainsKey(t.Key))
+                .Select(t => new Target(t.Entry, t.Key, mode, _own[mode][t.Key].ToColor(), null)));
+        }
+
+        // What a harness checks (Invoke-Visual 21): Noto's own surfaces and text as recorded, in each theme, whatever
+        // Windows' app mode is. Colours only: no path and no user text.
+        Trace.WriteLine("Noto.Theme own " + string.Join(' ', _own.OrderBy(o => o.Key).SelectMany(o =>
+            TracedKeys.Select(k => $"{o.Key.ToString().ToLowerInvariant()}.{k}={(o.Value.TryGetValue(k, out ThemeColor c) ? c.ToString() : "none")}"))));
     }
 
     /// <summary>A theme's colours were set on the brushes: whatever copies them (the editor's RTF, a card's runs) draws again.</summary>
@@ -342,15 +377,15 @@ internal sealed class ThemeColors
 
     private static ThemeColor Of(Color c) => new(c.R, c.G, c.B, c.A);
 
-    /// <summary>The colour of a theme dictionary's brush or colour entry; <see langword="null"/> when it has neither.</summary>
-    private static Color? ColourOf(ResourceDictionary dictionary, string entry) =>
-        dictionary.TryGetValue(entry, out object? value) ? value switch { SolidColorBrush brush => brush.Color, Color colour => colour, _ => null } : null;
+    /// <summary>
+    /// A theme dictionary's brush entry, <see langword="null"/> when it has none. Never used for an alias or a colour entry:
+    /// reading one resolves it in the application's theme (ADR-023 §6).
+    /// </summary>
+    private static SolidColorBrush? BrushOf(ResourceDictionary dictionary, string entry) =>
+        dictionary.TryGetValue(entry, out object? value) ? value as SolidColorBrush : null;
 
-    /// <summary>One brush, or one colour-typed entry, a theme may set, in one theme dictionary, and Noto's own colour for it.</summary>
-    private sealed record Target(ResourceDictionary Dictionary, string Entry, string Key, ThemeMode Mode, Color Own)
-    {
-        public SolidColorBrush? Brush { get; } = Dictionary[Entry] as SolidColorBrush;
-    }
+    /// <summary>One brush (<see cref="Brush"/>), or one colour-typed entry (none), a theme may set, in one theme, and Noto's own colour for it.</summary>
+    private sealed record Target(string Entry, string Key, ThemeMode Mode, Color Own, SolidColorBrush? Brush);
 }
 
 /// <summary>Turns a theme's colour into the platform's.</summary>

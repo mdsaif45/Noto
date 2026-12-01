@@ -98,12 +98,35 @@ public sealed class ThemeGuardTests
 
         // Only what a theme sets is written, and only what was written is set back (Default is the recorded colours).
         string apply = Body(Colours, "Apply");
-        Assert.Matches(@"if \(touched\.Contains\(target\.Key\)\)\s*\{\s*Set\(target, palette\[target\.Key\]\.ToColor\(\)\);\s*_written\.Add\(target\);\s*\}\s*else if \(_written\.Remove\(target\)\)\s*\{\s*Set\(target, target\.Own\);", apply);
+        Assert.Matches(@"if \(touched\.Contains\(target\.Key\)\)\s*\{\s*Set\(target, palette\[target\.Key\]\.ToColor\(\)\);\s*_written\.Add\(target\);\s*\}\s*else if \(_written\.Remove\(target\)\)\s*\{\s*Reset\(target\);", apply);
 
         // The trace names the theme and counts, never a path, and says whether the drawer holds the very brush set.
         Assert.Contains("Noto.Theme applied={theme?.Name ?? ThemeFile.DefaultName} warnings={theme?.Warnings.Count ?? 0} fallbacks={fallbacks} shared=", apply, StringComparison.Ordinal);
         Assert.Contains("Noto.Theme refused reason=", apply, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"Trace\.WriteLine\([^;]*\b(file|path)\b", Colours);
+    }
+
+    [Fact]
+    public void The_start_up_reads_resolve_nothing_so_they_are_right_whatever_Windows_mode_the_app_is_in()
+    {
+        // ADR-023 §6: a managed read of an entry that names another resolves it in the APPLICATION's theme and caches the
+        // answer on the shared object (a Light drop-down drawn Dark's #2D2D2D under a Dark Windows, measured). So the
+        // constructor reads brush entries only, which carry literals (DesignSystemGuardTests), never a colour entry or an
+        // alias, and Noto's own colour for a switch alias is its role's brush colour.
+        string code = Regex.Replace(Colours, "//.*", string.Empty);
+        string constructor = code[code.IndexOf("public ThemeColors(", StringComparison.Ordinal)..code.IndexOf("public static event EventHandler? Changed", StringComparison.Ordinal)];
+        Assert.Contains("BrushOf(dictionary, name) is { } brush", constructor, StringComparison.Ordinal);
+        Assert.Contains("new Target(t.Entry, t.Key, mode, _own[mode][t.Key].ToColor(), null)", constructor, StringComparison.Ordinal);
+        Assert.DoesNotContain("ColourOf", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dictionary[Entry]", code, StringComparison.Ordinal);
+
+        // The one read of an entry is a brush, and a colour or an alias is never returned from it.
+        Assert.Matches(@"BrushOf\(ResourceDictionary dictionary, string entry\) =>\s*dictionary\.TryGetValue\(entry, out object\? value\) \? value as SolidColorBrush : null;", code);
+        Assert.Equal(1, Regex.Count(code, @"\.TryGetValue\(entry, out object\? value\)"));
+
+        // Noto's own colours are traced once at start, for Invoke-Visual 21, as colours only.
+        Assert.Contains("Trace.WriteLine(\"Noto.Theme own \" + string.Join(' ',", constructor, StringComparison.Ordinal);
+        Assert.Contains("Noto.Theme own", File.ReadAllText(SourcePath("tools", "validation", "Invoke-Visual.ps1")), StringComparison.Ordinal);
     }
 
     [Fact]

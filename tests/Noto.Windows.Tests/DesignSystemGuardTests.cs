@@ -414,6 +414,76 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void A_light_or_dark_brush_carries_its_colour_as_a_literal_equal_to_its_colour_entry()
+    {
+        // ADR-023 §6 (#269): ThemeColors reads these brushes from managed code at start-up. A brush naming a colour
+        // ({StaticResource XColor}) is resolved by that read in the APPLICATION's theme (Windows' app mode), not its
+        // dictionary's, and the wrong colour is cached on the shared object (a Light drop-down drawn #2D2D2D, measured).
+        // A literal resolves nothing. Only the accent shades are references, and they are the same in every theme.
+        string[] accent = ["SelectionIndicatorBrush", "ToggleSwitchFillOnPointerOver", "ToggleSwitchFillOnPressed"];
+        foreach (string theme in LightAndDark)
+        {
+            XElement dictionary = ThemeDictionary(theme);
+            var brushes = dictionary.Elements(Xaml + "SolidColorBrush").ToList();
+            Assert.True(brushes.Count > 30);
+            foreach (XElement brush in brushes)
+            {
+                string key = KeyOf(brush)!;
+                string colour = (string?)brush.Attribute("Color") ?? string.Empty;
+                if (accent.Contains(key))
+                {
+                    Assert.Matches(@"^\{ThemeResource SystemAccentColor(Dark|Light)\d\}$", colour);
+                    continue;
+                }
+
+                Assert.True(Regex.IsMatch(colour, "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"), $"{theme} {key} must be a literal, not '{colour}'");
+                Assert.Equal(ColourOf(dictionary, key[..^"Brush".Length] + "Color"), ColourOfHex(colour));
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_switch_colour_alias_is_the_colour_of_the_palette_key_ThemeColors_records_for_it()
+    {
+        // ThemeColors never reads these aliases (that would resolve them in the application's theme); the own colour it
+        // restores is its role's brush, so the two have to be the same colour in Light and Dark.
+        (string Source, string Palette, string Entry)[] roles =
+        [
+            ("Hover", ThemePalette.Hover, "ToggleSwitchFillOffPointerOver"), ("Pressed", ThemePalette.Pressed, "ToggleSwitchFillOffPressed"),
+            ("\"background\"", "background", "ToggleSwitchFillOffDisabled"), ("\"text\"", "text", "ToggleSwitchStrokeOffPointerOver"),
+            ("\"text\"", "text", "ToggleSwitchStrokeOffPressed"), ("\"textDisabled\"", "textDisabled", "ToggleSwitchStrokeOffDisabled"),
+        ];
+        string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        foreach ((string source, string palette, string entry) in roles)
+        {
+            Assert.Contains($"({source}, \"{entry}\"),", colours, StringComparison.Ordinal);
+            foreach (string theme in LightAndDark)
+            {
+                XElement dictionary = ThemeDictionary(theme);
+                Assert.Equal(ColourOf(dictionary, OwnPaletteKeys.Single(k => k.Key == palette).Colour), ColourOf(dictionary, entry));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_start_up_trace_of_Notos_own_colours_is_what_the_harness_expects()
+    {
+        // Invoke-Visual.ps1 case 21 compares Noto's start-up trace (`Noto.Theme own light.card=#ffffff ...`) with these;
+        // they are Colors.xaml's, so the harness line is held to the file, and the trace's keys to ThemeColors'.
+        string harness = File.ReadAllText(SourcePath("tools", "validation", "Invoke-Visual.ps1"));
+        string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        Assert.Contains("TracedKeys = [\"background\", \"card\", \"text\"];", colours, StringComparison.Ordinal);
+        foreach (string theme in LightAndDark)
+        {
+            XElement dictionary = ThemeDictionary(theme);
+            foreach ((string key, string colour) in new[] { ("background", "SurfaceSidebarColor"), ("card", "SurfaceCardColor"), ("text", "TextPrimaryColor") })
+            {
+                Assert.Contains($"{theme.ToLowerInvariant()}.{key}={ColourOf(dictionary, colour)}", harness, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    [Fact]
     public void The_quote_and_task_mark_tokens_are_the_secondary_text_and_every_alias_a_theme_reaches_names_the_brush()
     {
         // ADR-023 §7: two new tokens in all three dictionaries; Noto's own look is unchanged by them.
@@ -786,8 +856,13 @@ public sealed class DesignSystemGuardTests
             return ColourOf(theme, alias);
         }
 
-        // XAML's #aarrggbb: alpha first, as a theme file's is not.
-        string hex = element.Value.Trim().TrimStart('#');
+        return ColourOfHex(element.Value);
+    }
+
+    /// <summary>XAML's #rrggbb or #aarrggbb: alpha first, as a theme file's is not.</summary>
+    private static ThemeColor ColourOfHex(string text)
+    {
+        string hex = text.Trim().TrimStart('#');
         uint value = uint.Parse(hex.Length == 6 ? "FF" + hex : hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return new ThemeColor((byte)(value >> 16), (byte)(value >> 8), (byte)value, (byte)(value >> 24));
     }
