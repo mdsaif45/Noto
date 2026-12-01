@@ -63,7 +63,7 @@ key / menu item / button / drop
 | Recorded by | A `NoteMoved` subscriber: the move's own transaction is never extended by a settings write, and a failed settings write never fails a move |
 
 ### Pin (B14, C8)
-- **Ways to pin:** a card's or a folder's menu toggles it (*Pin* or *Unpin*). There is no default chord (implementation plan decision 3).
+- **Ways to pin:** a card's or a folder's menu toggles it (*Pin* or *Unpin*), and so does Alt+P on a card, in its editor, or on a folder (G26, #274, built in PR #286). Phase B had no chord (implementation plan decision 3).
 - **Order:** the item is re-sorted by O2 (pinned first) and keeps focus where it lands.
 - **Markers:** the existing ● marker. In High Contrast it is a text glyph in the row's own colour, never a fill.
 - **New notes are never pinned;** P1.2's placement rule already places them among the unpinned.
@@ -91,14 +91,14 @@ key / menu item / button / drop
 | Editing a folded card | - | Unfolds it first, stored (ADR-016 §2); a failed unfold edits nothing |
 | Fold all / unfold all | - | One command, `FoldNotesInFolder(folder, folded)`, one UPDATE in one statement. Only rows that change are stamped. Fold all leaves editing first (saving), because the editing card folds too; unfold all keeps the editing card editing |
 | Focus | The item keeps focus at its new position (re-read, focused by id) | Stays on the card: one card is updated in place (no rebuild, no layout jump beyond its own height); fold all re-reads and focuses the same card |
-| Keys | None: menu only (decision 3) | Ctrl+Alt+Left folds, Ctrl+Alt+Right unfolds the current card (the editing one, else the focused one); with Shift, every card in the folder. Handled once, on the stack's PreviewKeyDown, so the card and the editor behave the same |
+| Keys | Alt+P (G26, #274; Phase B had none, decision 3), on a card, in its editor and on a folder; and the menu | Ctrl+Alt+Left folds, Ctrl+Alt+Right unfolds the current card (the editing one, else the focused one); with Shift, every card in the folder. Handled once, on the stack's PreviewKeyDown, so the card and the editor behave the same |
 | Menus | Card: Pin / Unpin. Folder: Pin / Unpin | Card: Fold / Unfold |
 | Assistive technology | Help text "Pinned" on cards and folders; the menu item names the action that applies | Help text "Folded"; Fold or Unfold in the menu |
 | Events (after commit) | `NotePinChanged`, `FolderPinChanged` | `NoteFoldChanged`, `NotesFoldedInFolder` |
 | Motion | None added: the list's own layout; nothing to reduce | Same |
 
 ### Reorder (B8, B9, C9, G17, G18)
-- **Keys:** Ctrl+Alt+Shift+Up/Down move the current card or folder up or down **within its pin group**. Top and bottom are in the menu.
+- **Keys:** Ctrl+Alt+Shift+Up/Down move the current card or folder up or down **within its pin group**. Up, down, top and bottom are in the menu (*Move up* and *Move down*, #273, built in PR #285, are there for a Narrator user).
 - **Shared SortOrder space:** pinned and unpinned items share it, while display is pinned first. A pure Core rule therefore turns "up within my group" into the engine's `After(x)`:
   - before the previous item of the same group: after that item's SortOrder predecessor, or first;
   - down: after the next item of the same group.
@@ -137,7 +137,7 @@ One order exists: `SortOrder` within a scope (a folder's notes; the folder list)
   - Ctrl+Alt+Up/Down (edit the previous or next card);
   - Ctrl+Down (enter a folder).
 
-**Menus** (B9): Move to top and Move to bottom on cards and folders, each disabled when the rule says no move.
+**Menus** (B9): Move to top and Move to bottom on cards and folders, each disabled when the rule says no move. Move up and Move down (#273, PR #285) sit before them under the same rule.
 
 **Focus:** the item keeps focus at its new place; an editing card keeps its caret. Each move is announced ("Moved up", "Moved to top").
 
@@ -181,7 +181,7 @@ Drag and drop is **another way to ask for B3's reorder**, nothing more: the same
 
 **Focus:** the dropped item is selected and focused at its new place, and the move or refusal is announced.
 
-**Accessibility:** drag and drop is never the only way. Every move it does has a key (Ctrl+Alt+Shift+Up/Down) and a menu item (Move to top, Move to bottom), and the result is announced.
+**Accessibility:** drag and drop is never the only way. Every move it does has a key (Ctrl+Alt+Shift+Up/Down) and a menu item (Move up, Move down, Move to top, Move to bottom), and the result is announced.
 
 **No new subsystem:** the `ListView`'s own reorder (`CanDragItems`, `CanReorderItems`, `AllowDrop`) supplies the drag visuals, the insertion point and Escape to cancel. Noto adds one completion handler per list.
 
@@ -263,8 +263,10 @@ B6 adds no feature. It audits A–B5 and fixes what the audit found.
 | folder list | Ctrl+Down; double-click, or one click by the setting | enter the folder | PreviewKeyDown, after reorder (Enter is deliberately unbound here) |
 | folder list | F2 / Delete | rename / delete (confirmed) | KeyDown on the list |
 | folder list | Ctrl+Alt+Shift+Up/Down | move the folder | PreviewKeyDown, first |
+| folder list | Alt+P (G26, #274) | pin or unpin the folder | `MainWindow.xaml`, PaneRoot |
 | stack | Ctrl+N / Ctrl+Shift+M | new note / move to folder | the stack's accelerators, the editor included |
 | stack | Ctrl+Alt+Shift+Up/Down | move the card | PreviewKeyDown, first |
+| stack | Alt+P (G26, #274) | pin or unpin the card, from a card or its editor | `MainWindow.xaml`, NoteRoot |
 | stack | Ctrl+Alt+Left/Right (+Shift); Alt+Shift+Left/Right (#202) | fold / unfold (all; Alt+Shift is one card) | PreviewKeyDown, second |
 | stack | Enter, F2 | edit the card | PreviewKeyDown, only from a card, never from the editor |
 | stack | Ctrl+Alt+Backspace | delete the card | the stack's KeyDown |
@@ -327,8 +329,8 @@ B6 adds no colour, no template and no motion.
 
 ### Menus and confirmations
 - **Menus:** short, and each item shows its key.
-  - Card: Edit, New note, Move to ▸, Pin/Unpin, Fold/Unfold, Move to top, Move to bottom, Move to the Recycle Bin.
-  - Folder: Open, Rename, New folder, Pin/Unpin, Move to top, Move to bottom, Delete.
+  - Card: Edit, New note, Move to ▸, Pin/Unpin, Fold/Unfold, Move to top, Move to bottom, Move to the Recycle Bin. Now also Duplicate, Colour, Mode, **Move up**, **Move down** (#273, PR #285), the export, print and picture items, and Alt+P shown beside Pin/Unpin (#274, PR #286); the order is the one `Invoke-NoteStack` case 12 checks.
+  - Folder: Open, Rename, New folder, Pin/Unpin, Move to top, Move to bottom, Delete. Now also Copy link, Duplicate, **Move up**, **Move down**, Export as Markdown, and Alt+P beside Pin/Unpin; case 16 checks the order.
 - **Confirmations:**
   - Deleting a folder (soft, with its notes): a flyout, "Delete *X* and its *n* notes? They go to the Recycle Bin." (ADR-016 §7).
   - Permanent deletes: the Recycle Bin's own dialogs, P1.1 semantics, Cancel as the default.

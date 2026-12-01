@@ -23,11 +23,12 @@
         with its text, a notice, no navigation; Escape fails the same way; the editor usable; once it can, it saves
     10  Tab and Shift+Tab: out of the editor and back, the text intact
     11  Ctrl+Alt+Backspace in the editor: binned; focus stays in the stack
-    12  Shift+F10 on a card: Edit, New note, Move to the Recycle Bin; Escape closes it
+    12  Shift+F10 on a card: the card menu, with Move up and Move down between Mode and Move to top; Escape closes it
     13  Ctrl+, from the editor, then Escape: back in the editor with its unsaved text
     14  Ctrl+W while editing: saved, hidden; shown again: still editing that card
     15  Back while editing: saved; the folder list, focus on the folder
-    16  the folder list still works: Shift+F10 (Open, Rename, New folder); Ctrl+N focuses the name box
+    16  the folder list still works: Shift+F10 (Open, Rename, Copy link, Duplicate, New folder, Pin, Move up, Move down,
+        Move to top, Move to bottom, Export as Markdown, Delete); Ctrl+N focuses the name box
     17  the New note button and Back are named
     18  closing while editing: saved, a clean exit
     19  Ctrl+Shift+M on a card: All folders (no recent yet) then New folder…, never the card's own; choosing one
@@ -94,6 +95,9 @@
     56  #256 (B26): Ctrl+N makes a note whose editor has the Markdown placeholder as its help text and an empty value;
         text set in it takes the help text away, emptied it comes back; left empty, the card's row is named "Empty
         note" and the note is stored empty, the placeholder never in it
+    57  #274 (G26): Alt+P on a focused card pins it and again unpins it, with no menu opened; in the card's editor it pins
+        and unpins with the unsaved text kept and the card still editing; on the folder list it pins and unpins the
+        focused folder
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.

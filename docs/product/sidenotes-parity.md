@@ -1157,10 +1157,10 @@ SideNotes keystroke is unknown, and Noto is remapping chords anyway (section 7).
 Three categories — **D (editor), G (shortcuts), J (preferences)** — are 143 of
 264 rows, 54% of the document, and they hold 89 of the 147 MUSTs. That is where
 M3 is won or lost. Category A (M2) and the M1 slices of B, C and I were
-expected to arrive checked. They did not: M2 delivered most of A, and the M1
-engine is built, but most B, C and I rows still need a surface a user can reach
-— see *Current status*. They are listed because M3's exit criterion reads the
-whole table.
+expected to arrive checked. At the first count they had not: M2 delivered most
+of A, and the M1 engine had no surface a user could reach for most B, C and I
+rows. The surfaces came in v0.3 and v0.4 — see *Current status*. They are listed
+because M3's exit criterion reads the whole table.
 
 **Floating notes** appear in the roadmap's M3 list but have no inventory row —
 SideNotes has them, the inventory did not enumerate them as a numbered feature.
