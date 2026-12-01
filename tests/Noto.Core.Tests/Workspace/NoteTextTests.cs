@@ -87,4 +87,83 @@ public sealed class NoteTextTests
             Assert.False(key.IsValid((TextSpacing)3));
         }
     }
+
+    [Fact]
+    public void A_card_being_edited_shows_ten_lines()
+    {
+        Assert.Equal(10, NoteText.CollapsedLines);
+    }
+
+    [Theory]
+    [InlineData(10, 20, 200)]
+    [InlineData(10, 16.5, 165)]
+    [InlineData(1, 18, 18)]
+    public void Collapsed_the_editor_is_that_many_lines_tall(int lines, double lineHeight, double height)
+    {
+        Assert.Equal(height, NoteText.EditHeight(lines, lineHeight, expanded: false));
+    }
+
+    [Theory]
+    [InlineData(10, 20)]
+    [InlineData(1, 18)]
+    [InlineData(10, 0)]
+    public void Expanded_the_editor_has_no_limit(int lines, double lineHeight)
+    {
+        Assert.Equal(double.PositiveInfinity, NoteText.EditHeight(lines, lineHeight, expanded: true));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void With_no_line_height_known_yet_there_is_no_limit(double lineHeight)
+    {
+        Assert.Equal(double.PositiveInfinity, NoteText.EditHeight(10, lineHeight, expanded: false));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void Fewer_than_one_line_is_refused(int lines)
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => NoteText.EditHeight(lines, 20, expanded: false));
+    }
+
+    [Theory]
+    [InlineData(TextSpacing.Normal, TextSpacing.Normal, 14, 19, 19)]       // the font's own height, measured by the view
+    [InlineData(TextSpacing.Compact, TextSpacing.Normal, 20, 99, 23)]      // 1.15 of the size; the measured height is not used
+    [InlineData(TextSpacing.Relaxed, TextSpacing.Normal, 14, 99, 21)]      // 1.5 of the size
+    [InlineData(TextSpacing.Normal, TextSpacing.Relaxed, 14, 19, 26)]      // the font's own height plus half the size after each paragraph
+    [InlineData(TextSpacing.Relaxed, TextSpacing.Relaxed, 20, 99, 40)]     // 30 + 10
+    [InlineData(TextSpacing.Compact, TextSpacing.Compact, 10, 99, 11.5)]   // compact paragraphs add nothing
+    public void A_line_is_its_line_height_plus_the_space_after_its_paragraph(TextSpacing lineHeight, TextSpacing paragraphs, double size, double own, double expected)
+    {
+        Assert.Equal(expected, NoteText.EffectiveLineHeight(lineHeight, paragraphs, size, own), 6);
+    }
+
+    [Fact]
+    public void Ten_lines_follow_the_note_text_size_and_both_spacing_settings()
+    {
+        double Cap(TextSpacing line, TextSpacing paragraphs, double size) =>
+            NoteText.EditHeight(NoteText.CollapsedLines, NoteText.EffectiveLineHeight(line, paragraphs, size, size * 1.3), expanded: false);
+
+        Assert.True(Cap(TextSpacing.Normal, TextSpacing.Normal, 18) > Cap(TextSpacing.Normal, TextSpacing.Normal, 14));
+        Assert.True(Cap(TextSpacing.Relaxed, TextSpacing.Normal, 14) > Cap(TextSpacing.Compact, TextSpacing.Normal, 14));
+        Assert.True(Cap(TextSpacing.Normal, TextSpacing.Relaxed, 14) > Cap(TextSpacing.Normal, TextSpacing.Normal, 14));
+    }
+
+    [Theory]
+    [InlineData(200, 200, 20, false)]    // exactly 10 lines
+    [InlineData(205, 200, 20, false)]    // a fraction of a line over: measuring noise
+    [InlineData(210, 200, 20, false)]    // half a line over is still not more
+    [InlineData(211, 200, 20, true)]     // over by more than half a line
+    [InlineData(220, 200, 20, true)]     // 11 lines
+    [InlineData(800, 200, 20, true)]     // 40 lines
+    [InlineData(60, 200, 20, false)]     // a short note
+    [InlineData(800, double.PositiveInfinity, 20, false)]   // no cap known yet: nothing to overflow
+    public void A_note_overflows_only_when_longer_than_ten_lines(double content, double collapsed, double lineHeight, bool overflows)
+    {
+        Assert.Equal(overflows, NoteText.Overflows(content, collapsed, lineHeight));
+    }
 }

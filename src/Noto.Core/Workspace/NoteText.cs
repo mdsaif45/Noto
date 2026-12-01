@@ -75,4 +75,45 @@ public static class NoteText
     /// editor (#234): every preset but Compact, which spaces nothing.
     /// </summary>
     public static bool SpacesHeadings(TextSpacing spacing) => spacing != TextSpacing.Compact;
+
+    /// <summary>How many lines the card being edited shows before the rest is reached by the caret (#326, ADR-016 §2).</summary>
+    public const int CollapsedLines = 10;
+
+    /// <summary>
+    /// What one line of the note text takes up in the editor, in DIPs (#326): its line height plus the space after its
+    /// paragraph. A line of a note is usually a paragraph of its own, so this is the pitch 10 lines are measured in.
+    /// </summary>
+    /// <param name="lineHeight">The line height preset (#234).</param>
+    /// <param name="paragraphs">The paragraph spacing preset (#234).</param>
+    /// <param name="size">The note text's size.</param>
+    /// <param name="ownLineHeight">
+    /// The font's own line height at <paramref name="size"/>, which only Normal uses: the view measures it, as it is the
+    /// font's and no number Core knows.
+    /// </param>
+    public static double EffectiveLineHeight(TextSpacing lineHeight, TextSpacing paragraphs, double size, double ownLineHeight)
+    {
+        double multiple = LineHeight(lineHeight);
+        return (multiple > 0 ? multiple * size : ownLineHeight) + SpaceAfter(paragraphs, size);
+    }
+
+    /// <summary>
+    /// The tallest the card's editor is (#326): <paramref name="lines"/> lines of <paramref name="lineHeight"/>, or no
+    /// limit when <paramref name="expanded"/> (the note at its full length). A note shorter than that is as tall as its
+    /// text: this is a cap, not a height. No limit either while no line height is known yet (not laid out).
+    /// </summary>
+    public static double EditHeight(int lines, double lineHeight, bool expanded)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
+
+        return expanded || !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
+    }
+
+    /// <summary>
+    /// Whether a note whose text is <paramref name="contentHeight"/> tall is longer than the editor's collapsed height
+    /// <paramref name="collapsedHeight"/>, so the card shows its expand button (#326). Longer by more than half a
+    /// <paramref name="lineHeight"/>: the font's own line height is measured and RichEdit's can differ by a fraction of a
+    /// DIP per line, and a note of exactly 10 lines must not offer to show more.
+    /// </summary>
+    public static bool Overflows(double contentHeight, double collapsedHeight, double lineHeight) =>
+        !double.IsInfinity(collapsedHeight) && contentHeight > collapsedHeight + (lineHeight / 2);
 }
