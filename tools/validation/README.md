@@ -66,6 +66,7 @@ the foreground window.
 | `Invoke-Settings.ps1 -NotoExe <exe> [-RealRegistry] [-Only 1,2,...]` | Slice 1, the settings surface. Ctrl+, from every surface, the header button and Back; Escape returns to the surface it was opened from with focus restored, and the editor's unsaved text intact. Keyboard only: Tab visits every control in visual order, Space toggles, Alt+Down/Down/Enter changes a ComboBox. Each setting changed through the UI with its live effect: the theme (the framework's ActualTheme, a screenshot each), the side (re-docked at once), Escape's four behaviours, hiding on deactivation, single-click opening (real clicks, a double click opens nothing it was not aimed at), the shortcut on and off (the chord released and held; held by another process: refused and announced, the choice kept), Start with Windows read from Windows (a write round trip only with `-RealRegistry`, snapshotted and restored), and the data folder opened in Explorer. Rebinding (case 14): the recorder suspends the current chord, a new chord registers before the old is released and works, a chord another process holds (a separate holder process) is refused with the old chord still working, Escape and losing activation give the chord back, and a restart keeps the new binding. A restart keeps every value in effect from the first frame; unreadable rows read as defaults and are left alone; the database holds no undeclared key. Layout (case 15, #144): no setting reaches under the scroll bar, and each drop-down's open list lines up with its field. The note text (case 16, #154): a font and size chosen in Settings are stored and shown on a card, as UI Automation reads them; Ctrl+= on the note list and Ctrl+- in the editor step the size, stored and shown. The three optional global shortcuts (cases 17-19: new note, note from the clipboard and Search, #156-#159): off by default, registered when turned on, and from another app each brings Noto in front doing its job; recording the show and hide chord for another action is refused by name. Where a new note goes (case 20, #188), the change-side and keep-open shortcuts (case 21, #198) and opening the last folder at start (case 22, #193). Hot Side (case 23, #185): off by default with no pointer hook; on, the hook is installed at once and the real pointer resting at the docked edge (absolute moves, never a click, only on Noto's display) shows a hidden Noto; off, the hook is removed and the same rest leaves it hidden. The Open Bar (case 24, #185 part 2): off by default with no bar window; Always shown creates it, hidden while Noto is shown and at the docked edge (narrow, part of the edge's height) while Noto is hidden; one real click on it, only while the pointer is over it, shows Noto docked; Off destroys it. Ask which folder (case 25, #243): the new-note shortcut first shows a chooser, recent folders first, filtered by typing, and Enter makes the note there while Escape makes none. Ctrl+Enter hides Noto (case 26, #255): off by default and Ctrl+Enter on a card edits it as before; on, Ctrl+Enter on a card hides Noto, and in a note on plain text hides it with the typed text saved. Run on a frozen Release build. |
 | `Invoke-LoginStart.ps1 -NotoExe <exe> [-RealRegistry]` | Run at login (#94, ADR-015). Three `--login` starts, each watched from before it begins by a desktop-wide window-show hook and a foreground sampler: no window of Noto may be shown, uncloaked or in front at any moment, and the data root and the tray icon must be its own. The first hotkey after a login start shows the workspace docked, in front and focused with its folders loaded; a restore after minimizing re-docks; a tray click and a plain second launch (after a real desktop click) show it as a launch. `--login` while an owner runs, shown or hidden, exits without a handoff and leaves the owner untouched. The tray's Start Noto with Windows row is read from the menu itself and must match Windows' registration. Quit of a login start never shown exits cleanly. `-RealRegistry` adds the one approved round trip on the real `Run\Noto` value: the prior `Run` and `StartupApproved` state is snapshotted first and restored in `finally`, and `StartupApproved` must stay byte-identical. It runs through `Invoke-InShell.ps1`, and first proves its registry is the real hive: a scratch value it writes must be seen by a process the shell starts, or the run is INVALID before anything is touched. Each readback and the restore are also checked in that real view. |
 | `Invoke-Performance.ps1 -NotoExe <exe> [-Runs 5] [-IdleSeconds 60] [-NoteCount 1000] [-SaveRuns N]` | The performance baseline (#11), timed from outside the process, on a store of `-NoteCount` notes in 20 folders. **Cold:** the run's first start, from a copy of the build made with unbuffered I/O (`robocopy /J`), so none of Noto's files are cached: a first start after an install or update, antivirus scan included. **Warm starts:** process creation to the window visible, the folder list populated, the hotkey registered (`Noto.Hotkey registered`) and the tray icon added (`Noto.Tray added`). **`--login` starts:** to the hotkey registered and the tray added, never a window; in all but the last, the chord is pressed the moment the hotkey is registered and timed to the window shown (first chord served: the hotkey responding). The hotkey from hidden to shown and in front. Idle CPU, working set and private bytes, hidden and shown. A short and a ~100 KB note: opened from the list (editor present, text loaded) and saved by the hotkey hide: timed to Noto's `Noto.Save completed` trace (written once the save has returned from the database; its `ms=` is the save's own duration), with the row in the database checked as well. `-SaveRuns N` measures N saves of each note. Writes `performance.json`; the recorded baseline and the budgets are in `docs/architecture/quality-gates.md`. Takes about 5 minutes. Needs a build with `--login` (#94): without it the login stage fails. Uses no negative controls, so its summary reads `refused 0/0`. |
+| `Invoke-Campaign.ps1 -NotoExe <exe> [-Only names] [-From name] [-Until HH:mm] [-ExpectSha <sha>] [-DryRun] [-ResultsRoot dir]` | Runs the harnesses above one after another on one build, unattended (see *Running the whole campaign*). Not a harness: it checks nothing of Noto itself. |
 | `Invoke-EditorSaveOnClose.ps1 -NotoExe <exe>` | Unsaved editor text when the window closes: saved and exits; a clean editor exits untouched; a failed save cancels the close and keeps the text and notice; a second close with the same text discards and exits; text edited after a failure is a new first attempt; closing from the note or folder list is unaffected. The editor text is set through UI Automation, so nothing is typed into the editor. |
 | `Invoke-Baseline.ps1 -NotoExe <exe> [-Repeat 5] [-Notes 10000] [-Only 1,5] [-Sizes 50,100]` | The v0.1 release baseline (performance and stability slice). Two deterministic data roots: S (5 folders, 50 notes) and L (`-Notes` notes in 100 folders, a 500-card folder, notes of 5 to 250 KB, a note of 20 real pictures, a Recycle Bin, pinned and folded notes). Times are Noto's own traces (`Noto.Folders shown`, `Noto.Stack shown`, `Noto.Editor rendered/change/left`, `Noto.Search results`, `Noto.Editor images drawn`, `Noto.Save completed`) and the latency from the key to them: cold and warm start, the hotkey, folders of 500 and ~100 cards, scrolling 500 cards, the editor at each size (open, type, format, save, paste over all, leave), search on 10,000 notes per keystroke, pictures opened, pasted. Resources after each stage. Writes `baseline.json`; the budgets are in `docs/architecture/quality-gates.md`. Shared helpers: `helpers/bench.ps1`. |
 | `Invoke-Stability.ps1 -NotoExe <exe> [-Cycles 20] [-Toggles 100] [-Switches 60] [-Kills 5]` | The v0.1 stability campaign: open/close, open-edit-save-close (every edit in the database), hide/show, note and folder switching across 5 KB to 250 KB notes, search while typing, pictures, and Noto killed while editing then started again (database intact, autosaved text kept). After every step the window must answer within 2 s (a hang fails the run); resources sampled throughout; the Application log's crash events for Noto counted. Writes `stability.json`. |
@@ -113,7 +114,47 @@ Exit codes:
 - `2`: invalid. A control failed or the run aborted, so it proves nothing.
 
 Each run writes `results.json` to its run root under `%TEMP%`. It includes
-every negative-control result. Nothing is written into the repository.
+every negative-control result, and a `Machine` block written at the run's start: the number of displays, each one's
+bounds and DPI, the Windows build and the Noto exe's product version (recorded when the run is created or, for
+a harness that gives no exe to `New-ValidationRun`, at its first `Start-Noto`). `Get-ValidationSummary` (in the
+module) turns one into an object or a Markdown table row. Nothing is written into the repository.
+
+## Running the whole campaign
+
+`Invoke-Campaign.ps1` runs the harnesses in a fixed order, one at a time: `selftest` (`Invoke-HarnessSelfTest`),
+`showpath`, `features`, `sweep`, then `performance` last. `-Only` takes harness names (`Settings` or
+`Invoke-Settings`) or group names, `-From` starts at a harness, `-Until 06:30` stops it starting another at that time
+(a harness already running finishes), and `-DryRun` prints the plan and every preflight verdict and runs nothing: it
+never starts Noto or a harness, sends no input and does not touch the desktop.
+
+```
+pwsh -NoProfile -File tools/validation/Invoke-Campaign.ps1 -NotoExe <exe> -ExpectSha <commit> -DryRun
+pwsh -NoProfile -File tools/validation/Invoke-Campaign.ps1 -NotoExe <exe> -ExpectSha <commit> -Until 06:30
+```
+
+- **Preflight**, once before it starts and again before every harness: no ChatGPT, Codex or CUA process, no Noto, no
+  Narrator, no running Codex sandbox service, the session unlocked, no other harness running, the exe present and,
+  with `-ExpectSha`, its product version carrying that commit; the timing harnesses (Motion, ExitCycles, Stability,
+  Baseline, Performance) also need AC power. It refuses to start if the preflight fails for what it would run (exit
+  3). It never stops anyone's process or service: close them yourself. A harness whose preflight fails later is
+  recorded NOT RUN.
+- **INVALID** (exit 2) is discarded and run once more, as above; the summary keeps the first attempt's reasons. A
+  harness that outlives its timeout (a ceiling per harness, `-TimeoutMinutes` overrides) is killed with its process
+  tree, recorded TIMEOUT and not rerun; a script that died before judging anything is recorded ERROR.
+- **Cleanup**: a killed harness cannot run its own `finally`, so the campaign stops every process whose command line
+  names a run folder the harness created (Noto, the target apps, the probe host) and any Noto started from the exe,
+  and steps the virtual desktop back to the one it was on. It does the same check after every harness and notes what
+  it had to clean up.
+- **Resume**: `campaign-state.json` in `-ResultsRoot` (default `%TEMP%\noto-campaign`) records each result against
+  the exe's path, product version and file hashes and `-ExpectSha`. A rerun on the same build skips what passed;
+  `-NoResume` runs everything.
+- **Output**: a table on the console and `campaign-<stamp>.md` (harness, verdict, exit, seconds, checks, failed,
+  invalid, controls refused, tries, evidence path, then the failed checks and notes), re-written after each harness,
+  and one log per attempt. Exit 0 all passed, 1 a failure, timeout or error, 2 an INVALID the rerun did not clear, 3
+  refused to start, 4 stopped early (`-Until` or a failed preflight) with nothing worse.
+
+Not run by it: `Invoke-Install` (needs two installers), `Invoke-SingleInstanceElevated` (needs a UAC approval),
+`Invoke-DockSpike` (not Noto), and `-RealRegistry` runs (they go through `Invoke-InShell.ps1`).
 
 ## Hiding on deactivation (#16 slice 6)
 
@@ -184,8 +225,9 @@ is validated by `Invoke-Drawer.ps1`; `Invoke-MinimizedActivation.ps1` and
 
 - `Invoke-HarnessSelfTest.ps1`: the smoke test of the method.
 - `Test-ProcessIdentity.ps1`: the regression check, with no desktop, that a reused pid is a new process: one the run has seen counts only if it started before the launch or wait.
+- `Invoke-Campaign.ps1`: the campaign runner (see *Running the whole campaign*).
 - `Invoke-InShell.ps1`: runs a validation script in a process the shell starts, so it sees the user's real registry. `-Arguments` passes a harness's own parameters (`Invoke-Install`).
-- `NotoValidation.psm1`: the shared module (interop, shell launch, guarded input, evidence, data isolation, desktop, cleanup).
+- `NotoValidation.psm1`: the shared module (interop, shell launch, guarded input, evidence, data isolation, desktop, cleanup, run summaries). `Enter-TempDesktop` retries its Win+Ctrl+D up to 3 times, 2 s apart, before the run is INVALID.
 - `helpers/target-app.ps1`: the other app, a window with a text box that reports what is typed into it.
 - `helpers/foreground-probe.ps1`: the negative control; it records its parent and the windows in front before and after.
 - `helpers/probe-host.ps1`: the run's probe host, which starts every negative-control probe.
