@@ -1431,6 +1431,55 @@
                                     Click="OnShowWelcomeClick"
                                     AutomationProperties.Name="Show the welcome tour" />
                             </Grid>
+
+                            <!-- About Noto (#315): the version; Copy version puts one line on the clipboard, and the result is said politely under it. -->
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="About Noto" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock x:Name="AboutVersionText" Style="{StaticResource SettingDescriptionStyle}" />
+                                    <TextBlock
+                                        x:Name="AboutStatusText"
+                                        Style="{StaticResource SettingDescriptionStyle}"
+                                        Visibility="Collapsed"
+                                        local:Accessible.Announces="True"
+                                        AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="CopyVersionButton"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    Content="Copy version"
+                                    Click="OnCopyVersionClick"
+                                    AutomationProperties.Name="Copy the Noto version"
+                                    AutomationProperties.HelpText="Puts the version and the Windows build on the clipboard, for a bug report. Nothing else." />
+                            </Grid>
+
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Logs" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Noto's own record of failures, never note text." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="OpenLogsButton"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    Content="Open logs folder"
+                                    Click="OnOpenLogsFolderClick"
+                                    AutomationProperties.Name="Open the logs folder"
+                                    AutomationProperties.HelpText="Shows the folder in Explorer. Before Noto has logged anything, there is none." />
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>

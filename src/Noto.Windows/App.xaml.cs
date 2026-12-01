@@ -911,6 +911,8 @@ public partial class App : Application
                 () => _login?.State(),
                 SetLoginStartup,
                 () => ShellLaunch.OpenFolder(paths.Root),
+                () => Directory.Exists(paths.LogsDirectory),
+                () => ShellLaunch.OpenFolder(paths.LogsDirectory),
                 ShellLaunch.OpenStartupAppsSettings,
                 (action, chord) => RebindHotkey(action, chord, preferences),
                 SuspendHotkey,
