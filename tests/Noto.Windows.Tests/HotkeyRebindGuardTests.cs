@@ -248,13 +248,10 @@ public sealed class HotkeyRebindGuardTests
                 code = code.Replace(Body(code, "Chord"), string.Empty, StringComparison.Ordinal);
             }
 
-            foreach (string chord in Regex.Matches(code, @"VirtualKey\.(?:(?<key>[A-Z])|Number(?<key>[0-9]))\b").Select(m => "Ctrl+" + m.Groups["key"].Value))
-            {
-                if (InAppChords.CommandFor(HotkeyChord.Parse(chord)) is null)
-                {
-                    found.Add($"{chord} ({Path.GetFileName(file)})");
-                }
-            }
+            found.AddRange(Regex.Matches(code, @"VirtualKey\.(?:(?<key>[A-Z])|Number(?<key>[0-9]))\b")
+                .Select(m => "Ctrl+" + m.Groups["key"].Value)
+                .Where(chord => InAppChords.CommandFor(HotkeyChord.Parse(chord)) is null)
+                .Select(chord => $"{chord} ({Path.GetFileName(file)})"));
         }
 
         Assert.True(found.Count == 0, "Handled in code but not on the InAppChords refusal list: " + string.Join(", ", found.Distinct()));
