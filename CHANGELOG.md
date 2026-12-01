@@ -91,6 +91,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
+  card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:

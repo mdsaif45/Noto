@@ -50,6 +50,8 @@ internal sealed partial class MarkdownReadView : UserControl
 
     private static bool _showsColorChips = true;
 
+    private bool _showsEmptyLabel = true;
+
     // Whether this view's last render drew colour chips (#245): a view loaded again after the setting changed renders again.
     private bool _chips = true;
 
@@ -152,6 +154,7 @@ internal sealed partial class MarkdownReadView : UserControl
         : this()
     {
         _paper = paper;
+        _showsEmptyLabel = false;
         var resources = Application.Current.Resources;
         RequestedTheme = ElementTheme.Light;
         FontFamily = (FontFamily)resources["FontFamilyBody"];
@@ -250,6 +253,23 @@ internal sealed partial class MarkdownReadView : UserControl
         set => SetValue(ModeProperty, value);
     }
 
+    /// <summary>
+    /// Whether an empty note reads <see cref="NoteCard.EmptyLabel"/> (#256): true on a card, the default. Paper (#248)
+    /// and a picture (#254) are the note itself, so they set it false and an empty note is blank there (#302).
+    /// </summary>
+    internal bool ShowsEmptyLabel
+    {
+        get => _showsEmptyLabel;
+        set
+        {
+            if (_showsEmptyLabel != value)
+            {
+                _showsEmptyLabel = value;
+                Render();
+            }
+        }
+    }
+
     private static DependencyProperty Property(string name, Type type) =>
         DependencyProperty.Register(name, type, typeof(MarkdownReadView), new PropertyMetadata(null, (d, _) => ((MarkdownReadView)d).Render()));
 
@@ -264,10 +284,16 @@ internal sealed partial class MarkdownReadView : UserControl
         _pictures.Clear();
         string source = Source ?? string.Empty;
 
-        // A note with nothing in it reads "Empty note" (#256), quiet in the secondary colour, not a blank row; in high
-        // contrast, the row's own colour, as the markup below.
+        // A note with nothing in it reads "Empty note" on a card (#256), quiet in the secondary colour, not a blank row; in
+        // high contrast, the row's own colour, as the markup below. The label is the card's placeholder, never the note's
+        // content: paper and a picture draw an empty note empty (#302).
         if (string.IsNullOrWhiteSpace(source))
         {
+            if (!ShowsEmptyLabel)
+            {
+                return;
+            }
+
             var empty = new Run { Text = NoteCard.EmptyLabel };
             Tint(empty, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? null : MarkupBrush);
             var line = new Paragraph();
