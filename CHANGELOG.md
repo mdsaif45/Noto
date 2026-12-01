@@ -125,6 +125,10 @@ format or behavior. Breaking changes are always called out explicitly.
   still work (#202).
 - Narrator says a folder's or a note's state with its title, such as "Work, Pinned" or "Weekly sync, Folded, 3 lines
   hidden". It read only the title before (#201).
+- The key hints on buttons are complete and true. A screen reader now announces Ctrl+B, Ctrl+I, Ctrl+Shift+E, Ctrl+U,
+  Ctrl+K, Ctrl+E and Ctrl+L on the formatting toolbar's buttons, and Enter and Delete on the Recycle Bin's Restore and
+  Delete permanently (their tooltips show them too). Search's help text names Ctrl+Shift+C. The note list's Back
+  tooltip no longer says "(Esc)", which was false when Settings › Escape hides Noto or does nothing (#314).
 
 ## [0.2.0] - 2026-11-14
 
