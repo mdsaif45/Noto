@@ -86,6 +86,13 @@ format or behavior. Breaking changes are always called out explicitly.
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
 
+### Changed
+
+- Hovering or pressing an icon button (the card's Colour, Format, Fold and Delete, the header buttons, the formatting
+  toolbar) now shades whatever is behind it, a few per cent toward the text colour, instead of drawing a flat grey box.
+  On a coloured card the button's box is a darker (Dark: lighter) shade of the card's colour. List rows, filled buttons
+  and High Contrast look as before (#324).
+
 ### Fixed
 
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
