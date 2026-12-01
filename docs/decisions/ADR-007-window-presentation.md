@@ -524,8 +524,9 @@ launch whether or not docking succeeded, and asserted again on every path that
 ends shown. Measured: a shown Noto is above a maximized window and above a
 borderless full-screen window, including one that is itself topmost (the most
 recently activated topmost window wins). An **exclusive** full-screen
-application (DXGI exclusive mode) is out of reach: summoning Noto makes it
-leave exclusive mode, as Alt+Tab does. Decided 2026-11-30 (#186, below). A
+application (DXGI exclusive mode) is out of reach: summoning Noto made it
+leave exclusive mode, as Alt+Tab does. Decided 2026-11-30 (#186, below) and
+built in #287: a show request over one is now dropped. A
 hidden Noto has no place in the z-order; a minimized one stays minimized until
 restored.
 
@@ -536,7 +537,7 @@ restored.
   normal / maximized window     above it                 show (measured)
   borderless full-screen        above it                 show (measured)
   "fullscreen optimized" game   above it (composited)    show (to validate)
-  exclusive D3D full-screen     cannot be seen           do nothing (decided)
+  exclusive D3D full-screen     cannot be seen           do nothing (built, #287)
 ```
 
 How Windows works, and where the sources stop:
@@ -582,16 +583,19 @@ How Windows works, and where the sources stop:
   full-screen application starts or stops). A failed query counts as "not
   exclusive". The read is pure over one enum value, so it is unit tested for
   every value.
-- **Not implemented here.** The code change is tracked in #287 (p3, v0.4). Until
-  it lands, the pre-decision behaviour stands: the hotkey summons and ends
-  exclusive mode.
+- **Implemented in #287** (PR #297, merged 2026-12-01): `WindowCoordinator` reads
+  the state once per show request and drops it when
+  `ExclusiveFullScreen.MayTakeActivation` says no. Before #287 the hotkey
+  summoned and ended exclusive mode.
 
 **Open risk, for the validation.** Which state the shell reports for a
 "fullscreen optimized" game (it may still say D3D full-screen, or only busy) is
 not documented. If it reports D3D full-screen for those games, #287's check
-would drop a summon where Noto could have shown. Row 2 below decides this
-before #287 is built: if so, the check must also require a window that is not
-borderless (§9's FillsDisplay says it is), or the decision is reopened.
+drops a summon where Noto could have shown. Row 2 below decides this: if so,
+the check must also require a window that is not borderless (§9's
+FillsDisplay says it is), or the decision is reopened. #287's check reads the
+state alone; row 2 has been run only with the test application (run record
+below), so the risk is still open.
 
 **Validation procedure** (on real hardware, after the no-desktop-testing
 window; run `tools/validation` as usual). Rows 2 and 4 are scripted for a test
@@ -610,12 +614,12 @@ that can run exclusive; note its mode each run.
   3  same game, optimizations OFF (exe Properties > Compatibility > Disable
      fullscreen optimizations), true exclusive
      before #287: hotkey         -> game leaves exclusive mode (confirms the limit)
-     after  #287: hotkey         -> nothing happens, game undisturbed, no flash
+     with   #287: hotkey         -> nothing happens, game undisturbed, no flash
   4  leave the game; hotkey      -> Noto shows normally (the check does not stick)
 ```
 
 Evidence recorded as a dated line under A8 in the parity table; A8 becomes
-`[x]` when rows 1 to 4 pass with #287 merged.
+`[x]` when rows 1 to 4 pass with #287 merged (it is merged; row 3 and a real game are still to run by hand).
 
 **Run, 2026-12-01 (rows 2 and 4, the test application, Windows' fullscreen
 optimizations at their default).** The application asked for DXGI exclusive
