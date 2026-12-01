@@ -593,10 +593,13 @@ would drop a summon where Noto could have shown. Row 2 below decides this
 before #287 is built: if so, the check must also require a window that is not
 borderless (§9's FillsDisplay says it is), or the decision is reopened.
 
-**Validation procedure** (the owner's, on real hardware, after the
-no-desktop-testing window; run `tools/validation` as usual, nothing here is
-scripted). A game that offers all three display modes in its settings, or
-any D3D11 sample that can run exclusive; note its mode each run.
+**Validation procedure** (on real hardware, after the no-desktop-testing
+window; run `tools/validation` as usual). Rows 2 and 4 are scripted for a test
+application: `Invoke-ShowHide.ps1 -ExclusiveApp <path>` case 22, with the
+exclusive-full-screen test application (`spikes/ExclusiveFullscreen`, branch
+`spike/exclusive-fullscreen-app`). Row 3, and a real game, stay the owner's. A
+game that offers all three display modes in its settings, or any D3D11 sample
+that can run exclusive; note its mode each run.
 
 ```
   1  game in "Borderless / Windowed fullscreen"
@@ -614,6 +617,19 @@ any D3D11 sample that can run exclusive; note its mode each run.
 
 Evidence recorded as a dated line under A8 in the parity table; A8 becomes
 `[x]` when rows 1 to 4 pass with #287 merged.
+
+**Run, 2026-12-01 (rows 2 and 4, the test application, Windows' fullscreen
+optimizations at their default).** The application asked for DXGI exclusive
+(`SetFullscreenState(TRUE)`, `dxgiFullscreen=TRUE`) and the shell reported
+`RUNNING_D3D_FULL_SCREEN` (row 2's value). With it in front the hotkey was
+dropped: `fullscreen=exclusive state=RunningD3DFullScreen`, `request=Toggle
+action=None`, Noto stayed hidden and never in front, and the application's log
+shows no lost activation, no display change and no end of exclusive mode. After
+the application left, the same hotkey showed Noto in front (`fullscreen=may-show
+state=AcceptsNotifications`, row 4). Not measured: whether the application was
+truly exclusive or promoted to Windows' optimized borderless flip, since the
+shell says the same; and a real game, so the open risk above stands until row 3
+and a game have been run by hand.
 
 **Putting it away.** Two more request kinds reach the same coordinator.
 Neither ever shows, restores or brings anything forward:
