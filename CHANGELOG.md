@@ -12,6 +12,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings › Help › *About Noto* shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
+  on the clipboard for a bug report, and *Logs* has *Open logs folder*, which shows the folder in Explorer. Before Noto
+  has logged anything there is no folder, and it says so instead of making one (#315).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game
