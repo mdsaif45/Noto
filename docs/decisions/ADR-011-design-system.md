@@ -414,6 +414,25 @@ value is a token; nothing here adds a literal.
 - The contrast pairs move to one table in Core, used by the theme loader and by
   `DesignSystemGuardTests`.
 
+**2026-12-02 — the Fill note style (#331).**
+
+- **A third note colour style, `Fill`**, beside Background (the tint and marker) and
+  Bar (the marker only): the note colour is the whole card. Six fills,
+  `Note1FillColor` to `Note6FillColor` with their brushes, and one translucent
+  veil, `NoteFillHoverColor`, which a filled card shows under the pointer, since
+  the fill hides the card's own hover fill. Light fills are pastels of each tint's
+  hue; Dark fills are the same hues dark. Each is chosen so the primary,
+  secondary and link text keep 4.5:1 on it, and on it under the veil
+  (`DesignSystemGuardTests`); there are no per-colour text tokens.
+- **High contrast** gets the same keys and no fill: transparent by opacity, as the
+  tints are, so the user's palette is what is drawn. Neither the marker nor the
+  tint shows in Fill.
+- **A coloured card is that colour read and edited alike.** The editor's surface is
+  `NoteSurface` (Core): the tint, the card's own colour or the fill, laid over the
+  card's colour (ADR-017's 2026-12-02 amendment). Theme files (ADR-023) set tints
+  and markers as before; Fill colours are Noto's own and a theme cannot set them
+  (the schema is unchanged).
+
 ---
 
 ## Alternatives rejected

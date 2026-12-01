@@ -8,7 +8,8 @@ namespace Noto.Windows.Tests;
 /// F7 (#150) in the source: a note's colour is chosen from the card's menu, its bar and Ctrl+0 to Ctrl+6, through the
 /// one session path; it is painted by the card's own template, so it follows the drawer's theme; it is named in the
 /// card's help text and said aloud, so it is never only a colour. What it looks like is the visual harness's to show,
-/// and its contrast is DesignSystemGuardTests'. Its style, Background or Bar (#191), is a Settings choice applied live.
+/// and its contrast is DesignSystemGuardTests'. Its style, Background, Bar (#191) or Fill, is a Settings choice applied live.
+/// A coloured card is its colour read and edited alike: the editor's background is NoteSurface's (Core).
 /// </summary>
 public sealed class NoteColourGuardTests
 {
@@ -89,7 +90,7 @@ public sealed class NoteColourGuardTests
         XElement group = template.Descendants(Xaml + "VisualStateGroup").Single(g => (string?)g.Attribute(X + "Name") == "ColorStyleStates");
         var states = group.Elements(Xaml + "VisualState").ToList();
 
-        Assert.Equal(["BackgroundStyle", "BarStyle"], states.Select(s => (string?)s.Attribute(X + "Name")));
+        Assert.Equal(["BackgroundStyle", "BarStyle", "FillStyle"], states.Select(s => (string?)s.Attribute(X + "Name")));
         Assert.Empty(states[0].Descendants(Xaml + "Setter"));
         var bar = Assert.Single(states[1].Descendants(Xaml + "Setter"));
         Assert.Equal("ColorTint.Visibility", (string?)bar.Attribute("Target"));
@@ -101,9 +102,93 @@ public sealed class NoteColourGuardTests
     }
 
     [Fact]
+    public void The_fill_style_shows_the_colours_fill_as_the_whole_card_with_a_veil_for_the_pointer_and_no_marker()
+    {
+        // 2026-12-02: FillStyle collapses the tint and the marker and shows the fill and the veil; each colour state
+        // names its own fill; the pointer states set the veil, which only FillStyle shows (the card's own hover fill is
+        // hidden by the fill). The fill and the veil sit under the content, over the tint.
+        XElement template = NoteRow.Descendants(Xaml + "ControlTemplate").Single(t => (string?)t.Attribute(X + "Key") == "NoteCardTemplate");
+        XElement style = template.Descendants(Xaml + "VisualStateGroup").Single(g => (string?)g.Attribute(X + "Name") == "ColorStyleStates")
+            .Elements(Xaml + "VisualState").Single(s => (string?)s.Attribute(X + "Name") == "FillStyle");
+        var fill = style.Descendants(Xaml + "Setter").ToDictionary(s => (string)s.Attribute("Target")!, s => (string)s.Attribute("Value")!);
+
+        Assert.Equal(
+            new Dictionary<string, string>
+            {
+                ["ColorTint.Visibility"] = "Collapsed",
+                ["ColorMarker.Visibility"] = "Collapsed",
+                ["ColorFill.Visibility"] = "Visible",
+                ["StateVeil.Visibility"] = "Visible",
+            },
+            fill);
+
+        XElement colours = template.Descendants(Xaml + "VisualStateGroup").Single(g => (string?)g.Attribute(X + "Name") == "ColorStates");
+
+        for (int n = 1; n <= 6; n++)
+        {
+            var setters = colours.Elements(Xaml + "VisualState").Single(s => (string?)s.Attribute(X + "Name") == $"Note{n}")
+                .Descendants(Xaml + "Setter").ToDictionary(s => (string)s.Attribute("Target")!, s => (string)s.Attribute("Value")!);
+            Assert.Equal($"{{ThemeResource Note{n}FillBrush}}", setters["ColorFill.Background"]);
+        }
+
+        foreach (string state in new[] { "PointerOver", "Pressed" })
+        {
+            var setters = template.Descendants(Xaml + "VisualState").Single(s => (string?)s.Attribute(X + "Name") == state)
+                .Descendants(Xaml + "Setter").ToDictionary(s => (string)s.Attribute("Target")!, s => (string)s.Attribute("Value")!);
+            Assert.Equal("{ThemeResource NoteFillHoverBrush}", setters["StateVeil.Background"]);
+        }
+
+        // Hidden until FillStyle shows them, so the other two styles draw exactly as before; and under the content.
+        XElement root = template.Elements(Xaml + "Grid").Single();
+        Assert.Equal("Collapsed", (string?)root.Elements(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "ColorFill").Attribute("Visibility"));
+        Assert.Equal("Collapsed", (string?)root.Elements(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "StateVeil").Attribute("Visibility"));
+        var order = root.Elements().Select(e => (string?)e.Attribute(X + "Name")).ToList();
+        Assert.True(order.IndexOf("ColorTint") < order.IndexOf("ColorFill") && order.IndexOf("ColorFill") < order.IndexOf("StateVeil") && order.IndexOf("StateVeil") < order.IndexOf("Content"));
+    }
+
+    [Fact]
+    public void The_editor_is_the_cards_effective_colour_from_one_brush_in_every_state_it_is_filled_in()
+    {
+        string surface = Code(Path.Join(Windows, "NoteEditorHost.Surface.cs"));
+        string host = Code(Path.Join(Windows, "NoteEditorHost.xaml.cs"));
+
+        // One brush, the editor's background and every fill state of the control (hover, focus), so no state paints
+        // the plain card fill over the card's colour; its colour is Core's NoteSurface over the theme's own brushes.
+        Assert.Contains("private readonly SolidColorBrush _surface = new();", surface, StringComparison.Ordinal);
+        Assert.Contains("\"TextControlBackground\", \"TextControlBackgroundPointerOver\", \"TextControlBackgroundFocused\"", surface, StringComparison.Ordinal);
+        Assert.Contains("NoteEditor.Background = _surface;", surface, StringComparison.Ordinal);
+        Assert.Contains("NoteSurface.Of(_colorStyle, card, tint, fill)", surface, StringComparison.Ordinal);
+        Assert.Matches(@"AttachPictureCopy\(\);\s*InitSurface\(\);", host);
+
+        // Hidden markup is drawn in the surface's colour (ADR-017), which is the editor's background.
+        Assert.Contains("Surface: ColorOf(NoteEditor.Background),", host, StringComparison.Ordinal);
+
+        // Set before the note is styled when it loads, and again on every restyle (a theme switch, a theme's colours),
+        // when its colour changes and when the style does.
+        Assert.Matches(@"_ = ApplySurface\(\);\s*long started = Stopwatch\.GetTimestamp\(\);", host);
+        Assert.Matches(@"private void RestyleAll\(\)\s*\{\s*if \(Note is null\)\s*\{\s*return;\s*\}[^}]*?ApplySurface\(\);", host);
+        Assert.Contains("host.ShowColor(card.ColorKey, _noteColorStyle);", Body(Main, "AttachEditor"), StringComparison.Ordinal);
+        Assert.Contains("_editor.ShowColor(colorKey, _noteColorStyle);", Body(Main, "ColorCard"), StringComparison.Ordinal);
+        Assert.Contains("_editor.ShowColor(editingCard.ColorKey, style);", Body(Main, "ApplyNoteColorStyle"), StringComparison.Ordinal);
+
+        // The probes are the theme's own brushes, for the host's theme, never drawn.
+        XDocument xaml = XDocument.Load(Path.Join(Windows, "NoteEditorHost.xaml"));
+        XElement probes = xaml.Descendants(Xaml + "Grid").Single(g => (string?)g.Attribute(X + "Name") == "SurfaceProbes");
+        Assert.Equal("Collapsed", (string?)probes.Attribute("Visibility"));
+        var backgrounds = probes.Elements(Xaml + "Border").ToDictionary(b => (string)b.Attribute(X + "Name")!, b => (string)b.Attribute("Background")!);
+        Assert.Equal("{ThemeResource SurfaceCardBrush}", backgrounds["ProbeCard"]);
+
+        for (int n = 1; n <= 6; n++)
+        {
+            Assert.Equal($"{{ThemeResource Note{n}TintBrush}}", backgrounds[$"ProbeTint{n}"]);
+            Assert.Equal($"{{ThemeResource Note{n}FillBrush}}", backgrounds[$"ProbeFill{n}"]);
+        }
+    }
+
+    [Fact]
     public void The_colour_style_is_applied_live_to_every_card_and_never_changes_what_is_said()
     {
-        Assert.Contains("public static string StateOf(NoteColorStyle style) => style == NoteColorStyle.Bar ? \"BarStyle\" : \"BackgroundStyle\";", Palette, StringComparison.Ordinal);
+        Assert.Matches(@"public static string StateOf\(NoteColorStyle style\) => style switch\s*\{\s*NoteColorStyle\.Bar => ""BarStyle"",\s*NoteColorStyle\.Fill => ""FillStyle"",\s*_ => ""BackgroundStyle"",\s*\};", Palette);
 
         // Every realised card at once, without rebuilding the list, and every card realised later.
         string apply = Body(Main, "ApplyNoteColorStyle");
@@ -122,7 +207,7 @@ public sealed class NoteColourGuardTests
     }
 
     [Fact]
-    public void Settings_offers_background_and_bar_named_for_assistive_technology()
+    public void Settings_offers_background_bar_and_fill_named_for_assistive_technology()
     {
         XDocument page = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
         XElement box = page.Descendants(Xaml + "ComboBox").Single(e => (string?)e.Attribute(X + "Name") == "NoteColorStyleSetting");

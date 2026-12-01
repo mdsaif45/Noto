@@ -398,7 +398,7 @@ public sealed class WorkspacePreferencesTests
     [InlineData("SetEscape", 9)]
     [InlineData("SetTheme", 5)]
     [InlineData("SetNewNotePlacement", 4)]
-    [InlineData("SetNoteColorStyle", 2)]
+    [InlineData("SetNoteColorStyle", 3)]
     [InlineData("SetLineHeight", 3)]
     [InlineData("SetParagraphSpacing", 3)]
     [InlineData("SetNewNoteMode", 3)]
