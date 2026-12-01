@@ -33,7 +33,8 @@ public sealed class PrintGuardTests
         // Ctrl+P was free: the editor's chords keep only Ctrl+Shift+P (insert picture), so plain Ctrl+P passes on.
         Assert.Contains("(VirtualKey.P, true) => EditorCommand.Picture,", Host, StringComparison.Ordinal);
         Assert.DoesNotContain("(VirtualKey.P, false)", Host, StringComparison.Ordinal);
-        Assert.Single(MainXaml.Root!.Descendants(), e => e.Name.LocalName == "KeyboardAccelerator" && (string?)e.Attribute("Key") == "P");
+        // Alt+P (pin, #274) is the other P; Ctrl+P is the one.
+        Assert.Single(MainXaml.Root!.Descendants(), e => e.Name.LocalName == "KeyboardAccelerator" && (string?)e.Attribute("Key") == "P" && (string?)e.Attribute("Modifiers") == "Control");
 
         Assert.Matches(@"args\.Handled = true;\s*if \(CurrentCard\(\) is \{ \} id\)\s*\{\s*QueuePrint\(id\);", Body(Print, "OnPrintAccelerator"));
         Assert.Contains("DispatcherQueue.TryEnqueueGuarded(() => PrintCard(id))", Print, StringComparison.Ordinal);
