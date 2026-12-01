@@ -98,6 +98,8 @@
     57  #274 (G26): Alt+P on a focused card pins it and again unpins it, with no menu opened; in the card's editor it pins
         and unpins with the unsaved text kept and the card still editing; on the folder list it pins and unpins the
         focused folder
+    58  #323: a card folded, then edited by a click: while its editor is shown it has no "+ N lines" pill and its state no
+        longer says "Folded", and the note is stored unfolded; after Escape the card reads unfolded (no pill, no "Folded")
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
@@ -1031,6 +1033,29 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $folderUnpinned = [int](Sql $script:data 'SELECT IsPinned FROM Folders WHERE Id = $f' @{ '$f' = $FolderId } -Scalar)
     Add-Result $run '57 Alt+P on the folder list pins the focused folder (store), again unpins' ($folderPinned -eq 1 -and $folderUnpinned -eq 0) "pinned=$folderPinned then=$folderUnpinned"
     Enter-Folder
+
+    # 58 - #323: a folded card that starts editing is unfolded in its view too: no pill, no folded name, stored unfolded
+    Edit-Card 'Saved by Back'
+    Set-EditorText "Saved by Back`rmilk`r`reggs`rbread"
+    Send-ToNoto @(0x11, 0x12) 0x25   # Ctrl+Alt+Left: saves, folds, leaves editing
+    $foldedFirst = (Flag $A 'IsFolded') -eq 1 -and (Editors).Count -eq 0 -and (Card-Help 'Saved by Back') -match 'Folded, 3 lines hidden'
+    $foldedPill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
+    $hadPill = [bool]($foldedPill -and -not $foldedPill.Current.IsOffscreen)
+    $xy = Centre (Card 'Saved by Back')
+    Fence $xy[0] $xy[1]
+    [void][NotoVal.Win32]::SetCursorPos($xy[0], $xy[1]); Start-Sleep -Milliseconds 150
+    [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
+    $editPill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
+    $pillWhileEditing = [bool]($editPill -and -not $editPill.Current.IsOffscreen)
+    $helpWhileEditing = Card-Help 'Saved by Back'
+    Add-Result $run '58 a folded card that a click edits shows no "+ N lines" pill and no "Folded" in its state, and is stored unfolded' ($foldedFirst -and $hadPill -and (Editors).Count -eq 1 -and -not $pillWhileEditing -and $helpWhileEditing -notmatch 'Folded' -and (Flag $A 'IsFolded') -eq 0) "folded first=$foldedFirst pill when folded=$hadPill editors=$((Editors).Count) pill while editing=$pillWhileEditing help='$helpWhileEditing' stored folded=$(Flag $A 'IsFolded')"
+    Send-ToNoto @() 0x1B
+    $afterPill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
+    $helpAfter = Card-Help 'Saved by Back'
+    Add-Result $run '58 after Escape the card reads unfolded: no pill, no "Folded" in its state, stored unfolded, its text kept' ((Editors).Count -eq 0 -and -not ($afterPill -and -not $afterPill.Current.IsOffscreen) -and $helpAfter -notmatch 'Folded' -and (Flag $A 'IsFolded') -eq 0 -and (Stored $A) -match 'bread') "editors=$((Editors).Count) pill=$([bool]($afterPill -and -not $afterPill.Current.IsOffscreen)) help='$helpAfter' stored folded=$(Flag $A 'IsFolded') db has text=$((Stored $A) -match 'bread')"
+    Edit-Card 'Saved by Back'
+    Set-EditorText 'Saved by Back'
+    Send-ToNoto @() 0x1B
 
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'
