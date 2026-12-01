@@ -34,10 +34,12 @@ one line each time one of these changes:
 
 ## Honest limits
 
-- It has **not been run** by its author: the owner forbade desktop use until the
-  validation run, so it is built (0 warnings) and reviewed, not exercised. The first
-  run is the test of the test application. If `SetFullscreenState` fails the log says
-  so with the HRESULT, and the exit code is 2.
+- First run, 2026-12-01 (#287): the first `Present` after the mode change returned
+  `DXGI_ERROR_INVALID_CALL` and the application exited at once; it now resizes the
+  buffers (`ResizeBuffers`) and stays in exclusive. With Windows' fullscreen
+  optimizations at their default the shell reported `RUNNING_D3D_FULL_SCREEN`. If
+  `SetFullscreenState` fails the log says so with the HRESULT, and the exit code is 2.
+  `tools/validation/Invoke-ShowHide.ps1 -ExclusiveApp` (case 22) drives it.
 - Windows 10/11 "fullscreen optimizations" can turn this app's exclusive request into a
   borderless flip-model window that the compositor still shows other windows over. Then
   `dxgiFullscreen` still says TRUE (the app is told it is exclusive) but the shell may
