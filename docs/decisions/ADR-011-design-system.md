@@ -476,6 +476,53 @@ value is a token; nothing here adds a literal.
 - **Verification.** Guard tests hold the source facts; `Invoke-Visual.ps1` case 22 holds
   the pixels (a folder of many cards: the thumb is narrower than 10 px at rest and is not
   the framework's colour).
+**2026-12-02 — hover and pressed that suit any surface (#324).**
+
+A note can be coloured, so the card's bar sits on any of seven fills. The
+flat greys `InteractionHover` and `InteractionPressed` are right for a control
+that *replaces* its fill (a list row, the filled button, the fold pill, the
+ToggleSwitch aliases) and wrong for one that has none: on a Blue card a hovered
+icon button was a grey box. Two roles are added, in all three dictionaries:
+
+| Role | Light | Dark | High contrast | Used by |
+| ---- | ----- | ---- | ------------- | ------- |
+| `InteractionOverlayHover` | `#1A1A1A` at 8 % (`#141A1A1A`) | `#F2F2F2` at 8 % (`#14F2F2F2`) | Highlight | the subtle button and what is based on it (header button, Settings' subtle button, the card bar's, the format toolbar's), the header toggle |
+| `InteractionOverlayPressed` | `#1A1A1A` at 14 % (`#241A1A1A`) | `#F2F2F2` at 14 % (`#24F2F2F2`) | Highlight | the same |
+
+- **The shade is the text colour, translucent**, laid over whatever is behind
+  the control. The box is therefore always a shade of its surface, on the
+  sidebar, the card and every note colour, and it moves toward the glyph's own
+  colour, so the hovered glyph keeps its contrast. A guard test holds the RGB to
+  `TextPrimary` and the alphas to about 8 % and 14 %.
+- **Contrast.** The glyph (`InteractionText`) over each overlay over the window,
+  the sidebar, the input surface, the card in its three fills, and each of the
+  six note tints over those card fills, is held to 3:1 (WCAG 1.4.11, non-text)
+  in Light and Dark (`DesignSystemGuardTests`). Computed when these were chosen,
+  the lowest is about 4.7:1 (Dark, pressed, on a tinted card), so the glyph also
+  keeps text-level contrast and the 8 % and 14 % are chosen for how the box
+  reads, not squeezed against the limit.
+- **High contrast** keeps the user's palette: both roles are `Highlight` with
+  `HighlightText` on it, exactly what `InteractionHover` and
+  `InteractionPressed` are there. No colour is Noto's.
+- **Unchanged:** `InteractionHover` and `InteractionPressed` (list rows,
+  `ToggleSwitch*` aliases, the filled button, the fold pill) and the card's own
+  `SurfaceCardHover` (the tint is laid over it, so a coloured card under the
+  pointer is its tint over the lighter fill, the same as before). The pill keeps
+  the flat fill: its opaque rest fill is replaced, as a filled button's is.
+  A checked toggle keeps the selected fill under the pointer and the flat
+  pressed fill while pressed; an overlay over its transparent rest would show it
+  as off for the length of a click.
+- **Themes (ADR-023).** The overlays are not theme properties. A theme's `text`
+  and `background` are held to the mode (*the mode is honest*: dark text on a
+  lighter background in `light`, the reverse in `dark`), so Noto's own overlay,
+  which darkens in Light and lightens in Dark, always moves toward the text.
+  When the theme loader's contrast table (ADR-023 §4) is built, it should also
+  measure `text` over each overlay on the resolved surfaces, as the guard does for
+  the built-ins; Noto's own colours pass it, so the fallback still ends.
+- **Verification.** `Invoke-Visual.ps1` case 23 hovers the card bar's Colour
+  button on a Blue card, in Light and Dark, and reads the pixel at the button's
+  corner against the tint beside it: a small shade, not the flat grey. Pending a
+  desktop run.
 
 ---
 

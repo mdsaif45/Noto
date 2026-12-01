@@ -32,6 +32,8 @@
         with the same popup-fill helper as 14
     19  per theme: Settings' New note colour set to Blue (#245), Ctrl+N makes a blue note; Show colour chips off hides
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
+    23  per theme: hovering the card bar's Colour button on a Blue card (#324) draws a small shade of the card's tint (the
+        text colour at 8 %), not the flat grey hover fill: read at the button's corner against the tint beside it
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
         content is pinned Dark under a see-through window, and the chosen theme is set on the drawer below it)
     22  per theme: the scroll bar is the design system's own (#328): in a folder of many cards, the stack's thumb, idle, is
@@ -476,6 +478,30 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         Set-Choice 'NewNoteColorSetting' 'None'
         $colourBack = Stored-Setting 'appearance.new-note-color'
         Add-Result $run "19 ${theme}: New note colour Blue makes Ctrl+N's note blue; Show colour chips off hides its #ff0000 chip live, the text unchanged, and on shows it again" ($madeKey -eq 'note3' -and $madeHelp -match 'Blue' -and $redOn -ge 25 -and $redOff -eq 0 -and $readOff -match '#ff0000' -and $chipsOff -eq 'False' -and $redBack -ge 25 -and $colourBack -eq '') "stored colour=$madeKey help='$madeHelp' red px on=$redOn off=$redOff again=$redBack read off='$($readOff -replace "`r?`n", ' | ')' chips stored off=$chipsOff; new note colour put back='$colourBack'"
+        $cards = Items (Find-ById 'NoteList')
+
+        # 23 - #324: the card bar's Colour button, hovered on a Blue card, is a shade of the card's tint (the text colour
+        # at 8 %), not the flat grey the interaction hover fill is. The rest colour is read just left of the button (the
+        # card's tint, in the same row), the hover colour at the button's top-left corner, inside its rounded corner.
+        function Window-Pixel([int] $X, [int] $Y) {
+            $c = Capture-Window
+            try { $c.Bitmap.GetPixel($X - $c.Left, $Y - $c.Top) } finally { $c.Bitmap.Dispose() }
+        }
+        $blueCard = $cards | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Project plan' } | Select-Object -First 1
+        if ($blueCard) { try { $blueCard.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView(); Start-Sleep -Milliseconds 400 } catch { }; $blueCard.SetFocus(); Start-Sleep -Milliseconds 300; Send-ToNoto @() 0x0D 1200 }
+        $colourButton = Find-ById 'CardColorButton'
+        $b = $colourButton.Current.BoundingRectangle
+        $cx = [int]($b.X + $b.Width / 2); $cy = [int]($b.Y + $b.Height / 2)
+        [void][NotoVal.Win32]::SetCursorPos($cx + 3, $cy + 3); Start-Sleep -Milliseconds 150
+        [void][NotoVal.Win32]::SetCursorPos($cx, $cy); [NotoVal.Win32]::mouse_event(1, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 500
+        $hovered = Window-Pixel ([int]($b.X + 5 * $scale)) ([int]($b.Y + 5 * $scale))
+        $rest = Window-Pixel ([int]($b.X - 6 * $scale)) ([int]($b.Y + 5 * $scale))
+        $flat = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xEA, 0xEA, 0xEA) } else { [System.Drawing.Color]::FromArgb(255, 0x2D, 0x2D, 0x2D) }
+        $step = (Distance $hovered $rest)
+        $shifted = if ($theme -eq 'Light') { ($hovered.R + $hovered.G + $hovered.B) -lt ($rest.R + $rest.G + $rest.B) } else { ($hovered.R + $hovered.G + $hovered.B) -gt ($rest.R + $rest.G + $rest.B) }
+        $keepsHue = ($rest.B - $rest.R) -ge 20 -and ($hovered.B - $hovered.R) -ge 0.6 * ($rest.B - $rest.R)
+        Add-Result $run "23 ${theme}: a hovered card-bar button on a Blue card is a small shade of the card's tint, not the flat grey hover fill" ($blueCard -and $step -ge 6 -and $step -le 30 -and $shifted -and $keepsHue -and (Distance $hovered $flat) -ge 12) "rest=#$('{0:X2}{1:X2}{2:X2}' -f $rest.R, $rest.G, $rest.B) hovered=#$('{0:X2}{1:X2}{2:X2}' -f $hovered.R, $hovered.G, $hovered.B) step=$step (6 to 30) flat grey=#$('{0:X2}{1:X2}{2:X2}' -f $flat.R, $flat.G, $flat.B) distance to it=$(Distance $hovered $flat)"
+        Send-ToNoto @() 0x1B 900   # leave the editor, saving
         $cards = Items (Find-ById 'NoteList')
 
         # 4 - type hierarchy

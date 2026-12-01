@@ -11,8 +11,9 @@
         a template whose every state is a token, in Light, Dark and High
         Contrast:
           Normal            the role's rest fill
-          PointerOver       hover fill, InteractionText
-          Pressed           pressed fill, InteractionText
+          PointerOver       hover fill, InteractionText (the subtle button and the toggle:
+                            the InteractionOverlay roles, a shade of any surface)
+          Pressed           pressed fill, InteractionText (likewise)
           Disabled          disabled text and border
           Checked (toggle)  the selected fill and text, the same "this is on"
                             a selected row shows
@@ -127,13 +128,97 @@
     </Style>
 
     <!--
-        The subtle button: the same template and states, no rest fill and no
-        border. Its hover and pressed fills still show, so it is visibly a
-        control the moment the pointer reaches it.
+        The subtle button: no rest fill and no border. Its hover and pressed
+        fills still show, so it is visibly a control the moment the pointer
+        reaches it.
+
+        It has no fill of its own to replace, so it can sit on any surface: the
+        sidebar, a card, a coloured card. Its hover and pressed are therefore
+        the InteractionOverlay roles (the text colour at 8 % and 14 %, laid over
+        what is behind it), not the flat greys of InteractionHover and
+        InteractionPressed, which on a Blue card were a grey box. The template
+        is FolderPaneButtonStyle's, state for state, with those two fills
+        swapped; high contrast is unchanged (the overlay roles are Highlight
+        there, under InteractionText).
+
+        HeaderButtonStyle, SettingSubtleButtonStyle and every toolbar and card
+        bar button inherit it. FolderPaneButtonStyle (a filled button) and the
+        fold pill keep InteractionHover: their opaque rest fill is replaced, and
+        a grey is right for it.
     -->
     <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource FolderPaneButtonStyle}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}">
+
+                        <ContentPresenter x:Name="Content"
+                                          Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+                        <Border x:Name="FocusRing"
+                                BorderBrush="{ThemeResource BorderFocusBrush}"
+                                BorderThickness="{StaticResource BorderThicknessFocus}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0">
+                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                                    BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                        </Border>
+
+                        <VisualStateManager.VisualStateGroups>
+
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayHoverBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayPressedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource TextDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="FocusRing.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+
+                                <VisualState x:Name="PointerFocused" />
+                            </VisualStateGroup>
+
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!--
@@ -174,7 +259,10 @@
         The header's icon toggle: a 16px glyph in a 32px square, subtle at
         rest, and the selected fill while it is on, so "Keep Noto open" reads
         as on without relying on the glyph. The glyph inherits the state's
-        foreground.
+        foreground. Hover and pressed, while it is off, are the subtle button's
+        InteractionOverlay roles; while it is on, the selected fill stays under
+        the pointer, and pressed is the flat pressed fill (an overlay over the
+        transparent rest would show the toggle as off for the length of a click).
     -->
     <Style x:Key="HeaderToggleButtonStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
@@ -218,14 +306,14 @@
 
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayHoverBrush}" />
                                         <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
 
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayPressedBrush}" />
                                         <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>

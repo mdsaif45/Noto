@@ -63,6 +63,16 @@
           TextDanger          Danger roles (M2-1's text input and validation message).
           InteractionPressed, Two more declared roles a button needs: Pressed is not
           TextDisabled        Selected, and Disabled is not Secondary.
+          InteractionOverlay* Hover and Pressed for a control with no fill of its own (the subtle,
+                              header and toolbar buttons and the header toggle), which can sit on ANY
+                              surface: the sidebar, the card, or a coloured card. Not a grey: the text
+                              colour at 8 % (hover, #14) and 14 % (pressed, #24), laid over whatever is
+                              there, so the box is always a shade of its surface (Light #1A1A1A,
+                              Dark #F2F2F2: the TextPrimary RGB, which a guard test holds). The glyph
+                              over it keeps 3:1 on every surface and note colour (DesignSystemGuardTests).
+                              In high contrast, Highlight under HighlightText, as InteractionHover is.
+                              InteractionHover and InteractionPressed stay for a control that replaces
+                              its fill: list rows, the filled button, the pill, ToggleSwitch.
 
         WinUI's own controls read their state colours from their own keys:
         TextControl* (TextBox), ComboBox*, ToggleSwitch*, and
@@ -104,6 +114,8 @@
             <Color x:Key="TextDangerColor">#B42318</Color>
 
             <Color x:Key="InteractionPressedColor">#DADADA</Color>
+            <Color x:Key="InteractionOverlayHoverColor">#141A1A1A</Color>
+            <Color x:Key="InteractionOverlayPressedColor">#241A1A1A</Color>
             <Color x:Key="TextDisabledColor">#9A9A9A</Color>
 
             <StaticResource x:Key="SurfaceCardColor" ResourceKey="SurfaceInputColor" />
@@ -126,6 +138,8 @@
             <SolidColorBrush x:Key="SurfaceInputBrush" Color="{StaticResource SurfaceInputColor}" />
             <SolidColorBrush x:Key="TextDangerBrush" Color="{StaticResource TextDangerColor}" />
             <SolidColorBrush x:Key="InteractionPressedBrush" Color="{StaticResource InteractionPressedColor}" />
+            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="{StaticResource InteractionOverlayHoverColor}" />
+            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="{StaticResource InteractionOverlayPressedColor}" />
             <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
             <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}" />
             <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="{StaticResource SurfaceCardHoverColor}" />
@@ -276,6 +290,8 @@
             <Color x:Key="TextDangerColor">#FF99A4</Color>
 
             <Color x:Key="InteractionPressedColor">#333333</Color>
+            <Color x:Key="InteractionOverlayHoverColor">#14F2F2F2</Color>
+            <Color x:Key="InteractionOverlayPressedColor">#24F2F2F2</Color>
             <Color x:Key="TextDisabledColor">#767676</Color>
 
             <StaticResource x:Key="SurfaceCardColor" ResourceKey="SurfaceInputColor" />
@@ -298,6 +314,8 @@
             <SolidColorBrush x:Key="SurfaceInputBrush" Color="{StaticResource SurfaceInputColor}" />
             <SolidColorBrush x:Key="TextDangerBrush" Color="{StaticResource TextDangerColor}" />
             <SolidColorBrush x:Key="InteractionPressedBrush" Color="{StaticResource InteractionPressedColor}" />
+            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="{StaticResource InteractionOverlayHoverColor}" />
+            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="{StaticResource InteractionOverlayPressedColor}" />
             <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
             <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}" />
             <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="{StaticResource SurfaceCardHoverColor}" />
@@ -446,6 +464,8 @@
             <StaticResource x:Key="TextDangerColor" ResourceKey="SystemColorWindowTextColor" />
 
             <StaticResource x:Key="InteractionPressedColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="InteractionOverlayHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="InteractionOverlayPressedColor" ResourceKey="SystemColorHighlightColor" />
             <StaticResource x:Key="SurfaceCardColor" ResourceKey="SystemColorWindowColor" />
             <StaticResource x:Key="SurfaceCardHoverColor" ResourceKey="SystemColorHighlightColor" />
             <StaticResource x:Key="SurfaceCardSelectedColor" ResourceKey="SystemColorHighlightColor" />
@@ -467,6 +487,8 @@
             <SolidColorBrush x:Key="SurfaceInputBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="TextDangerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="InteractionPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="SurfaceCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}" />

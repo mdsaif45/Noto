@@ -92,6 +92,13 @@ format or behavior. Breaking changes are always called out explicitly.
   and has no arrow buttons or track. It reads on Light, Dark and coloured cards; in high contrast it is your own
   colours. Keyboard and screen-reader scrolling are unchanged (#328).
 
+### Changed
+
+- Hovering or pressing an icon button (the card's Colour, Format, Fold and Delete, the header buttons, the formatting
+  toolbar) now shades whatever is behind it, a few per cent toward the text colour, instead of drawing a flat grey box.
+  On a coloured card the button's box is a darker (Dark: lighter) shade of the card's colour. List rows, filled buttons
+  and High Contrast look as before (#324).
+
 ### Fixed
 
 - A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer
