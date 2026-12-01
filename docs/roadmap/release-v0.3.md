@@ -1,6 +1,6 @@
 # v0.3 plan
 
-**Status:** batches 1–4 merged (PRs #208–#231, 2026-11-17); batches 5–8 merged or built; batch 9 (2026-11-30) records the work since, with eleven PRs awaiting their harness runs. **Planned:** 2026-11-16.
+**Status:** batches 1–4 merged (PRs #208–#231, 2026-11-17); batches 5–8 merged or built; batch 9 (2026-11-30, brought up to 2026-12-01) records the work since: of its PRs only #282 (theme files) is still open. **Planned:** 2026-11-16.
 **GitHub:** the [v0.3 milestone](https://github.com/mdsaif45/Noto/milestone/12).
 **Related:** [release-v0.2.md](release-v0.2.md) (the last release), [release-v0.2-checklist.md](release-v0.2-checklist.md),
 [sidenotes-parity.md](../product/sidenotes-parity.md), [roadmap.md](roadmap.md)
@@ -144,7 +144,7 @@ merged, and only then is the next one started.
 | 37 | Rebinding in-app shortcuts, and a chord for pinning | #266 | G52, G26 | A product decision before any building. Documentation only |
 | 38 | Move imported files to the Windows Recycle Bin | #267 | J29 | Off by default. Only files whose note was stored, only by a drop, and never deleted outright |
 | 39 | Preview a picture with Space | #268 | D35, G44 | An in-app full-size preview; Space keeps every meaning it already has |
-| 40 | Theme files: install, choose and manage | #269 | F2–F7, J22 | Built from #265's ADR, which merged as #271; the feature is the open PR #282 |
+| 40 | Theme files: install, choose and manage | #269 | F2–F7, J22 | Built from #265's ADR, which merged as #271; the feature is the open PR #282 (still open on 2026-12-01) |
 
 The two documentation items come first, because they can merge while the desktop is unavailable for harness runs.
 
@@ -160,12 +160,29 @@ The two documentation items come first, because they can merge while the desktop
 | #277 | Preview a picture with Space (#268) |
 | #281 | Export, backup and restore retry a rename another process holds for a moment (#280) |
 | #283 | The parity recount: MUST 145 / 2 / 0 |
-| #289 | ADR-007 decides exclusive full-screen (#186): Noto does nothing over it; the code is #287 |
+| #289 | ADR-007 decides exclusive full-screen (#186): Noto does nothing over it; the code is #287, merged as #297 below |
 | #290 | The code-signing research (#5) |
 | #291 | A test simulates the held handle instead of timing a real one (#280) |
+| #296 | The window opacity design (F11, #293): documentation only |
+| #292 | The exclusive full-screen test application (#186) |
+| #250 | A default colour for new notes, and a switch for colour chips (#245) |
+| #264 | Windows App SDK 2.7.0 (dependency group) |
+| #262 | Print a note with Ctrl+P (#248) |
+| #263 | Save or copy a note as a picture (#254) |
+| #261 | An optional Ctrl+Enter to hide Noto (#255) |
+| #259 | Placeholder text in an empty note (#256) |
+| #260 | Copy a colour code from its swatch (#257) |
+| #284 | A global shortcut can't be recorded as a chord Noto uses in its own window (#272) |
+| #285 | Move up and Move down in the card and folder menus, for Narrator (#273) |
+| #286 | Alt+P pins or unpins a note or a folder (#274) |
+| #297 | No activation over an exclusive full-screen app (#287) |
 
-**Open, awaiting their harness runs on 2026-11-30:** #250, #259, #260, #261, #262, #263, #282, #284 (#272), #285 (#273),
-#286 (#274), and #264 (SDK 2.7.0). None is scored in the parity table until it merges.
+Each feature PR from #250 to #297, #264 apart, was run through its harness on 2026-12-01 before it merged, as its
+description records, and its parity rows are scored (*Current status* in the parity table). #264 is a dependency bump
+with no harness case of its own.
+
+**Open:** #282, theme files (#269, F2–F7 and J22), awaiting its harness run; its rows are not scored. The window opacity
+setting (#293) is designed and not built.
 
 **Next:**
 
@@ -179,7 +196,7 @@ The two documentation items come first, because they can merge while the desktop
 | Item | Issue | Why last |
 |---|---|---|
 | Edge activation: Open Bar, Hot Side, drag to reveal | #185 | **Done** (batches 4 and 5), after ADR-007 was amended |
-| Topmost over exclusive full-screen | #186 | **Decided 2026-11-30** (#289): ADR-007 says Noto does nothing over an exclusive full-screen app. The code is #287, which needs a real exclusive full-screen app to validate |
+| Topmost over exclusive full-screen | #186 | **Decided 2026-11-30** (#289): ADR-007 says Noto does nothing over an exclusive full-screen app. The code is #287, merged as #297 on 2026-12-01 and run against a test application (`Invoke-ShowHide` case 22); a real game is still the owner's check |
 | Dock mode | #203 | After #153's two-monitor half |
 
 ## Carried from v0.2: the owner's checks

@@ -344,7 +344,7 @@ B6 adds no colour, no template and no motion.
 The sections above record Phase B as designed and built then; they are not rewritten. What has changed since:
 
 - **Menus.** The card menu and the folder menu both have *Duplicate* (B22, #232), and the card's has Ctrl+Shift+D. The note list's *More* menu has *Sort by* (#242).
-- **Pin still has no chord** on `main`. [shortcuts.md](../product/shortcuts.md) decides `Alt+P` (G26); it is not built.
+- **Pin has a chord, `Alt+P`** (G26, #274), on the card stack and the folder list; both menus' Pin and Unpin show it ([shortcuts.md](../product/shortcuts.md)). The card and folder menus also have *Move up* and *Move down* (#273), for Narrator.
 - **Files from outside Noto** are no longer refused: dropping files on the note list, on a folder row or on the Open Bar imports them (Phase F, ADR-020; #185). The *refused* rows above are Phase B's.
 - **The key map.** The B6 table above is the Phase B map. The current map, with every chord Noto has, is [shortcuts.md](../product/shortcuts.md).
 

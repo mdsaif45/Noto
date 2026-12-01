@@ -1,7 +1,7 @@
 # SideNotes Parity Specification
 
 **Status:** Draft
-**Last updated:** 2026-11-30 — B25 and C3 scored with evidence, status recounted (see *Current status*); G26's chord and G52 decided 2026-11-24 ([shortcuts.md](shortcuts.md), #266)
+**Last updated:** 2026-12-01 — status recounted after the merges of 2026-11-30 and 2026-12-01 (see *Current status*); B25 and C3 scored with evidence on 2026-11-30; G26's chord and G52 decided 2026-11-24 ([shortcuts.md](shortcuts.md), #266)
 **Milestone:** [M3 — SideNotes Parity](../roadmap/roadmap.md#m3--sidenotes-parity--the-first-product)
 **Source:** [sidenotes-feature-inventory.md](../research/_raw/sidenotes-feature-inventory.md) — SideNotes 1.6.5, macOS
 
@@ -70,17 +70,17 @@ not scored, even when the application happens to meet it today (B25, C3).
 
 ### Current status
 
-Counted from the rows below on 2026-11-30, after v0.4's merges. Open PRs #250, #259–#263, #282 and #284–#286 are not merged, so their rows are not scored. Each row a v0.3
+Counted from the rows below on 2026-12-01, after v0.4's merges. The one open PR that would score rows, #282 (theme files: F2–F7, J22), is not merged, so those rows are not scored. Each row a v0.3
 slice delivered says so in its Notes (**v0.3 score**), with its harness case:
 
 | Level | Rows | `[x]` | `[~]` | `[ ]` |
 | ----- | ---: | ----: | ----: | ----: |
 | MUST | 147 | 145 | 2 | 0 |
-| SHOULD | 66 | 36 | 2 | 28 |
+| SHOULD | 66 | 52 | 2 | 12 |
 | ADAPT | 23 | 14 | 3 | 6 |
 | BETTER | 5 | 4 | 0 | 1 |
 | DROP | 23 | — | — | 23 (never checked) |
-| **Total** | **264** | **199** | **7** | **35** |
+| **Total** | **264** | **215** | **7** | **19** |
 
 ```
 MUST [x]   A1–A4 A7 A9 A10 A12–A17 A19 · B1–B5 B8 B10–B16 B19 B20 B25 ·
@@ -89,12 +89,11 @@ MUST [x]   A1–A4 A7 A9 A10 A12–A17 A19 · B1–B5 B8 B10–B16 B19 B20 B25 �
            G14–G24 G27–G42 G45–G47 G50 G51 · H5 H14 H15 · I1–I3 I8–I10 ·
            J3–J5 J7 J8 J12 J13 J16 J21 J23 J25–J28 J30 J36–J38 J40
 MUST [~]   A8 A18
-SHOULD [x] A20 · B6 B9 B17 B18 B22 · C10 C12 C14 C15 C19 · D6 D7 D15 D21 D23
-           D26 D28 D32 D33 D39 D40 D49 D50 · E4 E5 · G5 G6 G48 G49 · J9–J11
-           J14 J15 J20
+SHOULD [x] A11 A20 · B6 B9 B17 B18 B21 B22 B26 · C10 C12 C14 C15 C19 · D6 D7 D15
+           D21 D23 D26 D28 D32 D33 D39 D40 D49 D50 · E4 E5 · F14 · G5 G6 G13
+           G25 G26 G48 G49 · I4 I6 · J9–J11 J14 J15 J17 J18 J20 J24 J31–J34
 SHOULD [~] D25 · J6
-SHOULD [ ] A11 · B21 B26 · D41 D42 · F2–F7 F11 F14 · G13 G25 G26 G52 · I4 I6
-           · J17–J19 J22 J24 J31–J34
+SHOULD [ ] D41 D42 · F2–F7 F11 · G52 · J19 J22
 ADAPT [x]  A6 · C16 · D35 D45 · E6 · G44 · H1 H3 · I11–I13 · J1 J29 J39
 ADAPT [~]  A5 · D38 · H2
 ADAPT [ ]  A21 · E7 · F9 · G43 · H4 · I5
@@ -103,16 +102,22 @@ BETTER [ ] J2
 ```
 
 **The MUST rows still open (2, both `[~]`; none is `[ ]`):**
-- **A8, always on top (#186):** topmost over normal and borderless full-screen windows is delivered; exclusive
-  full-screen is out of reach and not validated.
+- **A8, always on top (#186):** topmost over normal and borderless full-screen windows is delivered. Over exclusive
+  full-screen Noto does nothing, as ADR-007 decides, and since #287 the code does it; that was run only against a test
+  application (`Invoke-ShowHide` case 22), not a real game or a game with fullscreen optimizations off.
 - **A18, multiple displays (#30):** the monitor choice is deterministic; no follow-focus option, and mixed-DPI
   multi-monitor is the owner's check.
 
 B25 (per-note width) and C3 (nesting) were scored `[x]` in the 2026-11-30 recount, with evidence.
 
-**The 2026-11-30 recount (v0.4).** Every row was recounted from the table lines: MUST 145 / 2 / 0, SHOULD 36 / 2 / 28,
-ADAPT 14 / 3 / 6, BETTER 4 / 0 / 1. The edge surfaces (#185) are `[x]` and B25 and C3 are scored. Rows that exist only in
-open PRs (#250, #259-#263, #282, #284-#286) are not scored until they merge.
+**The 2026-12-01 recount (v0.4).** Every row was recounted from the table lines: MUST 145 / 2 / 0, SHOULD 52 / 2 / 12,
+ADAPT 14 / 3 / 6, BETTER 4 / 0 / 1. The 16 SHOULD rows that moved from `[ ]` to `[x]` since the last count were scored by
+the PRs that merged on 2026-11-30 and 2026-12-01: A11 and G13 (#255), B21, G25 and I6 (#248), B26 (#256), F14, J18 and J24
+(#245), G26 (#274), I4 and J31–J34 (#254) and J17 (#257). #272 and #273 score no new row; #273 adds a Narrator-safe way to
+G17, G18 and C9, which were `[x]` already. Only #282's rows (F2–F7, J22) wait on an open PR.
+
+**The 2026-11-30 recount (v0.4), kept as history.** MUST 145 / 2 / 0, SHOULD 36 / 2 / 28, ADAPT 14 / 3 / 6, BETTER
+4 / 0 / 1. The edge surfaces (#185) were `[x]` and B25 and C3 were scored. The rows of the PRs then open were not scored.
 
 **The 2026-11-16/17 scoring (v0.3), kept as history.** Rows were scored as each slice merged, against the code on `main` and that slice's
 harness case. B4, H14 and H15 were scored at the recount, from #204's shell drops and #187's two slices. Before v0.3:
@@ -203,12 +208,12 @@ That labelling is preserved here.
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
 | `[x]` | A1 | Screen edge window | Occupies one vertical screen edge as an overlay panel | Edge-docked topmost panel (ADR-007) | MUST | — | **Done** — #16 slices 2–3 (#76, #78): docked to either edge; slice 6: topmost while shown |
 | `[x]` | A2 | Side changing | Left / right edge; default right | Left / right, switchable; default right | MUST | — | M2 **v0.2 score (2026-11-13):** Left or right in Settings › Side, default right, re-docked at once (`Invoke-Settings` case 4). |
-| `[x]` | A3 | Open Bar | Semi-transparent edge strip; click to reveal. Hide: never / mouse inactive / always | Edge handle with the same three hide modes | MUST | #185 | `always` must not require another surface **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** The Open Bar, a 6 × 96 DIP handle at the docked edge: Off, Always shown or Hide when the mouse is idle, off by default; a click shows Noto; never over a full-screen app or a locked session (#185; ADR-007 §10; `Invoke-Settings` case 26). |
+| `[x]` | A3 | Open Bar | Semi-transparent edge strip; click to reveal. Hide: never / mouse inactive / always | Edge handle with the same three hide modes | MUST | #185 | `always` must not require another surface **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** The Open Bar, a 6 × 96 DIP handle at the docked edge: Off, Always shown or Hide when the mouse is idle, off by default; a click shows Noto; never over a full-screen app or a locked session (#185; ADR-007 §10; `Invoke-Settings` case 24). |
 | `[x]` | A4 | Hot Side mode | Hover the screen edge to reveal | Hover activation, independently disableable | MUST | #185 | Principle 7 **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** Hot Side: a 300 ms rest at the docked edge with no button held shows Noto; never over a full-screen app or a locked session; its own toggle, off by default (#185; ADR-007 §9; `Invoke-Settings` case 23). |
 | `[~]` | A5 | Menubar Icon mode | Menu-bar icon toggles visibility | **System tray** icon toggles visibility | ADAPT | — | macOS menu bar → Windows tray. **Partial** — #16 slice 7 (ADR-014): selecting the tray icon shows, restores or brings Noto forward, but does not hide it. On Windows 11 a new icon sits in the overflow, and opening the overflow takes activation from Noto before the click arrives (measured), so an in-front Noto is never in front when the click lands: selection is a launch, not a toggle. Hiding from the tray is its menu's Hide |
 | `[x]` | A6 | Icon context menu | Right-click menu-bar icon → actions | Tray icon right-click context menu | ADAPT | — | **Done** — #16 slice 7 (ADR-014): Show, Hide, Keep Noto open, Quit; by right-click, Shift+F10 or the menu key |
 | `[x]` | A7 | Global show/hide shortcut | `⌃⌥⌘␣`, configurable | Global hotkey, configurable, works when unfocused | MUST | — | **Partial** — `Ctrl+Alt+Win+Space` shows and hides Noto when it is not focused, on by default (#16 slices 4–5). Configurable only by editing the stored setting: no settings UI (G50). See G1 **v0.2 score (2026-11-13):** Rebindable in Settings › Shortcuts with a recorder (G50, Slice 1.2b; `Invoke-Settings` case 14). |
-| `[~]` | A8 | Always on top | Over other apps incl. full-screen; Stage Manager compatible | Topmost over normal and full-screen windows | MUST | #186 | Stage Manager has no analogue; that half is dropped. **Partial** — #16 slice 6: topmost over normal and borderless full-screen windows (runtime-validated). Exclusive full-screen is out of reach (summoning Noto ends exclusive mode) and not validated **v0.2 score (2026-11-13):** Unchanged: exclusive full-screen not validated. **v0.4 decision (2026-11-30, #186):** borderless full-screen yes; exclusive full-screen is a documented limit and Noto will not take activation over it (`SHQueryUserNotificationState` = `QUNS_RUNNING_D3D_FULL_SCREEN`, request dropped, no notice, no setting), built in #287; stays `[~]` until the owner's validation procedure in ADR-007 (*The drawer*) passes. |
+| `[~]` | A8 | Always on top | Over other apps incl. full-screen; Stage Manager compatible | Topmost over normal and full-screen windows | MUST | #186 | Stage Manager has no analogue; that half is dropped. **Partial** — #16 slice 6: topmost over normal and borderless full-screen windows (runtime-validated). Exclusive full-screen is out of reach (summoning Noto ends exclusive mode) and not validated **v0.2 score (2026-11-13):** Unchanged: exclusive full-screen not validated. **v0.4 decision (2026-11-30, #186):** borderless full-screen yes; exclusive full-screen is a documented limit and Noto will not take activation over it (`SHQueryUserNotificationState` = `QUNS_RUNNING_D3D_FULL_SCREEN`, request dropped, no notice, no setting), built in #287; stays `[~]` until the owner's validation procedure in ADR-007 (*The drawer*) passes. **v0.4 evidence (2026-12-01):** #287 is merged. `Invoke-ShowHide` case 22, with the exclusive full-screen test application, dropped the request while the shell reported `RUNNING_D3D_FULL_SCREEN` and showed Noto after the application left (ADR-007 rows 2 and 4). Row 3 and a real game are not run; the test application at Windows' default cannot tell true exclusive from an optimized borderless window. |
 | `[x]` | A9 | Pin window open | Configurable shortcut pins the panel visible | Pin panel open, keyboard + tray reachable | MUST | — | **Done** — #16 slice 6: a header pin toggle, reachable by Tab and Space, session-only; #16 slice 7: the tray's Keep Noto open, through the same toggle. A configurable chord is G6 |
 | `[x]` | A10 | Close window | `⌘W` hides the panel | `Ctrl+W` hides the panel | MUST | — | **Done** — #16 slice 6: `Ctrl+W` hides the workspace from any surface, saving unsaved text first |
 | `[x]` | A11 | Hide with modifier+Enter | Optional `⌘↩` binding to hide | Optional `Ctrl+Enter` binding to hide | SHOULD | — | Optional, off by default **v0.4 score (2026-11-22):** Settings › Shortcuts › Ctrl+Enter hides Noto, off by default, through the same dismissal as Ctrl+W, the note saved first; on a link, Ctrl+Enter still opens it (#255; `Invoke-Settings` case 26). |
@@ -690,7 +695,7 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 | `[x]` | G23 | Set note color 1–6 | `⌘1`…`⌘6` | `Ctrl+1`…`Ctrl+6` | MUST | — | **v0.2 score (2026-11-13):** F7 (#150): Ctrl+1–Ctrl+6 (`Invoke-NoteStack` case 46). |
 | `[x]` | G24 | Clear note color | `⌘0` | `Ctrl+0` | MUST | — | ⚠ collides with "reset zoom" convention **v0.2 score (2026-11-13):** F7 (#150): Ctrl+0. |
 | `[x]` | G25 | Print note | `⌘P` | `Ctrl+P` | SHOULD | — | **v0.4 score (2026-11-22):** Ctrl+P is a stack chord, from a card and from its editor; free, since the editor takes only Ctrl+Shift+P (#248). |
-| `[x]` | G26 | Pin note | none documented | `Alt+P` | SHOULD | #274 | **v0.4 decision (2026-11-24):** Alt+P, see docs/product/shortcuts.md (#266). Pins or unpins the current card, from the card or its editor, and the focused folder on the folder list. **v0.4 score (2026-11-30):** Alt+P (`Modifiers="Menu"`, exactly Alt) is an accelerator on NoteRoot and on PaneRoot, through PinCard and PinFolder as the menus are; both menus show it (#274). |
+| `[x]` | G26 | Pin note | none documented | `Alt+P` | SHOULD | #274 | **v0.4 decision (2026-11-24):** Alt+P, see docs/product/shortcuts.md (#266). Pins or unpins the current card, from the card or its editor, and the focused folder on the folder list. **v0.4 score (2026-11-30):** Alt+P (`Modifiers="Menu"`, exactly Alt) is an accelerator on NoteRoot and on PaneRoot, through PinCard and PinFolder as the menus are; both menus show it (#274; `Invoke-NoteStack` case 57). |
 
 ### 7.4 Editing
 
