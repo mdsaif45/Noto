@@ -93,6 +93,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 - An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
   card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
+- While a game runs in exclusive full-screen, Noto's New note, New note from clipboard and Search shortcuts, and a
+  link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
+  but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,
+  and files dropped on the Open Bar, are held back the same way (#304).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:

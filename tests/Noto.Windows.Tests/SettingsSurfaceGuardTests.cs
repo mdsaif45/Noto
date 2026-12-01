@@ -211,7 +211,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal("OnSettingsClick", (string?)Named(MainXaml, "SettingsButton").Attribute("Click"));
 
         Assert.Contains("new(TrayCommand.Settings, ", App, StringComparison.Ordinal);
-        Assert.Matches(@"case TrayCommand\.Settings:\s*[^\n]*\n\s*ActivateFromTray\(Environment\.TickCount, ""settings""\);\s*_main\?\.OpenSettings\(\);", App);
+        Assert.Matches(@"case TrayCommand\.Settings:\s*[^\n]*\n\s*if \(ActivateFromTray\(Environment\.TickCount, ""settings""\) != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.OpenSettings\(\);", App);
     }
 
     [Fact]

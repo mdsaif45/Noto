@@ -365,33 +365,23 @@ public partial class App : Application
         // The search shortcut (F21) shows Noto, never hides it, with Search open.
         if (action == GlobalAction.Search)
         {
-            if (_coordinator is not null)
+            if (ShowForShortcut(action, messageTime))
             {
-                _ = _coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime);
-            }
-            else if (_windowHandle is not null)
-            {
-                _ = WindowActivation.BringToForeground(_windowHandle);
+                _main?.OpenSearchFromShortcut();
+                Trace.WriteLine($"Noto.Hotkey pressed action={action}");
             }
 
-            _main?.OpenSearchFromShortcut();
-            Trace.WriteLine($"Noto.Hotkey pressed action={action}");
             return;
         }
 
         if (action is GlobalAction.NewNote or GlobalAction.NoteFromClipboard)
         {
-            if (_coordinator is not null)
+            if (ShowForShortcut(action, messageTime))
             {
-                _ = _coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime);
-            }
-            else if (_windowHandle is not null)
-            {
-                _ = WindowActivation.BringToForeground(_windowHandle);
+                _main?.NewNoteFromGlobalShortcut(fromClipboard: action == GlobalAction.NoteFromClipboard);
+                Trace.WriteLine($"Noto.Hotkey pressed action={action}");
             }
 
-            _main?.NewNoteFromGlobalShortcut(fromClipboard: action == GlobalAction.NoteFromClipboard);
-            Trace.WriteLine($"Noto.Hotkey pressed action={action}");
             return;
         }
 
@@ -403,6 +393,32 @@ public partial class App : Application
         {
             _ = WindowActivation.BringToForeground(_windowHandle);
         }
+    }
+
+    /// <summary>
+    /// Shows Noto, as a launch, for a shortcut that has work to do in it. <see langword="false"/> when the show was
+    /// dropped over an exclusive full-screen application (ADR-007, #287): nothing happens then, so the work is skipped
+    /// and no note is made out of sight.
+    /// </summary>
+    private bool ShowForShortcut(GlobalAction action, int messageTime)
+    {
+        if (_coordinator is not null)
+        {
+            if (_coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime) != WorkspaceAction.Dropped)
+            {
+                return true;
+            }
+
+            Trace.WriteLine($"Noto.Hotkey pressed action={action} dropped=fullscreen");
+            return false;
+        }
+
+        if (_windowHandle is not null)
+        {
+            _ = WindowActivation.BringToForeground(_windowHandle);
+        }
+
+        return true;
     }
 
     private Window? _window;
@@ -1306,9 +1322,17 @@ public partial class App : Application
 
         Trace.WriteLine($"Noto.Instance launch action={action} key={_instanceKey?.PathHash}");
 
-        // #192: then what each link asked, in the order the launches arrived; Noto is already shown for it.
+        // #192: then what each link asked, in the order the launches arrived; Noto is already shown for it. A launch
+        // dropped over an exclusive full-screen application (ADR-007, #287) shows nothing, so nothing is done out of
+        // sight (ADR-022) and the requests are not kept for a later show.
         while (_automation.TryDequeue(out AutomationRequest? automation))
         {
+            if (action == WorkspaceAction.Dropped)
+            {
+                Trace.WriteLine($"Noto.Automation dropped reason=FullScreen verb={automation.GetType().Name}");
+                continue;
+            }
+
             _main?.RunAutomation(automation);
         }
     }
@@ -1356,12 +1380,16 @@ public partial class App : Application
     /// </remarks>
     private void OnTrayInvoked(int receivedAt) => ActivateFromTray(receivedAt, "invoked");
 
-    /// <summary>A launch from the icon, through the one coordinator — or, without one, the hotkey's fallback.</summary>
-    private void ActivateFromTray(int requestTime, string source)
+    /// <summary>
+    /// A launch from the icon, through the one coordinator — or, without one, the hotkey's fallback.
+    /// <see cref="WorkspaceAction.Dropped"/> when it was dropped over an exclusive full-screen application (ADR-007,
+    /// #287): a menu choice that does its work in the window then does nothing.
+    /// </summary>
+    private WorkspaceAction ActivateFromTray(int requestTime, string source)
     {
         if (_closing)
         {
-            return;
+            return WorkspaceAction.None;
         }
 
         WorkspaceAction action = WorkspaceAction.Focus;
@@ -1376,6 +1404,7 @@ public partial class App : Application
         }
 
         Trace.WriteLine($"Noto.Tray {source} action={action}");
+        return action;
     }
 
     /// <summary>
@@ -1451,14 +1480,20 @@ public partial class App : Application
             case TrayCommand.NoteFromClipboard:
                 // F18 (#157): shown as a launch would (never hidden), then a new note holding the clipboard, asking
                 // which folder first when Settings says to (#243): the shortcut's own path.
-                ActivateFromTray(Environment.TickCount, "clipboard note");
-                _main?.NewNoteFromGlobalShortcut(fromClipboard: true);
+                if (ActivateFromTray(Environment.TickCount, "clipboard note") != WorkspaceAction.Dropped)
+                {
+                    _main?.NewNoteFromGlobalShortcut(fromClipboard: true);
+                }
+
                 break;
 
             case TrayCommand.Settings:
                 // Shown as a launch would (never hidden), then Settings opened in it.
-                ActivateFromTray(Environment.TickCount, "settings");
-                _main?.OpenSettings();
+                if (ActivateFromTray(Environment.TickCount, "settings") != WorkspaceAction.Dropped)
+                {
+                    _main?.OpenSettings();
+                }
+
                 break;
 
             case TrayCommand.Quit:
@@ -1769,7 +1804,7 @@ public partial class App : Application
         WorkspaceAction action = _coordinator.OnActivationRequested(WorkspaceRequest.Launch, requestTime);
         Trace.WriteLine($"Noto.OpenBar launch action={action}");
 
-        if (files.Count > 0)
+        if (files.Count > 0 && action != WorkspaceAction.Dropped)
         {
             _main?.ImportDroppedOnBar(files);
         }

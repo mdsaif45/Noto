@@ -208,7 +208,11 @@ internal sealed class WindowCoordinator(
     /// generation and is dropped.
     /// </param>
     /// <param name="requestTime">When the request was made, on the <see cref="Environment.TickCount"/> clock.</param>
-    /// <returns>What was decided; <see cref="WorkspaceAction.None"/> when the request was dropped.</returns>
+    /// <returns>
+    /// What was decided; <see cref="WorkspaceAction.None"/> when the request was dropped, and
+    /// <see cref="WorkspaceAction.Dropped"/> when a show was dropped over an exclusive full-screen application (ADR-007,
+    /// #287): a caller with work that needs the window skips it then.
+    /// </returns>
     /// <summary>The window was hidden (F22: a hidden Noto gives back the memory it is not using).</summary>
     public event EventHandler? Hidden;
 
@@ -236,7 +240,9 @@ internal sealed class WindowCoordinator(
                 Hiding: _hide.Hiding));
 
         // ADR-007, over an exclusive full-screen application (#287): a show that would take activation is dropped.
-        if (DroppedOverExclusiveFullScreen(request, action))
+        bool dropped = DroppedOverExclusiveFullScreen(request, action);
+
+        if (dropped)
         {
             action = WorkspaceAction.None;
         }
@@ -247,7 +253,8 @@ internal sealed class WindowCoordinator(
 
         if (action == WorkspaceAction.None)
         {
-            return action;
+            // The trace keeps saying None (the harness reads it); the caller is told, so it does no work that needs the window.
+            return dropped ? WorkspaceAction.Dropped : action;
         }
 
         _transitioning = true;
