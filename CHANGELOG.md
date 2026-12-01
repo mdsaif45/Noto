@@ -90,6 +90,9 @@ format or behavior. Breaking changes are always called out explicitly.
   list. Text beyond the 10 lines is reached with the caret (typing, arrow keys, Find). A button on the card's bar,
   *Show full note* / *Show 10 lines*, shows the note at its full length and back; a note of 10 lines or fewer has no button.
   A shorter note is as tall as its text, and a new note starts at 10 lines (#326).
+- Clicking another card while editing is smoother: the cards below move to their new place and the card's content fades
+  in, instead of everything snapping at once, and the new card's editor is made on the next tick so the click paints
+  first. Nothing animates when Windows' animation effects are off (#337).
 
 ### Fixed
 

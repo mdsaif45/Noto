@@ -102,6 +102,41 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   out the whole note: 259 ms at 100 KB) and the stack's `KeepScrollOffset` (below) is what keeps a card tens of thousands of
 >   pixels tall from crashing WinUI. Collapsed, the editor is laid out at 10 lines.
 
+> **Amended 2026-12-02 (#337): card transitions.** Switching the editing card changed two cards at once and nothing animated,
+> so the cards below snapped. Now:
+>
+> ```
+> click on card B while A edits
+>   t0   A: save (a failed save changes nothing) -> A reads again: its read view was kept, only shown
+>        cards below A: start where they were, move to their place   (Translation.Y over MotionCardMoveDuration)
+>        A's content fades in                                        (Opacity over MotionCardFadeDuration)
+>   next dispatcher tick (Low), if B is still the card being edited
+>        B: editor and bar made (x:Load), cards below B move, B's content fades in, caret placed, focus taken
+>   trace: Noto.Card switch from=<n> to=<n> save=.. unload=.. load=.. layout=.. total=..   (ms, positions, no text)
+> ```
+>
+> - **Composition only.** A card's size is layout and changes at once, as before. What is animated is how it looks: the cards
+>   below the change start at their old place (a `Translation.Y` back by the distance, measured in the stack panel's own
+>   coordinates, so scrolling is not in it) and settle; the card's content fades in. No `Height`, `Width` or margin is ever
+>   animated, so no frame costs a layout pass. A move longer than the stack's height, a card whose container was recycled
+>   meanwhile, and a move under half a DIP are not animated. The ListView's own reposition transitions are not used: they
+>   animate every container whose offset changes, scrolling and recycling included. `CardMotion` (Noto.Windows) owns it, in
+>   `SetEditing`, the one place a card starts or stops editing; `MotionPlan.CardStart` is the arithmetic, tested.
+> - **One table.** The durations and the curve are tokens (`MotionCardMoveDuration` = Fast, 167 ms; `MotionCardFadeDuration` =
+>   Faster, 83 ms; the drawer's `MotionEasing`), named WinUI keys read once by `ContentMotion`, which the cards use; no
+>   duration is written in code. Windows' "Animation effects" is read at each change: off, nothing is captured or animated.
+> - **The click paints first.** On a switch the old card is saved and left at once; the new card's editor, the heaviest part,
+>   is made on the next dispatcher tick. The stack already edits the new card meanwhile, the old editor is gone and nothing
+>   reads it back, and a click or key in between acts on the new card; if another click moved on, the tick does nothing.
+>   Opening a card when none was being edited is as it was, in one step.
+> - **The old read view is not rebuilt.** It stays built while the card is edited, only collapsed (`NoteCard.ReadVisibility`;
+>   before, `x:Load` removed it and leaving editing built it again). The text it shows is the stored text, which does not change
+>   while the card is edited, so leaving editing with nothing typed shows it as it was; typed text replaces it once, when saved.
+> - **Measured, not assumed.** One `Noto.Card switch` trace line per switch, positions in the stack and phases in ms (save;
+>   unload: the old card leaving editing; load: the new card's editing state and editor made; layout: until its editor has its
+>   text; total), no note content and no ids. `Invoke-NoteStack.ps1` case 61 asks for a median total of at most 120 ms with 5
+>   switches; `Invoke-Motion.ps1` case 9 checks the traced durations are within the tokens' values. Not yet run: PENDING.
+
 ### 3. The editor-host seam (the P2 boundary)
 
 `NoteEditorHost` (Noto.Windows) is the only thing that edits text. Everything outside it sees this surface and nothing else:
@@ -132,7 +167,7 @@ The **read view** has the same kind of seam: one method builds a card's body fro
   - reorder (P1.9);
   - UI Automation list semantics (position in set, selection);
   - theme transitions.
-- Only realised cards exist. Only the Editing card holds an editor and its bar: both are `x:Load`ed from the card's `IsEditing`, and its read view from `IsReading`. Inside a `DataTemplate` the bound `x:Load` calls `FindName` on the template's own root (checked in the generated code), unlike a `Window`, which has none.
+- Only realised cards exist. Only the Editing card holds an editor and its bar: both are `x:Load`ed from the card's `IsEditing`, and its read view stays built, hidden while the card is edited (`ReadVisibility`, #337), so unchanged text is not drawn again when it is left. Inside a `DataTemplate` the bound `x:Load` calls `FindName` on the template's own root (checked in the generated code), unlike a `Window`, which has none.
 - The unsaved text is the session's, not the editor's: every change is copied to it, and a realised editor loads it. A recycled container therefore loses nothing.
 - Selection = the Focused or Editing card. It is remembered per folder for the session, and across restarts from P1.11.
 - **Amended 2026-11-22 (#242, parity C10):** a folder orders its cards by its own sort: Manual (O2, the default), Name (the title, culture-aware, case-insensitive), Date created or Date modified (`UpdatedAt`, the contract's stamp, so a pin or fold counts; both newest first). Pinned cards stay first in every order, and ties keep the manual order (`Noto.Core.Folders.NoteSorts.Apply`, applied by `NoteStackSession.Read` over Q2's O2 rows). It is stored on the folder, `Folders.NoteSort` (migration 6, additive, no safety copy), not a settings family: it is user-authored state about a folder, like `IsCollapsed`, it goes with the folder into a backup, and a family keyed by folder id would leave rows behind a purged folder. Chosen from the list bar's More menu (Sort by, radio items). A sort never writes a note's `SortOrder`, so Manual restores the order the user made. In any other sort, drag and the move commands are refused with "Sorted by name: choose Manual to arrange notes yourself" (the menu's moves disabled). A sorted stack places a card whose title or time changed when it is next read, and on Escape from its editor: never on a save, so a card does not move while it is typed in, and not on the other ways out of editing, so it does not move under a click or Ctrl+Alt+Up/Down on the way to another card.
