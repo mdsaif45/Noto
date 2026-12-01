@@ -104,6 +104,7 @@ start at sign-in, hidden                                      #94
 the drawer slides in and out                                  #145
 a hidden Noto gives back its unused memory                    #160
 Hot Side, drag to reveal, the Open Bar                        #185
+the tray icon has its own switch (Settings › Sidebar)         TR1 #321, built; Invoke-Tray case 20 pending
 ```
 
 **Not built or not validated:**
