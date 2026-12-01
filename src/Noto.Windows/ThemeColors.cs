@@ -24,9 +24,12 @@ internal sealed record ThemeCheck(byte[]? Bytes, ThemeFile? Theme, string? Refus
 /// <b>Noto changes the colour of the brushes it already has.</b> At start, before any theme, the colour of every brush a
 /// theme can reach is recorded, in Colors.xaml's Light and Dark dictionaries; a theme sets <c>SolidColorBrush.Color</c>
 /// on those same objects, Light's from its light colours and Dark's from its dark ones, and Default sets the recorded
-/// colours back. Every element holding the brush repaints, popups and style setters included; nothing is added to or
-/// removed from a dictionary, and no key is resolved again. Colors.xaml is merged by several style dictionaries, so each
-/// instance of it is found and set alike.
+/// colours back. Every element holding the brush repaints, popups and style setters included. Brushes are changed in place;
+/// only the six switch colours (below) are written to and removed from the application's own theme dictionaries, and no
+/// key is resolved again. Colors.xaml is merged by several style dictionaries, so each instance of it is found and set
+/// alike. The three accent brushes were parsed with a <c>ThemeResource</c>; once a theme that sets the accent has been
+/// applied they hold a literal (setting the colour replaces the reference, and WinUI 3 cannot restore one from code), and
+/// Default sets the colour recorded at start: it follows a Windows accent change again at the next start (ADR-023, as built).
 /// </para>
 /// <para>
 /// <b>The reads must not resolve anything.</b> A managed read of a theme dictionary's entry that names another
@@ -241,7 +244,7 @@ internal sealed class ThemeColors
         {
             // A themes folder that can't be read lists nothing; Default is still there.
             Trace.WriteLine($"Noto.Theme list failed error={ex.GetType().Name}");
-            return (IReadOnlyList<InstalledTheme>)[];
+            return [];
         }
     });
 
