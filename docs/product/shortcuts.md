@@ -1,7 +1,7 @@
 # Noto — Keyboard Shortcuts
 
 **Status:** Decided (v0.4, #266)
-**Last updated:** 2026-11-24
+**Last updated:** 2026-12-01: the open-PR marks removed, as #237, #261 and #262 merged; `Alt+P` (#274) and the recorders' refusal (#272) built
 **Parity rows:** [G52](sidenotes-parity.md#76-customization) (rebinding in-app shortcuts), [G26](sidenotes-parity.md#73-note-management) (a chord for pinning a note)
 
 ---
@@ -15,9 +15,9 @@ Every chord Noto has, where it lives in the code, and two decisions about them:
 | **G52** | **Not now.** In-app chords stay fixed: one documented map, with no conflicts in it. Rebinding is reconsidered only on the [criteria below](#when-to-reconsider). The six global shortcuts stay rebindable, as they are today (G50). |
 | **G26** | **`Alt+P`** pins or unpins the current note: the card, or the card being edited. On the folder list it does the same for the focused folder. Decided here, built in #274. |
 
-The map below was read from the code on `main` at `5e9c1bc`, not from the parity table or the implementation plan.
-Three open PRs add chords, and the map includes them, marked *(PR)*: `Ctrl+P` print (#262), `Ctrl+Enter` hide
-(#261, off by default) and `Ctrl+Shift+D` duplicate (#237).
+The map below was first read from the code on `main` at `5e9c1bc`, not from the parity table or the implementation plan,
+and was brought up to `main` on 2026-12-01. It includes the chords three PRs added after it: `Ctrl+P` print (#262),
+`Ctrl+Enter` hide (#261, off by default) and `Ctrl+Shift+D` duplicate (#237).
 
 **The code is the source of truth, and this document follows it.** A PR that adds, moves or removes an in-app chord
 updates these tables in the same PR, and checks the new chord against the [rules](#rules-for-a-new-chord).
@@ -83,7 +83,7 @@ another application holds, refuses another of these six by name, and refuses any
 | `Ctrl+=`, `Ctrl+Shift+=` (`Ctrl++`), `Ctrl+Num +` | Larger note text | G41 | `MainWindow.xaml.cs` constructor |
 | `Ctrl+-`, `Ctrl+Num -` | Smaller note text | G42 | `MainWindow.xaml.cs` constructor |
 | `Esc` | Back, or hide, as Settings › Escape says | G8, G51 | each surface's KeyDown, `OnEscape` |
-| `Ctrl+Enter` *(PR #261)* | Hide Noto, off by default. Some places keep the chord for themselves: the editor on a link, Search with a result selected, a recorder that is listening, and the folder name boxes | G13 | `OnWorkspacePreviewKeyDown` |
+| `Ctrl+Enter` | Hide Noto, off by default. Some places keep the chord for themselves: the editor on a link, Search with a result selected, a recorder that is listening, and the folder name boxes | G13 | `OnWorkspacePreviewKeyDown` |
 
 ### Folder list
 
@@ -105,8 +105,8 @@ another application holds, refuses another of these six by name, and refuses any
 | `Ctrl+N` | New note, edited | G14 | `MainWindow.xaml`, NoteRoot |
 | `Ctrl+Shift+M` | Move to another folder (menu) | G16 | `MainWindow.xaml`, NoteRoot |
 | `Ctrl+Shift+O` | The folder open before this one | G10 | `MainWindow.xaml`, NoteRoot |
-| `Ctrl+Shift+D` *(PR #237)* | Duplicate the note | B22 | `MainWindow.xaml`, NoteRoot |
-| `Ctrl+P` *(PR #262)* | Print the note | G25 | `MainWindow.xaml`, NoteRoot |
+| `Ctrl+Shift+D` | Duplicate the note | B22 | `MainWindow.xaml`, NoteRoot |
+| `Ctrl+P` | Print the note | G25 | `MainWindow.xaml`, NoteRoot |
 | `Alt+P` | Pin or unpin the card, from a card or its editor | G26 | `MainWindow.xaml`, NoteRoot |
 | `Ctrl+Alt+Shift+Up` / `Down` | Move the card one place | G17, G18 | `OnNoteListPreviewKeyDown` |
 | `Ctrl+1` … `Ctrl+6`, `Ctrl+0` (number row or keypad) | Colour the card, or clear its colour | G23, G24 | `OnNoteListPreviewKeyDown`, `TryColorKey` |
@@ -199,7 +199,7 @@ and the scope decides:
 | `Ctrl+C` | Copy text; copy a search result | Search copies the note only when no text is selected in its box |
 | `Space` | Type a space; preview pictures (#268); press a button or a check box | The stack takes it only on a card with pictures, the editor only on a picture; buttons, check boxes, toggles, Search and Settings keep theirs. Plain `Space` is no IME chord (`Ctrl+Space` is), and a composing IME gets it first |
 
-The three PRs add no conflict either:
+The three chords added by #262, #261 and #237 add no conflict either:
 
 - `Ctrl+P` is free; only `Ctrl+Shift+P` was taken.
 - `Ctrl+Shift+D` is not `Ctrl+D`, because an accelerator matches its modifiers exactly.
@@ -211,12 +211,12 @@ not held. The stack's `Ctrl+Alt` chords use arrows and Backspace, and AltGr type
 
 ### Found by this inventory
 
-1. **The global recorder accepts a chord Noto uses inside its own window.** `App.RebindHotkey` refuses only the other
-   five global chords, and the `HotkeyChord` grammar accepts any `Ctrl+<letter>`. Suppose a user records `Ctrl+B` as
-   show and hide. It registers, because no other application holds it, and from then on Windows delivers `Ctrl+B` to
-   the hotkey: bold stops working in Noto's editor, and in every other application. The same goes for `Ctrl+N`,
-   `Ctrl+Shift+P`, and `Alt+P`. **Fix:** refuse, by name, any chord in the window, list or editor
-   tables above, as another global chord is refused today. A bug issue follows.
+1. **The global recorder accepted a chord Noto uses inside its own window (resolved, #272).** `App.RebindHotkey`
+   refused only the other five global chords, and the `HotkeyChord` grammar accepts any `Ctrl+<letter>`. Suppose a user
+   recorded `Ctrl+B` as show and hide. It registered, because no other application held it, and from then on Windows
+   delivered `Ctrl+B` to the hotkey: bold stopped working in Noto's editor, and in every other application. The same
+   went for `Ctrl+N`, `Ctrl+Shift+P`, and `Alt+P`. The recorder now refuses, by name, any chord in `InAppChords`, as
+   it refuses another global chord, and keeps the old shortcut.
 2. **Moving a card or a folder one place with Narrator on (resolved, #273).** Narrator takes every
    `Ctrl+Alt+arrow` and `Ctrl+Alt+Shift+arrow` for itself (#202, recorded in `NoteStackGuardTests`). #202 gave fold and
    unfold and previous and next an `Alt+Shift` chord, and fold all has the list bar's menu. Move one place (G17, G18,
@@ -307,7 +307,7 @@ A new in-app chord must pass all of these. They are what keeps the map conflict-
 1. **Not `Ctrl+Alt+<character key>`.** AltGr is `Ctrl+Alt` (§12a). `Ctrl+Alt` with an arrow or Backspace is allowed.
 2. **Not a Windows, IME or layout chord:** no `Win+…`, nothing on `Ctrl+Space`, `Ctrl+Shift` alone, `Alt+Shift` alone or
    `Ctrl+Shift+<digit>` (Windows' input-language hotkeys), and nothing on `Alt+` or `Ctrl+` with a backtick.
-3. **One meaning per scope.** It is checked against every table above, the open PRs included.
+3. **One meaning per scope.** It is checked against every table above, and against the chords of any open PR.
 4. **Narrator-safe, or with a second path.** If Narrator takes the chord (`Ctrl+Alt+arrow` and its `Shift` forms do),
    give the command a second chord or a menu item.
 5. **Labelled wherever it shows:** the menu item's key text, the tooltip, and `AutomationProperties.AcceleratorKey` on a

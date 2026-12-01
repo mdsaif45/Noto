@@ -1,7 +1,7 @@
 # Roadmap
 
-**Status:** Proposed — milestone status reconciled with the code on 2026-11-30
-**Last updated:** 2026-11-30: the *Releases* table, the status block and the M0–M2 tables
+**Status:** Proposed — milestone status reconciled with the code on 2026-12-01
+**Last updated:** 2026-12-01: the v0.4 row, the status block and the M2 and M3 lines, after the merges of 2026-11-30 and 2026-12-01
 **Strategy:** [strategy-audit-2026-09.md](../product/strategy-audit-2026-09.md)
 
 Milestones are **capability targets, not dates.** Noto has no external deadline,
@@ -32,7 +32,7 @@ Releases ship slices of the capability milestones below. On GitHub, a release is
 | **v0.1** | released 2026-11-06 (the owner's decision); its GitHub release is still a draft, so v0.2 is the first published one | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) | The Basic Release: M0, M1 and M2, and the core of M3 |
 | **v0.2** | released 2026-11-15 | [release-v0.2.md](release-v0.2.md), [milestone](https://github.com/mdsaif45/Noto/milestone/11) | The v0.1 scope that was not built, the owner's feedback and the gaps found with it; mostly M3, with M0, M1, M2 and M4 items |
 | **v0.3** | built, tag gates open | [release-v0.3.md](release-v0.3.md), [milestone](https://github.com/mdsaif45/Noto/milestone/12) | The 20 MUST rows v0.2 left open, the edge surfaces included; every MUST row but A8 and A18 is `[x]` |
-| **v0.4** | in progress | [sidenotes-parity.md](../product/sidenotes-parity.md), [milestone](https://github.com/mdsaif45/Noto/milestone/13) | SHOULD and ADAPT rows: printing, themes, shortcuts, and window opacity (F11, #293) first. Merged so far: duplicate, the backup folder, line height and paragraph spacing, clear formatting, folder sort, ask which folder, checked tasks to the bottom, imported files to the Recycle Bin, the picture preview, and the theme-file and shortcut decisions; eleven PRs await their harness runs ([release-v0.3.md](release-v0.3.md), batch 9) |
+| **v0.4** | in progress | [sidenotes-parity.md](../product/sidenotes-parity.md), [milestone](https://github.com/mdsaif45/Noto/milestone/13) | SHOULD and ADAPT rows: printing, themes, shortcuts, and window opacity (F11, #293) first. Merged so far: duplicate, the backup folder, line height and paragraph spacing, clear formatting, folder sort, ask which folder, checked tasks to the bottom, imported files to the Recycle Bin, the picture preview, a default colour for new notes and a switch for colour chips, printing, a note as a picture, an optional Ctrl+Enter to hide, an empty-note placeholder, colour copy, Alt+P to pin, Move up and Move down in the menus, the refusal of in-window chords as global shortcuts, no activation over exclusive full-screen (#287), and the theme-file and shortcut decisions. Open: theme files (#269, PR #282) and the window opacity setting (#293, designed in [window-transparency.md](../product/window-transparency.md), not built) ([release-v0.3.md](release-v0.3.md), batch 9) |
 
 ```
   v0.2 by capability milestone
@@ -50,9 +50,9 @@ The owner's feedback also named two items that belong to later milestones: F10, 
 
 ---
 
-## Where it stands (2026-11-30)
+## Where it stands (2026-12-01)
 
-> Reconciled with `main` on 2026-11-30. The block it replaces, dated 2026-10-13, predated v0.1. How each piece was
+> Reconciled with `main` on 2026-12-01. The block it replaces, dated 2026-10-13, predated v0.1. How each piece was
 > delivered is in [history.md](../project/history.md); the evidence is in [progress.md](../project/progress.md).
 
 Every item below carries one status, from this vocabulary only:
@@ -73,10 +73,11 @@ M0  Foundation          implemented, except the code-signing RFC (#5): its resea
                         merged, the publisher's identity is the owner's input        NOT CLOSED
 M1  Core Note Engine    implemented: notes, folders, tags, markdown, search, pictures,
                         export, backup, restore and import (schema v6)               DONE
-M2  Workspace           implemented and validated on one display; open: exclusive
-                        full-screen (#186 decided, code in #287), multi-monitor and
+M2  Workspace           implemented and validated on one display; exclusive
+                        full-screen is a documented limit (#186, code in #287, run
+                        against a test application only); open: multi-monitor and
                         mixed DPI (#30), a dock that reserves space (#203)           MOSTLY DONE
-M3  Parity              199 of 264 rows [x]; 145 of 147 MUSTs (A8 and A18 partial)   IN PROGRESS
+M3  Parity              215 of 264 rows [x]; 145 of 147 MUSTs (A8 and A18 partial)   IN PROGRESS
 M4  Hardening           the v0.1 performance and stability campaign is run; open: the
                         hand accessibility check (#161), Windows 10 22H2 (#32), the
                         #11 baseline                                                 NOT STARTED as a gate
@@ -233,7 +234,7 @@ reach every note and folder command; tags still have no UI ([progress.md](../pro
 | Per-monitor DPI and multi-monitor correctness | partially implemented | the drawer picks its monitor deterministically; mixed-DPI and two-monitor layouts are not validated (#30) |
 | Settings surface | validated | v0.1 (`Invoke-Settings`) |
 | Open Bar, Hot Side, drag to reveal | implemented | #185; `Invoke-Settings` cases 23 and 24 |
-| Topmost over an exclusive full-screen app | designed, not implemented | ADR-007 decides to do nothing there; the code is #287 (#186) |
+| Topmost over an exclusive full-screen app | implemented | ADR-007 decides to do nothing there; #287 drops the show request while the shell reports exclusive full-screen. Run against a test application (`Invoke-ShowHide` case 22); a real game is the owner's check (#186) |
 
 **What M2 does not yet provide:** exclusive full-screen (a documented limit),
 multi-monitor placement checked on real hardware, and a dock that reserves
