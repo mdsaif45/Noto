@@ -27,7 +27,7 @@
     21 ordinary desktop (no exclusive full-screen app) -> a show works and the coordinator traces fullscreen=may-show
        (#287)
     22 over a real exclusive full-screen application (ADR-007 rows 2 and 4), only with -ExclusiveApp <path to
-       Noto.Spike.ExclusiveFullscreen.exe> (spikes/ExclusiveFullscreen, branch spike/exclusive-fullscreen-app): the
+       Noto.Spike.ExclusiveFullscreen.exe> (spikes/ExclusiveFullscreen): the
        application takes DXGI exclusive and the shell reports it; the chord is dropped (Noto stays hidden, nothing
        activated, the application keeps its exclusive state), and once it has left, the chord shows Noto as usual
 

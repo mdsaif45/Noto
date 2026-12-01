@@ -596,8 +596,7 @@ borderless (§9's FillsDisplay says it is), or the decision is reopened.
 **Validation procedure** (on real hardware, after the no-desktop-testing
 window; run `tools/validation` as usual). Rows 2 and 4 are scripted for a test
 application: `Invoke-ShowHide.ps1 -ExclusiveApp <path>` case 22, with the
-exclusive-full-screen test application (`spikes/ExclusiveFullscreen`, branch
-`spike/exclusive-fullscreen-app`). Row 3, and a real game, stay the owner's. A
+exclusive-full-screen test application (`spikes/ExclusiveFullscreen`). Row 3, and a real game, stay the owner's. A
 game that offers all three display modes in its settings, or any D3D11 sample
 that can run exclusive; note its mode each run.
 
