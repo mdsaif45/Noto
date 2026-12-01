@@ -90,7 +90,7 @@ public sealed partial class MainWindow
         }
         catch (StorageException ex)
         {
-            string message = $"Could not read the folders: {ex.Message}";
+            string message = FailureNotice.Could("read the folders", ex);
             if (_openFolderId is null)
             {
                 ShowNotice(message);
