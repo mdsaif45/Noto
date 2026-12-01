@@ -32,6 +32,8 @@
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
         content is pinned Dark under a see-through window, and the chosen theme is set on the drawer below it)
+    22  per theme: the scroll bar is the design system's own (#328): in a folder of many cards, the stack's thumb, idle, is
+        narrower than 10 DIP and is not the framework's thumb colour (the framework hides its bar when idle)
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Visual.ps1 -NotoExe <path>\Noto.exe
@@ -66,6 +68,7 @@ $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $TP = [System.Windows.Automation.TextPattern]
 $Work = '01J0000000000000000000F051'; $HomeFolder = '01J0000000000000000000F052'; $OldFolder = '01J0000000000000000000F053'
+$ManyFolder = '01J0000000000000000000F054'   # 22 (#328): forty cards, so the stack scrolls and its scroll bar is on screen
 # ULIDs: Crockford base32, no I, L, O or U.
 $Harbour = '01J00000000000000000000P01'; $Hills = '01J00000000000000000000P02'
 $Notes = @(
@@ -238,6 +241,23 @@ function Colour-Count($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24
     }
     finally { $bmp.Dispose() }
 }
+function Bar-Strip($List, $Card, [double] $Scale) {
+    <#
+      The stack's scroll bar thumb as drawn (22, #328), along one card's middle row: the pixels in the list's right 16 DIP
+      that differ from the card's own fill (sampled well inside the card), how wide that is in DIP, and the colour of
+      its middle column.
+    #>
+    $c = Capture-Window; $bmp = $c.Bitmap
+    try {
+        $l = $List.Current.BoundingRectangle; $r = $Card.Current.BoundingRectangle
+        $y = [int]($r.Y + $r.Height / 2) - $c.Top
+        $right = [Math]::Min([int]($l.X + $l.Width) - $c.Left, $bmp.Width)
+        $fill = $bmp.GetPixel($right - [int](40 * $Scale), $y)
+        $cols = @(for ($x = $right - [int](16 * $Scale); $x -lt $right; $x++) { $p = $bmp.GetPixel($x, $y); if ((Distance $p $fill) -ge 20) { $p } })
+        [pscustomobject]@{ Fill = $fill; Columns = $cols.Count; WidthDip = $cols.Count / $Scale; Colour = $(if ($cols.Count) { $cols[[int]($cols.Count / 2)] }) }
+    }
+    finally { $bmp.Dispose() }
+}
 function In-Theme([string] $Theme, $Pixel) { if (-not $Pixel) { return $false }; $l = ($Pixel.R + $Pixel.G + $Pixel.B) / 3; if ($Theme -eq 'Light') { $l -gt 180 } else { $l -lt 90 } }
 function Distance([System.Drawing.Color] $a, [System.Drawing.Color] $b) { [Math]::Max([Math]::Abs($a.R - $b.R), [Math]::Max([Math]::Abs($a.G - $b.G), [Math]::Abs($a.B - $b.B))) }
 function Font-Size($Element) {
@@ -272,7 +292,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
 
     $now = [DateTimeOffset]::UtcNow.ToString('O')
     $order = 0
-    foreach ($folder in @(@($Work, 'Work', 1, $null), @($HomeFolder, 'Home', 0, $null), @($OldFolder, 'Old projects', 0, $now))) {
+    foreach ($folder in @(@($Work, 'Work', 1, $null), @($HomeFolder, 'Home', 0, $null), @($ManyFolder, 'Many cards', 0, $null), @($OldFolder, 'Old projects', 0, $now))) {
         $order++
         Sql $script:data "INSERT INTO Folders (Id, Name, SortOrder, IsPinned, CreatedAt, UpdatedAt, DeletedAt) VALUES (`$f, `$n, `$s, `$p, `$t, `$t, `$d)" @{ '$f' = $folder[0]; '$n' = $folder[1]; '$s' = $order; '$p' = $folder[2]; '$t' = $now; '$d' = [object]$folder[3] ?? [DBNull]::Value }
     }
@@ -280,6 +300,11 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $order++
         $deleted = if ($note[4]) { $now } else { [DBNull]::Value }
         Sql $script:data "INSERT INTO Notes (Id, FolderId, Content, SortOrder, IsPinned, CreatedAt, UpdatedAt, DeletedAt) VALUES (`$n, `$f, `$c, `$s, `$p, `$t, `$t, `$d)" @{ '$n' = $note[0]; '$f' = $note[1]; '$c' = $note[2]; '$s' = $order; '$p' = $note[3]; '$t' = $now; '$d' = $deleted }
+    }
+    # 22 (#328): forty short cards in their own folder: the stack overflows, so its scroll bar is on screen.
+    foreach ($n in 1..40) {
+        $order++
+        Sql $script:data "INSERT INTO Notes (Id, FolderId, Content, SortOrder, IsPinned, CreatedAt, UpdatedAt, DeletedAt) VALUES (`$n, `$f, `$c, `$s, 0, `$t, `$t, NULL)" @{ '$n' = ('01J00000000000000000000M{0:D2}' -f $n); '$f' = $ManyFolder; '$c' = ("Card {0:D2}`n`nA short card, one of forty, so the stack scrolls." -f $n); '$s' = $order; '$t' = $now }
     }
     # F7 (#150): one card coloured Blue (note3), for case 15.
     Sql $script:data "UPDATE Notes SET ColorKey = 'note3' WHERE Id = '01J00000000000000000000V02'"
@@ -322,6 +347,20 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $null = Find-ById 'RecycleBinRoot'
         $shots += Shot "$t-recycle-bin"
         Send-ToNoto @() 0x1B 1000
+
+        # 22 - #328: the scroll bar is the design system's own. In a folder of forty cards the stack scrolls: left alone for a
+        # few seconds, its thumb is a thin line narrower than 10 DIP, and not the framework's thumb colour. (The framework's
+        # own bar hides when idle, and its thumb when shown is ControlStrongFill: black at 45% in Light, white at 55% in
+        # Dark, which is what a bar that was never restyled would draw.)
+        $folders = Items (Find-ById 'FolderList')
+        $many = @($folders | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Many cards' })[0]
+        if ($many) { $many.SetFocus(); Start-Sleep -Milliseconds 300; Send-ToNoto @(0x11) 0x28 1200 }
+        $manyCards = @(Items (Find-ById 'NoteList'))
+        Start-Sleep -Seconds 4
+        $strip = if ($manyCards.Count -ge 3) { Bar-Strip (Find-ById 'NoteList') $manyCards[2] $scale }
+        $frameworkThumb = if ($strip) { if ($theme -eq 'Light') { $a = 0x72 / 255.0; $b = 0 } else { $a = 0x8B / 255.0; $b = 255 }; [System.Drawing.Color]::FromArgb(255, [int]($strip.Fill.R * (1 - $a) + $b * $a), [int]($strip.Fill.G * (1 - $a) + $b * $a), [int]($strip.Fill.B * (1 - $a) + $b * $a)) }
+        Add-Result $run "22 ${theme}: the stack's scroll bar thumb, idle, is narrower than 10 DIP and is not the framework's thumb colour" ($strip -and $strip.Columns -gt 0 -and $strip.WidthDip -lt 10 -and $strip.Colour -and (Distance $strip.Colour $frameworkThumb) -ge 20) "cards=$($manyCards.Count) thumb columns=$(if ($strip) { $strip.Columns }) width DIP=$(if ($strip) { '{0:N1}' -f $strip.WidthDip }) colour=$(if ($strip -and $strip.Colour) { '#{0:X2}{1:X2}{2:X2}' -f $strip.Colour.R, $strip.Colour.G, $strip.Colour.B }) framework thumb would be=$(if ($frameworkThumb) { '#{0:X2}{1:X2}{2:X2}' -f $frameworkThumb.R, $frameworkThumb.G, $frameworkThumb.B }) card fill=$(if ($strip) { $strip.Fill.Name })"
+        (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
 
         # 3 - note cards
         $folders = Items (Find-ById 'FolderList')
