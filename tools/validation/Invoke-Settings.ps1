@@ -94,6 +94,9 @@
        and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; set back off
     27 a chord Noto uses in its own window is refused (#272): recording Ctrl+B for show and hide is refused by name
        ("Ctrl+B is Noto's bold shortcut"), the stored binding is unchanged
+    29 Help: About Noto (#315): the version shown equals the frozen Noto.exe's product version; Copy version leaves
+       "Noto <version>, Windows <build>" on the clipboard and says so; Open logs folder says "There are no logs yet."
+       and creates nothing while the logs folder is absent, then opens an Explorer window on it once it is there
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Settings.ps1 -NotoExe <frozen Release>\Noto.exe
@@ -174,7 +177,7 @@ function Items([string] $ListId) {
     @((Find-ById $ListId).FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
 }
 function Count-In($Under, [string] $Id) { @($Under.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id))).Count }
-$SettingsControls = @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton')
+$SettingsControls = @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton', 'CopyVersionButton', 'OpenLogsButton')
 function Settings-Wrong {
     <# What is wrong with the open page as UI Automation has it: one SettingsRoot named Settings, each control exactly once in the window and inside it. Empty when nothing. #>
     $window = $AE::FromHandle($noto.Hwnd)
@@ -964,6 +967,49 @@ try {
             Close-Settings-ByBack
         }
 
+        # ------------------------------------------------ 29 Help: About Noto (#315)
+        if (Want 29) {
+            Noto-Front '29'
+            To-FolderList; Open-Settings-ByButton
+            $product = (Get-Item $NotoExe).VersionInfo.ProductVersion
+            $null = Show-Id 'OpenLogsButton'
+            $shown = (Element 'AboutVersionText').Current.Name
+            Add-Result $run '29 About Noto shows the version, equal to the frozen Noto.exe product version, with no path' ($shown -eq "Version $product" -and $shown.Contains('\') -eq $false -and $shown.Contains('/') -eq $false) "shown='$shown' product='$product'"
+
+            $saved = Get-Clipboard -Raw
+            try {
+                Set-Clipboard -Value 'before'
+                $null = Show-Id 'CopyVersionButton'
+                (Find-ById 'CopyVersionButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $want = "Noto $product, Windows $([Environment]::OSVersion.Version.ToString(3))"
+                $copied = Until { (Get-Clipboard -Raw) -eq $want } 10
+                $said = Until { (Element 'AboutStatusText').Current.Name -eq 'Copied the version.' } 5
+                Add-Result $run '29 Copy version leaves Noto <version>, Windows <build> on the clipboard and says it was copied' ($copied -and $said) "clipboard='$(Get-Clipboard -Raw)' wanted='$want'"
+            }
+            finally { if ($null -ne $saved) { Set-Clipboard -Value $saved } else { Set-Clipboard -Value $null } }
+
+            # Before anything has been logged there is no logs folder, and the button makes none.
+            $logs = Join-Path $data 'logs'
+            if (-not (Test-Path $logs)) {
+                $null = Show-Id 'OpenLogsButton'
+                (Find-ById 'OpenLogsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $notice = Until { (Visible-Id 'SettingsNoticeText') -and (Element 'SettingsNoticeText').Current.Name -eq 'There are no logs yet.' } 5
+                Add-Result $run '29 Open logs folder with no logs folder says so and creates nothing' ($notice -and -not (Test-Path $logs)) "notice=$notice exists=$(Test-Path $logs)"
+                New-Item -ItemType Directory -Path $logs | Out-Null   # the harness makes it, standing in for the log's first write
+            }
+
+            $uri = ([Uri]::new($logs)).AbsoluteUri.TrimEnd('/')
+            $existing = Explorer-Windows $uri
+            $null = Show-Id 'OpenLogsButton'
+            (Find-ById 'OpenLogsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $opened = Until { (Explorer-Windows $uri) -gt $existing } 15
+            Add-Result $run '29 Open logs folder opens an Explorer window on the logs folder' $opened "uri=$uri"
+            $null = Explorer-Windows $uri -Close
+            Start-Sleep -Milliseconds 800
+            Noto-Front '29 back'
+            Close-Settings-ByBack
+        }
+
         # ------------------------------------------------ 1 entry, back, focus restored
         if (Want 1) {
             To-FolderList
@@ -1042,7 +1088,7 @@ try {
             $null = Until { (Focused-Id) -ne '' }
             $login = Login-Expected
             $expected = @('SettingsBackButton') + $(if ($login -ne 'WindowsDisabled') { @('LaunchAtLoginSetting') } else { @('OpenStartupAppsButton') }) +
-                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
+                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'CopyVersionButton', 'OpenLogsButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
             # The sequence must name every keyboard-reachable control on the page, so a control added to the page without
             # being added here fails by name instead of as a sequence that merely ends early.
             $page = @($expected | Where-Object { $_ -notin 'SearchButton', 'SettingsButton', 'PinToggle' } | Sort-Object -Unique)
