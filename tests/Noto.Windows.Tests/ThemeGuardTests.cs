@@ -118,11 +118,20 @@ public sealed class ThemeGuardTests
         Assert.Contains("BrushOf(dictionary, name) is { } brush", constructor, StringComparison.Ordinal);
         Assert.Contains("new Target(t.Entry, t.Key, mode, _own[mode][t.Key].ToColor(), null)", constructor, StringComparison.Ordinal);
         Assert.DoesNotContain("ColourOf", code, StringComparison.Ordinal);
-        Assert.DoesNotContain("Dictionary[Entry]", code, StringComparison.Ordinal);
 
         // The one read of an entry is a brush, and a colour or an alias is never returned from it.
         Assert.Matches(@"BrushOf\(ResourceDictionary dictionary, string entry\) =>\s*dictionary\.TryGetValue\(entry, out object\? value\) \? value as SolidColorBrush : null;", code);
         Assert.Equal(1, Regex.Count(code, @"\.TryGetValue\(entry, out object\? value\)"));
+
+        // Nothing else in the constructor's path reads a theme dictionary: it finds the Colors.xaml instances (one lookup
+        // of "Light" and an existence check, in ColourDictionaries), takes each theme's dictionary once, and BrushOf is its
+        // only read of an entry. An indexer on a resource dictionary, or a lookup that is not a brush's, would resolve
+        // what it names.
+        string path = constructor + Body(code, "ColourDictionaries");
+        Assert.Equal(1, Regex.Count(path, @"\.TryGetValue\([^)]*out object\?"));
+        Assert.Equal(1, Regex.Count(path, @"\bThemeDictionaries\["));
+        Assert.Contains("(ResourceDictionary)colours.ThemeDictionaries[mode.ToString()];", path, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b(dictionary|colours|light|l|Resources)\[", path);
 
         // Noto's own colours are traced once at start, for Invoke-Visual 21, as colours only.
         Assert.Contains("Trace.WriteLine(\"Noto.Theme own \" + string.Join(' ',", constructor, StringComparison.Ordinal);
@@ -140,9 +149,9 @@ public sealed class ThemeGuardTests
 
         // ADR-023 §7: quotes and task boxes take their own tokens, in the editor and the read view alike; none in high
         // contrast in the read view, where the row's own text colour wins.
-        foreach (string view in new[] { "MainWindow.xaml", "NoteEditorHost.xaml" })
+        string[] views = ["MainWindow.xaml", "NoteEditorHost.xaml"];
+        foreach (string xaml in views.Select(view => File.ReadAllText(Path.Join(Windows, view))))
         {
-            string xaml = File.ReadAllText(Path.Join(Windows, view));
             Assert.Contains("QuoteBrush=\"{ThemeResource TextQuoteBrush}\"", xaml, StringComparison.Ordinal);
             Assert.Contains("TaskBrush=\"{ThemeResource TaskMarkBrush}\"", xaml, StringComparison.Ordinal);
         }

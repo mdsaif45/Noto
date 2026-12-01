@@ -457,9 +457,8 @@ public sealed class DesignSystemGuardTests
         foreach ((string source, string palette, string entry) in roles)
         {
             Assert.Contains($"({source}, \"{entry}\"),", colours, StringComparison.Ordinal);
-            foreach (string theme in LightAndDark)
+            foreach (XElement dictionary in LightAndDark.Select(t => ThemeDictionary(t)))
             {
-                XElement dictionary = ThemeDictionary(theme);
                 Assert.Equal(ColourOf(dictionary, OwnPaletteKeys.Single(k => k.Key == palette).Colour), ColourOf(dictionary, entry));
             }
         }
@@ -501,12 +500,12 @@ public sealed class DesignSystemGuardTests
         // keys WinUI's switch template animates as colours cannot (Every_key_a_native_template_animates_as_a_colour...):
         // ThemeColors writes their values instead, and they are exactly the colour aliases left.
         string[] themeColours = [.. OwnPaletteKeys.Select(k => k.Colour), "SurfaceSidebarColor", "SurfaceWindowColor", "SurfaceInputColor", "SurfaceCardSelectedColor", "InteractionTextColor", "InteractionSelectedTextColor"];
-        foreach (string theme in LightAndDark)
+        var aliasesPerTheme = LightAndDark.Select(theme => ThemeDictionary(theme).Elements(Xaml + "StaticResource")
+            .Where(e => themeColours.Contains((string?)e.Attribute("ResourceKey")) && !(KeyOf(e) ?? string.Empty).EndsWith("Color", StringComparison.Ordinal))
+            .Select(KeyOf)
+            .Order(StringComparer.Ordinal));
+        foreach (var colourAliases in aliasesPerTheme)
         {
-            var colourAliases = ThemeDictionary(theme).Elements(Xaml + "StaticResource")
-                .Where(e => themeColours.Contains((string?)e.Attribute("ResourceKey")) && !(KeyOf(e) ?? string.Empty).EndsWith("Color", StringComparison.Ordinal))
-                .Select(KeyOf)
-                .Order(StringComparer.Ordinal);
             Assert.Equal(
                 ["ToggleSwitchFillOffDisabled", "ToggleSwitchFillOffPointerOver", "ToggleSwitchFillOffPressed", "ToggleSwitchStrokeOffDisabled", "ToggleSwitchStrokeOffPointerOver", "ToggleSwitchStrokeOffPressed"],
                 colourAliases);

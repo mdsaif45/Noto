@@ -129,7 +129,7 @@ public sealed class ThemeFile
             return null;
         }
 
-        if (bytes.Span.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))
+        if (bytes.Span.StartsWith(System.Text.Encoding.UTF8.Preamble))
         {
             bytes = bytes[3..];
         }
