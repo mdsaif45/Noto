@@ -100,6 +100,9 @@ format or behavior. Breaking changes are always called out explicitly.
   link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
   but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,
   and files dropped on the Open Bar, are held back the same way (#304).
+- When a note, folder or the Recycle Bin cannot be read or changed, the notice says it once, such as "Could not move
+  the note.", and no longer repeats itself with an internal id after it. The cause goes to the trace for diagnosis.
+  "Recycle Bin" is capitalised in the three notices that wrote it in lower case (#313).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:

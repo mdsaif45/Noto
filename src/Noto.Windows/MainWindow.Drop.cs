@@ -243,7 +243,7 @@ public sealed partial class MainWindow
         }
         catch (StorageException ex)
         {
-            (onStack ? (Action<string>)ShowNoteNotice : ShowNotice)($"Could not undo the import: {ex.Message}");
+            (onStack ? (Action<string>)ShowNoteNotice : ShowNotice)(FailureNotice.Could("undo the import", ex));
         }
 
         string said = string.Create(CultureInfo.CurrentCulture, $"Import undone: {DataPortability.Count(binned, "note")} moved to the Recycle Bin.");
