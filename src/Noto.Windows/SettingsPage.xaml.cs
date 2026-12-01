@@ -24,6 +24,8 @@ namespace Noto;
 /// <param name="LoginState">Start with Windows, read from Windows itself (#94); <see langword="null"/> when unavailable.</param>
 /// <param name="SetLogin">Turns Start with Windows on or off through the same registration the tray uses; returns what Windows has after.</param>
 /// <param name="OpenDataFolder">Opens the data folder in Explorer; whether the shell accepted it.</param>
+/// <param name="LogsExist">Whether Noto's logs folder is there yet; it is made when the log first writes, never by Settings.</param>
+/// <param name="OpenLogsFolder">Opens the logs folder in Explorer; whether the shell accepted it. A folder that is not there is refused, never created.</param>
 /// <param name="OpenStartupApps">Opens Windows Settings' Startup apps page; whether the shell accepted it.</param>
 /// <param name="RebindHotkey">Rebinds a global hotkey through its owner, in the safe order; how it ended and what to announce.</param>
 /// <param name="SuspendHotkey">Has the hotkeys' owner ignore Noto's chords (true) or act on them again (false) while the recorder listens.</param>
@@ -34,6 +36,8 @@ internal sealed record SettingsContext(
     Func<LoginStartupState?> LoginState,
     Func<bool, LoginStartupState?> SetLogin,
     Func<bool> OpenDataFolder,
+    Func<bool> LogsExist,
+    Func<bool> OpenLogsFolder,
     Func<bool> OpenStartupApps,
     Func<GlobalAction, HotkeyChord, (HotkeyRebindOutcome Outcome, string Message)> RebindHotkey,
     Action<bool> SuspendHotkey,
@@ -78,6 +82,7 @@ public sealed partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        ShowAbout();
     }
 
     /// <summary>The user asked to leave Settings: the Back button.</summary>
