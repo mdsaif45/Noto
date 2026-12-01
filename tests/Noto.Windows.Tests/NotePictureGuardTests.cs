@@ -130,6 +130,16 @@ public sealed class NotePictureGuardTests
         return index;
     }
 
+    [Fact]
+    public void An_empty_note_is_a_blank_picture_never_the_cards_empty_note_label()
+    {
+        // Set before the mode and the source, so the first render of the picture is already blank (#302).
+        string render = Body(Picture, "RenderPicture");
+        Assert.Matches(@"view\.ShowsEmptyLabel = false;\s*view\.Mode = request\.Mode;\s*view\.Source = request\.Content;", render);
+        Assert.Matches(@"if \(string\.IsNullOrWhiteSpace\(source\)\)\s*\{\s*if \(!ShowsEmptyLabel\)\s*\{\s*return;", ReadView);
+        Assert.DoesNotContain("NoteCard.EmptyLabel", Picture, StringComparison.Ordinal);
+    }
+
     private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"^\s*//.*$", string.Empty, RegexOptions.Multiline);
 
     private static string Body(string source, string method)

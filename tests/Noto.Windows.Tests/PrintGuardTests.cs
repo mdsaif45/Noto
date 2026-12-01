@@ -137,6 +137,17 @@ public sealed class PrintGuardTests
     }
 
     [Fact]
+    public void An_empty_note_prints_as_a_blank_page_never_the_cards_empty_note_label()
+    {
+        // The paper constructor turns the label off before the view renders, so the page is blank (#302).
+        string paper = Regex.Match(ReadView, @"internal MarkdownReadView\(string source, NoteMode mode, Paper paper\)[\s\S]*?\n    \}").Value;
+        Assert.Matches(@"_paper = paper;\s*_showsEmptyLabel = false;", paper);
+        Assert.True(paper.IndexOf("_showsEmptyLabel = false;", StringComparison.Ordinal) < paper.IndexOf("Mode = mode;", StringComparison.Ordinal));
+        Assert.Matches(@"if \(string\.IsNullOrWhiteSpace\(source\)\)\s*\{\s*if \(!ShowsEmptyLabel\)\s*\{\s*return;", ReadView);
+        Assert.DoesNotContain("NoteCard.EmptyLabel", Printer, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Print_traces_say_what_happened_never_the_note()
     {
         string[] traces = [.. Regex.Matches(Printer, @"Trace\.WriteLine\((.*)\);").Select(m => m.Groups[1].Value)];

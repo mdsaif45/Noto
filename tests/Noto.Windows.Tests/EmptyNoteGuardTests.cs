@@ -72,6 +72,23 @@ public sealed class EmptyNoteGuardTests
         Assert.Contains("Tint(empty, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? null : MarkupBrush);", render, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void The_label_is_the_cards_placeholder_only_and_paper_and_pictures_draw_an_empty_note_empty()
+    {
+        string render = Body(ReadView, "Render");
+
+        // One flag, true by default (a card), asked inside the empty branch before the label is made: false returns a blank view.
+        Assert.Contains("private bool _showsEmptyLabel = true;", ReadView, StringComparison.Ordinal);
+        Assert.Matches(@"if \(string\.IsNullOrWhiteSpace\(source\)\)\s*\{\s*if \(!ShowsEmptyLabel\)\s*\{\s*return;\s*\}\s*var empty = new Run \{ Text = NoteCard\.EmptyLabel \};", render);
+        Assert.Equal(1, Regex.Count(ReadView, @"Text = NoteCard\.EmptyLabel"));
+
+        // The card's own markup sets nothing, so a card keeps the label; paper and the picture turn it off.
+        Assert.DoesNotContain("ShowsEmptyLabel", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")), StringComparison.Ordinal);
+        Assert.Matches(@"_paper = paper;\s*_showsEmptyLabel = false;", ReadView);
+        string picture = File.ReadAllText(Path.Join(Windows, "MainWindow.Picture.cs"));
+        Assert.Matches(@"view\.ShowsEmptyLabel = false;\s*view\.Mode = request\.Mode;\s*view\.Source = request\.Content;", picture);
+    }
+
     private static string Body(string source, string method)
     {
         Match match = Regex.Match(source, $@"(private|internal|public) [^\n(]*\b{Regex.Escape(method)}\(");
