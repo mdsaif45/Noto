@@ -34,9 +34,8 @@ namespace Noto.Core.Settings;
 /// #16 slice 3 adds the edge and the width, which the docked window reads at
 /// launch; slice 6 adds the Escape behaviour and hiding on deactivation.
 /// Slice 1's settings surface adds the theme and single-click opening, and
-/// makes every workspace setting here take effect as it is written. Hover
-/// and tray toggles and the hover delay are still absent: none has a
-/// consumer yet.
+/// makes every workspace setting here take effect as it is written. The hover
+/// delay is still absent: it has no consumer yet.
 /// </para>
 /// <para>
 /// <b>Per-display settings are a family</b>, not a key per display: see
@@ -237,6 +236,18 @@ public static class SettingKeys
     /// </remarks>
     public static readonly SettingKey<bool> OpenBarDrop =
         new("activation.open-bar-drop.enabled", true);
+
+    /// <summary>
+    /// Whether Noto's icon is in the notification area (TR1; parity J1, principle 7).
+    /// </summary>
+    /// <remarks>
+    /// Default on: the icon is how Noto has been reached since #16 slice 7, and the first launch has no other visible
+    /// handle. Off removes the icon only: the hidden window behind it stays, because it takes the session's end and
+    /// Explorer's restart (ADR-014). Noto is then reached by its shortcut and by starting it again (ADR-013).
+    /// Applied at once, no restart.
+    /// </remarks>
+    public static readonly SettingKey<bool> TrayIconEnabled =
+        new("activation.tray-icon.enabled", true);
 
     /// <summary>
     /// The vertical screen edge the workspace docks to.
@@ -693,6 +704,7 @@ public static class SettingKeys
         DragRevealEnabled,
         OpenBarMode,
         OpenBarDrop,
+        TrayIconEnabled,
         WorkspaceEdge,
         WorkspaceWidth,
         WorkspaceEscape,

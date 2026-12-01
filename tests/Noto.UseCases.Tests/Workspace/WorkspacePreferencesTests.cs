@@ -112,6 +112,13 @@ public sealed class WorkspacePreferencesTests
     }
 
     [Fact]
+    public void With_nothing_stored_the_tray_icon_is_shown()
+    {
+        // TR1: the icon is there from the first launch (it is the visible handle); the user turns it off (principle 7).
+        Assert.True(new WorkspacePreferences(new FakeSettings()).NotificationIcon);
+    }
+
+    [Fact]
     public void With_nothing_stored_Ctrl_Enter_does_not_hide()
     {
         // #255: Ctrl+Enter keeps today's meaning until the user turns hiding on.
@@ -358,6 +365,7 @@ public sealed class WorkspacePreferencesTests
         { "SetDragReveal", SettingKeys.DragRevealEnabled.Name, true },
         { "SetOpenBar", SettingKeys.OpenBarMode.Name, OpenBarMode.HideWhenIdle },
         { "SetOpenBarDrop", SettingKeys.OpenBarDrop.Name, false },
+        { "SetNotificationIcon", SettingKeys.TrayIconEnabled.Name, false },
         { "SetNewNotePlacement", SettingKeys.NotesNewPlacement.Name, NewNotePlacement.AboveSelected },
         { "SetOpenLastFolder", SettingKeys.WorkspaceOpenLastFolder.Name, true },
         { "SetTheme", SettingKeys.AppearanceTheme.Name, WorkspaceTheme.Dark },
@@ -558,6 +566,7 @@ public sealed class WorkspacePreferencesTests
         "SetDragReveal" => preferences.SetDragReveal((bool)value),
         "SetOpenBar" => preferences.SetOpenBar((OpenBarMode)value),
         "SetOpenBarDrop" => preferences.SetOpenBarDrop((bool)value),
+        "SetNotificationIcon" => preferences.SetNotificationIcon((bool)value),
         "SetNewNotePlacement" => preferences.SetNewNotePlacement((NewNotePlacement)value),
         "SetOpenLastFolder" => preferences.SetOpenLastFolder((bool)value),
         "SetTheme" => preferences.SetTheme((WorkspaceTheme)value),
@@ -588,6 +597,7 @@ public sealed class WorkspacePreferencesTests
         "SetDragReveal" => preferences.DragReveal,
         "SetOpenBar" => preferences.OpenBar,
         "SetOpenBarDrop" => preferences.OpenBarDrop,
+        "SetNotificationIcon" => preferences.NotificationIcon,
         "SetNewNotePlacement" => preferences.NewNotePlacement,
         "SetOpenLastFolder" => preferences.OpenLastFolder,
         "SetTheme" => preferences.Theme,

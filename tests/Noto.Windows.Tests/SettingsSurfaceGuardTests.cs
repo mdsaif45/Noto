@@ -66,6 +66,7 @@ public sealed class SettingsSurfaceGuardTests
             ("DragRevealEnabled", @"ApplyEdgeReveal\(preferences\)"),
             ("OpenBarMode", @"ApplyOpenBar\(preferences\)"),
             ("OpenBarDrop", @"ApplyOpenBar\(preferences\)"),
+            ("TrayIconEnabled", @"ApplyTrayIcon\(preferences\)"),
             ("NotesNewPlacement", @"_main\.NewNotePlacement = preferences\.NewNotePlacement"),
             ("NotesNewMode", @"_main\.NewNoteMode = preferences\.NewNoteMode"),
             ("NotesAskFolder", @"_main\.AskFolder = preferences\.AskFolder"),
@@ -123,7 +124,7 @@ public sealed class SettingsSurfaceGuardTests
 
         var used = forbidden.Where(f => Page.Contains(f, StringComparison.Ordinal)).ToList();
         Assert.True(used.Count == 0, "Settings page bypasses the typed preferences: " + string.Join(", ", used));
-        Assert.Equal(43, Regex.Count(Page, @"Write\(p => [^;]*p\.Set\w+\("));
+        Assert.Equal(44, Regex.Count(Page, @"Write\(p => [^;]*p\.Set\w+\("));
         Assert.Contains("_context.SetLogin(requested)", Page, StringComparison.Ordinal);
     }
 
@@ -383,7 +384,7 @@ public sealed class SettingsSurfaceGuardTests
         string[] ids =
         [
             "SettingsBackButton", "LaunchAtLoginSetting", "HideOnDeactivationSetting", "SingleClickSetting", "OpenLastFolderSetting", "NewNotePlacementSetting", "NewNoteModeSetting", "AskFolderSetting", "SideSetting",
-            "EscapeSetting", "HotSideSetting", "DragRevealSetting", "OpenBarSetting", "OpenBarDropSetting", "ThemeSetting", "NoteColorStyleSetting", "NewNoteColorSetting", "ColorChipsSetting", "HotkeyEnabledSetting", "HotkeyMessage", "CtrlEnterHidesSetting", "RevealDataFolderButton", "PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting", "ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton",
+            "EscapeSetting", "HotSideSetting", "DragRevealSetting", "OpenBarSetting", "OpenBarDropSetting", "NotificationIconSetting", "ThemeSetting", "NoteColorStyleSetting", "NewNoteColorSetting", "ColorChipsSetting", "HotkeyEnabledSetting", "HotkeyMessage", "CtrlEnterHidesSetting", "RevealDataFolderButton", "PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting", "ShowWelcomeButton",, "ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton",
         ];
         var names = PageXaml.Descendants().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>().ToHashSet();
 
@@ -435,9 +436,9 @@ public sealed class SettingsSurfaceGuardTests
         // Side and drag to reveal (#185), the Open Bar and its drop (#185 part 2), the backup folder (#233), moving
         // imported files to the Windows Recycle Bin (#267), asking which folder for a note from a shortcut (#243),
         // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
-        // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), and the theme
-        // file (#269).
-        Assert.Equal(59, rows.Count);
+        // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), the theme
+        // file (#269), and the notification-area icon (TR1).
+        Assert.Equal(60, rows.Count);
 
         foreach (XElement row in rows)
         {

@@ -199,6 +199,7 @@ public sealed partial class SettingsPage : UserControl
             DragRevealSetting.IsOn = preferences.DragReveal;
             Select(OpenBarSetting, preferences.OpenBar.ToString());
             OpenBarDropSetting.IsOn = preferences.OpenBarDrop;
+            NotificationIconSetting.IsOn = preferences.NotificationIcon;
             OpenLastFolderSetting.IsOn = preferences.OpenLastFolder;
             AskFolderSetting.IsOn = preferences.AskFolder;
             AutomaticBackupSetting.IsOn = preferences.AutomaticBackups;
@@ -444,6 +445,9 @@ public sealed partial class SettingsPage : UserControl
 
     private void OnOpenBarDropToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetOpenBarDrop(OpenBarDropSetting.IsOn));
+
+    private void OnNotificationIconToggled(object sender, RoutedEventArgs e) =>
+        Write(p => p.SetNotificationIcon(NotificationIconSetting.IsOn));
 
     private void OnOpenLastFolderToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetOpenLastFolder(OpenLastFolderSetting.IsOn));

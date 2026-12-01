@@ -156,6 +156,13 @@ public sealed class SessionEndedEventArgs(bool ending) : EventArgs
 /// fatal: the next <c>TaskbarCreated</c> tries again.
 /// </para>
 /// <para>
+/// <b>The icon is optional, the window is not.</b> <see cref="Show"/> and
+/// <see cref="Hide"/> add and delete the icon (the user's switch, TR1) and do
+/// nothing else: the hidden window, the session messages and the ignored
+/// <c>WM_CLOSE</c> stay as they are. While the icon is hidden,
+/// <c>TaskbarCreated</c> does not add it.
+/// </para>
+/// <para>
 /// <b>Thread.</b> Create it on the UI thread. Every event is raised there,
 /// from inside the window procedure; a handler that throws is contained.
 /// </para>
@@ -177,6 +184,7 @@ public sealed unsafe class TrayIcon : IDisposable
     private GCHandle _self;
     private bool _disposed;
     private bool _inMenu;
+    private bool _shown;
     private WindowHandle? _blocking;
 
     private TrayIcon(nint hwnd, uint taskbarCreated, string tooltip)
@@ -218,6 +226,9 @@ public sealed unsafe class TrayIcon : IDisposable
     /// <summary>Explorer restarted and the icon was added again; <see cref="IsAdded"/> says whether that worked.</summary>
     public event EventHandler? Readded;
 
+    /// <summary>Whether the icon is wanted: <see cref="Show"/> was the last call, or the icon was created shown. <see cref="IsAdded"/> says whether Windows has it.</summary>
+    public bool IsShown => _shown;
+
     /// <summary>Whether the last attempt to add the icon succeeded.</summary>
     public bool IsAdded { get; private set; }
 
@@ -236,10 +247,11 @@ public sealed unsafe class TrayIcon : IDisposable
     /// <summary>Whether the subclass is still installed. Cleared on <c>WM_NCDESTROY</c>.</summary>
     internal bool IsAttached { get; private set; }
 
-    /// <summary>Creates the hidden window on the calling thread and adds the icon.</summary>
+    /// <summary>Creates the hidden window on the calling thread and, unless <paramref name="shown"/> is false, adds the icon.</summary>
     /// <param name="tooltip">The icon's tooltip, at most 127 characters.</param>
+    /// <param name="shown">Whether the icon is added now. The window exists either way.</param>
     /// <exception cref="Win32Exception">Windows refused the window or its subclass. A refused icon is not an exception: see <see cref="IsAdded"/>.</exception>
-    public static TrayIcon Create(string tooltip)
+    public static TrayIcon Create(string tooltip, bool shown = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tooltip);
 
@@ -267,8 +279,48 @@ public sealed unsafe class TrayIcon : IDisposable
         }
 
         tray.IsAttached = true;
-        tray.Add();
+        tray._shown = shown;
+
+        if (shown)
+        {
+            tray.Add();
+        }
+
         return tray;
+    }
+
+    /// <summary>
+    /// Adds the icon if it is not there. Only the icon: the window, the session messages and the close rule are not touched.
+    /// </summary>
+    public void Show()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _shown = true;
+
+        // Adding an icon that already exists fails, and a failed add would read as "not added": leave a live icon alone.
+        if (!IsAdded)
+        {
+            Add();
+        }
+    }
+
+    /// <summary>
+    /// Deletes the icon. Only the icon: the window, the session messages and the close rule are not touched, and an
+    /// Explorer restart does not add it again until <see cref="Show"/>.
+    /// </summary>
+    public void Hide()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _shown = false;
+        Delete();
     }
 
     /// <summary>
@@ -463,7 +515,7 @@ public sealed unsafe class TrayIcon : IDisposable
 
     internal void OnTaskbarCreated()
     {
-        if (_disposed)
+        if (_disposed || !_shown)
         {
             return;
         }
