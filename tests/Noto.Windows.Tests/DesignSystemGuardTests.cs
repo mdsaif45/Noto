@@ -196,6 +196,58 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void Every_note_fill_keeps_text_readable_also_under_the_hover_veil_and_high_contrast_never_fills()
+    {
+        // The Fill style (2026-12-02): the note colour as the whole card. The primary, secondary and link text, and the
+        // text a hovered card takes, each keep 4.5:1 (WCAG 1.4.3) on every fill in Light and Dark, and on the fill under
+        // the translucent veil a filled card shows under the pointer (the card's own hover fill is hidden by the fill).
+        // A fill is opaque; the veil is translucent.
+        string[] texts = ["TextPrimaryColor", "TextSecondaryColor", "TextLinkColor", "InteractionTextColor"];
+        var failures = new List<string>();
+
+        foreach (string theme in new[] { "Light", "Dark" })
+        {
+            var colours = ThemeDictionary(theme);
+            var veil = ColourOf(colours, "NoteFillHoverColor");
+            Assert.True(veil.A is > 0 and < 1, $"{theme} NoteFillHoverColor must be translucent");
+
+            for (int n = 1; n <= 6; n++)
+            {
+                var fill = ColourOf(colours, $"Note{n}FillColor");
+                Assert.Equal(1, fill.A);
+                (double A, double R, double G, double B) hovered = (1, Over(veil.R, fill.R), Over(veil.G, fill.G), Over(veil.B, fill.B));
+
+                foreach (string text in texts)
+                {
+                    foreach ((string name, (double A, double R, double G, double B) back) in new[] { ("fill", fill), ("fill under the veil", hovered) })
+                    {
+                        double ratio = Contrast(ColourOf(colours, text), back);
+
+                        if (ratio < 4.5)
+                        {
+                            failures.Add($"{theme} {text} on Note{n} {name}: {ratio:F2}");
+                        }
+                    }
+                }
+
+                double Over(double f, double b) => (veil.A * f) + ((1 - veil.A) * b);
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+
+        // High contrast: the user's colours win. Nothing is filled and no veil is drawn.
+        var hc = ThemeDictionary("HighContrast");
+
+        for (int n = 1; n <= 6; n++)
+        {
+            Assert.Equal("0", (string?)hc.Elements().Single(e => KeyOf(e) == $"Note{n}FillBrush").Attribute("Opacity"));
+        }
+
+        Assert.Equal("0", (string?)hc.Elements().Single(e => KeyOf(e) == "NoteFillHoverBrush").Attribute("Opacity"));
+    }
+
+    [Fact]
     public void High_contrast_draws_the_design_systems_own_colours_and_the_framework_adds_no_backplate()
     {
         // Measured on the frozen Release build: with the framework's automatic high-contrast adjustment left on, a

@@ -14,6 +14,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 - Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
   view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
+- Settings › Appearance › *Note colour style* has a third choice, *Fill*: a coloured note is that colour as the whole
+  card, in Light and Dark, with text that stays readable on it (4.5:1 or better, checked in CI) and no bar. The pointer
+  shows on a filled card through a soft veil. Background stays the default, and high contrast keeps your own colours
+  (#331).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game
@@ -106,6 +110,8 @@ format or behavior. Breaking changes are always called out explicitly.
   its title only (#323).
 - The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu
   and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
+- A coloured note is its colour while you edit it, too: the editor no longer draws a plain card-coloured box inside the
+  tint (#331).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:

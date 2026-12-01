@@ -422,7 +422,7 @@ public static class SettingKeys
         new("appearance.paragraph-spacing", TextSpacing.Normal, Enum.IsDefined);
 
     /// <summary>
-    /// How a coloured card shows its colour (#191; parity B15, F10, J23): Background or Bar.
+    /// How a coloured card shows its colour (#191; parity B15, F10, J23): Background, Bar or Fill.
     /// </summary>
     /// <remarks>
     /// Default <see cref="NoteColorStyle.Background"/>, the tint and marker Noto drew before the setting existed (#150).

@@ -30,6 +30,11 @@
         written, with no object character for the swatch
     24  per theme: the editor's right-click menu (#327, the framework's text menu) is drawn in that theme, sampled
         with the same popup-fill helper as 14
+    25  per theme: a Blue card being edited has the same background pixel as the Blue card read (tolerance 3), and that
+        pixel is not an uncoloured card's: the editor is the card's colour, not a card-coloured box inside its tint
+    26  per theme: Settings' Note colour style set to Fill (2026-12-02), live: the Blue card's fill pixel is the Blue
+        fill (Light #D6E9FB, Dark #12304D; tolerance 3), it keeps no marker, its text reads on it at 4.5:1, and the
+        card being edited is the same fill; back to Background, it is tinted again
     19  per theme: Settings' New note colour set to Blue (#245), Ctrl+N makes a blue note; Show colour chips off hides
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
     23  per theme: hovering the card bar's Colour button on a Blue card (#324) draws a small shade of the card's tint (the
@@ -503,6 +508,61 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         Add-Result $run "23 ${theme}: a hovered card-bar button on a Blue card is a small shade of the card's tint, not the flat grey hover fill" ($blueCard -and $step -ge 6 -and $step -le 30 -and $shifted -and $keepsHue -and (Distance $hovered $flat) -ge 12) "rest=#$('{0:X2}{1:X2}{2:X2}' -f $rest.R, $rest.G, $rest.B) hovered=#$('{0:X2}{1:X2}{2:X2}' -f $hovered.R, $hovered.G, $hovered.B) step=$step (6 to 30) flat grey=#$('{0:X2}{1:X2}{2:X2}' -f $flat.R, $flat.G, $flat.B) distance to it=$(Distance $hovered $flat)"
         Send-ToNoto @() 0x1B 900   # leave the editor, saving
         $cards = Items (Find-ById 'NoteList')
+        # 25 - the editor is the card's colour: a Blue card being edited has the read card's background pixel (the tint over
+        # the card's fill, NoteSurface), where the editor used to draw a plain card-coloured box inside the tint
+        function Edit-Fill {
+            <# The dominant fill of the Blue card while it is edited: the card is focused, Enter edits it, Escape leaves. #>
+            $card = Items (Find-ById 'NoteList') | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Project plan' } | Select-Object -First 1
+            if (-not $card) { return $null }
+            $card.SetFocus(); Start-Sleep -Milliseconds 300
+            Send-ToNoto @() 0x0D 1200
+            $edited = Items (Find-ById 'NoteList') | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Project plan' } | Select-Object -First 1
+            $fill = if ($edited) { (Region-Stats $edited.Current.BoundingRectangle).Fill }
+            Send-ToNoto @() 0x1B 900
+            $fill
+        }
+        $cards = Items (Find-ById 'NoteList')
+        $readBlue = $cards | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Project plan' } | Select-Object -First 1
+        $readPlain = $cards | Where-Object { (Get-RowTitle $_.Current.Name) -ne 'Project plan' } | Select-Object -First 1
+        $readFill = if ($readBlue) { (Region-Stats $readBlue.Current.BoundingRectangle).Fill }; $plainFill = if ($readPlain) { (Region-Stats $readPlain.Current.BoundingRectangle).Fill }
+        $editFill = Edit-Fill
+        Add-Result $run "25 ${theme}: a Blue card being edited has the same background pixel as the Blue card read (tolerance 3), and it is a coloured one" ($readFill -and $editFill -and $plainFill -and (Distance $readFill $editFill) -le 3 -and (Distance $readFill $plainFill) -ge 6) "read fill=$(if ($readFill) { $readFill.Name }) edited fill=$(if ($editFill) { $editFill.Name }) uncoloured card fill=$(if ($plainFill) { $plainFill.Name })"
+
+        # 26 - the Fill style: the colour is the whole card, in both read and edit, with readable text and no marker
+        function Text-Contrast($Rect, [System.Drawing.Color] $Back) {
+            <# The best WCAG contrast of any pixel inside a screen rectangle against the fill: the text's own colour, as drawn. #>
+            function Lum([System.Drawing.Color] $c) {
+                $l = foreach ($v in $c.R, $c.G, $c.B) { $x = $v / 255.0; if ($x -le 0.04045) { $x / 12.92 } else { [Math]::Pow(($x + 0.055) / 1.055, 2.4) } }
+                0.2126 * $l[0] + 0.7152 * $l[1] + 0.0722 * $l[2]
+            }
+            $c = Capture-Window; $bmp = $c.Bitmap
+            try {
+                $x0 = [Math]::Max(0, [int]$Rect.X - $c.Left); $y0 = [Math]::Max(0, [int]$Rect.Y - $c.Top)
+                $x1 = [Math]::Min($bmp.Width, [int]($Rect.X + $Rect.Width) - $c.Left); $y1 = [Math]::Min($bmp.Height, [int]($Rect.Y + $Rect.Height) - $c.Top)
+                $lb = Lum $Back; $best = 1.0
+                for ($y = $y0; $y -lt $y1; $y += 2) {
+                    for ($x = $x0; $x -lt $x1; $x += 2) {
+                        $lp = Lum $bmp.GetPixel($x, $y)
+                        $ratio = ([Math]::Max($lp, $lb) + 0.05) / ([Math]::Min($lp, $lb) + 0.05)
+                        if ($ratio -gt $best) { $best = $ratio }
+                    }
+                }
+                $best
+            }
+            finally { $bmp.Dispose() }
+        }
+        $wantFill = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xD6, 0xE9, 0xFB) } else { [System.Drawing.Color]::FromArgb(255, 0x12, 0x30, 0x4D) }
+        Set-ColourStyle 'Fill'
+        $s = Style-Cards
+        $fillCard = if ($s.Blue) { Region-Stats $s.Blue.Current.BoundingRectangle }
+        $fillMarker = if ($s.Blue) { (Region-Stats $s.Blue.Current.BoundingRectangle $band).Accent } else { -1 }
+        $fillText = if ($s.Blue -and $fillCard) { Text-Contrast $s.Blue.Current.BoundingRectangle $fillCard.Fill } else { 0 }
+        $fillEdit = Edit-Fill
+        $storedFill = Stored-Style
+        Set-ColourStyle 'Background'
+        $s = Style-Cards
+        $backAgain = if ($s.Blue -and $s.Plain) { (Distance (Region-Stats $s.Blue.Current.BoundingRectangle).Fill (Region-Stats $s.Plain.Current.BoundingRectangle).Fill) } else { 0 }
+        Add-Result $run "26 ${theme}: in the Fill style the Blue card's fill pixel is the Blue fill (tolerance 3), also while it is edited, with no marker and its text at 4.5:1 or more; Background tints it again" ($fillCard -and (Distance $fillCard.Fill $wantFill) -le 3 -and $fillEdit -and (Distance $fillEdit $wantFill) -le 3 -and $fillMarker -eq 0 -and $fillText -ge 4.5 -and $storedFill -eq 'Fill' -and $backAgain -ge 6 -and (Stored-Style) -eq 'Background') "fill=$(if ($fillCard) { $fillCard.Fill.Name }) want=$($wantFill.Name) edited fill=$(if ($fillEdit) { $fillEdit.Name }) marker px=$fillMarker text contrast=$([Math]::Round($fillText, 2)) stored=$storedFill; background again: blue vs plain distance=$backAgain"
 
         # 4 - type hierarchy
         $title = Font-Size (Find-ById 'NoteFolderTitle'); $body = Font-Size (Find-ById 'NoteCountText')

@@ -42,6 +42,10 @@
                               selected or edited card. In Light and Dark a selected card keeps
                               its fill and takes the accent edge and pill; in high contrast it
                               is Highlight under HighlightText, as a selected row is.
+          Note*Fill,          The Fill note style (2026-12-02): a note colour as the whole card's fill, one per
+          NoteFillHover       palette key, and the translucent veil a filled card shows under the pointer. Light and
+                              Dark choose them so the text colours keep 4.5:1 on them; in high contrast they are
+                              transparent, as the tint is, and the user's palette is what is drawn.
           SurfaceScrim        What dims the drawer behind the picture preview (#268): black,
                               translucent, so the picture stands out on Light and Dark alike.
                               In high contrast, the Window colour, opaque: the user's palette.
@@ -263,6 +267,28 @@
             <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource ScrollBarThumbColor}" />
             <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource ScrollBarThumbHoverColor}" />
             <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
+
+            <!--
+                The Fill style's colours (2026-12-02): the note colour as the whole card, a pastel of the tint's hue light
+                enough that the primary, secondary and link text each keep 4.5:1 on it, also under the hover veil
+                (DesignSystemGuardTests). The veil is what a Fill card shows under the pointer in place of the card's hover
+                fill, which a fill hides: black, translucent, so it follows any colour.
+            -->
+
+            <Color x:Key="Note1FillColor">#FFF3B0</Color>
+            <Color x:Key="Note2FillColor">#D8F2D0</Color>
+            <Color x:Key="Note3FillColor">#D6E9FB</Color>
+            <Color x:Key="Note4FillColor">#EBE1FA</Color>
+            <Color x:Key="Note5FillColor">#FBDCEA</Color>
+            <Color x:Key="Note6FillColor">#E9EBEE</Color>
+            <Color x:Key="NoteFillHoverColor">#0D000000</Color>
+            <SolidColorBrush x:Key="Note1FillBrush" Color="{StaticResource Note1FillColor}" />
+            <SolidColorBrush x:Key="Note2FillBrush" Color="{StaticResource Note2FillColor}" />
+            <SolidColorBrush x:Key="Note3FillBrush" Color="{StaticResource Note3FillColor}" />
+            <SolidColorBrush x:Key="Note4FillBrush" Color="{StaticResource Note4FillColor}" />
+            <SolidColorBrush x:Key="Note5FillBrush" Color="{StaticResource Note5FillColor}" />
+            <SolidColorBrush x:Key="Note6FillBrush" Color="{StaticResource Note6FillColor}" />
+            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="{StaticResource NoteFillHoverColor}" />
         </ResourceDictionary>
 
         <!--
@@ -437,6 +463,26 @@
             <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource ScrollBarThumbColor}" />
             <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource ScrollBarThumbHoverColor}" />
             <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
+
+            <!--
+                The Fill style in Dark: the note colour as the whole card, the tint's hue dark enough that the primary,
+                secondary and link text each keep 4.5:1 on it, also under the hover veil (white, translucent).
+            -->
+
+            <Color x:Key="Note1FillColor">#3A3200</Color>
+            <Color x:Key="Note2FillColor">#143A1B</Color>
+            <Color x:Key="Note3FillColor">#12304D</Color>
+            <Color x:Key="Note4FillColor">#35255C</Color>
+            <Color x:Key="Note5FillColor">#531F3B</Color>
+            <Color x:Key="Note6FillColor">#2F343A</Color>
+            <Color x:Key="NoteFillHoverColor">#0DFFFFFF</Color>
+            <SolidColorBrush x:Key="Note1FillBrush" Color="{StaticResource Note1FillColor}" />
+            <SolidColorBrush x:Key="Note2FillBrush" Color="{StaticResource Note2FillColor}" />
+            <SolidColorBrush x:Key="Note3FillBrush" Color="{StaticResource Note3FillColor}" />
+            <SolidColorBrush x:Key="Note4FillBrush" Color="{StaticResource Note4FillColor}" />
+            <SolidColorBrush x:Key="Note5FillBrush" Color="{StaticResource Note5FillColor}" />
+            <SolidColorBrush x:Key="Note6FillBrush" Color="{StaticResource Note6FillColor}" />
+            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="{StaticResource NoteFillHoverColor}" />
         </ResourceDictionary>
 
         <!--
@@ -611,6 +657,26 @@
             <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <x:Double x:Key="ScrollBarThumbIdleOpacity">1</x:Double>
+
+            <!--
+                The Fill style in high contrast: the user's colours win, so a card is never filled; the fill and the
+                hover veil are fully transparent, and the card keeps its Window or Highlight fill.
+            -->
+
+            <StaticResource x:Key="Note1FillColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="Note2FillColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="Note3FillColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="Note4FillColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="Note5FillColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="Note6FillColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="NoteFillHoverColor" ResourceKey="SystemColorWindowColor" />
+            <SolidColorBrush x:Key="Note1FillBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <SolidColorBrush x:Key="Note2FillBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <SolidColorBrush x:Key="Note3FillBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <SolidColorBrush x:Key="Note4FillBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <SolidColorBrush x:Key="Note5FillBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <SolidColorBrush x:Key="Note6FillBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>

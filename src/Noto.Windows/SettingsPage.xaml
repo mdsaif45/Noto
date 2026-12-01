@@ -385,7 +385,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
                                     <TextBlock Text="Note colour style" Style="{StaticResource SettingLabelStyle}" />
-                                    <TextBlock Text="A coloured note is tinted with a bar at its edge, or shows the bar only." Style="{StaticResource SettingDescriptionStyle}" />
+                                    <TextBlock Text="A coloured note is tinted with a bar at its edge, shows the bar only, or is filled with its colour." Style="{StaticResource SettingDescriptionStyle}" />
                                 </StackPanel>
                                 <ComboBox
                                     x:Name="NoteColorStyleSetting"
@@ -393,9 +393,10 @@
                                     Style="{StaticResource SettingComboBoxStyle}"
                                     SelectionChanged="OnNoteColorStyleChanged"
                                     AutomationProperties.Name="Note colour style"
-                                    AutomationProperties.HelpText="A coloured note is tinted with a bar at its edge, or shows the bar only.">
+                                    AutomationProperties.HelpText="A coloured note is tinted with a bar at its edge, shows the bar only, or is filled with its colour.">
                                     <ComboBoxItem Content="Background" Tag="Background" />
                                     <ComboBoxItem Content="Bar" Tag="Bar" />
+                                    <ComboBoxItem Content="Fill" Tag="Fill" />
                                 </ComboBox>
                             </Grid>
 
