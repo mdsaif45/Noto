@@ -8,7 +8,8 @@ namespace Noto.Core.Activation;
 /// A global shortcut is registered system-wide, so one recorded as <c>Ctrl+B</c> would take bold from the editor and
 /// every other app's <c>Ctrl+B</c> too. Settings' recorders refuse these by name, as they refuse Noto's other global
 /// shortcuts. The list follows <c>docs/product/shortcuts.md</c>, which follows the code; a guard test fails when the
-/// editor's own chord table has a chord this list lacks, so the two cannot drift apart.
+/// editor's own chord table, the window's accelerators or a letter or digit key any page handles in code has a chord this
+/// list lacks, so the two cannot drift apart.
 /// </para>
 /// <para>
 /// Only chords the global grammar can express are listed (<see cref="HotkeyChord"/>: letters, digits, F-keys, Space).
@@ -39,6 +40,10 @@ public static class InAppChords
         ("Ctrl+4", "note colour"),
         ("Ctrl+5", "note colour"),
         ("Ctrl+6", "note colour"),
+
+        // Search's own keys (SearchPage.OnBoxPreviewKeyDown, OnListPreviewKeyDown). Ctrl+C is the edit control's, below.
+        ("Ctrl+R", "open a search result's first link"),
+        ("Ctrl+Shift+C", "copy a search result without its first line"),
 
         // The editor's own table (NoteEditorHost.Chord) and the edit control's.
         ("Ctrl+Z", "undo"),

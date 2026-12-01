@@ -92,6 +92,8 @@ format or behavior. Breaking changes are always called out explicitly.
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:
   Settings refuses it by name and keeps the old shortcut (#272).
+- The same goes for Search's own chords: Ctrl+R (open the first link) and Ctrl+Shift+C (copy the note without its first
+  line) can no longer be recorded as a global shortcut (#303).
 - With Narrator on, a card or folder can now be moved one place from its menu: Move up and Move down sit before
   Move to top, because Narrator takes Ctrl+Alt+Shift+Up and Down (#273).
 - With Narrator on, Alt+Shift+Left and Alt+Shift+Right fold and unfold a note, and Alt+Shift+Up and Alt+Shift+Down

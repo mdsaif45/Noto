@@ -70,7 +70,7 @@ the G52 decision below:
 
 Each one can be recorded again in Settings (`SettingsPage` recorders, `App.RebindHotkey`). The recorder refuses a chord
 another application holds, refuses another of these six by name, and refuses any chord Noto uses inside its own window
-(`InAppChords`, #272).
+(`InAppChords`, #272): the editor's, the folder list's, the stack's and Search's, `Ctrl+R` and `Ctrl+Shift+C` among them. A guard test (`HotkeyRebindGuardTests`) fails when a handler names a letter or digit key that the list lacks.
 
 ### Window (every surface)
 

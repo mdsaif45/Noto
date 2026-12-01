@@ -14,6 +14,8 @@ public sealed class InAppChordsTests
     [InlineData("Ctrl+W", "hide Noto")]
     [InlineData("Ctrl+C", "copy")]
     [InlineData("Alt+P", "pin note")]
+    [InlineData("Ctrl+R", "open a search result's first link")]
+    [InlineData("shift+ctrl+c", "copy a search result without its first line")]
     public void A_chord_noto_uses_in_its_window_names_its_command(string text, string command) =>
         Assert.Equal(command, InAppChords.CommandFor(HotkeyChord.Parse(text)));
 
@@ -24,6 +26,10 @@ public sealed class InAppChordsTests
     [InlineData("Ctrl+Alt+B")]
     [InlineData("Ctrl+Alt+F9")]
     [InlineData("Ctrl+Shift+Q")]
+    [InlineData("Ctrl+Shift+Win+R")]
+    [InlineData("Alt+R")]
+    [InlineData("Ctrl+Alt+R")]
+    [InlineData("Alt+Shift+C")]
     public void A_chord_noto_does_not_use_in_its_window_is_free(string text) =>
         Assert.Null(InAppChords.CommandFor(HotkeyChord.Parse(text)));
 
