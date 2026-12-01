@@ -100,6 +100,10 @@
         focused folder
     58  #323: a card folded, then edited by a click: while its editor is shown it has no "+ N lines" pill and its state no
         longer says "Folded", and the note is stored unfolded; after Escape the card reads unfolded (no pill, no "Folded")
+    59  #325: a real left click on the stack's gutter beside the list, on the list bar's count and on the folder's title, while
+        a card is edited with new text, saves that text (store) and leaves editing: no editor, the card shows its read
+        view under its new title. A click on the card bar's empty gap, in the card's row beside the bar, leaves the card
+        editing with its text and saves nothing
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
@@ -259,6 +263,14 @@ function Double-Click([int] $X, [int] $Y) {
     [void][NotoVal.Win32]::SetCursorPos($X, $Y); Start-Sleep -Milliseconds 150
     [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40; [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 90
+    [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40; [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 900
+}
+function Click-At([int] $X, [int] $Y) {
+    <# A real single left click, only while Noto is in front and there. #>
+    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to click: Noto is not the foreground window' }
+    Fence $X $Y
+    [void][NotoVal.Win32]::SetCursorPos($X, $Y); Start-Sleep -Milliseconds 150
     [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40; [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 900
 }
@@ -1054,6 +1066,35 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $helpAfter = Card-Help 'Saved by Back'
     Add-Result $run '58 after Escape the card reads unfolded: no pill, no "Folded" in its state, stored unfolded, its text kept' ((Editors).Count -eq 0 -and -not ($afterPill -and -not $afterPill.Current.IsOffscreen) -and $helpAfter -notmatch 'Folded' -and (Flag $A 'IsFolded') -eq 0 -and (Stored $A) -match 'bread') "editors=$((Editors).Count) pill=$([bool]($afterPill -and -not $afterPill.Current.IsOffscreen)) help='$helpAfter' stored folded=$(Flag $A 'IsFolded') db has text=$((Stored $A) -match 'bread')"
     Edit-Card 'Saved by Back'
+    # 59 - #325: a press in the drawer outside the card being edited saves it and shows its read view; one in the card does not
+    # The stack holds 43 cards, so it has no empty space below them: the places outside the cards are the gutter between the
+    # list and the drawer's edge (the pane's padding), the list bar's count and the folder's title.
+    Edit-Card 'Saved by Back'
+    $cardRect = (Card 'Saved by Back').Current.BoundingRectangle
+    $barRect = (Find-ById 'CardBar').Current.BoundingRectangle
+    $listRect = (Find-ById 'NoteList').Current.BoundingRectangle
+    $gap = @([int]($cardRect.X + 14), [int]($barRect.Y + $barRect.Height / 2))   # the card's row, left of its bar
+    Set-EditorText 'Saved by Click 1'
+    Click-At $gap[0] $gap[1]
+    $inside = (Editors).Count -eq 1 -and (Editor-Value) -eq 'Saved by Click 1' -and (Stored $A) -eq 'Saved by Back'
+    Add-Result $run '59 a click in the card''s own row beside its bar leaves the card editing with its text, nothing saved' $inside "editors=$((Editors).Count) editor='$(Editor-Value)' db='$(Stored $A)'"
+    $targets = [ordered]@{
+        'the gutter beside the list' = @([int]($listRect.X - 3), [int]($listRect.Y + $listRect.Height / 2))
+        'the list bar''s count' = (Centre (Find-ById 'NoteCountText'))
+        'the folder''s title' = (Centre (Find-ById 'NoteFolderTitle'))
+    }
+    $title = 'Saved by Back'   # the card's title while its stored text is still this
+    $n = 1
+    foreach ($place in $targets.Keys) {
+        $n++
+        $text = "Saved by Click $n"
+        if ((Editors).Count -eq 0) { Edit-Card $title }
+        Set-EditorText $text
+        Click-At $targets[$place][0] $targets[$place][1]
+        $title = $text
+        Add-Result $run "59 a click on $place saves the card being edited and shows its read view" ((Editors).Count -eq 0 -and (Stored $A) -eq $text -and [bool](Card $text)) "editors=$((Editors).Count) db='$(Stored $A)' read card=$([bool](Card $text))"
+    }
+    Edit-Card $title
     Set-EditorText 'Saved by Back'
     Send-ToNoto @() 0x1B
 

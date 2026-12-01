@@ -12,6 +12,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
+  view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game
