@@ -435,7 +435,7 @@
                         Style="{StaticResource HeaderButtonStyle}"
                         Click="OnBackClick"
                         ContextRequested="OnBackContextRequested"
-                        ToolTipService.ToolTip="Back to folders (Esc)"
+                        ToolTipService.ToolTip="Back to folders"
                         AutomationProperties.Name="Back to folders">
                         <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource IconSize}" />
                     </Button>
