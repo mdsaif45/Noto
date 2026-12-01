@@ -36,6 +36,9 @@
         themes folder and chosen in the setting draws the drawer in its light background, on the very brushes Colors.xaml
         declares (trace shared=True); Settings' Theme row shows Harbour; choosing Default there applies it live
         (trace applied=Default), stores an empty setting, and gives Noto's own surface back
+    21  Noto's own colours as recorded at start-up (trace `Noto.Theme own ...`: the window, card and text of Light and
+        of Dark) are Colors.xaml's, whatever Windows' app mode is: Light's card FFFFFF, Dark's 2D2D2D. A read of the
+        dictionaries in the application's theme would record the app mode's colours in both (#269, ADR-023 section 6)
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Visual.ps1 -NotoExe <path>\Noto.exe
@@ -529,6 +532,12 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
     $own = [System.Drawing.ColorTranslator]::FromHtml((Top-Edge).Surface)
     $stored = Stored-ThemeFile
     Add-Result $run '20 a theme file draws the drawer in its colours on the shared brushes; Settings shows it; Default restores Noto''s own, live and stored' ($applied -and (Distance $themed $harbourBackground) -le 3 -and $shown -eq 'Harbour' -and $restored -and $stored -eq '' -and (Distance $own $ownBackground) -le 3) "themed surface=$($themed.Name) (want EEF2F5) row='$shown' default surface=$($own.Name) (want F3F3F3) stored='$stored'; trace: $(@($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match 'Noto\.Theme' }) -join ' | ')"
+    # 21 - #269: Noto's own colours, recorded before any theme, from the same start as case 20. Windows' app mode on the
+    # machine may be Light or Dark; the values must be Light's in Light and Dark's in Dark either way.
+    $ownWanted = 'light.background=#f3f3f3 light.card=#ffffff light.text=#1a1a1a dark.background=#202020 dark.card=#2d2d2d dark.text=#f2f2f2'
+    $ownLine = @($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match 'Noto\.Theme own ' }) | Select-Object -First 1
+    $ownGot = if ($ownLine) { ($ownLine -replace '^.*Noto\.Theme own ', '').Trim() } else { '' }
+    Add-Result $run '21 Noto''s own colours are recorded as Colors.xaml''s, Light''s in Light and Dark''s in Dark, whatever Windows'' app mode is' ($ownGot -ieq $ownWanted) "recorded: $ownGot; want: $ownWanted"
     if (-not (Stop-Noto $script:noto)) { throw 'Noto did not exit cleanly' }
 }) }
 finally {
