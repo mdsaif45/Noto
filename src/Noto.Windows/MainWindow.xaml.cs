@@ -234,15 +234,6 @@ public sealed partial class MainWindow : Window
         EnterLoading();
 
         PaneRoot.Loaded += OnPaneFirstLoaded;
-
-        // The card being edited is never taller than the stack: a longer note scrolls inside its card.
-        NoteList.SizeChanged += (_, _) =>
-        {
-            if (_editor is { } editor)
-            {
-                editor.MaxHeight = EditingHeight();
-            }
-        };
     }
 
     /// <summary>
@@ -1423,22 +1414,6 @@ public sealed partial class MainWindow : Window
     /// Loads the stack's text for the editing card into its editor, once: the text survives the card's container
     /// being recycled. Takes focus if editing was just asked for.
     /// </summary>
-    /// <summary>
-    /// The tallest a card's editor grows: the stack's own height less the editing card's padding, the space between
-    /// its editor and its bar, the bar and the gap below the card, so the whole card fits in view. Grown without a
-    /// limit, every keystroke laid out the whole note (259 ms a key at 100 KB, 18 ms capped: the performance and
-    /// stability slice). Not laid out yet: no cap, until the stack's size arrives.
-    /// </summary>
-    private double EditingHeight()
-    {
-        ResourceDictionary tokens = Application.Current.Resources;
-        var padding = (Thickness)tokens["CardPadding"];
-        var spacing = (Thickness)tokens["CardSpacing"];
-        double chrome = padding.Top + padding.Bottom + spacing.Top + spacing.Bottom + (double)tokens["SpaceXS"] + (double)tokens["ControlHeightCompact"];
-        double height = NoteList.ActualHeight - chrome;
-        return height > 0 ? height : double.PositiveInfinity;
-    }
-
     private void AttachEditor(NoteEditorHost? host)
     {
         // Not this card's editor, or it already shows this card.
@@ -1450,10 +1425,15 @@ public sealed partial class MainWindow : Window
 
         // The editor is the card's colour, as the card is (NoteSurface): set before the note is loaded and styled.
         host.ShowColor(card.ColorKey, _noteColorStyle);
-        host.MaxHeight = EditingHeight();
         _editor = host;
         host.Images = Images;
         host.Load(NoteId.From(card.Id), _stack.Draft, card.Mode);
+
+        // The card keeps the editing session's full-length view across its editor being made again (a recycled
+        // container), as the stack keeps its text (#326). Set before the editor's changes are listened to.
+        host.Expanded = card.IsExpanded;
+        host.ExpansionChanged -= OnEditorExpansionChanged;
+        host.ExpansionChanged += OnEditorExpansionChanged;
         host.ContentChanged -= OnEditorContentChanged;
         host.LeaveRequested -= OnEditorLeaveRequested;
         host.LinkOpenRequested -= OnEditorLinkOpenRequested;
@@ -1485,10 +1465,44 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// The editor's note became longer or shorter than 10 lines, or was expanded or collapsed (#326): the card's bar
+    /// follows, so its button shows only on a note with something more to show, and says what a press does.
+    /// </summary>
+    private void OnEditorExpansionChanged(object? sender, EventArgs e)
+    {
+        if (sender is NoteEditorHost { Note: { } note } host && Notes.FirstOrDefault(n => n.Id == note.Value) is { } card)
+        {
+            card.IsExpanded = host.Expanded;
+            card.CanExpand = host.CanExpand;
+        }
+    }
+
+    /// <summary>
+    /// The card bar's expand / collapse button (#326): the note at full length, or its 10 lines. The editor keeps focus
+    /// and its caret, and a collapsed card is shown again in the stack.
+    /// </summary>
+    private void OnExpandCardClick(object sender, RoutedEventArgs e)
+    {
+        if (_editor is not { } host)
+        {
+            return;
+        }
+
+        host.Expanded = !host.Expanded;
+        host.TakeFocus();
+
+        if (!host.Expanded && host.Note is { } note && Notes.FirstOrDefault(n => n.Id == note.Value) is { } card)
+        {
+            _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => NoteList.ScrollIntoView(card));
+        }
+    }
+
     private void OnEditorHostUnloaded(object sender, RoutedEventArgs e)
     {
         if (sender is NoteEditorHost host)
         {
+            host.ExpansionChanged -= OnEditorExpansionChanged;
             host.ContentChanged -= OnEditorContentChanged;
             host.LeaveRequested -= OnEditorLeaveRequested;
             host.LinkOpenRequested -= OnEditorLinkOpenRequested;

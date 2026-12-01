@@ -56,7 +56,8 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 ```
 
 > **Dated note (2026-11-30).** The card's bar on `main` is colour · Format · fold · delete (ADR-017 added Format). Pin and move
-> (to top, to bottom) are in the card's context menu (right-click, Shift+F10), not on the bar.
+> (to top, to bottom) are in the card's context menu (right-click, Shift+F10), not on the bar. Since 2026-12-02 (#326) the bar
+> also has an expand / collapse button between Format and fold, on a note longer than 10 lines (the amendment below).
 
 | State | Body | How it is entered |
 |---|---|---|
@@ -68,6 +69,40 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 - **One card is Editing at a time.** Entering Editing on another card leaves the current one, which saves first: the existing save-on-leave rule. Since P2.1, typed text is also written while the user types (ADR-017 §8).
 - Editing a folded card unfolds it, and the unfold is persisted: one rule, no hidden "temporarily unfolded" state. This is provisional until SideNotes' behaviour is observed; it can change without touching the domain.
   - **Amended 2026-12-02 (#323):** the unfold is also shown the moment editing starts. `NoteStackSession.BeginEdit` unfolds the note in the store and in the session; the window then sets the card's own `IsFolded` to false in `MainWindow.SetEditing`, the one place a card starts editing (`EditCard` is the only caller of `BeginEdit`; a new note, a move, a drop and a pin rebuild the cards from the session, which already holds the unfold). The card's "+ N lines" pill, its fold chevron, its read text and its row's state (name and help text) follow that one property, so a card being edited never shows as folded, and after Escape it reads its whole text.
+
+> **Amended 2026-12-02 (#326): the Editing state is 10 lines tall, and the page scrolls, never the note.** Microsoft Sticky
+> Notes, the reference for the stack, has no scroll bar inside a note; Noto now matches it.
+>
+> ```
+> a note longer than 10 lines, editing          the same note, expanded
+> ┌───────────────────────────────────┐         ┌───────────────────────────────────┐
+> │ line 1                            │         │ line 1                            │
+> │ ...  10 lines of the note's own   │         │ ...                               │
+> │ line 10   font and spacing        │         │ line 40                           │
+> ├───────────────────────────────────┤         ├───────────────────────────────────┤
+> │ bar: colour format [expand] fold  │         │ bar: colour format [collapse] ... │
+> └───────────────────────────────────┘         └───────────────────────────────────┘
+> no scroll bar in the note; the wheel scrolls the page; the caret scrolls the note
+> ```
+>
+> - **Height.** The editor is at most `NoteText.EditHeight(10, lineHeight, expanded)`: 10 lines, where a line is the note
+>   text's line height plus the space after its paragraph (`NoteText.EffectiveLineHeight`: Settings › Appearance: the text size, line
+>   height and paragraph spacing; the font's own line height, measured, for Normal). A cap, not a height: a shorter note is as
+>   tall as its text. Nothing about the stack's own height enters (it did before: the editor was capped at the stack's height
+>   less the card's chrome and scrolled inside the card).
+> - **Beyond 10 lines** the text is reached by the caret: the editor's own scroller follows it (typing, arrow keys, Find, a
+>   caret placed by a search hit, Ctrl+N). That scroller has no bar and no scrolling of the user's own: a mouse wheel, touch or
+>   pen drag over a note moves the page, the list. Never nested scrolling. The only scroll bar is the page's.
+> - **Expand / collapse.** A button on the card's bar (Segoe Fluent FullScreen / BackToWindow; tooltip and accessible name
+>   "Show full note" / "Show 10 lines") shows the note at its full length, the card growing as an editing card did before the
+>   cap, and back. It is hidden, not disabled, on a note not longer than 10 lines (half a line of tolerance, because the
+>   font's own line height is measured). There is no key chord for it: `docs/product/shortcuts.md` has no free natural one.
+> - **State.** Per editing session, never stored: leaving editing resets it, Ctrl+N and every other way into editing starts at
+>   10 lines. It lives on the card (`NoteCard.IsExpanded`) so a recycled container's new editor shows the same view, as the
+>   stack keeps the text. A note that becomes shorter than 10 lines while expanded is collapsed.
+> - **Cost.** Expanded, the card is as tall as the note again, so ADR-017's large-notes numbers apply to it (a keystroke laid
+>   out the whole note: 259 ms at 100 KB) and the stack's `KeepScrollOffset` (below) is what keeps a card tens of thousands of
+>   pixels tall from crashing WinUI. Collapsed, the editor is laid out at 10 lines.
 
 ### 3. The editor-host seam (the P2 boundary)
 
@@ -92,7 +127,7 @@ The **read view** has the same kind of seam: one method builds a card's body fro
 
 ### 4. List mechanics
 
-- The stack is a WinUI `ListView`, reusing `ListRow`'s states from Slice 1, with variable-height containers. Its `ItemsStackPanel` keeps its scroll offset when a card changes size, and the card being edited is never taller than the stack (ADR-017's 2026-11-05 amendment: the default re-anchoring crashed WinUI on a ~100 KB card replaced twice). `ListView` is kept, not `ItemsRepeater`, because it brings:
+- The stack is a WinUI `ListView`, reusing `ListRow`'s states from Slice 1, with variable-height containers. Its `ItemsStackPanel` keeps its scroll offset when a card changes size, and the card being edited is 10 lines tall unless the user expands it (ADR-017's 2026-11-05 amendment: the default re-anchoring crashed WinUI on a ~100 KB card replaced twice; the card was then capped at the stack's height, and since 2026-12-02, #326, at 10 lines: see §2). `ListView` is kept, not `ItemsRepeater`, because it brings:
   - virtualisation;
   - single selection;
   - keyboard focus movement;

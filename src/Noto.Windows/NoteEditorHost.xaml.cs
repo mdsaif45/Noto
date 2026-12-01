@@ -150,6 +150,7 @@ public sealed partial class NoteEditorHost : UserControl
             {
                 _selection = CurrentSelection();
                 OnSelectionForToolbar();
+                QueueCaretVisible();
             }
         };
         NoteEditor.Paste += OnPaste;
@@ -180,6 +181,7 @@ public sealed partial class NoteEditorHost : UserControl
         NoteEditor.Loaded += (_, _) => FollowScrollOf(NoteEditor);
         EditorRoot.SizeChanged += (_, e) => EditorRoot.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
         NoteEditor.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnPointerReleased), handledEventsToo: true);
+        NoteEditor.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnPointerWheel), handledEventsToo: true);
         NoteEditor.AddHandler(DoubleTappedEvent, new DoubleTappedEventHandler(OnDoubleTapped), handledEventsToo: true);
         NoteEditor.AddHandler(DragEnterEvent, new DragEventHandler(OnDragOver), handledEventsToo: true);
         NoteEditor.AddHandler(DragOverEvent, new DragEventHandler(OnDragOver), handledEventsToo: true);
@@ -243,6 +245,11 @@ public sealed partial class NoteEditorHost : UserControl
         Note = note;
         _history.Clear();
         UseMode(mode);
+
+        // Each editing session starts at 10 lines (#326); the card's own state is set again after this (AttachEditor).
+        _expanded = false;
+        _canExpand = false;
+        ApplyHeight();
         _text = Normalize(markdown);
         _document = MarkdownDocument.Parse(_text, _mode);
         ShowPlaceholder();
@@ -321,6 +328,9 @@ public sealed partial class NoteEditorHost : UserControl
             NoteEditor.Document.Selection.ScrollIntoView(PointOptions.None);
         });
         _selection = TextSelection.Caret(at);
+
+        // A scroller with no scrolling of its own may not follow ScrollIntoView: the caret is kept in view here too (#326).
+        QueueCaretVisible();
     }
 
     /// <summary>
@@ -337,7 +347,9 @@ public sealed partial class NoteEditorHost : UserControl
         _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             // Inside the card first (a long note scrolls there), then the card's caret into the stack's view. RichEdit's
-            // client coordinates start inside the border and padding (as TaskMarks and the click mapping say).
+            // client coordinates start inside the border and padding (as TaskMarks and the click mapping say). The caret is
+            // brought into view by the host first (#326): ScrolledBy below must be where the note is scrolled to.
+            KeepCaretVisible();
             NoteEditor.Document.Selection.ScrollIntoView(PointOptions.None);
             NoteEditor.Document.Selection.GetRect(PointOptions.ClientCoordinates, out Windows.Foundation.Rect caret, out _);
             NoteEditor.StartBringIntoView(new BringIntoViewOptions
@@ -553,6 +565,7 @@ public sealed partial class NoteEditorHost : UserControl
         }
 
         QueueTaskMarks();
+        QueueCaretVisible();
         Trace.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Noto.Editor change chars={_text.Length} restyled={region.length} whole={whole || region.length >= WholeNote} ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F2}"));
         ContentChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -597,12 +610,15 @@ public sealed partial class NoteEditorHost : UserControl
 
         // The surface first: hidden markup is drawn in it (NoteEditorHost.Surface), and a theme switch changes it.
         ApplySurface();
+        // The note text's size, family, spacing and mode all arrive here, and the 10 lines of the editing card are lines
+        // of that text (#326).
+        ApplyHeight();
         _selection = CurrentSelection();
         Restyle((0, _text.Length));
         QueueTaskMarks();
     }
 
-    // RichEdit's own scroller: a note taller than the stack scrolls in it while edited (the stack caps the editor's height).
+    // RichEdit's own scroller: a note longer than 10 lines scrolls in it, moved by the caret alone (#326, NoteEditorHost.Height.cs).
     private ScrollViewer? _scroller;
 
     /// <summary>
@@ -626,6 +642,9 @@ public sealed partial class NoteEditorHost : UserControl
             if (child is ScrollViewer scroller)
             {
                 _scroller = scroller;
+                HideOwnScrolling(scroller);
+                QueueTaskMarks();
+                QueueCaretVisible();
                 scroller.ViewChanged += (_, e) =>
                 {
                     FollowScroll();
@@ -682,6 +701,9 @@ public sealed partial class NoteEditorHost : UserControl
     /// </summary>
     private void PlaceTaskMarks(object? sender, object e)
     {
+        // The layout is done: whether the note is longer than 10 lines is now known (#326).
+        UpdateExpansion();
+
         NoteEditor.LayoutUpdated -= PlaceTaskMarks;
         _marksQueued = false;
 

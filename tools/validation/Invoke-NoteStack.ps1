@@ -105,6 +105,13 @@
         view under its new title. A click on the card bar's empty gap, in the card's row beside the bar, leaves the card
         editing with its text and saves nothing
 
+    60  #326: a 40-line note being edited has an editor about 10 lines tall (within a line), shows line 1 and not line 40,
+        has its caret line in view at the end of the text, and its card has no scroll bar element; the mouse wheel over the
+        editor scrolls the stack and not the note; typing at the last line keeps the caret in view; the card bar's Show
+        full note makes the editor taller (the button becomes Show 10 lines) and Show 10 lines returns it with the caret in
+        view; a note that becomes shorter than 10 lines has no button and is collapsed again when it grows; a one-line note
+        offers no button when edited again
+
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
 
@@ -1097,6 +1104,88 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Edit-Card $title
     Set-EditorText 'Saved by Back'
     Send-ToNoto @() 0x1B
+    # 60 - #326: the card being edited is 10 lines tall with no scroll bar inside it; the caret keeps its line in view;
+    # the mouse wheel over it scrolls the stack; Show full note / Show 10 lines
+    $TP60 = [System.Windows.Automation.TextPattern]
+    $lines60 = (1..40 | ForEach-Object { 'L{0:D2}' -f $_ }) -join "`n"
+    function Editor60 { Editors | Select-Object -First 1 }
+    function Line60([string] $Needle) {
+        $range = (Editor60).GetCurrentPattern($TP60::Pattern).DocumentRange.FindText($Needle, $false, $false)
+        if ($range) { @($range.GetBoundingRectangles()) | Select-Object -First 1 }
+    }
+    function InView60($Rect) {
+        $e = (Editor60).Current.BoundingRectangle
+        [bool]($Rect -and $Rect.Y -ge $e.Y - 1 -and $Rect.Y + $Rect.Height -le $e.Y + $e.Height + 1)
+    }
+    Edit-Card 'Saved by Back'
+    Set-EditorText $lines60
+    Start-Sleep -Milliseconds 1200
+    $endInView = InView60 (Line60 'L40')   # the caret is at the end of the text just set: its line is shown
+    Send-ToNoto @(0x11) 0x24               # Ctrl+Home
+    $top60 = Line60 'L01'; $second60 = Line60 'L02'
+    $pitch60 = if ($top60 -and $second60) { $second60.Y - $top60.Y } else { 0 }
+    $height60 = (Editor60).Current.BoundingRectangle.Height
+    $tenLines = $pitch60 -gt 0 -and [Math]::Abs($height60 - 10 * $pitch60) -le $pitch60
+    $topInView = InView60 $top60
+    $lastHidden = -not (InView60 (Line60 'L40'))
+    $walker60 = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $item60 = Editor60
+    while ($item60 -and $item60.Current.ControlType.ProgrammaticName -ne $CT::ListItem.ProgrammaticName) { $item60 = $walker60.GetParent($item60) }
+    $bars60 = if ($item60) { @($item60.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ScrollBar))).Count } else { -1 }
+    Add-Result $run '60 a 40-line note being edited: the editor is about 10 lines tall (within a line), shows line 1 and not line 40, its caret line is in view at the end of the text, and the card has no scroll bar element' ($endInView -and $tenLines -and $topInView -and $lastHidden -and $bars60 -eq 0) "line pitch=$([int]$pitch60) editor height=$([int]$height60) caret line in view at end=$endInView top in view=$topInView last hidden=$lastHidden scroll bars in the card=$bars60"
+
+    # the wheel over the note moves the stack, not the note: with the note scrolled to its end, the last line is at the same
+    # place in the editor before and after (the stack moves it up, so the bottom row is the one that stays on screen)
+    Send-ToNoto @(0x11) 0x23   # Ctrl+End
+    $last60 = Line60 'L40'
+    $list60 = (Find-ById 'NoteList').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+    $editorBox = (Editor60).Current.BoundingRectangle
+    $over = @([int]($editorBox.X + $editorBox.Width / 2), [int]($editorBox.Y + $editorBox.Height / 2))
+    $offsetBefore = $last60.Y - $editorBox.Y
+    $listBefore = $list60.Current.VerticalScrollPercent
+    Fence $over[0] $over[1]
+    [void][NotoVal.Win32]::SetCursorPos($over[0], $over[1]); Start-Sleep -Milliseconds 200
+    foreach ($notch in 1..3) { [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 250 }
+    Start-Sleep -Milliseconds 600
+    $listAfter = $list60.Current.VerticalScrollPercent
+    $lastAfter = Line60 'L40'
+    $noteKept = $last60 -and $lastAfter -and [Math]::Abs(($lastAfter.Y - (Editor60).Current.BoundingRectangle.Y) - $offsetBefore) -le 1
+    Add-Result $run '60 the mouse wheel over the editor scrolls the stack and not the note' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 2))->$([Math]::Round($listAfter, 2)) note kept its lines=$noteKept"
+
+    # typing at the last line keeps the caret visible
+    Send-ToNoto @(0x11) 0x23   # Ctrl+End
+    Send-ToNoto @(0x10) 0x58   # Shift+X
+    $typed = InView60 (Line60 'L40X')
+    Add-Result $run '60 typing at the last line of the 10-line card keeps the caret in view' ($typed -and (Editor-Value) -eq ($lines60 + 'X')) "last line in view=$typed value ends X=$((Editor-Value).EndsWith('L40X'))"
+
+    # Show full note: the editor is as tall as the note; the button is renamed; Show 10 lines returns it
+    $show = Find-ById 'CardExpandButton'
+    $nameBefore = $show.Current.Name
+    $show.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1200
+    $tall60 = (Editor60).Current.BoundingRectangle.Height
+    $nameAfter = (Find-ById 'CardExpandButton').Current.Name
+    Add-Result $run '60 Show full note makes the editor taller than 10 lines and the button becomes Show 10 lines' ($nameBefore -eq 'Show full note' -and $nameAfter -eq 'Show 10 lines' -and $tall60 -gt $height60 + $pitch60) "names=$nameBefore->$nameAfter editor height=$([int]$height60)->$([int]$tall60)"
+    (Find-ById 'CardExpandButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1200
+    $back60 = (Editor60).Current.BoundingRectangle.Height
+    $nameBack = (Find-ById 'CardExpandButton').Current.Name
+    Add-Result $run '60 Show 10 lines returns the editor to 10 lines, the button to Show full note, and keeps the caret in view' ([Math]::Abs($back60 - $height60) -le 1 -and $nameBack -eq 'Show full note' -and (InView60 (Line60 'L40X'))) "editor height=$([int]$back60) button=$nameBack caret line in view=$(InView60 (Line60 'L40X'))"
+
+    # a note of 10 lines or fewer has no button, and the expanded state does not outlive the editing session
+    $show = Find-ById 'CardExpandButton'
+    $show.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1000
+    Set-EditorText 'Saved by Back'
+    Start-Sleep -Milliseconds 1200
+    $shortHidden = -not (By-Id 'CardExpandButton') -or (By-Id 'CardExpandButton').Current.IsOffscreen
+    Set-EditorText $lines60
+    Start-Sleep -Milliseconds 1200
+    $collapsedAgain = (Find-ById 'CardExpandButton').Current.Name -eq 'Show full note'
+    Add-Result $run '60 a note that becomes shorter than 10 lines has no button (hidden, not disabled) and is collapsed again when it grows' ($shortHidden -and $collapsedAgain) "button hidden when short=$shortHidden collapsed when long again=$collapsedAgain"
+    Set-EditorText 'Saved by Back'
+    Send-ToNoto @() 0x1B
+    Edit-Card 'Saved by Back'
+    $freshHidden = -not (By-Id 'CardExpandButton') -or (By-Id 'CardExpandButton').Current.IsOffscreen
+    Send-ToNoto @() 0x1B
+    Add-Result $run '60 the card of a one-line note offers no expand button when edited again' $freshHidden "hidden=$freshHidden"
 
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'
