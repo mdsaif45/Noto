@@ -557,15 +557,19 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
                                     <TextBlock Text="Formatting toolbar" Style="{StaticResource SettingLabelStyle}" />
-                                    <TextBlock Text="Above selected text in a note. The keys and the Format menu work either way." Style="{StaticResource SettingDescriptionStyle}" />
+                                    <TextBlock Text="Shows on selected text in a note. The keys and the Format menu work whichever you choose." Style="{StaticResource SettingDescriptionStyle}" />
                                 </StackPanel>
-                                <ToggleSwitch
+                                <ComboBox
                                     x:Name="FormatToolbarSetting"
                                     Grid.Column="1"
-                                    Style="{StaticResource SettingToggleSwitchStyle}"
-                                    Toggled="OnFormatToolbarToggled"
+                                    Style="{StaticResource SettingComboBoxStyle}"
+                                    SelectionChanged="OnFormatToolbarChanged"
                                     AutomationProperties.Name="Formatting toolbar"
-                                    AutomationProperties.HelpText="Above selected text in a note. The keys and the Format menu work either way." />
+                                    AutomationProperties.HelpText="Shows on selected text in a note, above or below it, or not at all. The keys and the Format menu work whichever you choose.">
+                                    <ComboBoxItem Content="Above the selection" Tag="Above" />
+                                    <ComboBoxItem Content="Below the selection" Tag="Below" />
+                                    <ComboBoxItem Content="Off" Tag="Off" />
+                                </ComboBox>
                             </Grid>
 
                             <!-- #196: how a link to a file or folder is drawn in a note (D34, J16). -->

@@ -44,7 +44,7 @@ public sealed class SettingsSurfaceGuardTests
             ("BackupAutomatic", @"_ = CheckAutomaticBackup\(\)"),
             ("BackupFrequency", @"_ = CheckAutomaticBackup\(\)"),
             ("BackupFolder", @"_ = CheckAutomaticBackup\(\)"),
-            ("EditorFormatToolbar", @"NoteEditorHost\.ShowsFormatToolbar = preferences\.FormatToolbar"),
+            ("EditorFormatToolbarPlacement", @"NoteEditorHost\.FormatToolbarPlacement = preferences\.FormatToolbar"),
             ("EditorPasteCodeBlock", @"NoteEditorHost\.PastesCodeBlock = preferences\.PasteCodeBlock"),
             ("EditorCheckedTasksToBottom", @"NoteEditorHost\.MovesCheckedTasks = preferences\.CheckedTasksToBottom"),
             ("EditorFileLinks", @"_main\.ApplyFileLinks\(preferences\.FileLinks\)"),

@@ -1,6 +1,8 @@
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Noto.Core.Editing;
 using Noto.Core.Notes;
 using Windows.Foundation;
 
@@ -19,8 +21,8 @@ public sealed partial class NoteEditorHost
     // The left button is down in the text: a selection is still being made, and the toolbar waits for it.
     private bool _selecting;
 
-    /// <summary>Whether the toolbar is shown on a selection (the setting <c>editor.format-toolbar</c>); set by the app.</summary>
-    internal static bool ShowsFormatToolbar { get; set; } = true;
+    /// <summary>Where the toolbar shows on a selection, or that it does not (the setting <c>editor.format-toolbar-placement</c>); set by the app.</summary>
+    internal static FormatToolbarPlacement FormatToolbarPlacement { get; set; } = FormatToolbarPlacement.Above;
 
     /// <summary>Called once the editor's events are wired.</summary>
     private void AttachToolbar()
@@ -47,7 +49,7 @@ public sealed partial class NoteEditorHost
     private void ShowToolbar()
     {
         // Code and plain text have nothing to format (#195).
-        if (!ShowsFormatToolbar || _mode != NoteMode.Markdown || _selection.IsCaret || NoteEditor.FocusState == FocusState.Unfocused)
+        if (FormatToolbarPlacement == FormatToolbarPlacement.Off || _mode != NoteMode.Markdown || _selection.IsCaret || NoteEditor.FocusState == FocusState.Unfocused)
         {
             HideToolbar();
             return;
@@ -60,8 +62,9 @@ public sealed partial class NoteEditorHost
     private void HideToolbar() => FormatBar.IsOpen = false;
 
     /// <summary>
-    /// Above the selection's first line, inside the editor's width; below its last line when there is no room above.
-    /// RichEdit's client coordinates start inside the border and padding, and scroll with the note.
+    /// On the chosen side of the selection, inside the editor's width: above its first line or below its last, the other
+    /// side when there is no room on the chosen one (<see cref="FormatToolbarLayout.Side"/>). RichEdit's client
+    /// coordinates start inside the border and padding, and scroll with the note.
     /// </summary>
     private void PlaceToolbar()
     {
@@ -77,10 +80,13 @@ public sealed partial class NoteEditorHost
         double left = selected.X + NoteEditor.BorderThickness.Left + NoteEditor.Padding.Left;
         double top = selected.Y - ScrolledBy + NoteEditor.BorderThickness.Top + NoteEditor.Padding.Top;
         double above = top - bar.Height - ToolbarGap;
-        bool roomAbove = TransformToVisual(null).TransformPoint(new Point(0, above)).Y >= 0;
+        double below = top + selected.Height + ToolbarGap;
+        GeneralTransform toWindow = TransformToVisual(null);
+        bool roomAbove = toWindow.TransformPoint(new Point(0, above)).Y >= 0;
+        bool roomBelow = XamlRoot is null || toWindow.TransformPoint(new Point(0, below + bar.Height)).Y <= XamlRoot.Size.Height;
 
         FormatBar.HorizontalOffset = Math.Max(0, Math.Min(left, ActualWidth - bar.Width));
-        FormatBar.VerticalOffset = roomAbove ? above : top + selected.Height + ToolbarGap;
+        FormatBar.VerticalOffset = FormatToolbarLayout.Side(FormatToolbarPlacement, roomAbove, roomBelow) == FormatToolbarSide.Below ? below : above;
     }
 
     private void OnToolbarClick(object sender, RoutedEventArgs e)

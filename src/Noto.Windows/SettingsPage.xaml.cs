@@ -197,7 +197,7 @@ public sealed partial class SettingsPage : UserControl
             Select(BackupFrequencySetting, preferences.BackupFrequency.ToString());
             BackupFrequencySetting.IsEnabled = preferences.AutomaticBackups;
             ShowBackupFolder(preferences.BackupFolder);
-            FormatToolbarSetting.IsOn = preferences.FormatToolbar;
+            Select(FormatToolbarSetting, preferences.FormatToolbar.ToString());
             Select(FileLinksSetting, preferences.FileLinks.ToString());
             Select(ColorCopyFormatSetting, preferences.ColorCopyFormat.ToString());
             Select(PictureDropSetting, preferences.PictureDrop.ToString());
@@ -325,8 +325,8 @@ public sealed partial class SettingsPage : UserControl
     /// <summary>The stored values shown again: a size changed by its shortcut while Settings is open (F13).</summary>
     internal void Refresh() => ShowStored();
 
-    private void OnFormatToolbarToggled(object sender, RoutedEventArgs e) =>
-        Write(p => p.SetFormatToolbar(FormatToolbarSetting.IsOn));
+    private void OnFormatToolbarChanged(object sender, SelectionChangedEventArgs e) =>
+        Write(p => FormatToolbarSetting.SelectedItem is not null && p.SetFormatToolbar(Selected<FormatToolbarPlacement>(FormatToolbarSetting)));
 
     private void OnFileLinksChanged(object sender, SelectionChangedEventArgs e) =>
         Write(p => FileLinksSetting.SelectedItem is not null && p.SetFileLinks(Selected<FileLinkStyle>(FileLinksSetting)));
