@@ -178,6 +178,25 @@ public sealed class MotionPlanTests
     }
 
     [Fact]
+    public void A_card_starts_back_where_it_was_unless_the_move_is_unseen_or_longer_than_a_screen()
+    {
+        // #337: a card now 120 above where it was starts 120 below its place; a card pushed down starts above it.
+        Assert.Equal(120, MotionPlan.CardStart(before: 400, after: 280, limit: 800));
+        Assert.Equal(-120, MotionPlan.CardStart(before: 280, after: 400, limit: 800));
+        Assert.Equal(0, MotionPlan.CardStart(before: 300, after: 300.3, limit: 800));
+        Assert.Equal(0, MotionPlan.CardStart(before: 5000, after: 280, limit: 800));
+        Assert.Equal(800, MotionPlan.CardStart(before: 1080, after: 280, limit: 800));
+    }
+
+    [Fact]
+    public void A_card_switch_is_one_invariant_line_of_phases_in_milliseconds()
+    {
+        Assert.Equal(
+            "Noto.Card switch from=2 to=7 save=3 unload=1 load=40 layout=12 total=58",
+            MotionPlan.CardSwitchLine(2, 7, 3.2, 0.6, 40.4, 12.49, 58.0));
+    }
+
+    [Fact]
     public void WinUIs_resources_are_read_as_they_are_written()
     {
         Assert.Equal(TimeSpan.FromMilliseconds(250), MotionPlan.ParseDuration("00:00:00.250"));

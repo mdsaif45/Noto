@@ -156,7 +156,7 @@ public sealed class NoteCard : INotifyPropertyChanged
         {
             _isEditing = value;
             Changed(nameof(IsEditing));
-            Changed(nameof(IsReading));
+            Changed(nameof(ReadVisibility));
 
             // The full-length view belongs to the editing session (#326): a card that is left shows its read view, and
             // the next time it is edited it starts at 10 lines again.
@@ -215,8 +215,11 @@ public sealed class NoteCard : INotifyPropertyChanged
     /// <summary>The button's tooltip and accessible name: what pressing it does now.</summary>
     public string ExpandName => IsExpanded ? $"Show {NoteText.CollapsedLines} lines" : "Show full note";
 
-    /// <summary>The read view shows while the card is not being edited.</summary>
-    public bool IsReading => !IsEditing;
+    /// <summary>
+    /// The read view shows while the card is not being edited. It stays built while the card is edited, only hidden:
+    /// the stored text does not change meanwhile, so leaving editing shows it without drawing it again (#337).
+    /// </summary>
+    public Visibility ReadVisibility => IsEditing ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>
     /// The title (B16), computed by the domain as the note's mode reads it (#195); <see cref="EmptyLabel"/> for a note

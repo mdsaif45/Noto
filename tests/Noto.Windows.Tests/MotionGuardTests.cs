@@ -20,6 +20,7 @@ public sealed class MotionGuardTests
     private static readonly string Motion = Code(Path.Join(Windows, "ContentMotion.cs"));
     private static readonly string Coordinator = Code(Path.Join(Windows, "WindowCoordinator.cs"));
     private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+    private static readonly string Cards = Code(Path.Join(Windows, "CardMotion.cs"));
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
     private static readonly XDocument Tokens = XDocument.Load(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml"));
 
@@ -234,6 +235,89 @@ public sealed class MotionGuardTests
         }
 
         Assert.Equal(sites.Length, Regex.Count(Main, @"Motion\.EnterSurface\("));
+    }
+
+    [Fact]
+    public void The_cards_move_and_fade_with_composition_only_and_never_animate_a_size()
+    {
+        // #337: a card's size changes at once, as layout; what animates is how it looks. An offset (Translation.Y) and an
+        // opacity, on the compositor: no layout property, no storyboard, no timer, no input or focus held.
+        Assert.Contains("\"Translation.Y\"", Cards, StringComparison.Ordinal);
+        Assert.Contains("nameof(Visual.Opacity)", Cards, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b(Height|Width|MinHeight|MaxHeight|Margin|Padding)\s*=|""(Height|Width|MinHeight|Margin)""|Storyboard|DoubleAnimation|FromMilliseconds|FromSeconds|DispatcherTimer|Task\.Delay|Thread\.Sleep", Cards);
+        string[] locks = ["IsHitTestVisible", "IsEnabled", "IsTabStop", ".Focus(", "AllowFocus", "TabIndex"];
+        var held = locks.Where(l => Cards.Contains(l, StringComparison.Ordinal)).ToList();
+        Assert.True(held.Count == 0, "Card motion holds input or focus: " + string.Join(", ", held));
+
+        // Durations and the curve are the drawer's table: one place, the tokens, read once by ContentMotion.
+        Assert.Contains("roles.CardFade", Body(Cards, "FadeIn"), StringComparison.Ordinal);
+        Assert.Contains("roles.CardMove", Body(Cards, "OnLayoutUpdated"), StringComparison.Ordinal);
+        Assert.Contains("_content.CreateEasing(compositor)", Cards, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"CreateCubicBezierEasingFunction", Cards);
+        Assert.Contains("WinUi(\"MotionCardMoveDuration\")", Motion, StringComparison.Ordinal);
+        Assert.Contains("WinUi(\"MotionCardFadeDuration\")", Motion, StringComparison.Ordinal);
+
+        var values = Tokens.Descendants().Where(e => e.Attribute(X + "Key") is not null).ToDictionary(e => (string)e.Attribute(X + "Key")!, e => e.Value);
+        Assert.Equal("ControlFastAnimationDuration", values["MotionCardMoveDuration"]);
+        Assert.Equal("ControlFasterAnimationDuration", values["MotionCardFadeDuration"]);
+    }
+
+    [Fact]
+    public void The_cards_stand_still_when_windows_animation_effects_are_off()
+    {
+        // Read at each change, as the drawer's are: off, nothing is captured, started or faded.
+        Assert.Contains("public bool Enabled => _content.Enabled;", Cards, StringComparison.Ordinal);
+        Assert.Matches(@"Disarm\(\);\s*if \(!Enabled\)\s*\{[^}]*return;", Body(Cards, "Capture"));
+        Assert.Matches(@"if \(!Enabled \|\|", Body(Cards, "FadeIn"));
+        Assert.Contains("Noto.Motion skipped kind=card reason=animations-off", Body(Cards, "Capture"), StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"_system\.|UISettings", Cards);
+    }
+
+    [Fact]
+    public void A_cards_change_of_editing_is_captured_before_and_faded_after_in_the_one_place_that_makes_it()
+    {
+        string set = Body(Main, "SetEditing");
+        Assert.True(Index(set, "_cardMotion.Capture();") < Index(set, "card.IsEditing = editing;") && Index(set, "card.IsEditing = editing;") < Index(set, "_cardMotion.FadeIn(card);"));
+        Assert.Equal(1, Regex.Count(Main, @"\.IsEditing = "));
+        Assert.Contains("_cardMotion = new CardMotion(NoteList, Motion);", Main, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Switching_the_editing_card_saves_and_leaves_the_old_one_at_once_and_makes_the_new_editor_on_the_next_tick()
+    {
+        string edit = Body(Main, "EditCard");
+
+        // The old card is saved and left before anything else; a failed save changes nothing.
+        Assert.True(Index(edit, "if (!TryEndEdit())") < Index(edit, "_stack.BeginEdit(NoteId.From(id))"));
+
+        // A switch: the stack edits the new card now; its editor waits for a tick after the click is painted, and nothing
+        // reads back the old editor meanwhile. A first open (nothing was being edited) is as it was.
+        Assert.Matches(@"if \(from == 0\)\s*\{\s*SetEditing\(id, true\);\s*StartEditor\(id, caret\);\s*return;\s*\}", edit);
+        Assert.Matches(@"_editor = null;[\s\S]*TryEnqueueGuarded\(Microsoft\.UI\.Dispatching\.DispatcherQueuePriority\.Low, \(\) => FinishSwitch\(id, caret\)\)", edit);
+
+        // The deferred half acts only if that card still is the one being edited (another click may have moved on).
+        string finish = Body(Main, "FinishSwitch");
+        Assert.Matches(@"^\{\s*if \(_stack\.Editing\?\.Value != id \|\| Notes\.FirstOrDefault\(n => n\.Id == id\) is not \{ IsEditing: false \}\)\s*\{\s*_switch = null;\s*return;", finish);
+        Assert.True(Index(finish, "SetEditing(id, true);") < Index(finish, "StartEditor(id, caret);"));
+
+        // The old card's read view is not drawn again when its text did not change: it stays built, only hidden.
+        Assert.Contains("public Visibility ReadVisibility => IsEditing ? Visibility.Collapsed : Visibility.Visible;", Code(Path.Join(Windows, "NoteCard.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_switch_of_the_editing_card_traces_one_line_of_phases_without_content_or_ids()
+    {
+        // The performance run reads it: where a switch spends its time (save, leaving, the new editor, layout, total).
+        string trace = Body(Main, "TraceSwitch");
+        Assert.Contains("MotionPlan.CardSwitchLine(", trace, StringComparison.Ordinal);
+        Assert.Contains("_switch = null;", trace, StringComparison.Ordinal);
+        Assert.Contains("TraceSwitch(card.Id);", Body(Main, "AttachEditor"), StringComparison.Ordinal);
+        Assert.Contains("_lastSave = Stopwatch.GetElapsedTime(saving);", Body(Main, "TryEndEdit"), StringComparison.Ordinal);
+        Assert.Contains("_lastUnload = Stopwatch.GetElapsedTime(leaving);", Body(Main, "TryEndEdit"), StringComparison.Ordinal);
+
+        // Positions in the stack, numbers only: the line carries no id and no text.
+        string line = Code(SourcePath("src", "Noto.Platform.Windows", "MotionPlan.cs"));
+        Assert.Contains("Noto.Card switch from={from} to={to} save={save:F0} unload={unload:F0} load={load:F0} layout={layout:F0} total={total:F0}", line, StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- helpers

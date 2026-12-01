@@ -190,7 +190,14 @@ internal sealed class ContentMotion
         };
     }
 
-    private static ScalarKeyFrameAnimation Keyframes(Compositor compositor, TimeSpan duration, CompositionEasingFunction easing, float? from, float to)
+    /// <summary>The resolved roles, for the cards' motion (<see cref="CardMotion"/>): one table, never copied.</summary>
+    internal Motion? Roles => _motion;
+
+    /// <summary>The curve every transition shares, made on <paramref name="compositor"/>.</summary>
+    internal CubicBezierEasingFunction CreateEasing(Compositor compositor) =>
+        compositor.CreateCubicBezierEasingFunction(new Vector2(_motion!.Easing.X1, _motion.Easing.Y1), new Vector2(_motion.Easing.X2, _motion.Easing.Y2));
+
+    internal static ScalarKeyFrameAnimation Keyframes(Compositor compositor, TimeSpan duration, CompositionEasingFunction easing, float? from, float to)
     {
         ScalarKeyFrameAnimation animation = compositor.CreateScalarKeyFrameAnimation();
 
@@ -208,7 +215,7 @@ internal sealed class ContentMotion
         return animation;
     }
 
-    private static Visual VisualOf(UIElement element)
+    internal static Visual VisualOf(UIElement element)
     {
         ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         return ElementCompositionPreview.GetElementVisual(element);
@@ -218,10 +225,12 @@ internal sealed class ContentMotion
     /// The motion roles resolved: WinUI's durations and curve by the keys Noto's tokens name, and Noto's surface
     /// distance. The drawer's distance is its own width.
     /// </summary>
-    private sealed record Motion(
+    internal sealed record Motion(
         TimeSpan DrawerEnter,
         TimeSpan DrawerExit,
         TimeSpan Surface,
+        TimeSpan CardMove,
+        TimeSpan CardFade,
         (float X1, float Y1, float X2, float Y2) Easing,
         double SurfaceDistance)
     {
@@ -235,6 +244,8 @@ internal sealed class ContentMotion
             if (WinUi("MotionDrawerEnterDuration") is not string enter
                 || WinUi("MotionDrawerExitDuration") is not string exit
                 || WinUi("MotionSurfaceDuration") is not string surface
+                || WinUi("MotionCardMoveDuration") is not string cardMove
+                || WinUi("MotionCardFadeDuration") is not string cardFade
                 || WinUi("MotionEasing") is not string easing
                 || Value("MotionSurfaceDistance") is not double surfaceDistance)
             {
@@ -247,6 +258,8 @@ internal sealed class ContentMotion
                     MotionPlan.ParseDuration(enter),
                     MotionPlan.ParseDuration(exit),
                     MotionPlan.ParseDuration(surface),
+                    MotionPlan.ParseDuration(cardMove),
+                    MotionPlan.ParseDuration(cardFade),
                     MotionPlan.ParseSpline(easing),
                     surfaceDistance);
             }

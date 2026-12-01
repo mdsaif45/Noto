@@ -96,6 +96,12 @@ public sealed partial class MainWindow : Window
     /// <summary>The editing card's editor while it is realised; the text itself is the stack's.</summary>
     private NoteEditorHost? _editor;
 
+    // #337: the stack's own motion, and the switch of the editing card in flight (its phases, traced when its editor is in).
+    private readonly CardMotion _cardMotion;
+    private CardSwitch? _switch;
+    private TimeSpan _lastSave;
+    private TimeSpan _lastUnload;
+
     /// <summary>Where the caret goes once the editing card's editor is realised; <see langword="null"/> when placed.</summary>
     private CaretPlacement? _pendingCaret;
 
@@ -172,6 +178,7 @@ public sealed partial class MainWindow : Window
 
         // Slice 1.3, F2: the drawer's motion; the coordinator runs its slide, the navigation below a surface's.
         Motion = new ContentMotion(WorkspaceContent);
+        _cardMotion = new CardMotion(NoteList, Motion);
 
         // Ctrl+, opens Settings from every surface (Slice 1), wherever focus is. On the root, as Ctrl+W is. Added
         // here because XAML cannot name the comma key (VK_OEM_COMMA has no VirtualKey member).
@@ -1240,6 +1247,9 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        long started = Stopwatch.GetTimestamp();
+        int from = _stack.Editing is { } leaving ? PositionOf(leaving.Value) : 0;
+
         if (!TryEndEdit())
         {
             return;
@@ -1254,8 +1264,81 @@ public sealed partial class MainWindow : Window
         }
 
         HideNoteNotice();
+
+        if (from == 0)
+        {
+            SetEditing(id, true);
+            StartEditor(id, caret);
+            return;
+        }
+
+        // A switch (#337): the card left is read again, at once and animated; the new card's editor, its heaviest part,
+        // is made on the next tick, so the click is painted first. The stack already edits the new card, so a click or key
+        // in between acts on it; the old editor is gone, and nothing reads it back.
+        _editor = null;
+        _switch = new CardSwitch(from, PositionOf(id), id, started, _lastSave, _lastUnload);
+        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => FinishSwitch(id, caret));
+    }
+
+    /// <summary>The second half of a switch: the new card's editor, unless another click has moved on from it.</summary>
+    private void FinishSwitch(string id, CaretPlacement caret)
+    {
+        if (_stack.Editing?.Value != id || Notes.FirstOrDefault(n => n.Id == id) is not { IsEditing: false })
+        {
+            _switch = null;
+            return;
+        }
+
+        long loading = Stopwatch.GetTimestamp();
         SetEditing(id, true);
         StartEditor(id, caret);
+
+        if (_switch is { } s && s.ToId == id)
+        {
+            _switch = s with { Load = Stopwatch.GetElapsedTime(loading), LoadedAt = Stopwatch.GetTimestamp() };
+
+            // The editor may already have its text (loaded while it was made): nothing else will trace it then.
+            if (_editor is { Note: { } shown } && shown.Value == id)
+            {
+                TraceSwitch(id);
+            }
+        }
+    }
+
+    /// <summary>A card's place in the stack, from 1; 0 when it is not there.</summary>
+    private int PositionOf(string id)
+    {
+        for (int i = 0; i < Notes.Count; i++)
+        {
+            if (Notes[i].Id == id)
+            {
+                return i + 1;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>One switch of the editing card in flight: where from and to (positions, never ids in the trace), and its phases so far.</summary>
+    private sealed record CardSwitch(int From, int To, string ToId, long Started, TimeSpan Save, TimeSpan Unload)
+    {
+        public TimeSpan Load { get; init; }
+
+        public long LoadedAt { get; init; }
+    }
+
+    /// <summary>The switch's one trace line, once the new editor has its text: the phases in ms, for the performance run (#337).</summary>
+    private void TraceSwitch(string id)
+    {
+        if (_switch is not { LoadedAt: > 0 } s || s.ToId != id)
+        {
+            return;
+        }
+
+        _switch = null;
+        Trace.WriteLine(MotionPlan.CardSwitchLine(
+            s.From, s.To, s.Save.TotalMilliseconds, s.Unload.TotalMilliseconds, s.Load.TotalMilliseconds,
+            Stopwatch.GetElapsedTime(s.LoadedAt).TotalMilliseconds, Stopwatch.GetElapsedTime(s.Started).TotalMilliseconds));
     }
 
     /// <summary>
@@ -1269,12 +1352,18 @@ public sealed partial class MainWindow : Window
             return true;
         }
 
+        long saving = Stopwatch.GetTimestamp();
+
         if (!TrySaveCard())
         {
             return false;
         }
 
-        // Saved: the stored text is the baseline. The card keeps its container and focus, and shows it.
+        _lastSave = Stopwatch.GetElapsedTime(saving);
+
+        // Saved: the stored text is the baseline. The card keeps its container and focus, and shows it. Its read view
+        // stays built while it is edited and shows the stored text, so unchanged text is not drawn again (#337).
+        long leaving = Stopwatch.GetTimestamp();
         string stored = _stack.Baseline;
         _ = _stack.EndEdit();
 
@@ -1284,6 +1373,7 @@ public sealed partial class MainWindow : Window
         }
 
         SetEditing(editing.Value, false);
+        _lastUnload = Stopwatch.GetElapsedTime(leaving);
         return true;
     }
 
@@ -1349,12 +1439,26 @@ public sealed partial class MainWindow : Window
     {
         if (Notes.FirstOrDefault(n => n.Id == id) is { } card)
         {
+            // The cards below move to their new place and the card's content fades in (#337); nothing changes if
+            // the card already is as asked.
+            bool changes = card.IsEditing != editing;
+
+            if (changes)
+            {
+                _cardMotion.Capture();
+            }
+
             if (editing && card.IsFolded)
             {
                 ShowFolded(card, folded: false);
             }
 
             card.IsEditing = editing;
+
+            if (changes)
+            {
+                _cardMotion.FadeIn(card);
+            }
         }
     }
 
@@ -1463,6 +1567,8 @@ public sealed partial class MainWindow : Window
             _pendingPaste = null;
             host.PasteClipboard();
         }
+
+        TraceSwitch(card.Id);
     }
 
     /// <summary>

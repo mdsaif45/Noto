@@ -33,6 +33,27 @@ public static class MotionPlan
     /// </summary>
     public static bool Animate(bool animationsEnabled) => animationsEnabled;
 
+    /// <summary>
+    /// Where a card starts when a change above it moves it (#337): the distance back to where it was, animated to rest.
+    /// Nothing for a move too small to see, or one past <paramref name="limit"/> (a screen: a card that would fly across
+    /// more than that just moves).
+    /// </summary>
+    /// <param name="before">The card's top before the change, in the stack's own coordinates (scroll is not in them).</param>
+    /// <param name="after">Its top after.</param>
+    /// <param name="limit">The longest start worth animating, normally the stack's height.</param>
+    public static double CardStart(double before, double after, double limit)
+    {
+        double distance = before - after;
+        return Math.Abs(distance) < 0.5 || Math.Abs(distance) > limit ? 0 : distance;
+    }
+
+    /// <summary>
+    /// The trace line of one switch of the editing card (#337), phases in milliseconds, for the performance run to read:
+    /// where a switch spends its time. Positions in the stack, never ids or content.
+    /// </summary>
+    public static string CardSwitchLine(int from, int to, double save, double unload, double load, double layout, double total) =>
+        string.Create(CultureInfo.InvariantCulture, $"Noto.Card switch from={from} to={to} save={save:F0} unload={unload:F0} load={load:F0} layout={layout:F0} total={total:F0}");
+
     /// <summary>A WinUI duration resource, <c>00:00:00.250</c>.</summary>
     /// <exception cref="FormatException">Not a positive duration.</exception>
     public static TimeSpan ParseDuration(string text)
