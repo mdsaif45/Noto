@@ -311,7 +311,7 @@ A new in-app chord must pass all of these. They are what keeps the map conflict-
 4. **Narrator-safe, or with a second path.** If Narrator takes the chord (`Ctrl+Alt+arrow` and its `Shift` forms do),
    give the command a second chord or a menu item.
 5. **Labelled wherever it shows:** the menu item's key text, the tooltip, and `AutomationProperties.AcceleratorKey` on a
-   button.
+   button. A guard test (`DesignSystemGuardTests`) fails when a tooltip ends in a chord and the control has no `AcceleratorKey`.
 6. **Listed here, in the same PR,** with its scope, command, row and source.
 
 ---
