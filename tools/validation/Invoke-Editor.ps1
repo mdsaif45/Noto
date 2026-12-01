@@ -60,6 +60,12 @@
         the foreground window, cancels it: the task completes, the hold is let go, Noto is still shown, focus is back in
         the editor and the note is unchanged on screen and in the database. Printing a page is a manual check.
 
+    29  D25, J6: Settings > Appearance > Formatting toolbar offers Above the selection, Below the selection and Off (stored
+        as Above, Below, Off). With the default, a selection shows the bar above it; with Below, the bar's top is under
+        the selection's bottom; with Off, no bar. Each is checked by the bar's and the selection's rectangles, where the
+        window has room on the chosen side (otherwise the bar is on the other side, as documented). Case 21 also turns
+        it Off in Settings and reads the stored name.
+
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Editor.ps1 -NotoExe <path>\Noto.exe
 #>
@@ -228,6 +234,16 @@ function Shot([string] $Name) {
     try { [void][NotoVal.Capture]::PrintWindow($script:noto.Hwnd, $dc, 2) } finally { $g.ReleaseHdc($dc); $g.Dispose() }
     $bmp.Save((Join-Path $run.Root "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     "$Name.png"
+}
+function Choose-Combo([string] $Id, [string] $Name) {
+    <# A Settings drop-down, by UI Automation: expand, select the item by its name, collapse. No key or click. #>
+    $box = Find-ById $Id
+    $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 400
+    $item = $AE::RootElement.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:noto.Pid)))
+    if (-not $item) { throw "no item '$Name' in $Id" }
+    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 300
+    try { $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+    Start-Sleep -Milliseconds 500
 }
 function Visible-Id([string] $Id) { $e = By-Id $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
 function Mark-Pixels($Element, [System.Drawing.Color] $Want, [int] $Tolerance = 24) {
@@ -472,13 +488,13 @@ exit (Invoke-IsolatedRun $run -Title 'The markdown editor (ADR-017)' -Body {
     $card = Card 'A plain note with ::no markup:: at all.'
     $drawn = if ($card) { Mark-Pixels $card $mark } else { -1 }
     Send-ToNoto @(0x11) 0xBC 1200   # Ctrl+, : Settings
-    (Find-ById 'FormatToolbarSetting').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 500
-    $stored = Stored-Setting 'editor.format-toolbar'
+    Choose-Combo 'FormatToolbarSetting' 'Off'
+    $stored = Stored-Setting 'editor.format-toolbar-placement'
     Send-ToNoto @() 0x1B 1200
     Edit-Card 'A plain note with ::no markup:: at all.'
     (Range-Of 'plain').Select(); Start-Sleep -Milliseconds 600
     $none = -not (Visible-Id 'ToolbarHighlight')
-    Add-Result $run '21 the card draws the highlight; turned off in Settings (stored), a selection shows no toolbar' ($drawn -gt 20 -and $stored -eq 'false' -and $none) "card mark px=$drawn stored=$stored no toolbar=$none"
+    Add-Result $run '21 the card draws the highlight; turned off in Settings (stored), a selection shows no toolbar' ($drawn -gt 20 -and $stored -eq 'Off' -and $none) "card mark px=$drawn stored=$stored no toolbar=$none"
     Set-EditorText 'A plain note with no markup at all.'   # as the cases after this one expect it
     Send-ToNoto @() 0x1B 900
 
@@ -693,6 +709,35 @@ exit (Invoke-IsolatedRun $run -Title 'The markdown editor (ADR-017)' -Body {
     $value28 = Editor-Value
     Add-Result $run '28 Ctrl+P opens Windows'' print dialog with Noto shown and held; Escape cancels it: Noto still shown, focus in the note, the note unchanged' ($null -ne $dialog -and ($traces28 -match 'Noto\.Print shown=True').Count -ge 1 -and (& $shown28 $during28) -and $done28 -match 'completion=(Canceled|Abandoned)' -and $held28 -and (& $shown28 $after28) -and $focus28 -eq 'NoteEditor' -and $value28 -eq $before28 -and (Stored $Groceries) -eq $stored28) "dialog: $dialogText; during: visible=$($during28.WsVisible) cloaked=$($during28.Cloaked) foreground-pid=$($during28.ForegroundPid); after: visible=$($after28.WsVisible) cloaked=$($after28.Cloaked) foreground=$($after28.IsForeground) focus=$focus28; unchanged: editor=$($value28 -eq $before28) stored=$((Stored $Groceries) -eq $stored28); traces: $($traces28 -replace '^.*(Noto\.)', '$1' -join ' | ') $shot28"
     if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { Bring-Forward }
+    Send-ToNoto @() 0x1B 900
+
+    # 29 - D25, J6: the formatting toolbar above, below or off
+    $window29 = $AE::FromHandle($script:noto.Hwnd).Current.BoundingRectangle
+    $seen29 = [ordered]@{}
+    foreach ($choice in 'Above the selection', 'Below the selection', 'Off') {
+        Send-ToNoto @(0x11) 0xBC 1200   # Ctrl+, : Settings
+        Choose-Combo 'FormatToolbarSetting' $choice
+        $seen29[$choice] = Stored-Setting 'editor.format-toolbar-placement'
+        Send-ToNoto @() 0x1B 1200
+        Edit-Card 'A plain note with no markup at all.'
+        $range29 = Range-Of 'no markup'; $range29.Select(); Start-Sleep -Milliseconds 700
+        $sel = @($range29.GetBoundingRectangles())[0]
+        $bar = By-Id 'ToolbarHighlight'
+        $seen29["$choice bar"] = if ($bar -and -not $bar.Current.IsOffscreen) { $r = $bar.Current.BoundingRectangle; "top=$([int]$r.Top) bottom=$([int]$r.Bottom) sel top=$([int]$sel.Y) bottom=$([int]($sel.Y + $sel.Height))" } else { 'none' }
+        $seen29["$choice shot"] = Shot ("toolbar-" + (($choice -split ' ')[0]).ToLowerInvariant())
+        $seen29["$choice sel"] = $sel; $seen29["$choice rect"] = if ($bar -and -not $bar.Current.IsOffscreen) { $bar.Current.BoundingRectangle } else { $null }
+        Send-ToNoto @() 0x1B 900
+    }
+    # Room on a side: the bar's height and the gap fit between the selection and the window's edge.
+    $above29 = $seen29['Above the selection rect']; $below29 = $seen29['Below the selection rect']
+    $sel29 = $seen29['Above the selection sel']
+    $roomAbove29 = $null -ne $above29 -and ($sel29.Y - $window29.Top) -ge ($above29.Height + 4)
+    $roomBelow29 = $null -ne $below29 -and ($window29.Bottom - ($sel29.Y + $sel29.Height)) -ge ($below29.Height + 4)
+    $aboveOk = $null -ne $above29 -and $(if ($roomAbove29) { $above29.Bottom -le $sel29.Y + 1 } else { $above29.Top -ge $sel29.Y + $sel29.Height - 1 })
+    $belowOk = $null -ne $below29 -and $(if ($roomBelow29) { $below29.Top -ge $sel29.Y + $sel29.Height - 1 } else { $below29.Bottom -le $sel29.Y + 1 })
+    $offOk = $null -eq $seen29['Off rect']
+    Add-Result $run '29 Formatting toolbar placement: Above (default) puts the bar above the selection, Below puts its top under the selection''s bottom, Off shows none; stored as Above, Below, Off' ($seen29['Above the selection'] -eq 'Above' -and $seen29['Below the selection'] -eq 'Below' -and $seen29['Off'] -eq 'Off' -and $aboveOk -and $belowOk -and $offOk) "stored=$($seen29['Above the selection'])/$($seen29['Below the selection'])/$($seen29['Off']) above: $($seen29['Above the selection bar']) room=$roomAbove29; below: $($seen29['Below the selection bar']) room=$roomBelow29; off: $($seen29['Off bar'])"
+    Set-EditorText 'A plain note with no markup at all.'   # as the cases after this one expect it
     Send-ToNoto @() 0x1B 900
 
     # 13 - cost on realistic notes
