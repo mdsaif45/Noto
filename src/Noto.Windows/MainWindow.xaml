@@ -597,8 +597,9 @@
                                 <!--
                                     F6 (#149): a folded card's "+ N lines", which unfolds it. Not a tab stop: a card is
                                     one stop, and Ctrl+Alt+Right (Alt+Shift+Right with Narrator, #202) unfolds it from the
-                                    keyboard. A folded card is never the one being edited (editing unfolds), so it never
-                                    meets the card's bar in this row.
+                                    keyboard. A folded card is never the one being edited (editing unfolds, and the card
+                                    is told the moment it starts: MainWindow.SetEditing, #323), so it never meets the
+                                    card's bar in this row.
                                 -->
                                 <Button
                                     x:Name="UnfoldPill"

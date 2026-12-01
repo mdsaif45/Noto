@@ -380,7 +380,8 @@ public sealed class NoteStackGuardTests
         Assert.Contains("(folded && !TryEndEdit())", Body(Main, "FoldAll"), StringComparison.Ordinal);
 
         // One card is updated in place, keeping its container and focus; fold all re-reads and refocuses.
-        Assert.Contains("card.IsFolded = folded;", Body(Main, "FoldCard"), StringComparison.Ordinal);
+        Assert.Contains("ShowFolded(card, folded);", Body(Main, "FoldCard"), StringComparison.Ordinal);
+        Assert.Contains("card.IsFolded = folded;", Body(Main, "ShowFolded"), StringComparison.Ordinal);
         Assert.DoesNotContain("ShowCards(", Body(Main, "FoldCard"), StringComparison.Ordinal);
         Assert.Contains("ShowCards(_stack.Notes);", Body(Main, "FoldAll"), StringComparison.Ordinal);
     }
@@ -467,7 +468,7 @@ public sealed class NoteStackGuardTests
         Assert.Contains("NoteCard card => card.HelpText,", rows, StringComparison.Ordinal);
         Assert.Contains("FolderListItem folder => folder.HelpText,", rows, StringComparison.Ordinal);
         Assert.Contains("Accessible.SetRowState(args.ItemContainer, help);", rows, StringComparison.Ordinal);
-        Assert.Contains("Accessible.SetRowState(container, card.HelpText);", Body(Main, "FoldCard"), StringComparison.Ordinal);
+        Assert.Contains("Accessible.SetRowState(container, card.HelpText);", Body(Main, "ShowFolded"), StringComparison.Ordinal);
     }
 
     [Fact]
