@@ -88,6 +88,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer
+  stay beside the editor, its name no longer says "Folded", and after Escape the card shows the whole note instead of
+  its title only (#323).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:

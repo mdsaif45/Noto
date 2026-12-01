@@ -66,6 +66,7 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 
 - **One card is Editing at a time.** Entering Editing on another card leaves the current one, which saves first: the existing save-on-leave rule. Since P2.1, typed text is also written while the user types (ADR-017 §8).
 - Editing a folded card unfolds it, and the unfold is persisted: one rule, no hidden "temporarily unfolded" state. This is provisional until SideNotes' behaviour is observed; it can change without touching the domain.
+  - **Amended 2026-12-02 (#323):** the unfold is also shown the moment editing starts. `NoteStackSession.BeginEdit` unfolds the note in the store and in the session; the window then sets the card's own `IsFolded` to false in `MainWindow.SetEditing`, the one place a card starts editing (`EditCard` is the only caller of `BeginEdit`; a new note, a move, a drop and a pin rebuild the cards from the session, which already holds the unfold). The card's "+ N lines" pill, its fold chevron, its read text and its row's state (name and help text) follow that one property, so a card being edited never shows as folded, and after Escape it reads its whole text.
 
 ### 3. The editor-host seam (the P2 boundary)
 
