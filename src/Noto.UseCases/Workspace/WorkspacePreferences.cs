@@ -103,8 +103,17 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Whether a <c>#rrggbb</c> code shows a chip of its colour on the card (#245, F14).</summary>
     public bool ColorChips => _settings.Read(SettingKeys.AppearanceColorChips);
 
-    /// <summary>Whether the formatting toolbar shows above selected text (F8).</summary>
-    public bool FormatToolbar => _settings.Read(SettingKeys.EditorFormatToolbar);
+    /// <summary>Where the formatting toolbar shows on selected text, or that it does not (F8; D25, J6).</summary>
+    /// <remarks>
+    /// The stored placement. With none stored, the old on/off key: a stored <c>False</c> reads as Off so an upgrade keeps
+    /// a toolbar turned off; anything else is Above.
+    /// </remarks>
+    public FormatToolbarPlacement FormatToolbar =>
+        _settings.TryRead(SettingKeys.EditorFormatToolbarPlacement, out FormatToolbarPlacement placement)
+            ? placement
+            : _settings.TryRead(SettingKeys.EditorFormatToolbarLegacy, out bool shown) && !shown
+                ? FormatToolbarPlacement.Off
+                : FormatToolbarPlacement.Above;
 
     /// <summary>How a file or folder link is drawn in the editor (J16, #196).</summary>
     public FileLinkStyle FileLinks => _settings.Read(SettingKeys.EditorFileLinks);
@@ -281,9 +290,9 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <returns>Whether it was kept.</returns>
     public bool SetTheme(WorkspaceTheme theme) => TryWrite(SettingKeys.AppearanceTheme, theme);
 
-    /// <summary>Sets whether the formatting toolbar shows above selected text.</summary>
-    /// <returns>Whether it was kept.</returns>
-    public bool SetFormatToolbar(bool shown) => TryWrite(SettingKeys.EditorFormatToolbar, shown);
+    /// <summary>Sets where the formatting toolbar shows on selected text, or that it does not.</summary>
+    /// <returns>Whether it was kept: a value that is not a member is refused.</returns>
+    public bool SetFormatToolbar(FormatToolbarPlacement placement) => TryWrite(SettingKeys.EditorFormatToolbarPlacement, placement);
 
     /// <summary>Sets how a file or folder link is drawn in the editor.</summary>
     /// <returns>Whether it was kept.</returns>
