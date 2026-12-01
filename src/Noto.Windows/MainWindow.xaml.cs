@@ -149,6 +149,9 @@ public sealed partial class MainWindow : Window
         // editor the first click opened, which handles it.
         NoteList.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnNoteListPointerPressed), handledEventsToo: true);
 
+        // A press outside the card being edited leaves editing (#325).
+        AttachClickOutside();
+
         // Files dropped on a folder or the stack are imported (F9, #152).
         AttachDropTargets();
 

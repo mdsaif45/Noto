@@ -430,6 +430,53 @@ public sealed class NoteStackGuardTests
     }
 
     [Fact]
+    public void A_press_in_the_drawer_outside_the_cards_saves_and_leaves_the_card_being_edited()
+    {
+        // #325 (ADR-016 section 2): on the root, handled events too, so a button's or the editor's own press counts. The
+        // press, not the release: the click's own command may start another card, which a release would then collapse.
+        string outside = Code(Path.Join(Windows, "MainWindow.ClickOutside.cs"));
+        Assert.Contains("AttachClickOutside();", Main, StringComparison.Ordinal);
+        Assert.Contains(
+            "WorkspaceRoot.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnWorkspacePointerPressed), handledEventsToo: true);",
+            outside,
+            StringComparison.Ordinal);
+
+        // Only while a card is edited and the stack is what shows (Settings, Search, the Recycle Bin and the welcome
+        // hide it; the picture preview covers it), for the left button (a touch or pen contact is one), outside the cards.
+        string pressed = Body(outside, "OnWorkspacePointerPressed");
+        Assert.Contains("_stack.Editing is not { } editing", pressed, StringComparison.Ordinal);
+        Assert.Contains("NoteRoot.Visibility != Visibility.Visible", pressed, StringComparison.Ordinal);
+        Assert.Contains("PreviewSurface.Visibility == Visibility.Visible", pressed, StringComparison.Ordinal);
+        Assert.Contains("!e.GetCurrentPoint(WorkspaceRoot).Properties.IsLeftButtonPressed", pressed, StringComparison.Ordinal);
+        Assert.Contains("!IsOutsideCards(e.OriginalSource)", pressed, StringComparison.Ordinal);
+
+        // The existing leave, saving first: a failed save returns and keeps the card editing with its notice. Never
+        // LeaveEditor or RefreshNotes: a sorted folder would move the card under the pointer mid-click (#242).
+        Assert.Matches(@"if \(!TryEndEdit\(\)\)\s*\{\s*return;\s*\}", pressed);
+        Assert.DoesNotContain("LeaveEditor", pressed, StringComparison.Ordinal);
+        Assert.DoesNotContain("RefreshNotes", pressed, StringComparison.Ordinal);
+
+        // A press on a card (the editing card's editor, bar and pill, or another card's own click) or the scroll bar is
+        // not outside; the drawer's root is reached only by a press the drawer's tree saw (a flyout is another tree).
+        string cards = Body(outside, "IsOutsideCards");
+        Assert.Contains("node is ScrollBar or ListViewItem { Content: NoteCard }", cards, StringComparison.Ordinal);
+        Assert.True(
+            cards.IndexOf("return false;", StringComparison.Ordinal) < cards.IndexOf("ReferenceEquals(node, WorkspaceRoot)", StringComparison.Ordinal),
+            "A card is checked before the root.");
+        Assert.Matches(@"ReferenceEquals\(node, WorkspaceRoot\)\)\s*\{\s*return true;", cards);
+
+        // The double-click fold and the card click that edits are untouched: the press leaves them to their handlers.
+        Assert.Contains("OnNoteListPointerPressed", Main, StringComparison.Ordinal);
+        Assert.DoesNotContain("_cardClick", outside, StringComparison.Ordinal);
+        Assert.DoesNotContain("_foldedByClickAt", outside, StringComparison.Ordinal);
+
+        // The run-time proof is the harness's case 59, which the owner runs: it is there and clicks for real.
+        string harness = File.ReadAllText(SourcePath("tools", "validation", "Invoke-NoteStack.ps1"));
+        Assert.Contains("# 59 - #325", harness, StringComparison.Ordinal);
+        Assert.Contains("Click-At $targets[$place][0] $targets[$place][1]", harness, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Menus_name_the_pin_and_fold_action_that_applies_and_pin_shows_alt_p()
     {
         string card = Body(Main, "OnNoteListContextRequested");
