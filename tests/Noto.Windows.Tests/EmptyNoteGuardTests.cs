@@ -67,7 +67,7 @@ public sealed class EmptyNoteGuardTests
 
         // The read view: the label in the secondary colour, the row's own colour in high contrast.
         string render = Body(ReadView, "Render");
-        Assert.True(render.IndexOf("if (string.IsNullOrWhiteSpace(source))", StringComparison.Ordinal) < render.IndexOf("if (source.Length > RenderedLimit", StringComparison.Ordinal));
+        Assert.True(render.IndexOf("if (string.IsNullOrWhiteSpace(source))", StringComparison.Ordinal) < render.IndexOf("if ((source.Length > RenderedLimit", StringComparison.Ordinal));
         Assert.Contains("var empty = new Run { Text = NoteCard.EmptyLabel };", render, StringComparison.Ordinal);
         Assert.Contains("Tint(empty, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast ? null : MarkupBrush);", render, StringComparison.Ordinal);
     }
