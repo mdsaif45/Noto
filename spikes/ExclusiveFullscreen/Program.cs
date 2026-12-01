@@ -107,6 +107,7 @@ internal static unsafe class Program
         string last = "";
         long nextPoll = 0;
         int lastPresent = 0;
+        int resizes = 0;
         float* colour = stackalloc float[4];
         Guid texture2D = new("6f15aaf2-d208-4e89-9ab4-489535d34f9c"); // IID_ID3D11Texture2D
 
@@ -172,6 +173,17 @@ internal static unsafe class Program
             {
                 Log($"Present -> 0x{present:X8}{(present == 0x087A0001 ? " (occluded)" : "")}");
                 lastPresent = present;
+            }
+
+            if (present == unchecked((int)0x887A0001) && resizes < 3)
+            {
+                // DXGI_ERROR_INVALID_CALL after the mode change: the buffers must be resized to the new mode before the
+                // next Present (all references are released each frame). IDXGISwapChain::ResizeBuffers = vtable 13.
+                resizes++;
+                int resized = ((delegate* unmanaged[Stdcall]<void*, uint, uint, uint, uint, uint, int>)Vtbl(swapChain)[13])(swapChain, 0, 0, 0, 0, 2);
+                Log($"ResizeBuffers -> 0x{resized:X8}");
+                lastPresent = 0;
+                continue;
             }
 
             if (present < 0)
