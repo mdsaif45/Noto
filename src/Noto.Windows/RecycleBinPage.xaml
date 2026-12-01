@@ -78,12 +78,16 @@
                 Style="{StaticResource FolderPaneButtonStyle}"
                 Content="Restore"
                 Click="OnRestoreClick"
+                ToolTipService.ToolTip="Restore (Enter)"
+                AutomationProperties.AcceleratorKey="Enter"
                 AutomationProperties.Name="Restore" />
             <Button
                 x:Name="BinPurgeButton"
                 Style="{StaticResource FolderPaneButtonStyle}"
                 Content="Delete permanently"
                 Click="OnPurgeClick"
+                ToolTipService.ToolTip="Delete permanently (Delete)"
+                AutomationProperties.AcceleratorKey="Delete"
                 AutomationProperties.Name="Delete permanently" />
             <Button
                 x:Name="EmptyBinButton"
