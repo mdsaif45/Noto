@@ -53,6 +53,12 @@
           BorderFocusInner    outer stroke and a light inner one in Light, the reverse in
                               Dark, so the ring is visible on every fill, the accent
                               included. In high contrast, WindowText and Window.
+          ScrollBarThumb      The scroll bar's thumb (#328): the primary text colour as an overlay,
+                              so it reads on any surface, a card's tint included, at rest (Thumb)
+                              and under the pointer (ThumbHover, stronger); ThumbIdleOpacity is
+                              how much of it shows while the viewer is not being read, a low-
+                              contrast indicator. In high contrast, WindowText, Highlight under
+                              the pointer, and fully opaque: the user's own colours.
           SurfaceInput,       First instantiations of ADR-011's declared Input surface and
           TextDanger          Danger roles (M2-1's text input and validation message).
           InteractionPressed, Two more declared roles a button needs: Pressed is not
@@ -237,6 +243,12 @@
             <SolidColorBrush x:Key="Note5MarkerBrush" Color="{StaticResource Note5MarkerColor}" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="{StaticResource Note6TintColor}" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="{StaticResource Note6MarkerColor}" />
+            <!-- The scroll bar's thumb (#328): see the roles above. -->
+            <Color x:Key="ScrollBarThumbColor">#801A1A1A</Color>
+            <Color x:Key="ScrollBarThumbHoverColor">#B31A1A1A</Color>
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource ScrollBarThumbColor}" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource ScrollBarThumbHoverColor}" />
+            <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
         </ResourceDictionary>
 
         <!--
@@ -401,6 +413,12 @@
             <SolidColorBrush x:Key="Note5MarkerBrush" Color="{StaticResource Note5MarkerColor}" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="{StaticResource Note6TintColor}" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="{StaticResource Note6MarkerColor}" />
+            <!-- The scroll bar's thumb (#328): see the roles above. -->
+            <Color x:Key="ScrollBarThumbColor">#80F2F2F2</Color>
+            <Color x:Key="ScrollBarThumbHoverColor">#B3F2F2F2</Color>
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource ScrollBarThumbColor}" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource ScrollBarThumbHoverColor}" />
+            <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
         </ResourceDictionary>
 
         <!--
@@ -565,6 +583,12 @@
             <StaticResource x:Key="Note6MarkerColor" ResourceKey="SystemColorWindowTextColor" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <!-- The scroll bar's thumb (#328): see the roles above. -->
+            <StaticResource x:Key="ScrollBarThumbColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="ScrollBarThumbHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <x:Double x:Key="ScrollBarThumbIdleOpacity">1</x:Double>
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>
