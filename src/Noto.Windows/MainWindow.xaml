@@ -524,9 +524,10 @@
                     <!--
                         Virtualised, keeping its scroll offset when a card changes size. The default (KeepItemsInView)
                         re-anchors on the items as they change, and a card being edited can be tens of thousands of
-                        pixels tall: replacing all of a ~100 KB note's text twice in a folder of 50 cards ended Noto
-                        inside WinUI (0xC000027B, measured 2026-11-05; never with this mode, 10 cycles at 100 KB and 6
-                        at 150 KB). The caret is still brought into view by the editor.
+                        pixels tall (a note shown at full length, #326): replacing all of a ~100 KB note's text twice in a
+                        folder of 50 cards ended Noto inside WinUI (0xC000027B, measured 2026-11-05; never with this mode,
+                        10 cycles at 100 KB and 6 at 150 KB). The card being edited is 10 lines tall unless the user
+                        expands it, and the caret is brought into view by the editor (NoteEditorHost.Height.cs).
                     -->
                     <ListView.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -670,6 +671,19 @@
                                                 <MenuFlyoutItem Text="Show or hide markup" Tag="ShowMarkup" KeyboardAcceleratorTextOverride="Ctrl+Shift+R" Click="OnFormatClick" />
                                             </MenuFlyout>
                                         </Button.Flyout>
+                                    </Button>
+                                    <!--
+                                        Expand / collapse (#326): the note at its full length, or its 10 lines. Hidden, not
+                                        disabled, on a note that is not longer than 10 lines. Name and tooltip say what a press does.
+                                    -->
+                                    <Button
+                                        x:Name="CardExpandButton"
+                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Visibility="{x:Bind ExpandVisibility, Mode=OneWay}"
+                                        Click="OnExpandCardClick"
+                                        ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
+                                        AutomationProperties.Name="{x:Bind ExpandName, Mode=OneWay}">
+                                        <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" FontSize="{StaticResource IconSize}" />
                                     </Button>
                                     <!-- Fold (F6, #149): the card being edited saves, folds and is left. -->
                                     <Button
