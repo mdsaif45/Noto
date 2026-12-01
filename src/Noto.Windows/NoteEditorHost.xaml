@@ -63,6 +63,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Bold (Ctrl+B)"
+                        AutomationProperties.AcceleratorKey="Control+B"
                         AutomationProperties.Name="Bold">
                         <FontIcon Glyph="&#xE8DD;" FontSize="{StaticResource IconSize}" />
                     </Button>
@@ -74,6 +75,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Italic (Ctrl+I)"
+                        AutomationProperties.AcceleratorKey="Control+I"
                         AutomationProperties.Name="Italic">
                         <FontIcon Glyph="&#xE8DB;" FontSize="{StaticResource IconSize}" />
                     </Button>
@@ -96,6 +98,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Strikethrough (Ctrl+Shift+E)"
+                        AutomationProperties.AcceleratorKey="Control+Shift+E"
                         AutomationProperties.Name="Strikethrough">
                         <FontIcon Glyph="&#xEDE0;" FontSize="{StaticResource IconSize}" />
                     </Button>
@@ -107,6 +110,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Underline (Ctrl+U)"
+                        AutomationProperties.AcceleratorKey="Control+U"
                         AutomationProperties.Name="Underline">
                         <FontIcon Glyph="&#xE8DC;" FontSize="{StaticResource IconSize}" />
                     </Button>
@@ -118,6 +122,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Link (Ctrl+K)"
+                        AutomationProperties.AcceleratorKey="Control+K"
                         AutomationProperties.Name="Link">
                         <FontIcon Glyph="&#xE71B;" FontSize="{StaticResource IconSize}" />
                     </Button>
@@ -129,6 +134,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Code (Ctrl+E)"
+                        AutomationProperties.AcceleratorKey="Control+E"
                         AutomationProperties.Name="Code">
                         <FontIcon Glyph="&#xE943;" FontSize="{StaticResource IconSize}" />
                     </Button>
@@ -140,6 +146,7 @@
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Bulleted list (Ctrl+L)"
+                        AutomationProperties.AcceleratorKey="Control+L"
                         AutomationProperties.Name="Bulleted list">
                         <FontIcon Glyph="&#xE8FD;" FontSize="{StaticResource IconSize}" />
                     </Button>
