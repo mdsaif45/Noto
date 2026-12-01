@@ -35,6 +35,26 @@
             MarkTextBrush="{ThemeResource MarkTextBrush}"
             AllowDrop="True"
             AutomationProperties.Name="Note content" />
+        <!--
+            The theme's card colour and each note colour's tint and fill, for the host's own theme: brushes bound by
+            ThemeResource, as the editor's other brushes are, so a theme switch updates them. Never drawn or announced;
+            NoteEditorHost.Surface reads them.
+        -->
+        <Grid x:Name="SurfaceProbes" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw">
+            <Border x:Name="ProbeCard" Background="{ThemeResource SurfaceCardBrush}" />
+            <Border x:Name="ProbeTint1" Background="{ThemeResource Note1TintBrush}" />
+            <Border x:Name="ProbeTint2" Background="{ThemeResource Note2TintBrush}" />
+            <Border x:Name="ProbeTint3" Background="{ThemeResource Note3TintBrush}" />
+            <Border x:Name="ProbeTint4" Background="{ThemeResource Note4TintBrush}" />
+            <Border x:Name="ProbeTint5" Background="{ThemeResource Note5TintBrush}" />
+            <Border x:Name="ProbeTint6" Background="{ThemeResource Note6TintBrush}" />
+            <Border x:Name="ProbeFill1" Background="{ThemeResource Note1FillBrush}" />
+            <Border x:Name="ProbeFill2" Background="{ThemeResource Note2FillBrush}" />
+            <Border x:Name="ProbeFill3" Background="{ThemeResource Note3FillBrush}" />
+            <Border x:Name="ProbeFill4" Background="{ThemeResource Note4FillBrush}" />
+            <Border x:Name="ProbeFill5" Background="{ThemeResource Note5FillBrush}" />
+            <Border x:Name="ProbeFill6" Background="{ThemeResource Note6FillBrush}" />
+        </Grid>
         <Canvas
             x:Name="ImageMarks"
             IsHitTestVisible="False"

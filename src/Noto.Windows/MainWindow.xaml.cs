@@ -1421,6 +1421,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // The editor is the card's colour, as the card is (NoteSurface): set before the note is loaded and styled.
+        host.ShowColor(card.ColorKey, _noteColorStyle);
         host.MaxHeight = EditingHeight();
         _editor = host;
         host.Images = Images;
@@ -1715,7 +1717,8 @@ public sealed partial class MainWindow : Window
     private NoteColorStyle _noteColorStyle;
 
     /// <summary>
-    /// Shows every coloured card in a style (#191): Background tints it and marks its edge, Bar marks its edge only. A
+    /// Shows every coloured card in a style (#191): Background tints it and marks its edge, Bar marks its edge only, Fill
+    /// fills the whole card with its colour. A
     /// state on each realised card's container, so the list is not rebuilt; a card realised later takes it as it is
     /// (<see cref="OnRowContainerContentChanging"/>). Its colour's name, in its help text, is the same in both.
     /// </summary>
@@ -1729,6 +1732,12 @@ public sealed partial class MainWindow : Window
             {
                 VisualStateManager.GoToState(container, NotePalette.StateOf(style), useTransitions: false);
             }
+        }
+
+        // The editor on the card being edited is that card's colour in the new style, as the card is.
+        if (_editor is { Note: { } editing } && Notes.FirstOrDefault(n => n.Id == editing.Value) is { } editingCard)
+        {
+            _editor.ShowColor(editingCard.ColorKey, style);
         }
 
         Trace.WriteLine($"Noto.Settings note-color-style={style}");
@@ -2941,6 +2950,12 @@ public sealed partial class MainWindow : Window
                 {
                     VisualStateManager.GoToState(container, NotePalette.StateOf(colorKey), useTransitions: false);
                     Accessible.SetRowState(container, card.HelpText);
+                }
+
+                // Its editor, if it is the card being edited, is the new colour too.
+                if (_editor is { Note: { } editing } && editing.Value == id)
+                {
+                    _editor.ShowColor(colorKey, _noteColorStyle);
                 }
             }
 
