@@ -92,7 +92,7 @@ public sealed class PortabilityGuardTests
         // the newest-backup cache holds for the folder it was read from only, so a new folder is read and one with none
         // has a backup due; a backup that fell back is traced apart and said in Settings while that folder is chosen.
         string due = Body(Portability, "BackupIfDue");
-        Assert.Contains("AutomaticBackupWriter.BackupIfDue(database, paths, folder, frequency, AppVersion, TimeProvider.System)", due, StringComparison.Ordinal);
+        Assert.Contains("AutomaticBackupWriter.BackupIfDue(database, paths, folder, frequency, BuildVersion, TimeProvider.System)", due, StringComparison.Ordinal);
         Assert.Contains("(NewestAutomaticBackup, _newestFor) = (check.Newest, folder);", due, StringComparison.Ordinal);
         Assert.Matches(@"if \(check\.Written\)\s*\{\s*UnavailableBackupFolder = check\.FellBack \? folder : null;", due);
         Assert.Contains("AutomaticBackups.FolderFor(picked, paths.Root, paths.BackupsDirectory)", Portability, StringComparison.Ordinal);
