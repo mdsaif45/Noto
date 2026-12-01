@@ -122,7 +122,8 @@ wired correctly — only that no deferred reference has been rendered yet.
 > families; there is no Elevation group. Surfaces are Window, Sidebar, Card (with hover
 > and selected), Input, Code and Scrim; there is no Floating, Overlay or Dialog surface,
 > and no Success, Warning or Info colour (Danger is a text colour). The component styles
-> are `ListRow`, `FolderRow`, `NoteRow`, `FolderPane`, buttons and the Settings controls;
+> are `ListRow`, `FolderRow`, `NoteRow`, `FolderPane`, buttons, the scroll bar and the
+> Settings controls;
 > the note card is built in `Noto.Windows`, and the rest of the component list is not
 > built. Each theme (Light, Dark, HighContrast) has the same keys.
 
@@ -439,6 +440,42 @@ value is a token; nothing here adds a literal.
 - **Verification.** `PopupThemeGuardTests` holds the source facts;
   `Invoke-Visual.ps1` case 24 samples the editor's right-click menu in Light and
   Dark.
+**2026-12-02 — the scroll bar (#328).**
+
+- **One implicit `ScrollBar` style and template** in `Styles/ScrollBar.xaml`, merged by
+  `Generic.xaml` after WinUI's. Every `ScrollViewer`, `ListView`, `RichEditBox` and menu in
+  the application gets it, framework templates included, because an implicit style in a
+  later dictionary replaces the framework's. No view declares a bar or a style for one. It
+  is not based on the framework's style; it keeps the framework's part names, state groups
+  and state names (`CommonStates`, `ScrollingIndicatorStates`, `ConsciousStates`), which
+  the framework's `ScrollBar` looks up and drives by name, and
+  `DesignSystemGuardTests` reads them from the restored Windows App SDK package, so none
+  is guessed. The bar is not a tab stop and its peers are the framework's: UI Automation's
+  Scroll and RangeValue patterns and the keyboard are unchanged.
+- **The look**, modelled on Microsoft Sticky Notes. A rounded thumb `ScrollBarThumbWidth`
+  (6) across at rest; faded to `ScrollBarThumbIdleOpacity` while the viewer is not being
+  read (the framework's `NoIndicator`), a faint indicator, never hidden; widened to
+  `ScrollBarThumbWidthExpanded` (12) in a stronger colour when the pointer is on the bar.
+  The track is transparent, there are no arrow buttons (the step buttons stay as collapsed
+  parts), and a thumb is never shorter than `ScrollBarThumbMinLength` (30). The strip it
+  sits in is `ScrollBarThickness` (14), the widened thumb and its 2 px inset.
+- **New colour roles**, in all three themes: `ScrollBarThumb` and `ScrollBarThumbHover`
+  (each a Colour and a Brush), and `ScrollBarThumbIdleOpacity`. In Light and Dark they are
+  the primary text colour at 50% and 70% alpha, so one pair reads on the sidebar, a card
+  and a coloured card alike; `DesignSystemGuardTests` holds 3:1 against every surface a
+  bar is drawn over (WCAG 1.4.11). The idle indicator is fainter by design and is not
+  measured. In high contrast they map to system colours (`WindowText`, `Highlight` under
+  the pointer, fully opaque), no colour is Noto's, and the shape is the same.
+- **The gutter.** The bar overlays its viewer's content. `ScrollBarGutter` (16, the strip
+  plus the ScrollViewer's own 1 px padding each side) is kept only where content must stay
+  whole under the widened bar: Settings, whose controls end at the viewer's right edge. The
+  note stack, the folder list and the Recycle Bin overlay the thin bar inside the 12 to 16
+  px of padding a row or card has; the widened bar's extra 2 px over a row's text is on a
+  bar the pointer is already on.
+- **Decided, not built:** no scroll bar inside a note (#326); this style is the page's.
+- **Verification.** Guard tests hold the source facts; `Invoke-Visual.ps1` case 22 holds
+  the pixels (a folder of many cards: the thumb is narrower than 10 px at rest and is not
+  the framework's colour).
 
 ---
 

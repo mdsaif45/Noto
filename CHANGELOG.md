@@ -87,6 +87,10 @@ format or behavior. Breaking changes are always called out explicitly.
   the installed Noto registers the link for the current user (#192).
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
+- One thin scroll bar everywhere the drawer scrolls (the note stack, the folder list, Settings, menus): a rounded
+  thumb about 6 px wide that fades to a faint indicator when you are not reading, widens to about 12 px under the pointer,
+  and has no arrow buttons or track. It reads on Light, Dark and coloured cards; in high contrast it is your own
+  colours. Keyboard and screen-reader scrolling are unchanged (#328).
 
 ### Fixed
 
