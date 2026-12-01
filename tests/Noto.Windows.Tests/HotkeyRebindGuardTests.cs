@@ -214,10 +214,10 @@ public sealed class HotkeyRebindGuardTests
             .ToList();
         Assert.True(chords.Count >= 15, "The editor's chord table was not read.");
 
-        // The window's accelerators in MainWindow.xaml: Key="N" Modifiers="Control,Shift".
+        // The window's accelerators in MainWindow.xaml: Key="N" Modifiers="Control,Shift" (Menu is the Alt key).
         string xaml = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml"));
         var accelerators = Regex.Matches(xaml, @"<KeyboardAccelerator Key=""(?<key>[A-Z0-9])"" Modifiers=""(?<mods>[A-Za-z,]+)""")
-            .Select(m => m.Groups["mods"].Value.Replace("Control", "Ctrl", StringComparison.Ordinal).Replace(',', '+') + "+" + m.Groups["key"].Value);
+            .Select(m => m.Groups["mods"].Value.Replace("Control", "Ctrl", StringComparison.Ordinal).Replace("Menu", "Alt", StringComparison.Ordinal).Replace(',', '+') + "+" + m.Groups["key"].Value);
         Assert.NotEmpty(accelerators);
 
         var missing = chords
