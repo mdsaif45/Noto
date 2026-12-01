@@ -39,6 +39,9 @@
        and its top rows): only the desktop, then the drawer sliding in, and Noto traces "presented reason=drawn".
        A start that showed its window before drawing it (black, with a frame line, for about half a second: the
        owner's recording, 2026-11-10) is neither. Animations on only
+    9  #337: switching the editing card (animations on only): Noto traces the cards' motion, a move of the cards below
+       (start kind=card-move) and a fade of the card's content (start kind=card-fade), and their durations are within the
+       tokens' values (the move at most 167 ms, the fade at most 83 ms, neither zero)
     The database is read in this process, read-only, every few milliseconds through a hide (Noto's database is in WAL
     mode, so the reader never blocks Noto's write).
 
@@ -445,6 +448,29 @@ try {
                 Add-Result $run "8  ${theme}: the start was presented once drawn" ([bool](@($log.Lines($noto.Pid)) -match 'Noto\.Workspace presented reason=drawn')) "trace: $((@($log.Lines($noto.Pid)) -match 'presented') -join ' | ')"
                 if (-not (Stop-Noto $script:noto)) { Add-Result $run "8  ${theme}: Noto exited cleanly" $false '' }
             }
+        }
+
+        # 9 - #337: the cards move and fade when the editing card changes, over the tokens' durations
+        if ($animations -and (Animations-On)) {
+            $null = Invoke-NotoSql $run -Exe $NotoExe -DataRoot $data -Sql "INSERT INTO Notes (Id, FolderId, Content, SortOrder, CreatedAt, UpdatedAt) VALUES (`$n, `$f, 'Second note', 2, `$t, `$t)" -Parameters @{ '$n' = '01J0000000000000000000N0M2'; '$f' = $FolderId; '$t' = $now }
+            $null = Invoke-NotoSql $run -Exe $NotoExe -DataRoot $data -Sql "INSERT INTO Notes (Id, FolderId, Content, SortOrder, CreatedAt, UpdatedAt) VALUES (`$n, `$f, 'Third note', 3, `$t, `$t)" -Parameters @{ '$n' = '01J0000000000000000000N0M3'; '$f' = $FolderId; '$t' = $now }
+            $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
+            Show-Noto '9 ready'
+            $row = First-Item 'FolderList'
+            $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 300
+            Send-ToNoto @($VK.CTRL) 0x28
+            $null = Until { $l = By-Id 'NoteList'; $l -and -not $l.Current.IsOffscreen } 3
+            $noteRow = First-Item 'NoteList'
+            $noteRow.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $noteRow.SetFocus(); Start-Sleep -Milliseconds 300
+            Send-ToNoto @() 0x0D
+            if (-not (Until { $null -ne (Editor-Text) })) { throw '9 - the note did not open' }
+            $m = Trace-Mark
+            Send-ToNoto @($VK.CTRL, $VK.ALT) 0x28   # Ctrl+Alt+Down: the next card edits, the first is left
+            $null = Until { (Trace-Since $m) -match 'Noto\.Card switch ' } 3
+            $moveMs = if ((First $m 'Noto\.Motion start kind=card-move') -match 'ms=(\d+)') { [int]$Matches[1] } else { -1 }
+            $fadeMs = if ((First $m 'Noto\.Motion start kind=card-fade') -match 'ms=(\d+)') { [int]$Matches[1] } else { -1 }
+            Add-Result $run '9  switching the editing card: the cards below move over at most 167 ms and the card fades in over at most 83 ms (both traced, neither zero)' ($moveMs -gt 0 -and $moveMs -le 167 -and $fadeMs -gt 0 -and $fadeMs -le 83) "move=$moveMs ms fade=$fadeMs ms; trace: $(Trace-Since $m)"
+            if (-not (Stop-Noto $script:noto)) { Add-Result $run '9  Noto exited cleanly' $false '' }
         }
     }
 }
