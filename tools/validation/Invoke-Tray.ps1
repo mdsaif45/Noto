@@ -40,6 +40,10 @@
        in the folder holding exactly that text, its editor focused (the clipboard restored after)
     17 (-ExplorerRestart, run last) a real Explorer restart -> the icon comes back once; Noto's pid, presence and pin
        are unchanged; no workspace request is made
+    20 the notification-area switch (TR1, Settings): the default has the icon; switched off while running -> the icon is
+       gone, the hidden window stays, Noto still answers its global shortcut and a second launch; switched on -> the
+       icon is back; started with it off -> no icon at launch; (-ExplorerRestart) with it off, restarting Explorer does
+       not bring the icon back, and switched on again it returns
   Throughout: while the workspace is hidden, no Noto window may be the foreground window or hold keyboard focus.
 
 .EXAMPLE
@@ -301,6 +305,31 @@ function Start-Fresh([hashtable] $Settings = @{}) {
     $script:noto | Add-Member -NotePropertyName Tray -NotePropertyValue (Tray-Window $script:noto) -Force
     $script:noto | Add-Member -NotePropertyName Start -NotePropertyValue ((Get-Process -Id $script:noto.Pid).StartTime.ToFileTime()) -Force
     if (-not $script:noto.Tray) { throw 'Noto has no tray window' }
+}
+
+function Scroll-To([string] $Id) {
+    <# A row below the fold is brought into view by the page's own scroll pattern, in steps from the top; never by focus. #>
+    if (Visible-Id $Id) { return }
+    $scroll = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'SettingsScroll'))
+    if (-not $scroll) { throw 'the settings page has no scroll area' }
+    foreach ($percent in 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100) {
+        $scroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, $percent); Start-Sleep -Milliseconds 300
+        if (Visible-Id $Id) { return }
+    }
+    throw "'$Id' could not be scrolled into view"
+}
+function Notification-Icon-Switch($Set = $null) {
+    <# TR1: opens Settings by its header button, reads the notification-area switch, sets it when asked (UI Automation, no key or click), and leaves Settings with Escape. Returns what the switch showed after. #>
+    Noto-Front
+    if (-not (Visible-Id 'SettingsRoot')) { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot' }
+    Scroll-To 'NotificationIconSetting'
+    $toggle = (Find-ById 'NotificationIconSetting').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($null -ne $Set -and (($toggle.Current.ToggleState -eq 'On') -ne [bool]$Set)) { $toggle.Toggle(); Start-Sleep -Milliseconds 800 }
+    $on = $toggle.Current.ToggleState -eq 'On'
+    Send-ToNoto @() 0x1B
+    $left = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $left) { $left = (Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
+    if (-not $left) { throw 'Escape did not leave Settings' }
+    $on
 }
 
 # ---------------------------------------------------------------- run
@@ -632,6 +661,48 @@ try {
             Close-Flyout
         }
 
+        if (Want 20) {
+            Close-Flyout
+            Start-Fresh
+            $t = Trace-Of $noto.Pid
+            Add-Result $run '20 default: the icon is there, added at launch, and the switch reads on' ([NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray added=True' -and $t -match 'shown=True' -and (Icon-Count) -eq 1 -and (Notification-Icon-Switch) -eq $true) "trace: $t"
+            Close-Flyout
+
+            $m = Trace-Mark; $pid0 = $noto.Pid
+            $now = Notification-Icon-Switch $false
+            $t = Trace-Since $m
+            Add-Result $run '20 switched off while running -> the switch reads off, the icon is deleted, nothing restarted' ($now -eq $false -and -not [NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray icon shown=False added=False' -and (Get-Process -Id $pid0 -ErrorAction SilentlyContinue)) "trace: $t"
+            $icons = Icon-Count
+            Add-Result $run '20 ... no icon named Noto in the overflow or the taskbar; the hidden tray window is still there' ($icons -eq 0 -and [NotoVal.Win32]::IsWindow($noto.Tray) -and -not [NotoVal.Win32]::IsWindowVisible($noto.Tray)) "icons=$icons"
+            Close-Flyout
+
+            Hide-Noto; Noto-Front
+            Add-Result $run '20 ... the global shortcut still hides and shows Noto' (Is-Front (Ev)) "$(Show-State (Ev))"
+            Hide-Noto; Target-Front
+            $m = Trace-Mark
+            $view = [NotoVal.ShellLaunch]::DesktopViewDispatch(); $view.Application.ShellExecute($NotoExe, "--data-root=`"$data`"", $run.Root, 'open', 1)
+            $e = Wait-For { param($e) $e.WsVisible } 10
+            Start-Sleep -Seconds 1
+            Add-Result $run '20 ... a second launch while hidden shows Noto; one process; still no icon' ($e.WsVisible -and @(Get-Process -Name Noto).Count -eq 1 -and -not [NotoVal.Tray]::IconExists($noto.Tray)) "processes=$(@(Get-Process -Name Noto).Count); trace: $(Trace-Since $m)"
+
+            $m = Trace-Mark
+            $now = Notification-Icon-Switch $true
+            $t = Trace-Since $m
+            Add-Result $run '20 switched on while running -> the icon is back, once, with no restart' ($now -eq $true -and [NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray icon shown=True added=True' -and (Icon-Count) -eq 1 -and (Get-Process -Id $pid0 -ErrorAction SilentlyContinue)) "trace: $t"
+            Close-Flyout
+
+            Start-Fresh @{ 'activation.tray-icon.enabled' = 'False' }
+            $t = Trace-Of $noto.Pid
+            $icons = Icon-Count
+            Add-Result $run '20 started with the switch off -> no icon is added at launch; the hidden tray window exists' (-not [NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray added=False' -and $t -match 'shown=False' -and [NotoVal.Win32]::IsWindow($noto.Tray) -and $icons -eq 0) "icons=$icons; trace: $t"
+            Close-Flyout
+            Noto-Front
+            Add-Result $run '20 ... and Noto answers its global shortcut; the switch reads off' ((Is-Front (Ev)) -and (Notification-Icon-Switch) -eq $false) "$(Show-State (Ev))"
+
+            Start-Fresh @{ 'activation.tray-icon.enabled' = 'True' }
+            Close-Flyout
+        }
+
         if (Want 16) {
             Close-Flyout
             Stop-Process -Id $noto.Pid -Force; Start-Sleep -Seconds 1
@@ -656,6 +727,27 @@ try {
             Add-Result $run '17 ... same Noto process, still hidden, no new instance, no workspace request' ((Get-Process -Id $pid0 -ErrorAction SilentlyContinue) -and @(Get-Process -Name Noto).Count -eq 1 -and (Is-Hidden (Ev)) -and $t -notmatch 'request=(Launch|Toggle|Dismiss)|action=(Show|Hide|Restore|Focus)') "$(Show-State (Ev))"
             Noto-Front
             Add-Result $run '17 ... and still unpinned' ((Pin-State) -eq $pin0) "pin=$(Pin-State)"
+
+            if (Want 20) {
+                # TR1: with the icon off, an Explorer restart must not bring it back; switched on again it returns.
+                Close-Flyout
+                $null = Notification-Icon-Switch $false
+                Hide-Noto; Target-Front
+                $m = Trace-Mark; $pid0 = $noto.Pid; $shell0 = Get-ShellPid
+                Stop-Process -Id $shell0 -Force
+                $deadline = (Get-Date).AddSeconds(60)
+                while ((Get-Date) -lt $deadline -and ((Get-ShellPid) -in 0, $shell0 -or [NotoVal.Win32]::FindWindow('Shell_TrayWnd', [NullString]::Value) -eq [IntPtr]::Zero)) { Start-Sleep -Milliseconds 500 }
+                if ((Get-ShellPid) -in 0, $shell0) { throw 'Explorer did not come back within 60 s' }
+                Start-Sleep -Seconds 10
+                $t = Trace-Since $m
+                $icons = Icon-Count
+                Add-Result $run '20 icon off, Explorer restarted -> no icon is added again; same process, still hidden' ($t -notmatch 'readded' -and -not [NotoVal.Tray]::IconExists($noto.Tray) -and $icons -eq 0 -and (Get-Process -Id $pid0 -ErrorAction SilentlyContinue) -and (Is-Hidden (Ev))) "icons=$icons; trace: $t; $(Show-State (Ev))"
+                Close-Flyout
+                $null = Notification-Icon-Switch $true
+                $icons = Icon-Count
+                Add-Result $run '20 ... switched on again -> the icon is back, once' ([NotoVal.Tray]::IconExists($noto.Tray) -and $icons -eq 1) "icons=$icons; trace: $(Trace-Since $m)"
+                Close-Flyout
+            }
         }
     }
 }
