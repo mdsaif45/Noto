@@ -36,6 +36,41 @@ public sealed class FormatToolbarGuardTests
     }
 
     [Fact]
+    public void Each_chord_button_names_its_chord_in_the_tooltip_and_as_its_accelerator_key()
+    {
+        // shortcuts.md rule 5. UIA spells a chord Control+Shift+E; the tooltip spells it Ctrl+Shift+E. Highlight has none.
+        XElement bar = XDocument.Load(Path.Join(Windows, "NoteEditorHost.xaml")).Descendants(Xaml + "Popup").Single(p => (string?)p.Attribute(X + "Name") == "FormatBar");
+        var chords = new Dictionary<string, string>
+        {
+            ["ToolbarBold"] = "B",
+            ["ToolbarItalic"] = "I",
+            ["ToolbarStrikethrough"] = "Shift+E",
+            ["ToolbarUnderline"] = "U",
+            ["ToolbarLink"] = "K",
+            ["ToolbarCode"] = "E",
+            ["ToolbarBullets"] = "L",
+        };
+
+        foreach (XElement button in bar.Descendants(Xaml + "Button"))
+        {
+            string id = (string)button.Attribute(X + "Name")!;
+            string? tip = (string?)button.Attribute("ToolTipService.ToolTip");
+            string? key = (string?)button.Attribute("AutomationProperties.AcceleratorKey");
+
+            if (!chords.TryGetValue(id, out string? chord))
+            {
+                Assert.Equal("ToolbarHighlight", id);
+                Assert.Equal("Highlight", tip);
+                Assert.Null(key);
+                continue;
+            }
+
+            Assert.EndsWith($"(Ctrl+{chord})", tip, StringComparison.Ordinal);
+            Assert.Equal($"Control+{chord}", key);
+        }
+    }
+
+    [Fact]
     public void A_highlight_is_the_cores_command_and_drawn_from_the_theme_in_the_editor_and_on_the_card()
     {
         string host = File.ReadAllText(Path.Join(Windows, "NoteEditorHost.xaml.cs"));
