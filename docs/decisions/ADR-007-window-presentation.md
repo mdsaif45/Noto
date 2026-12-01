@@ -569,7 +569,12 @@ How Windows works, and where the sources stop:
 - **Exclusive full-screen: a documented limit, and Noto does not end it.** A
   workspace show request (hotkey, second launch) that arrives while exclusive
   full-screen is running is dropped: no show, no activation, no notice, no
-  setting. Why: showing is impossible there, taking activation costs the user
+  setting. What the request would then have done in the window is not done
+  either (#304): the New note, New note from clipboard and Search shortcuts make
+  no note and open no Search, a second launch's link or command runs nothing and
+  is not kept for the next show (ADR-022: nothing happens out of sight), and the
+  tray menu's New note from clipboard and Settings, and files dropped on the Open
+  Bar, do nothing. Why: showing is impossible there, taking activation costs the user
   their game, and a notice would be the only thing Noto could put over it
   (principle 2). A setting would be a preference for a state in which Noto
   cannot be seen (principle 9). The edge reveals and the Open Bar are already

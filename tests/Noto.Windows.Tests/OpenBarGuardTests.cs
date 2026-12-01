@@ -150,7 +150,7 @@ public sealed partial class OpenBarGuardTests
     public void A_click_or_a_drop_shows_noto_through_the_coordinator_as_a_launch_and_the_files_go_where_a_drop_on_noto_would()
     {
         Assert.Matches(
-            @"if \(_closing \|\| _coordinator is null\)\s*\{\s*return;\s*\}\s*WorkspaceAction action = _coordinator\.OnActivationRequested\(WorkspaceRequest\.Launch, requestTime\);[\s\S]*if \(files\.Count > 0\)\s*\{\s*_main\?\.ImportDroppedOnBar\(files\);",
+            @"if \(_closing \|\| _coordinator is null\)\s*\{\s*return;\s*\}\s*WorkspaceAction action = _coordinator\.OnActivationRequested\(WorkspaceRequest\.Launch, requestTime\);[\s\S]*if \(files\.Count > 0 && action != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.ImportDroppedOnBar\(files\);",
             Body(App, "OpenFromBar"));
 
         // One import path for a drop on the stack, on a folder row and on the bar.
