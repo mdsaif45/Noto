@@ -440,7 +440,7 @@ and `SettingKeys.Families`), in these groups:
   workspace.*      edge, width, escape, hide-on-deactivation, single-click-open, open-last-folder,
                    recent-folders; the family workspace.width::<monitor>   (ADR-007 §4)
   appearance.*     theme, note-font, note-size, line-height, paragraph-spacing, note-color-style
-  editor.*         format-toolbar, file-links, paste-code-block, checked-tasks-to-bottom
+  editor.*         format-toolbar (legacy, read only), format-toolbar-placement, file-links, paste-code-block, checked-tasks-to-bottom
   importing.*      picture, text-file, recycle-files
   backup.*         automatic, frequency, folder
   notes.*          new-placement, new-mode, ask-folder, recent-move-folders
