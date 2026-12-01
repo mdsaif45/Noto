@@ -248,10 +248,8 @@ public sealed class HotkeyRebindGuardTests
                 code = code.Replace(Body(code, "Chord"), string.Empty, StringComparison.Ordinal);
             }
 
-            foreach (Match m in Regex.Matches(code, @"VirtualKey\.(?:(?<key>[A-Z])|Number(?<key>[0-9]))\b"))
+            foreach (string chord in Regex.Matches(code, @"VirtualKey\.(?:(?<key>[A-Z])|Number(?<key>[0-9]))\b").Select(m => "Ctrl+" + m.Groups["key"].Value))
             {
-                string chord = "Ctrl+" + m.Groups["key"].Value;
-
                 if (InAppChords.CommandFor(HotkeyChord.Parse(chord)) is null)
                 {
                     found.Add($"{chord} ({Path.GetFileName(file)})");
