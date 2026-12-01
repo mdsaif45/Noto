@@ -25,14 +25,18 @@
     19 taskbar button absent while hidden, present when shown
     20 Alt+Tab, the real switcher: hidden -> never selectable; shown -> selectable
     21 ordinary desktop (no exclusive full-screen app) -> a show works and the coordinator traces fullscreen=may-show
-       (#287; the harness cannot create exclusive full-screen: that check is manual, ADR-007's validation procedure)
+       (#287)
+    22 over a real exclusive full-screen application (ADR-007 rows 2 and 4), only with -ExclusiveApp <path to
+       Noto.Spike.ExclusiveFullscreen.exe> (spikes/ExclusiveFullscreen, branch spike/exclusive-fullscreen-app): the
+       application takes DXGI exclusive and the shell reports it; the chord is dropped (Noto stays hidden, nothing
+       activated, the application keeps its exclusive state), and once it has left, the chord shows Noto as usual
 
   Cases 11-13 (closing) are Invoke-EditorSaveOnClose.ps1.
 
 .EXAMPLE
-  pwsh -NoProfile -File tools/validation/Invoke-ShowHide.ps1 -NotoExe <path>\Noto.exe
+  pwsh -NoProfile -File tools/validation/Invoke-ShowHide.ps1 -NotoExe <path>\Noto.exe [-ExclusiveApp <path>\Noto.Spike.ExclusiveFullscreen.exe]
 #>
-param([Parameter(Mandatory)] [string] $NotoExe)
+param([Parameter(Mandatory)] [string] $NotoExe, [string] $ExclusiveApp)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'NotoValidation.psm1') -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -369,6 +373,59 @@ exit (Invoke-IsolatedRun $run -Title '#16 slice 5: show/hide' -Body {
         Add-Result $run '21 ... the show path read the shell: Noto.Workspace fullscreen=may-show' ($trace21 -match 'Noto\.Workspace fullscreen=may-show') "trace: $trace21"
     }
     finally { $log21.Dispose() }
+
+    # 22 - #287, ADR-007 rows 2 and 4: over a real exclusive full-screen application (only with -ExclusiveApp).
+    # The application is the spike's (spikes/ExclusiveFullscreen): flip-model DXGI, SetFullscreenState(TRUE), which logs the
+    # shell's state and its own. The chord is sent only while that application is the foreground window.
+    if ($ExclusiveApp) {
+        $exe22 = (Resolve-Path $ExclusiveApp).Path
+        $appLog = Join-Path $env:TEMP 'noto-exclusive-fullscreen.log'
+        $noto = $noto17
+        Bring-NotoForward $noto $target
+        Chord @($noto.Hwnd)
+        $null = Wait-Presence $noto { param($e) -not $e.WsVisible }
+        Remove-Item $appLog -ErrorAction SilentlyContinue
+        $app = Start-ViaShell $run -File $exe22 -Arguments '--seconds 61' -Marker '--seconds 61'
+        $deadline = (Get-Date).AddSeconds(15)
+        while ((Get-Date) -lt $deadline -and -not ((Get-Content $appLog -ErrorAction SilentlyContinue) -match 'dxgiFullscreen=TRUE')) { Start-Sleep -Milliseconds 250 }
+        $appHwnd = [NotoVal.Win32]::TopWindows([uint32]$app.Pid) | Select-Object -First 1
+        Start-Sleep -Seconds 2
+        $started = @(Get-Content $appLog -ErrorAction SilentlyContinue)
+        $shell22 = if (($started -join ' ') -match 'shell=(\w+)') { $Matches[1] } else { '?' }
+        $inFront = $appHwnd -and (Fg) -eq $appHwnd
+        if (-not $inFront -or -not (($started -join ' ') -match 'dxgiFullscreen=TRUE')) {
+            Add-Invalid $run "22 precondition: the application did not take exclusive full-screen in front (fg=$(Fg) app=$appHwnd shell=$shell22): $($started -join ' | ')"
+        }
+        else {
+            $log22 = [NotoVal.DebugLog]::new()
+            try {
+                $before = $started.Count
+                Chord @($appHwnd)
+                Start-Sleep -Seconds 2
+                $after = @(Get-Content $appLog -ErrorAction SilentlyContinue)
+                $new = @($after | Select-Object -Skip $before)
+                $trace22 = @($log22.Lines($noto.Pid)) -join ' | '
+                $e22 = Ev $noto
+                Add-Result $run '22 exclusive full-screen: the shell reports D3D full-screen and the chord is dropped (Noto stays hidden, never in front)' ($shell22 -eq 'RUNNING_D3D_FULL_SCREEN' -and -not $e22.WsVisible -and -not $e22.IsForeground -and $trace22 -match 'Noto\.Workspace fullscreen=exclusive' -and $trace22 -match 'action=None') "shell=$shell22 $(Show-State $e22) trace: $trace22"
+                Add-Result $run '22 ... the application is undisturbed: still exclusive, still in front, no lost activation, no mode change' (-not (($new -join ' ') -match 'dxgiFullscreen=false|LOST activation|WM_DISPLAYCHANGE') -and (Fg) -eq $appHwnd) "app log since the chord: $(if ($new.Count) { $new -join ' | ' } else { 'nothing' }); app in front=$((Fg) -eq $appHwnd)"
+            }
+            finally { $log22.Dispose() }
+
+            # Row 4: leave the application; the same chord shows Noto as usual (the check does not stick).
+            [void][NotoVal.Win32]::PostMessage($appHwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+            [void](Get-Process -Id $app.Pid -ErrorAction SilentlyContinue | ForEach-Object { $_.WaitForExit(10000) })
+            Start-Sleep -Seconds 1
+            $log22b = [NotoVal.DebugLog]::new()
+            try {
+                $null = Set-ForegroundByKeyboard $target
+                Chord @($target.Hwnd)
+                $s22 = Wait-Presence $noto { param($e) $e.WsVisible -and $e.IsForeground }
+                $trace22b = @($log22b.Lines($noto.Pid)) -join ' | '
+                Add-Result $run '22 after the application has left: the chord shows Noto in front, the exclusive check read the shell and said may-show' ($s22.WsVisible -and $s22.IsForeground -and $trace22b -match 'Noto\.Workspace fullscreen=may-show') "$(Show-State $s22) trace: $trace22b"
+            }
+            finally { $log22b.Dispose() }
+        }
+    }
 
     # 20 - Alt+Tab through the real switcher. Last on purpose: an injected Alt press can unlock the foreground
     # for the next SetForegroundWindow, so no negative-control-bracketed claim may follow it.
