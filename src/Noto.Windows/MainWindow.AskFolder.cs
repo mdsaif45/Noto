@@ -86,7 +86,7 @@ public sealed partial class MainWindow
         body.Children.Add(status);
         body.Children.Add(list);
 
-        var flyout = new Flyout { Content = body, Placement = FlyoutPlacementMode.Bottom };
+        var flyout = new Flyout { Content = body, Placement = FlyoutPlacementMode.Bottom }.Themed();
         FolderId? chosen = null;
 
         void Show()

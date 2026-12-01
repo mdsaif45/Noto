@@ -1547,6 +1547,16 @@ public sealed partial class MainWindow : Window
         _unsavedSince = 0;
     }
 
+    /// <summary>The card's Format menu opens: it takes Noto's theme as every popup does (#327).</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "A XAML event handler is an instance method.")]
+    private void OnFormatMenuOpening(object sender, object e)
+    {
+        if (sender is FlyoutBase menu)
+        {
+            _ = menu.Themed();
+        }
+    }
+
     /// <summary>
     /// The card's Format menu: the same commands as the editor's keys, run on its selection, then the editor has focus
     /// again so typing goes on where it was.
@@ -2197,7 +2207,7 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         NoteList.SelectedItem = card;
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
         menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.End)));
         menu.Items.Add(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()));
         menu.Items.Add(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)));
@@ -2312,7 +2322,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
         foreach (MenuFlyoutItemBase item in MoveDestinations(id))
         {
             menu.Items.Add(item);
@@ -2400,7 +2410,7 @@ public sealed partial class MainWindow : Window
         body.Children.Add(refusal);
         body.Children.Add(move);
 
-        var flyout = new Flyout { Content = body };
+        var flyout = new Flyout { Content = body }.Themed();
 
         void Refuse(string message)
         {
@@ -2527,7 +2537,7 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         FolderList.SelectedItem = folder;
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
         menu.Items.Add(MenuItem("Open", "Ctrl+Down", EnterSelectedFolder));
         menu.Items.Add(MenuItem("Rename", "F2", BeginRename));
         menu.Items.Add(MenuItem("Copy link", string.Empty, () => CopyFolderLink(folder.Id)));
@@ -2820,7 +2830,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void OnNoteListMenuClick(object sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight };
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
         menu.Items.Add(MenuItem("Fold all", "Ctrl+Alt+Shift+Left", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true)));
         menu.Items.Add(MenuItem("Unfold all", "Ctrl+Alt+Shift+Right", () => FoldAll(folded: false), _stack.CanFoldAll(folded: false)));
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -2914,7 +2924,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is FrameworkElement { DataContext: NoteCard card } button)
         {
-            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight };
+            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
 
             foreach (MenuFlyoutItemBase item in ColorItems(card))
             {
@@ -3364,7 +3374,7 @@ public sealed partial class MainWindow : Window
         body.Children.Add(message);
         body.Children.Add(buttons);
 
-        var flyout = new Flyout { Content = body };
+        var flyout = new Flyout { Content = body }.Themed();
         cancel.Click += (_, _) => flyout.Hide();
         delete.Click += (_, _) =>
         {

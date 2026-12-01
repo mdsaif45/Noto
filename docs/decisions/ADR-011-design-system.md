@@ -414,6 +414,32 @@ value is a token; nothing here adds a literal.
 - The contrast pairs move to one table in Core, used by the theme loader and by
   `DesignSystemGuardTests`.
 
+**2026-12-02 — popups take Noto's theme (#327).**
+
+- **Why a popup can be in the wrong theme.** The window's content is pinned Dark
+  (ADR-007, F2) and the chosen theme is set one level down, on the drawer. A menu
+  or flyout the framework shows at an element is drawn in that element's theme,
+  so Noto's own menus follow the drawer. The editor's right-click and selection
+  menus are the framework's text command bar, built by the controls layer, and
+  were drawn in the window content's theme: dark grey over a light card.
+- **One place.** `PopupTheme.Themed()` is called on every flyout Noto builds in
+  code (menus, `Flyout`s, the editor's context and selection flyouts), and from
+  the `Opening` handler of a flyout declared in XAML. When the flyout has opened,
+  the open popup holding its presenter (`FlyoutPresenter`, `MenuFlyoutPresenter`
+  or `CommandBar`) is set to the theme of the element it was shown at. A new
+  flyout that skips it fails `PopupThemeGuardTests`.
+- **The theme, not the note's colour.** A menu is neutral over a coloured card.
+  Only flyout presenters are set: a popup declared in XAML (the format toolbar)
+  follows its tree, and an explicit theme would stop it following a theme change
+  while open. High contrast is unchanged: its brushes are the system colours
+  whatever theme is requested.
+- **Tooltips and ComboBox lists** are not built by Noto. A ComboBox list is in
+  the control's own tree and was measured in the chosen theme (Invoke-Visual case
+  14); a tooltip is the framework's and is not measured yet.
+- **Verification.** `PopupThemeGuardTests` holds the source facts;
+  `Invoke-Visual.ps1` case 24 samples the editor's right-click menu in Light and
+  Dark.
+
 ---
 
 ## Alternatives rejected
