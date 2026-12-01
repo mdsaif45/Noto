@@ -770,6 +770,24 @@ public sealed class DesignSystemGuardTests
         Assert.True(contract.All(id => scripts.Contains($"'{id}'", StringComparison.Ordinal)), "A contract id is no longer used by the harness; update the list.");
     }
 
+    [Fact]
+    public void A_control_whose_tooltip_ends_in_a_chord_names_it_as_its_accelerator_key_too()
+    {
+        // shortcuts.md rule 5: a chord is labelled in the tooltip AND in AutomationProperties.AcceleratorKey, so a screen
+        // reader announces what the tooltip shows. The card's Colour button is the one exception: its tooltip names a range.
+        var chordTip = new Regex(@"\((Ctrl|Alt)\+[^)]*\)$");
+        string[] exempt = ["Colour (Ctrl+1 to Ctrl+6; Ctrl+0 for none)"];
+        var tipped = Views.SelectMany(f => Load(f).Descendants()
+            .Select(e => (File: Path.GetFileName(f), Element: e, Tip: e.Attributes().FirstOrDefault(a => a.Name.LocalName is "ToolTip" or "ToolTipService.ToolTip")?.Value))
+            .Where(t => t.Tip is not null && chordTip.IsMatch(t.Tip) && !exempt.Contains(t.Tip)))
+            .ToList();
+
+        Assert.True(tipped.Count >= 15, "The rule found too few tooltips with a chord; the pattern no longer matches the XAML.");
+        var missing = tipped.Where(t => string.IsNullOrWhiteSpace((string?)t.Element.Attribute("AutomationProperties.AcceleratorKey"))).Select(t => $"{t.File}: {t.Tip}").ToList();
+        Assert.True(missing.Count == 0, "No AcceleratorKey: " + string.Join("; ", missing));
+        Assert.Contains(Views.SelectMany(f => Load(f).Descendants()), e => (string?)e.Attribute("ToolTipService.ToolTip") == exempt[0]);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static IEnumerable<string> DesignSystemFiles() =>
