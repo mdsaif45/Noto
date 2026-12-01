@@ -96,6 +96,21 @@ public sealed class RecycleBinGuardTests
         Assert.Equal("Recycle Bin", (string?)MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "RecycleBinButton").Attribute("AutomationProperties.Name"));
     }
 
+    [Fact]
+    public void Restore_and_Delete_permanently_carry_their_keys_in_the_tooltip_and_as_accelerator_keys()
+    {
+        // shortcuts.md rule 5: Enter and Delete act on the focused entry (OnListPreviewKeyDown); the names stay for the harness.
+        XElement restore = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinRestoreButton");
+        XElement purge = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinPurgeButton");
+
+        Assert.Equal("Restore (Enter)", (string?)restore.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("Enter", (string?)restore.Attribute("AutomationProperties.AcceleratorKey"));
+        Assert.Equal("Restore", (string?)restore.Attribute("AutomationProperties.Name"));
+        Assert.Equal("Delete permanently (Delete)", (string?)purge.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("Delete", (string?)purge.Attribute("AutomationProperties.AcceleratorKey"));
+        Assert.Equal("Delete permanently", (string?)purge.Attribute("AutomationProperties.Name"));
+    }
+
     private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"^\s*//.*$", string.Empty, RegexOptions.Multiline);
 
     private static string Body(string source, string method)
