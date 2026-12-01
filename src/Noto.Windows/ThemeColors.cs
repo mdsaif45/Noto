@@ -35,8 +35,9 @@ internal sealed record ThemeCheck(byte[]? Bytes, ThemeFile? Theme, string? Refus
 /// <para>
 /// <b>Switch colours stay colours.</b> ADR-023 §6 asks for the colour-typed aliases to become brush aliases, but WinUI's
 /// switch template animates those six keys as colours, and given a brush it draws no outline (DesignSystemGuardTests,
-/// measured). So their values are replaced in the dictionary instead: a switch templated after a theme is applied (the
-/// next Settings opened) takes them.
+/// measured). So the theme's colours are put under those six keys in the application's own Light and Dark theme
+/// dictionaries, which win over Colors.xaml's aliases (replacing an alias itself throws): a switch templated after a
+/// theme is applied (the next Settings opened) takes them, and Default takes the entries out again.
 /// </para>
 /// </remarks>
 internal sealed class ThemeColors
@@ -172,7 +173,7 @@ internal sealed class ThemeColors
             }
             else if (_written.Remove(target))
             {
-                Set(target, target.Own);
+                Reset(target);
             }
         }
 
@@ -306,8 +307,37 @@ internal sealed class ThemeColors
         }
         else
         {
-            target.Dictionary[target.Entry] = colour;
+            // Colors.xaml's own entry is an alias WinUI won't let be replaced (a COMException at start-up, measured), so
+            // the colour goes in the application's own theme dictionary, which wins over every merged one.
+            Override(target.Mode)[target.Entry] = colour;
         }
+    }
+
+    /// <summary>Takes a colour-typed entry back to Noto's own: the override is removed, and Colors.xaml's alias shows again.</summary>
+    private static void Reset(Target target)
+    {
+        if (target.Brush is { } brush)
+        {
+            brush.Color = target.Own;
+        }
+        else
+        {
+            _ = Override(target.Mode).Remove(target.Entry);
+        }
+    }
+
+    /// <summary>The application's own Light or Dark theme dictionary, made when first needed; never High contrast's.</summary>
+    private static ResourceDictionary Override(ThemeMode mode)
+    {
+        IDictionary<object, object> themes = Application.Current.Resources.ThemeDictionaries;
+        if (themes.TryGetValue(mode.ToString(), out object? existing) && existing is ResourceDictionary dictionary)
+        {
+            return dictionary;
+        }
+
+        var created = new ResourceDictionary();
+        themes[mode.ToString()] = created;
+        return created;
     }
 
     private static ThemeColor Of(Color c) => new(c.R, c.G, c.B, c.A);
