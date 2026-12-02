@@ -21,8 +21,8 @@
         Every visual value is a token.
     -->
 
-    <Grid Background="{ThemeResource SurfaceSidebarBrush}" Padding="{StaticResource PanePadding}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" local:ScrollBars.Themed="True">
+    <Grid Background="{ThemeResource SurfaceSidebarBrush}" Padding="{StaticResource PagePadding}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource ScrollBleed}" Padding="{StaticResource ScrollInset}" local:ScrollBars.Themed="True">
             <StackPanel
                 x:Name="WelcomeLayout"
                 MaxWidth="{StaticResource ReadingWidth}"

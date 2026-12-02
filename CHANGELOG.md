@@ -85,11 +85,13 @@ format or behavior. Breaking changes are always called out explicitly.
   the installed Noto registers the link for the current user (#192).
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
-- One thin scroll bar everywhere the drawer scrolls (the note stack, the folder list, Settings, menus): a rounded
-  thumb about 6 px wide that fades to a faint indicator when you are not reading, widens to about 12 px under the pointer,
-  and has no arrow buttons or track. It reads on Light, Dark and coloured cards; in high contrast it is your own
-  colours. Keyboard and screen-reader scrolling are unchanged. It is set on every bar by name, so it no longer depends on
-  how WinUI picks a style for a bar inside a list or a page (#328).
+- One thin scroll bar everywhere the drawer scrolls (the note stack, the folder list, Settings, Search, the Recycle Bin,
+  menus): a rounded thumb 4 px wide that fades to a faint indicator when you are not reading and widens to 8 px under
+  the pointer or while dragged, with no arrow buttons or track. It lives in the page's right margin, never over a card,
+  a row or a setting, and the margin is the same on the left and on the right. Like Sticky Notes' bar it is fully hidden
+  while the Noto window is not the active window and comes back when it is. It reads on Light, Dark and coloured cards;
+  in high contrast it is your own colours and never hidden. Keyboard and screen-reader scrolling are unchanged. It is
+  set on every bar by name, so it no longer depends on how WinUI picks a style for a bar inside a list or a page (#328, #335).
 
 ### Fixed
 

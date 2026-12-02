@@ -1,8 +1,13 @@
+using System.Runtime.CompilerServices;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
+using Noto.Platform.Windows;
+using Windows.UI.ViewManagement;
 
 namespace Noto;
 
@@ -25,6 +30,14 @@ namespace Noto;
 /// idempotent: a bar that already has it is left alone. The editor's own scroller and the pop-ups of menus are not under
 /// a surface's root and are handed to <see cref="Apply"/>, <see cref="Watch"/> and <see cref="ApplyToOpenPopups"/> where they appear.
 /// </para>
+/// <para>
+/// <b>Auto-hide with the window</b> (#335). Like Sticky Notes' bar, every bar is fully hidden while the Noto window is not
+/// the active window and comes back (as the faint idle indicator the template draws, widening on the pointer as usual) when
+/// it is active again. <c>MainWindow</c>'s <c>Activated</c> event calls <see cref="SetWindowActive"/> once; every bar the
+/// behaviour has styled is tracked by a weak reference and faded by a composition animation on its visual's opacity (the
+/// template animates the thumb's own opacity, so the two never meet), and a bar found later takes the current state when it
+/// is first seen. In high contrast the bars are never hidden. UI thread only.
+/// </para>
 /// </remarks>
 public static class ScrollBars
 {
@@ -33,6 +46,15 @@ public static class ScrollBars
 
     // A template is applied by the first layout pass or the next; this is the cap for a root that never gets a bar.
     private const int MaxPasses = 20;
+
+    // The fade's length is the design system's Fast motion role (Tokens.xaml, MotionSurfaceDuration names the WinUI key), read as
+    // ContentMotion reads it; Windows' "Animation effects" off applies the final state at once.
+    private const string FadeDurationRole = "MotionSurfaceDuration";
+
+    // Every bar that was styled, weakly (a bar of a closed pop-up or a left page is collected), and which are in the list.
+    private static readonly List<WeakReference<ScrollBar>> Tracked = [];
+    private static readonly ConditionalWeakTable<ScrollBar, object> Known = new();
+    private static bool _windowActive = true;
 
     /// <summary>Set on a surface's root (a page, a list): every scroll bar under it takes the design system's style.</summary>
     public static readonly DependencyProperty ThemedProperty =
@@ -98,6 +120,7 @@ public static class ScrollBars
                 bar.Style = style;
             }
 
+            Track(bar);
             return 1;
         }
 
@@ -115,6 +138,89 @@ public static class ScrollBars
         }
 
         return bars;
+    }
+
+    /// <summary>
+    /// The Noto window became active (<c>true</c>) or lost activation (<c>false</c>): every bar fades out or back in
+    /// (the Fast motion role, 167 ms, <see cref="FadeDurationRole"/>). Idempotent; a bar made later takes the current state when it is
+    /// first styled. Call from the UI thread, from the window's <c>Activated</c> event.
+    /// </summary>
+    internal static void SetWindowActive(bool active)
+    {
+        if (_windowActive == active)
+        {
+            return;
+        }
+
+        _windowActive = active;
+        bool highContrast = new AccessibilitySettings().HighContrast;
+
+        for (int i = Tracked.Count - 1; i >= 0; i--)
+        {
+            if (Tracked[i].TryGetTarget(out ScrollBar? bar))
+            {
+                Fade(bar, ScrollBarAutoHide.TargetOpacity(active, highContrast), animate: true);
+            }
+            else
+            {
+                Tracked.RemoveAt(i);
+            }
+        }
+    }
+
+    // A bar is registered the first time it is styled; one made while the window is inactive starts hidden, without a fade.
+    private static void Track(ScrollBar bar)
+    {
+        if (Known.TryGetValue(bar, out _))
+        {
+            return;
+        }
+
+        Known.Add(bar, bar);
+        Tracked.Add(new WeakReference<ScrollBar>(bar));
+
+        if (!_windowActive)
+        {
+            Fade(bar, ScrollBarAutoHide.TargetOpacity(_windowActive, new AccessibilitySettings().HighContrast), animate: false);
+        }
+    }
+
+    private static void Fade(ScrollBar bar, float target, bool animate)
+    {
+        Visual visual = ElementCompositionPreview.GetElementVisual(bar);
+        visual.StopAnimation("Opacity");
+
+        if (!animate || !MotionPlan.Animate(new UISettings().AnimationsEnabled) || FadeDuration() is not TimeSpan duration)
+        {
+            visual.Opacity = target;
+            return;
+        }
+
+        ScalarKeyFrameAnimation fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(1f, target);
+        fade.Duration = duration;
+        visual.StartAnimation("Opacity", fade);
+    }
+
+    // The Fast role's duration: the token names a WinUI resource, whose value is a duration string.
+    private static TimeSpan? FadeDuration()
+    {
+        ResourceDictionary resources = Application.Current.Resources;
+
+        if (resources.TryGetValue(FadeDurationRole, out object? key) && key is string name
+            && resources.TryGetValue(name, out object? value) && value is string text)
+        {
+            try
+            {
+                return MotionPlan.ParseDuration(text);
+            }
+            catch (Exception ex) when (ex is FormatException or OverflowException)
+            {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

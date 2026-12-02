@@ -739,12 +739,12 @@ public sealed class DesignSystemGuardTests
     [Fact]
     public void The_scroll_bars_thumb_is_thin_at_rest_wider_under_the_pointer_and_every_value_is_a_token()
     {
-        // Narrower than 10 px at rest (Invoke-Visual case 22 measures it), about 12 under the pointer, never shorter
-        // than a hand can hit, and the strip it lives in holds the widened thumb and its inset.
+        // 4 px at rest and 8 under the pointer or while dragged (#335; Invoke-Visual case 22 measures them: at most 8), never
+        // shorter than a hand can hit, and the strip it lives in holds the widened thumb and its inset.
         double rest = Token("ScrollBarThumbWidth");
         double expanded = Token("ScrollBarThumbWidthExpanded");
-        Assert.InRange(rest, 4, 8);
-        Assert.InRange(expanded, 10, 14);
+        Assert.Equal(4, rest);
+        Assert.Equal(8, expanded);
         Assert.True(Token("ScrollBarThumbMinLength") >= 24, "A thumb below 24 is hard to grab");
 
         string vertical = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(Xaml + "Thickness").Single(e => KeyOf(e) == "ScrollBarVerticalThumbMargin").Value;
@@ -844,18 +844,49 @@ public sealed class DesignSystemGuardTests
         Assert.All(Themes, theme => Assert.All(keys, key => Assert.Contains(ThemeDictionary(theme).Elements(), e => KeyOf(e) == key)));
     }
 
-    [Fact]
-    public void Only_content_that_must_stay_whole_under_the_widened_scroll_bar_keeps_the_gutter()
-    {
-        // The strip is ScrollBarThickness, and the ScrollViewer pads it by 1 on each side: the gutter is exactly that,
-        // and only Settings' scroll area (its controls end at the viewer's edge) takes it.
-        string gutter = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(Xaml + "Thickness").Single(e => KeyOf(e) == "ScrollBarGutter").Value;
-        Assert.Equal(Token("ScrollBarThickness") + 2, double.Parse(gutter.Split(',')[2], CultureInfo.InvariantCulture));
+    private static Thickness ThicknessToken(string key) =>
+        Thickness.Parse(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(Xaml + "Thickness").Single(e => KeyOf(e) == key).Value);
 
-        var users = Views.Where(v => Load(v).Descendants().SelectMany(e => e.Attributes()).Any(a => a.Value.Contains("ScrollBarGutter", StringComparison.Ordinal)))
-            .Select(Path.GetFileName)
-            .ToList();
-        Assert.Equal("SettingsPage.xaml", Assert.Single(users));
+    private sealed record Thickness(double Left, double Top, double Right, double Bottom)
+    {
+        public static Thickness Parse(string text)
+        {
+            double[] v = text.Split(',').Select(p => double.Parse(p, CultureInfo.InvariantCulture)).ToArray();
+            return v.Length == 4 ? new Thickness(v[0], v[1], v[2], v[3]) : new Thickness(v[0], v[0], v[0], v[0]);
+        }
+    }
+
+    [Fact]
+    public void A_pages_left_and_right_margins_are_equal_and_hold_the_widened_bar_with_a_gap_each_side()
+    {
+        // #335: the bar lives in the page's right margin, never over a card, a row or a control. The margin is the widened
+        // thumb and a gap on each side (the gap on the content's side, and the thumb's own inset from the window's edge), and
+        // the left margin is the same number, so the cards are the same distance from both edges.
+        Thickness page = ThicknessToken("PagePadding");
+        double gap = Token("ScrollBarGapToContent");
+        Assert.Equal(page.Left, page.Right);
+        Assert.True(page.Right >= Token("ScrollBarThumbWidthExpanded") + 2 * gap, "The margin cannot hold the widened bar and a gap each side");
+        Assert.True(gap >= 4, "At least 4 px between the bar and the content");
+
+        // The strip the bar draws in is the widened thumb and its inset from the viewer's edge: the thumb sits in the margin,
+        // and what is left of the margin is the gap to the content.
+        Thickness vertical = ThicknessToken("ScrollBarVerticalThumbMargin");
+        Assert.Equal(Token("ScrollBarThumbWidthExpanded") + vertical.Right, Token("ScrollBarThickness"));
+        Assert.True(page.Right - Token("ScrollBarThickness") >= gap, "The strip reaches into the content");
+
+        // The viewer reaches into the right margin by exactly that margin, and pads its content back by the same, so the
+        // content ends where the page's content area ends and the bar is drawn beyond it.
+        Assert.Equal(-page.Right, ThicknessToken("ScrollBleed").Right);
+        Assert.Equal(page.Right, ThicknessToken("ScrollInset").Right);
+        Assert.All(new[] { ThicknessToken("ScrollBleed"), ThicknessToken("ScrollInset") }, t => Assert.Equal((0d, 0d, 0d), (t.Left, t.Top, t.Bottom)));
+    }
+
+    [Fact]
+    public void The_one_sided_scroll_bar_gutter_is_gone()
+    {
+        // Replaced by PagePadding, ScrollBleed and ScrollInset (#335): a gutter on the right alone made a page asymmetric.
+        Assert.DoesNotContain(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(), e => KeyOf(e) == "ScrollBarGutter");
+        Assert.DoesNotContain(Views.Concat(DesignSystemFiles()), v => File.ReadAllText(v).Contains("StaticResource ScrollBarGutter", StringComparison.Ordinal));
     }
 
     // ---------------------------------------------------------------- helpers

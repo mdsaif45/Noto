@@ -204,6 +204,9 @@ public sealed partial class MainWindow : Window
         // The shortcut recorder never listens while Noto is not in front: losing activation cancels it (Slice 1).
         Activated += (_, e) =>
         {
+            // The scroll bars are hidden while this window is not the active one and come back when it is (#335).
+            ScrollBars.SetWindowActive(e.WindowActivationState != WindowActivationState.Deactivated);
+
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
                 SettingsSurface?.CancelRecording();

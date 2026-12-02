@@ -438,13 +438,13 @@ value is a token; nothing here adds a literal.
   `DesignSystemGuardTests` reads them from the restored Windows App SDK package, so none
   is guessed. The bar is not a tab stop and its peers are the framework's: UI Automation's
   Scroll and RangeValue patterns and the keyboard are unchanged.
-- **The look**, modelled on Microsoft Sticky Notes. A rounded thumb `ScrollBarThumbWidth`
-  (6) across at rest; faded to `ScrollBarThumbIdleOpacity` while the viewer is not being
-  read (the framework's `NoIndicator`), a faint indicator, never hidden; widened to
-  `ScrollBarThumbWidthExpanded` (12) in a stronger colour when the pointer is on the bar.
-  The track is transparent, there are no arrow buttons (the step buttons stay as collapsed
-  parts), and a thumb is never shorter than `ScrollBarThumbMinLength` (30). The strip it
-  sits in is `ScrollBarThickness` (14), the widened thumb and its 2 px inset.
+- **The look**, modelled on Microsoft Sticky Notes (thinned 2026-12-02, #335). A rounded
+  thumb `ScrollBarThumbWidth` (4) across at rest; faded to `ScrollBarThumbIdleOpacity` while
+  the viewer is not being read (the framework's `NoIndicator`), a faint indicator; widened to
+  `ScrollBarThumbWidthExpanded` (8) in a stronger colour when the pointer is on the bar or it
+  is dragged. The track is transparent, there are no arrow buttons (the step buttons stay as
+  collapsed parts), and a thumb is never shorter than `ScrollBarThumbMinLength` (30). The
+  strip it sits in is `ScrollBarThickness` (12), the widened thumb and its 4 px inset.
 - **New colour roles**, in all three themes: `ScrollBarThumb` and `ScrollBarThumbHover`
   (each a Colour and a Brush), and `ScrollBarThumbIdleOpacity`. In Light and Dark they are
   the primary text colour at 50% and 70% alpha, so one pair reads on the sidebar, a card
@@ -452,21 +452,46 @@ value is a token; nothing here adds a literal.
   bar is drawn over (WCAG 1.4.11). The idle indicator is fainter by design and is not
   measured. In high contrast they map to system colours (`WindowText`, `Highlight` under
   the pointer, fully opaque), no colour is Noto's, and the shape is the same.
-- **The gutter.** The bar overlays its viewer's content. `ScrollBarGutter` (16, the strip
-  plus the ScrollViewer's own 1 px padding each side) is kept only where content must stay
-  whole under the widened bar: Settings, whose controls end at the viewer's right edge. The
-  note stack, the folder list and the Recycle Bin overlay the thin bar inside the 12 to 16
-  px of padding a row or card has; the widened bar's extra 2 px over a row's text is on a
-  bar the pointer is already on.
+- **The page's margins and the bar (amended 2026-12-02, #335).** The bar is never drawn over
+  a card, a row or a control. A page (the folder list, the note stack, Search, the Recycle
+  Bin, Settings, Welcome) has one margin, equal on its left and its right: `PagePadding`
+  (16,8,16,8), the widened thumb (8) and 4 on each side of it. Its viewer reaches into the
+  right margin by that much (`ScrollBleed`, margin 0,0,-16,0) and pads its content back by the
+  same (`ScrollInset`, padding 0,0,16,0), so the content ends where the page's content area
+  ends and the bar, drawn at the viewer's right edge, is in the margin: 4 px of page between
+  it and the content, 4 between it and the window's edge. **`ScrollBarGutter` is removed:**
+  it was one-sided (16 on the right of Settings alone), so every other page's bar was over
+  its content and no page had equal sides. `ScrollBarGapToContent` (4) is the token the
+  guard holds the margin against. The three thickness tokens are one number written three
+  times (a `Thickness` cannot reference a `Double`); `DesignSystemGuardTests` holds that they
+  agree and that the margin holds the widened bar and a gap each side. Note the sidebar's own
+  header (`PanePadding`, 8) is unchanged.
+- **Auto-hide with the window (#335).** Like Sticky Notes' bar, every bar is fully hidden
+  (opacity 0) while the Noto window is not the active window and comes back to the faint idle
+  indicator, with the usual widening on the pointer, when it is active again. `MainWindow`'s
+  `Activated` event (any state but `Deactivated` is active) calls
+  `ScrollBars.SetWindowActive(bool)` once; the behaviour tracks every bar it styles by weak
+  reference and fades the bar's visual opacity with a composition animation of
+  `MotionSurfaceDuration` (the Fast motion role, 167 ms, read as `ContentMotion` reads it: no
+  second number is kept; with Windows' "Animation effects" off the state is applied at once).
+  The template's own state animations drive the thumb's opacity, a child, so the two do not
+  meet.
+  It is idempotent, a bar made later takes the current state when first styled, and it is for
+  the UI thread only. In high contrast the bars are never hidden. The XAML `Window.Activated`
+  event is used, the signal `MainWindow` already observes for deactivation, rather than the
+  coordinator's process-wide `WM_ACTIVATEAPP`; that it fires while Noto is shown behind another
+  window is for `Invoke-Visual.ps1` case 22 to show.
 - **Decided, not built:** no scroll bar inside a note (#326); this style is the page's.
 - **The editing card.** The editing card is 10 lines tall and nothing draws a bar inside
   a note (#326); the page (the stack, Settings, every scrolled surface) has the one thin bar.
   The editor host takes the behaviour too, so a bar that is ever shown inside a card is the
   same style.
-- **Verification.** Guard tests hold the source facts; `Invoke-Visual.ps1` case 22 holds
-  the pixels, on the note stack and on Settings: the thumb at rest is the design system's
-  colour over what is behind it, is narrower than 10 px and is not the framework's, and a
-  failure prints the sampled pixels.
+- **Verification.** Guard tests hold the source facts (the tokens, the symmetric margins on
+  each page, the `Activated` wiring); `Invoke-Visual.ps1` case 22 holds the pixels, on the
+  note stack and on Settings: the thumb at rest is the design system's colour over what is
+  behind it, is at most 8 px wide and is not the framework's, lies right of every card or
+  row pixel, the left and right margins are equal within 1 px, and with another window in
+  front it is gone (sampled before and after). A failure prints the sampled pixels.
 
 ---
 

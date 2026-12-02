@@ -146,7 +146,7 @@
                   KeyboardAcceleratorPlacementMode="Hidden"
                   KeyDown="OnPaneRootKeyDown"
                   Background="{ThemeResource SurfaceSidebarBrush}"
-                  Padding="{StaticResource PanePadding}"
+                  Padding="{StaticResource PagePadding}"
                   RowSpacing="{StaticResource SpaceS}">
 
                 <!--
@@ -286,6 +286,8 @@
                 <ListView
                     x:Name="FolderList"
                     local:ScrollBars.Themed="True"
+                    Margin="{StaticResource ScrollBleed}"
+                    Padding="{StaticResource ScrollInset}"
                     Grid.Row="2"
                     ItemsSource="{x:Bind Folders}"
                     ItemContainerStyle="{StaticResource FolderRowStyle}"
@@ -390,7 +392,7 @@
                   KeyboardAcceleratorPlacementMode="Hidden"
                   KeyDown="OnNoteRootKeyDown"
                   Background="{ThemeResource SurfaceSidebarBrush}"
-                  Padding="{StaticResource PanePadding}"
+                  Padding="{StaticResource PagePadding}"
                   RowSpacing="{StaticResource SpaceS}"
                   Visibility="Collapsed">
 
@@ -509,6 +511,8 @@
                 <ListView
                     x:Name="NoteList"
                     local:ScrollBars.Themed="True"
+                    Margin="{StaticResource ScrollBleed}"
+                    Padding="{StaticResource ScrollInset}"
                     Grid.Row="2"
                     ItemsSource="{x:Bind Notes}"
                     ItemContainerStyle="{StaticResource NoteCardStyle}"
