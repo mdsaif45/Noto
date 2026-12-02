@@ -55,8 +55,9 @@
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <!--
-            No scroll bar and no scrolling of the user's own inside a note (#326): the page is the only thing that scrolls,
-            so the wheel, touch and pen over a note move the list. The caret still moves the text (NoteEditorHost).
+            No scroll bar inside a note (#326): the page's is the only one. The scroller takes no scrolling of its own under
+            the user's hand (touch and pen pans go on to the list); NoteEditorHost moves it by the caret and by the mouse
+            wheel, which scrolls the note while it can and then the list.
         -->
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
         <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled" />
