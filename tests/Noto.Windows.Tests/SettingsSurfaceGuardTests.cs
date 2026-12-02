@@ -623,7 +623,8 @@ public sealed class SettingsSurfaceGuardTests
             (string)styles[style].Elements().Single(s => (string?)s.Attribute("Property") == property).Attribute("Value")!;
         XElement scroll = Named(PageXaml, "SettingsScroll");
 
-        Assert.Equal("{StaticResource ScrollBarGutter}", (string?)scroll.Attribute("Padding"));
+        Assert.Equal("{StaticResource ScrollInset}", (string?)scroll.Attribute("Padding"));
+        Assert.Equal("{StaticResource ScrollBleed}", (string?)scroll.Attribute("Margin"));
         Assert.Equal("{StaticResource SettingChoiceMinWidth}", Setter("SettingComboBoxStyle", "MinWidth"));
 
         foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingSubtleButtonStyle" })
@@ -680,10 +681,10 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(1, Regex.Count(code, @"partial class \w+ : Window\b"));
         Assert.DoesNotContain("Storyboard", views, StringComparison.Ordinal);
 
-        // Motion (Slice 1.3) runs on the compositor in two places, the drawer's and the cards' (#337), never through
-        // storyboards or anywhere else.
+        // Motion (Slice 1.3) runs on the compositor in three places, the drawer's, the cards' (#337) and the scroll bars'
+        // fade with the window's activation (#335, ScrollBars.cs), never through storyboards or anywhere else.
         var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).Order().ToList();
-        Assert.Equal(["CardMotion.cs", "ContentMotion.cs"], composing);
+        Assert.Equal(["CardMotion.cs", "ContentMotion.cs", "ScrollBars.cs"], composing);
     }
 
     // ---------------------------------------------------------------- helpers

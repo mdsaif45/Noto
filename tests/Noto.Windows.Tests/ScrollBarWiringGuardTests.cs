@@ -107,15 +107,63 @@ public sealed class ScrollBarWiringGuardTests
     }
 
     [Fact]
-    public void Settings_keeps_its_gutter_because_its_controls_end_at_the_viewers_edge()
+    public void Every_page_viewer_bleeds_into_the_right_margin_and_every_pages_side_margins_are_equal()
     {
-        // The widened bar (12 px and its inset) would cover a toggle or a combo box at the right edge of a Settings row, so
-        // the scroll area is padded by the strip. Lists and the stack overlay the bar on a row's or a card's own padding.
-        // Moving the bar by key does not change this; DesignSystemGuardTests holds the size.
-        XDocument settings = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
-        XElement scroll = settings.Descendants().Single(e => e.Name.LocalName == "ScrollViewer");
-        Assert.Equal("{StaticResource ScrollBarGutter}", (string?)scroll.Attribute("Padding"));
-        Assert.True(IsThemed(scroll));
+        // #335: the bar is drawn in the page's right margin, never over a card, a row or a Settings control. Each page's root
+        // pads by PagePadding (the same left and right); each viewer under it reaches into the right margin (ScrollBleed) and
+        // pads its content back (ScrollInset). The editor host's own scroller is not a page viewer.
+        string[] pages = ["MainWindow.xaml", "SearchPage.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
+        var viewers = new List<string>();
+
+        foreach (string file in pages)
+        {
+            XDocument page = XDocument.Load(Path.Join(Windows, file));
+
+            foreach (XElement viewer in page.Descendants().Where(e => Scrollers.Contains(e.Name.LocalName) && IsThemed(e)))
+            {
+                string name = $"{file}: {viewer.Name.LocalName} {(string?)viewer.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))}".TrimEnd();
+                viewers.Add(name);
+                Assert.True((string?)viewer.Attribute("Margin") == "{StaticResource ScrollBleed}", $"{name}: Margin is not ScrollBleed");
+                Assert.True((string?)viewer.Attribute("Padding") == "{StaticResource ScrollInset}", $"{name}: Padding is not ScrollInset");
+
+                // The nearest ancestor that pads is the page's root: it pads by PagePadding, the same left and right.
+                XElement root = viewer.Ancestors().First(a => a.Attribute("Padding") is not null);
+                Assert.True((string?)root.Attribute("Padding") == "{StaticResource PagePadding}", $"{name}: its page root pads by {(string?)root.Attribute("Padding")}, not PagePadding");
+            }
+        }
+
+        // The stack and the folder list, Search, the Recycle Bin, Settings and Welcome.
+        Assert.Equal(6, viewers.Count);
+    }
+
+    [Fact]
+    public void The_windows_activated_event_hides_and_shows_every_bar_through_one_call()
+    {
+        // #335: wired once, in the window's existing Activated handler: any state but Deactivated is "active".
+        string window = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
+        Assert.Equal(1, Regex.Count(window, @"ScrollBars\.SetWindowActive\("));
+        Assert.Matches(@"Activated \+= \(_, e\) =>\s*\{[^}]*?ScrollBars\.SetWindowActive\(e\.WindowActivationState != WindowActivationState\.Deactivated\);", window);
+
+        // The behaviour: idempotent, every styled bar tracked weakly and faded by a composition animation on its visual's
+        // opacity for the length of the design system's fade token, a bar found later takes the current state, and high
+        // contrast never hides a bar.
+        Assert.Contains("internal static void SetWindowActive(bool active)", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("if (_windowActive == active)", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("List<WeakReference<ScrollBar>> Tracked", Behaviour, StringComparison.Ordinal);
+        Assert.Matches(@"if \(node is ScrollBar bar\)[\s\S]{0,300}?Track\(bar\);", Behaviour);
+        Assert.Contains("ElementCompositionPreview.GetElementVisual(bar)", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("CreateScalarKeyFrameAnimation()", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("visual.StartAnimation(\"Opacity\", fade);", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("private const string FadeDurationRole = \"MotionSurfaceDuration\";", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("ScrollBarAutoHide.TargetOpacity(active, highContrast)", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("MotionPlan.Animate(new UISettings().AnimationsEnabled)", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("new AccessibilitySettings().HighContrast", Behaviour, StringComparison.Ordinal);
+        Assert.Matches(@"if \(!_windowActive\)\s*\{\s*Fade\(bar, ScrollBarAutoHide\.TargetOpacity\(_windowActive,", Behaviour);
+
+        // The fade is the design system's Fast motion role, about 150 ms (WinUI's 167), by the token's name: no number in code.
+        string tokens = File.ReadAllText(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml"));
+        Assert.Matches(@"x:Key=""MotionSurfaceDuration"">ControlFastAnimationDuration<", tokens);
+        Assert.Contains("fade.Duration = duration;", Behaviour, StringComparison.Ordinal);
     }
 
     private static string SourcePath(params string[] parts)
