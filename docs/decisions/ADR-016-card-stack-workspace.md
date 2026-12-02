@@ -61,9 +61,11 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 
 | State | Body | How it is entered |
 |---|---|---|
-| Inactive | read view: the whole note; first line only when folded | default |
+| Inactive | read view, at most 5 lines (#339); the title only when folded | default; leaving a card (focus out, a press outside, Esc, another card) |
 | Focused | read view + focus ring; the card is the list's focused item | Tab into the stack, Up/Down, Esc from Editing |
-| Editing | the editor host, caret placed | click, Enter or F2 on a focused card, Ctrl+N (new card) |
+| Editing | the editor host, at most 10 lines (#326), caret placed | **one click**, Enter or F2 on a focused card, Ctrl+N (new card) |
+| Expanded | the editor at the note's full length (#326) | the card bar's expand button, while editing |
+| Mini | the title and "+ N lines" (a folded card; B12) | the card bar's Fold button; left by the "+ N lines" pill. The card's menu and the chords (Ctrl+Alt+Left / Right, Alt+Shift+Left / Right) do the same |
 
 - **One card is Editing at a time.** Entering Editing on another card leaves the current one, which saves first: the existing save-on-leave rule. Since P2.1, typed text is also written while the user types (ADR-017 §8).
 - Editing a folded card unfolds it, and the unfold is persisted: one rule, no hidden "temporarily unfolded" state. This is provisional until SideNotes' behaviour is observed; it can change without touching the domain.
@@ -137,6 +139,47 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   text; total), no note content and no ids. `Invoke-NoteStack.ps1` case 61 asks for a median total of at most 120 ms with 5
 >   switches; `Invoke-Motion.ps1` case 9 checks the traced durations are within the tokens' values. Not yet run: PENDING.
 
+> **Amended 2026-12-02 (#339): the card model.** The owner's feedback on the preview build, with Microsoft Sticky Notes as the
+> reference: cards have one predictable size, and a click means one thing.
+>
+> ```
+> inactive                 one click                 editing                 expand button          expanded
+> ┌─────────────┐   ─────────────────────>   ┌─────────────┐   ──────────────────────>   ┌─────────────┐
+> │ 5 lines     │                            │ 10 lines    │                             │ full note   │
+> │ (clipped)   │   <─────────────────────   │ + bar       │   <──────────────────────   │ + bar       │
+> └─────────────┘   leaving: focus out,      └─────────────┘                             └─────────────┘
+>       │           a press outside, Esc,
+>       │           another card
+>       │ the bar's Fold button (the menu and the chords too)
+>       ▼
+> ┌─────────────┐
+> │ title       │   mini view: left by the "+ N lines" pill (the menu and the chords too)
+> │ + N lines   │
+> └─────────────┘
+> ```
+>
+> - **Inactive is at most 5 lines.** The read view is capped at `NoteText.ReadHeight(NoteText.ReadLines, lineHeight)`, 5 lines
+>   of the note text's own line (`NoteSpacing.EffectiveLine`: the size, the line height and paragraph spacing presets, and the
+>   font's own height, measured, for Normal), as its `MaxHeight`, and clipped to it. The same line as the editing card's
+>   10 lines (`EditHeight`), so a card is as tall inactive as half of what it is editing. A cap, not a height: a shorter note is
+>   as tall as its text. The "Empty note" label, high contrast and the theme are as before; paper (#248) and a note saved as a picture (#254) are the whole note: only the card's view says `IsCard`.
+> - **One cap, no special case.** The read view asks what a block is for nothing here. A note with two pictures shows the first
+>   (and part of it if it is tall); the second is below the cap and clipped. The text is measured as tall as it is and cut,
+>   not given the cap as its available height: a RichTextBlock given a finite height drops what does not fit by whole lines, and
+>   a picture taller than what is left would vanish rather than be shown as far as it goes. The picture preview (#268) is
+>   unchanged: Space on a card previews every picture of the note, the clipped ones too. (The read view's older limits on
+>   a picture's own size, 160 DIPs tall and at most four drawn, are about the cost of a picture, not about the card's size, and
+>   stay.)
+> - **No double click on a note card.** B12's double-click fold and unfold (#190) is removed: its second-press handler, its
+>   bookkeeping and Core's `DoubleClick` rule, which nothing else used. A second click is a click in the editor, and a
+>   double-click there selects a word, as the editor does. Folders keep the double click to open (J7, C4).
+> - **The mini view is entered and left by buttons on the mouse's side:** the card bar's Fold button and the "+ N lines" pill.
+>   The card's menu and the keyboard chords are not mouse gestures and stay; they are in `docs/product/shortcuts.md`.
+> - **Motion.** The change between 5 and 10 lines is the card change of #337: the cards below move (`Translation.Y`) and the
+>   card's content fades in, in `SetEditing`; no `Height` is animated.
+> - **Not yet run:** `Invoke-NoteStack.ps1` case 62 (a 40-line note is about 5 lines tall inactive and about 10 editing; a
+>   double click does not fold it; leaving returns it to 5; a note with two pictures shows one, at most the cap). PENDING.
+
 ### 3. The editor-host seam (the P2 boundary)
 
 `NoteEditorHost` (Noto.Windows) is the only thing that edits text. Everything outside it sees this surface and nothing else:
@@ -189,7 +232,7 @@ The **read view** has the same kind of seam: one method builds a card's body fro
 
 ### 6. Pointer
 
-- Clicking a card edits it. Single-click versus double-click (J7) applies to **folders** only: a note does not "open", it is edited in place. The Settings description changes from "Folders and notes" to "Folders" in P1.3.
+- Clicking a card edits it, at 10 lines (#339). Single-click versus double-click (J7) applies to **folders** only: a note does not "open", it is edited in place, and a note card has no double click. The Settings description changes from "Folders and notes" to "Folders" in P1.3.
 - Right-click opens the context menu.
 - Drag reorders (P1.9).
 
