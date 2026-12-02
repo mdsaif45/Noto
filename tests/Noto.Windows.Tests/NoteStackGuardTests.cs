@@ -406,28 +406,35 @@ public sealed class NoteStackGuardTests
     }
 
     [Fact]
-    public void A_double_click_folds_a_card_that_was_not_being_edited_and_never_one_already_in_the_editor()
+    public void A_note_card_has_no_double_click_so_a_second_click_is_the_editors_and_the_mini_view_is_entered_by_buttons()
     {
-        // B12 (#190): decided on the second press, which the editor opened by the first click handles, so handled too.
-        Assert.Contains(
-            "NoteList.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnNoteListPointerPressed), handledEventsToo: true);",
-            Main,
-            StringComparison.Ordinal);
+        // #339 replaces B12's double-click fold (#190): none of its code is left. One click edits the card
+        // (OnNoteListTapped); a second click lands in the editor, which selects a word on a double-click.
+        foreach (string gone in new[] { "_cardClick", "_foldedByClickAt", "OnNoteListPointerPressed", "DoubleClick.IsSecond", "PointerPressedEvent", "record struct CardClick" })
+        {
+            Assert.DoesNotContain(gone, Main, StringComparison.Ordinal);
+        }
 
-        // Only a click that began editing a card can start a double-click; a click in the editor began nothing.
+        Assert.False(File.Exists(Path.Join(Path.GetDirectoryName(Windows)!, "Noto.Core", "Workspace", "DoubleClick.cs")), "The double-click rule is only for the fold it was written for.");
+
         string tapped = Body(Main, "OnNoteListTapped");
-        Assert.Matches(@"bool wasFolded = card\.IsFolded;\s*EditCard\(card\.Id, CaretPlacement\.End\);\s*_cardClick = _stack\.Editing is \{ \} editing && editing\.Value == card\.Id", tapped);
-        Assert.Matches(@"if \(Environment\.TickCount64 - _foldedByClickAt <= _system\.DoubleClickTime\)\s*\{\s*e\.Handled = true;\s*return;\s*\}", tapped);
-        Assert.True(tapped.IndexOf("_foldedByClickAt", StringComparison.Ordinal) < tapped.IndexOf("EditCard(", StringComparison.Ordinal), "The second click's tap would edit the folded card again.");
+        Assert.DoesNotContain("Fold", tapped, StringComparison.Ordinal);
+        Assert.Matches(@"is NoteCard \{ IsEditing: false \} card\)\s*\{\s*e\.Handled = true;\s*EditCard\(card\.Id, CaretPlacement\.End\);\s*\}", tapped);
+        Assert.Null(MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "NoteList").Attribute("DoubleTapped"));
+        Assert.DoesNotContain(Card().DescendantsAndSelf().SelectMany(e => e.Attributes()), a => a.Name.LocalName is "DoubleTapped" or "PointerPressed");
 
-        // The second press: the left button, soon and close (Windows' rule, in Core), on the card the first click edited.
-        // The click is used once; the card leaves editing, saved, and toggles from what it was before the first click.
-        string pressed = Body(Main, "OnNoteListPointerPressed");
-        Assert.Contains("!point.Properties.IsLeftButtonPressed", pressed, StringComparison.Ordinal);
-        Assert.Contains("_cardClick = null;", pressed, StringComparison.Ordinal);
-        Assert.Contains("_stack.Editing is not { } editing || editing.Value != first.Id", pressed, StringComparison.Ordinal);
-        Assert.Contains("DoubleClick.IsSecond(first.At, first.Position.X, first.Position.Y, now, point.Position.X, point.Position.Y, _system.DoubleClickTime)", pressed, StringComparison.Ordinal);
-        Assert.Matches(@"_foldedByClickAt = now;\s*if \(TryEndEdit\(\)\)\s*\{\s*FoldCard\(first\.Id, folded: !first\.WasFolded\);", pressed);
+        // Folders keep the double click to open (J7, C4).
+        Assert.Contains("private void OnFolderListDoubleTapped(", Main, StringComparison.Ordinal);
+        Assert.Contains("_enteredByClickAt = Environment.TickCount64;", Body(Main, "OnFolderListTapped"), StringComparison.Ordinal);
+
+        // The mini view, on the mouse's side, is two buttons: the card bar's Fold and the "+ N lines" pill. The menu's items
+        // and the chords are not mouse gestures and stay (docs/product/shortcuts.md).
+        Assert.Equal("OnFoldCardClick", (string?)Named(Card(), "CardFoldButton").Attribute("Click"));
+        Assert.Equal("OnUnfoldPillClick", (string?)Named(Card(), "UnfoldPill").Attribute("Click"));
+        Assert.Contains("FoldCard(card.Id, folded: true);", Body(Main, "OnFoldCardClick"), StringComparison.Ordinal);
+        Assert.Contains("FoldCard(card.Id, folded: false);", Body(Main, "OnUnfoldPillClick"), StringComparison.Ordinal);
+        Assert.Contains("FoldCard(id, fold);", Body(Main, "OnNoteListPreviewKeyDown"), StringComparison.Ordinal);
+        Assert.Contains("FoldCard(card.Id, folded: true)", Body(Main, "OnNoteListContextRequested"), StringComparison.Ordinal);
     }
 
     [Fact]

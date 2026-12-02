@@ -26,10 +26,12 @@ public sealed class EditHeightGuardTests
 
         // A line is what the text is styled with: the size, the family, and the two spacing presets (#234), and the font's
         // own height only for Normal, measured from the same family and size.
-        string measure = Body(Height, "MeasureLineHeight");
-        Assert.Contains("NoteText.EffectiveLineHeight(NoteSpacing.LineHeight, NoteSpacing.Paragraphs, FontSize, own)", measure, StringComparison.Ordinal);
-        Assert.Contains("if (NoteSpacing.LineMultiple <= 0)", measure, StringComparison.Ordinal);
-        Assert.Contains("FontFamily = _mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize = FontSize", measure, StringComparison.Ordinal);
+        // The one measure (NoteSpacing.EffectiveLine) is the read view's too (#339): a card reads and edits in one pitch.
+        Assert.Contains("NoteSpacing.EffectiveLine(_mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize)", Height, StringComparison.Ordinal);
+        string measure = Body(File.ReadAllText(Path.Join(Windows, "NoteSpacing.cs")), "EffectiveLine");
+        Assert.Contains("NoteText.EffectiveLineHeight(LineHeight, Paragraphs, size, own)", measure, StringComparison.Ordinal);
+        Assert.Contains("if (LineMultiple <= 0)", measure, StringComparison.Ordinal);
+        Assert.Contains("FontFamily = family, FontSize = size", measure, StringComparison.Ordinal);
 
         // Every way the text's look changes (size, family, spacing, theme, mode) restyles all, which sets the height again;
         // a note starts collapsed.

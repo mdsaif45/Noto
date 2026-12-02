@@ -555,6 +555,7 @@
                                 -->
                                 <local:MarkdownReadView
                                     x:Name="CardReadView"
+                                    IsCard="True"
                                     Visibility="{x:Bind ReadVisibility, Mode=OneWay}"
                                     Grid.Column="0"
                                     MarkupBrush="{ThemeResource TextSecondaryBrush}"
