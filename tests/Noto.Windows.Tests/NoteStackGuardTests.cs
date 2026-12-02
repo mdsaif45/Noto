@@ -474,8 +474,7 @@ public sealed class NoteStackGuardTests
             "A card is checked before the root.");
         Assert.Matches(@"ReferenceEquals\(node, WorkspaceRoot\)\)\s*\{\s*return true;", cards);
 
-        // The double-click fold and the card click that edits are untouched: the press leaves them to their handlers.
-        Assert.Contains("OnNoteListPointerPressed", Main, StringComparison.Ordinal);
+        // The card click that edits is untouched, and no double-click state is read here (#339 removed the card's double-click).
         Assert.DoesNotContain("_cardClick", outside, StringComparison.Ordinal);
         Assert.DoesNotContain("_foldedByClickAt", outside, StringComparison.Ordinal);
 
