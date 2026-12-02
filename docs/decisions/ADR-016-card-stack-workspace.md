@@ -68,7 +68,7 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 - **One card is Editing at a time.** Entering Editing on another card leaves the current one, which saves first: the existing save-on-leave rule. Since P2.1, typed text is also written while the user types (ADR-017 §8).
 - Editing a folded card unfolds it, and the unfold is persisted: one rule, no hidden "temporarily unfolded" state. This is provisional until SideNotes' behaviour is observed; it can change without touching the domain.
 
-> **Amended 2026-12-02 (#326): the Editing state is 10 lines tall, and the page scrolls, never the note.** Microsoft Sticky
+> **Amended 2026-12-02 (#326): the Editing state is 10 lines tall, the note scrolls inside it without a bar, and the page has the only bar.** Microsoft Sticky
 > Notes, the reference for the stack, has no scroll bar inside a note; Noto now matches it.
 >
 > ```
@@ -80,7 +80,7 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 > ├───────────────────────────────────┤         ├───────────────────────────────────┤
 > │ bar: colour format [expand] fold  │         │ bar: colour format [collapse] ... │
 > └───────────────────────────────────┘         └───────────────────────────────────┘
-> no scroll bar in the note; the wheel scrolls the page; the caret scrolls the note
+> no scroll bar in the note; the wheel scrolls the note, then the page; the caret scrolls the note
 > ```
 >
 > - **Height.** The editor is at most `NoteText.EditHeight(10, lineHeight, expanded)`: 10 lines, where a line is the note
@@ -88,9 +88,13 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   height and paragraph spacing; the font's own line height, measured, for Normal). A cap, not a height: a shorter note is as
 >   tall as its text. Nothing about the stack's own height enters (it did before: the editor was capped at the stack's height
 >   less the card's chrome and scrolled inside the card).
-> - **Beyond 10 lines** the text is reached by the caret: the editor's own scroller follows it (typing, arrow keys, Find, a
->   caret placed by a search hit, Ctrl+N). That scroller has no bar and no scrolling of the user's own: a mouse wheel, touch or
->   pen drag over a note moves the page, the list. Never nested scrolling. The only scroll bar is the page's.
+> - **Beyond 10 lines** the text is reached by the caret (typing, arrow keys, Find, a caret placed by a search hit, Ctrl+N)
+>   and by the mouse wheel. The editor's own scroller has no bar, so the page's is the only scroll bar: no nested bar.
+>   **The wheel over the editing card scrolls the note** (three lines of its text a notch) while the note can scroll the way
+>   the wheel turned; at the note's top or bottom, or when the note fits its 10 lines, or is expanded (the card has no
+>   overflow), it scrolls the page: the standard chaining (`NoteText.WheelTarget`, decided in Core). The first version of
+>   this amendment sent every wheel to the page, which the owner rejected the same day: he asked for the bar to go, not the
+>   scrolling. Touch and pen pans over the card still move the page.
 > - **Expand / collapse.** A button on the card's bar (Segoe Fluent FullScreen / BackToWindow; tooltip and accessible name
 >   "Show full note" / "Show 10 lines") shows the note at its full length, the card growing as an editing card did before the
 >   cap, and back. It is hidden, not disabled, on a note not longer than 10 lines (half a line of tolerance, because the

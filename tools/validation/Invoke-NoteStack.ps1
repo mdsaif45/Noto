@@ -101,7 +101,8 @@
 
     60  #326: a 40-line note being edited has an editor about 10 lines tall (within a line), shows line 1 and not line 40,
         has its caret line in view at the end of the text, and its card has no scroll bar element; the mouse wheel over the
-        editor scrolls the stack and not the note; typing at the last line keeps the caret in view; the card bar's Show
+        editor scrolls the note (its visible top line moves, the stack's offset does not) and, at the note's end, the stack;
+        typing at the last line keeps the caret in view; the card bar's Show
         full note makes the editor taller (the button becomes Show 10 lines) and Show 10 lines returns it with the caret in
         view; a note that becomes shorter than 10 lines has no button and is collapsed again when it grows; a one-line note
         offers no button when edited again
@@ -1040,7 +1041,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Enter-Folder
 
     # 60 - #326: the card being edited is 10 lines tall with no scroll bar inside it; the caret keeps its line in view;
-    # the mouse wheel over it scrolls the stack; Show full note / Show 10 lines
+    # the mouse wheel over it scrolls the note, then the stack at the note's end; Show full note / Show 10 lines
     $TP60 = [System.Windows.Automation.TextPattern]
     $lines60 = (1..40 | ForEach-Object { 'L{0:D2}' -f $_ }) -join "`n"
     function Editor60 { Editors | Select-Object -First 1 }
@@ -1069,23 +1070,37 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $bars60 = if ($item60) { @($item60.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ScrollBar))).Count } else { -1 }
     Add-Result $run '60 a 40-line note being edited: the editor is about 10 lines tall (within a line), shows line 1 and not line 40, its caret line is in view at the end of the text, and the card has no scroll bar element' ($endInView -and $tenLines -and $topInView -and $lastHidden -and $bars60 -eq 0) "line pitch=$([int]$pitch60) editor height=$([int]$height60) caret line in view at end=$endInView top in view=$topInView last hidden=$lastHidden scroll bars in the card=$bars60"
 
-    # the wheel over the note moves the stack, not the note: with the note scrolled to its end, the last line is at the same
-    # place in the editor before and after (the stack moves it up, so the bottom row is the one that stays on screen)
-    Send-ToNoto @(0x11) 0x23   # Ctrl+End
-    $last60 = Line60 'L40'
+    # the wheel over the editor scrolls the NOTE first: from its top (Ctrl+Home) a few notches down move the editor's visible
+    # top line (L01 leaves the view, a later line is shown) and leave the stack's scroll offset where it was
     $list60 = (Find-ById 'NoteList').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
     $editorBox = (Editor60).Current.BoundingRectangle
     $over = @([int]($editorBox.X + $editorBox.Width / 2), [int]($editorBox.Y + $editorBox.Height / 2))
-    $offsetBefore = $last60.Y - $editorBox.Y
+    Send-ToNoto @(0x11) 0x24   # Ctrl+Home
+    Start-Sleep -Milliseconds 400
+    $topBefore = InView60 (Line60 'L01')
     $listBefore = $list60.Current.VerticalScrollPercent
     Fence $over[0] $over[1]
     [void][NotoVal.Win32]::SetCursorPos($over[0], $over[1]); Start-Sleep -Milliseconds 200
     foreach ($notch in 1..3) { [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 250 }
     Start-Sleep -Milliseconds 600
     $listAfter = $list60.Current.VerticalScrollPercent
+    $topGone = -not (InView60 (Line60 'L01'))
+    $laterShown = InView60 (Line60 'L12')
+    Add-Result $run '60 the mouse wheel over the editor scrolls the note: its visible top line moves and the stack does not' ($topBefore -and $topGone -and $laterShown -and [Math]::Abs($listAfter - $listBefore) -lt 0.001) "L01 in view before=$topBefore L01 gone after=$topGone L12 shown=$laterShown stack scroll=$([Math]::Round($listBefore, 3))->$([Math]::Round($listAfter, 3))"
+
+    # at the note's end a further wheel moves the stack (chaining): with the note scrolled to its end, the stack's offset changes
+    # and the note's last line stays at the same place in the editor box
+    Send-ToNoto @(0x11) 0x23   # Ctrl+End
+    Start-Sleep -Milliseconds 400
+    $last60 = Line60 'L40'
+    $offsetBefore = $last60.Y - (Editor60).Current.BoundingRectangle.Y
+    $listBefore = $list60.Current.VerticalScrollPercent
+    foreach ($notch in 1..3) { [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 250 }
+    Start-Sleep -Milliseconds 600
+    $listAfter = $list60.Current.VerticalScrollPercent
     $lastAfter = Line60 'L40'
     $noteKept = $last60 -and $lastAfter -and [Math]::Abs(($lastAfter.Y - (Editor60).Current.BoundingRectangle.Y) - $offsetBefore) -le 1
-    Add-Result $run '60 the mouse wheel over the editor scrolls the stack and not the note' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 2))->$([Math]::Round($listAfter, 2)) note kept its lines=$noteKept"
+    Add-Result $run '60 at the end of the note a further wheel over the editor scrolls the stack' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 3))->$([Math]::Round($listAfter, 3)) note kept its lines=$noteKept"
 
     # typing at the last line keeps the caret visible
     Send-ToNoto @(0x11) 0x23   # Ctrl+End

@@ -116,4 +116,36 @@ public static class NoteText
     /// </summary>
     public static bool Overflows(double contentHeight, double collapsedHeight, double lineHeight) =>
         !double.IsInfinity(collapsedHeight) && contentHeight > collapsedHeight + (lineHeight / 2);
+
+    /// <summary>The half DIP a scroller's offset may be off its end by (fractional layout) and still count as at the end.</summary>
+    private const double ScrollEndTolerance = 0.5;
+
+    /// <summary>
+    /// Whether a scroller at <paramref name="offset"/> with <paramref name="scrollableHeight"/> to scroll can move in the
+    /// direction of a mouse wheel turn (#326): a positive <paramref name="wheelDelta"/> is a turn away from the user,
+    /// which scrolls up (the offset falls), a negative one scrolls down. Within half a DIP of an end it is at that end.
+    /// </summary>
+    public static bool CanScroll(double offset, double scrollableHeight, int wheelDelta) =>
+        wheelDelta > 0 ? offset > ScrollEndTolerance
+        : wheelDelta < 0 && offset < scrollableHeight - ScrollEndTolerance;
+
+    /// <summary>
+    /// What a mouse wheel turn over the card being edited scrolls (#326): the note's own content while it can scroll that
+    /// way, else the page (the standard chaining: at the note's top or bottom, or when the note fits its 10 lines, or is
+    /// expanded and has nothing to scroll).
+    /// </summary>
+    /// <param name="canScrollInDirection">The note's scroller can move the way the wheel turned (<see cref="CanScroll"/>).</param>
+    /// <param name="overflows">The note is longer than the editor is tall, so it has content to scroll.</param>
+    public static WheelScrollTarget WheelTarget(bool canScrollInDirection, bool overflows) =>
+        canScrollInDirection && overflows ? WheelScrollTarget.Editor : WheelScrollTarget.Page;
+}
+
+/// <summary>What a wheel turn over the card being edited scrolls (<see cref="NoteText.WheelTarget"/>).</summary>
+public enum WheelScrollTarget
+{
+    /// <summary>The note's own content, in its card.</summary>
+    Editor,
+
+    /// <summary>The page: the stack of cards.</summary>
+    Page,
 }

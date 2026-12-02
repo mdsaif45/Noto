@@ -86,8 +86,8 @@ format or behavior. Breaking changes are always called out explicitly.
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
 - A note you are editing is 10 lines tall, in the note's own font size, line height and paragraph spacing, and the page
-  is the only thing that scrolls: there is no scroll bar inside a note, and the mouse wheel, touch or pen over it moves the
-  list. Text beyond the 10 lines is reached with the caret (typing, arrow keys, Find). A button on the card's bar,
+  has the only scroll bar: there is none inside a note. The mouse wheel over a note scrolls its text, and at its top or
+  bottom the list; touch or pen over it moves the list. Text beyond the 10 lines is also reached with the caret (typing, arrow keys, Find). A button on the card's bar,
   *Show full note* / *Show 10 lines*, shows the note at its full length and back; a note of 10 lines or fewer has no button.
   A shorter note is as tall as its text, and a new note starts at 10 lines (#326).
 
