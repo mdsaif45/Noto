@@ -40,6 +40,10 @@ internal sealed partial class MarkdownReadView : UserControl
     public static readonly DependencyProperty MarkBrushProperty = Property(nameof(MarkBrush), typeof(Brush));
     public static readonly DependencyProperty MarkTextBrushProperty = Property(nameof(MarkTextBrush), typeof(Brush));
 
+    /// <summary>Whether this is a card's read view, the one capped at 5 lines (#339); the picture of a note, and paper, are whole.</summary>
+    public static readonly DependencyProperty IsCardProperty = DependencyProperty.Register(
+        nameof(IsCard), typeof(bool), typeof(MarkdownReadView), new PropertyMetadata(false, (d, _) => ((MarkdownReadView)d).ApplyCap()));
+
     public static readonly DependencyProperty ModeProperty = DependencyProperty.Register(
         nameof(Mode), typeof(NoteMode), typeof(MarkdownReadView), new PropertyMetadata(NoteMode.Markdown, (d, _) => ((MarkdownReadView)d).Render()));
 
@@ -250,8 +254,64 @@ internal sealed partial class MarkdownReadView : UserControl
         set => SetValue(ModeProperty, value);
     }
 
+    /// <summary>
+    /// A card's read view (#339): at most 5 lines of the note, the rest clipped. Off for a note saved as a picture (#254),
+    /// which is laid out whole, and for paper.
+    /// </summary>
+    public bool IsCard
+    {
+        get => (bool)GetValue(IsCardProperty);
+        set => SetValue(IsCardProperty, value);
+    }
+
     private static DependencyProperty Property(string name, Type type) =>
         DependencyProperty.Register(name, type, typeof(MarkdownReadView), new PropertyMetadata(null, (d, _) => ((MarkdownReadView)d).Render()));
+
+    private readonly RectangleGeometry _clip = new();
+
+    /// <summary>
+    /// A card that is not being edited shows at most 5 lines of its note (#339, ADR-016 §2): <see cref="NoteText.ReadHeight"/>
+    /// of the note text's own line (<see cref="NoteSpacing.EffectiveLine"/>, the editing card's measure), as this view's
+    /// <see cref="FrameworkElement.MaxHeight"/>. One cap for every block: nothing here asks what a block is, so a picture
+    /// that is taller than what is left of the 5 lines is cut like a long paragraph is. Only a card's view (<see cref="IsCard"/>) is
+    /// capped: paper and the picture of a note are the whole note.
+    /// Set on every render, which every change of the font, size, spacing, mode or text causes.
+    /// </summary>
+    private void ApplyCap() =>
+        MaxHeight = _paper is null && IsCard
+            ? NoteText.ReadHeight(NoteText.ReadLines, NoteSpacing.EffectiveLine(Mode == NoteMode.Code ? (FontFamily)Application.Current.Resources["FontFamilyCode"] : FontFamily, FontSize))
+            : double.PositiveInfinity;
+
+    /// <summary>
+    /// Under a cap the note is measured as tall as it is and cut afterwards. A RichTextBlock given a finite height drops
+    /// what does not fit by whole lines, and a picture taller than what is left of the cap would vanish instead of being
+    /// shown as far as it goes. <see cref="FrameworkElement.MaxHeight"/> limits what this view asks for.
+    /// </summary>
+    protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size availableSize)
+    {
+        if (double.IsInfinity(MaxHeight))
+        {
+            return base.MeasureOverride(availableSize);
+        }
+
+        _view.Measure(new Windows.Foundation.Size(availableSize.Width, double.PositiveInfinity));
+        return new Windows.Foundation.Size(_view.DesiredSize.Width, Math.Min(_view.DesiredSize.Height, MaxHeight));
+    }
+
+    /// <summary>Under a cap the text is arranged at its own height and clipped to the card's: nothing shows below the 5 lines.</summary>
+    protected override Windows.Foundation.Size ArrangeOverride(Windows.Foundation.Size finalSize)
+    {
+        if (double.IsInfinity(MaxHeight))
+        {
+            Clip = null;
+            return base.ArrangeOverride(finalSize);
+        }
+
+        _view.Arrange(new Windows.Foundation.Rect(0, 0, finalSize.Width, Math.Max(finalSize.Height, _view.DesiredSize.Height)));
+        _clip.Rect = new Windows.Foundation.Rect(0, 0, finalSize.Width, finalSize.Height);
+        Clip = _clip;
+        return finalSize;
+    }
 
     private void Render()
     {
@@ -262,6 +322,7 @@ internal sealed partial class MarkdownReadView : UserControl
         _spacing = (NoteSpacing.LineHeight, NoteSpacing.Paragraphs);
         _chips = ShowsColorChips;
         _pictures.Clear();
+        ApplyCap();
         string source = Source ?? string.Empty;
 
         // A note with nothing in it reads "Empty note" (#256), quiet in the secondary colour, not a blank row; in high

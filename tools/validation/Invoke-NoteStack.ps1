@@ -74,9 +74,9 @@
         focus kept, nothing else folded; Alt+Shift+Left in the editor saves, folds and leaves editing; in the editor
         Alt+Shift+Down edits the next card and Alt+Shift+Up returns, its text kept
     50  #190: the list bar's More menu (named) folds every card, then unfolds every card, each item disabled when it would
-        change nothing; a double-click on a card that is not being edited (its title) folds it and leaves it not
-        editing, focus on it; a second double-click unfolds it; a double-click inside the editor of a card already being
-        edited stays the editor's: it neither folds nor leaves editing
+        change nothing. #339: a double-click on a card that is not being edited does not fold it (it edits it, once,
+        unfolded); a double-click inside the editor of a card already being edited stays the editor's: it neither folds
+        nor leaves editing
     51  #187 (B3, D43): Shift+F10 on the + button: New note and New note from clipboard, the second disabled with
         nothing on the clipboard; with text on it, choosing it makes one new note holding that text, editing, stored on
         Escape. The clipboard is set with Set-Clipboard and the user's text restored afterwards
@@ -115,6 +115,11 @@
     61  #337: switching the editing card A -> B and back, five times, in the 43-card folder: Noto's "Noto.Card switch" trace
         line has a total of at most 120 ms (median of the five), B's editor is focused with one editor in the stack, and A
         reads (its card shows no editor); the trace line carries no note text
+    62  #339: the card model. A 40-line note's card, not being edited, is about 5 lines tall (within a line: its height
+        exceeds a one-line card's by about 4 line pitches, the pitch measured in its editor); one click opens it with an
+        editor about 10 lines tall; a double-click on it does not fold it (not folded, one editor, no "Folded" in its
+        help text); leaving it (Escape) returns the card to its 5-line height; a note with two pictures shows one: its
+        card is no taller than the 5-line card (both pictures would be taller than 5 lines)
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
@@ -843,7 +848,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Add-Result $run '49 in the editor Alt+Shift+Down edits the next card, Alt+Shift+Up returns to it with its text' ($null -ne $next -and $wentNext -and (Editors).Count -eq 1 -and (Editor-Value) -eq $typed -and (Focused) -match 'id=NoteEditor') "next='$next' got='$nextSaid' back=$(Editor-Value) focus=$(Focused)"
     Send-ToNoto @() 0x1B
 
-    # 50 - #190: the list bar's menu folds all and unfolds all; a double-click folds a card that is not being edited
+    # 50 - #190: the list bar's menu folds all and unfolds all; #339: a double-click does not fold a card
     $menuButton = Find-ById 'NoteListMenuButton'
     $menuName = $menuButton.Current.Name
     $total = ActiveCount
@@ -859,14 +864,14 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @() 0x1B   # closes the menu
     Add-Result $run '50 the list bar''s More menu folds every card, then unfolds every card; each disabled when it would change nothing' ($menuName -eq 'More' -and $foldedAll -eq $total -and -not $foldOffered -and $unfoldOffered -and $leftFolded -eq 0 -and -not $unfoldAgain) "name=$menuName folded=$foldedAll/$total offered fold=$foldOffered unfold=$unfoldOffered after=$leftFolded unfold again=$unfoldAgain"
 
-    # A one-line card, so its centre is its title.
+    # A one-line card, so its centre is its title. #339: a note card has no double-click of its own, so a double-click edits it
+    # (its first click does), once, and folds nothing.
     $c = Cards | Where-Object { $_.Current.Name -like 'Filler *' -and -not $_.Current.IsOffscreen } | Select-Object -First 1
     $name = Get-RowTitle $c.Current.Name; $id = IdOf $name; $xy = Centre $c
     Double-Click $xy[0] $xy[1]
-    $folded = (Flag $id 'IsFolded') -eq 1; $notEditing = (Editors).Count -eq 0; $focus = Focused-Name; $help = Card-Help $name
-    $xy = Centre (Card $name)
-    Double-Click $xy[0] $xy[1]
-    Add-Result $run '50 a double-click on a card''s title folds it, not editing, focus on it; a second unfolds it' ($folded -and $notEditing -and $focus -eq $name -and $help -match 'Folded' -and (Flag $id 'IsFolded') -eq 0 -and (Editors).Count -eq 0 -and (Stored $id) -eq $name) "card=$name folded=$folded editors=$((Editors).Count) focus=$focus help='$help' unfolded=$((Flag $id 'IsFolded') -eq 0) db=$(Stored $id)"
+    Start-Sleep -Milliseconds 600
+    Add-Result $run '50 a double-click on a card does not fold it: it is edited once, unfolded, and stays editing' ((Flag $id 'IsFolded') -eq 0 -and (Editors).Count -eq 1 -and (Editor-Value) -eq $name -and (Card-Help $name) -notmatch 'Folded') "card=$name folded=$(Flag $id 'IsFolded') editors=$((Editors).Count) value=$(Editor-Value) help='$(Card-Help $name)'"
+    Send-ToNoto @() 0x1B
 
     # In a card already being edited (past the double-click time), a double-click is the editor's.
     Edit-Card $name
@@ -1227,6 +1232,80 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         Send-ToNoto @() 0x1B
     }
     finally { $log61.Dispose() }
+
+    # 62 - #339: the card model. Not being edited a card is at most 5 lines, editing 10; one click edits, a double-click folds
+    # nothing, leaving returns to 5; a note with two pictures shows one (its card is no taller than the 5-line cap).
+    # Heights are compared with a one-line card's, which has the same chrome: the difference is lines, not pixels.
+    $lines62 = (1..40 | ForEach-Object { 'L{0:D2}' -f $_ }) -join "`n"
+    function Height62($Card) { if ($Card) { $Card.Current.BoundingRectangle.Height } else { -1 } }
+    function Click62($Card) {
+        $at = Centre $Card
+        Fence $at[0] $at[1]
+        [void][NotoVal.Win32]::SetCursorPos($at[0], $at[1]); Start-Sleep -Milliseconds 150
+        [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
+    }
+    Edit-Card 'Saved by Back'
+    Set-EditorText $lines62
+    Start-Sleep -Milliseconds 1200
+    Send-ToNoto @(0x11) 0x24   # Ctrl+Home
+    $top62 = Line60 'L01'; $second62 = Line60 'L02'
+    $pitch62 = if ($top62 -and $second62) { $second62.Y - $top62.Y } else { 0 }
+    Send-ToNoto @() 0x1B       # saves, leaves: the card reads
+    Start-Sleep -Milliseconds 1000
+    $one62 = Cards | Where-Object { $_.Current.Name -like 'Filler *' -and -not $_.Current.IsOffscreen } | Select-Object -First 1
+    $oneHeight62 = Height62 $one62
+    $tall62 = Card 'L01'
+    $inactive62 = Height62 $tall62
+    $fiveLines = $pitch62 -gt 0 -and $oneHeight62 -gt 0 -and [Math]::Abs(($inactive62 - $oneHeight62) - 4 * $pitch62) -le $pitch62
+    Add-Result $run '62 a 40-line note''s card, not being edited, is about 5 lines tall (a one-line card plus 4 line pitches, within a line)' $fiveLines "pitch=$([int]$pitch62) one-line card=$([int]$oneHeight62) 40-line card=$([int]$inactive62) extra=$([int]($inactive62 - $oneHeight62)) expected=$([int](4 * $pitch62))"
+
+    Click62 (Card 'L01')
+    $editorHeight62 = if (Editors) { (Editor60).Current.BoundingRectangle.Height } else { -1 }
+    Add-Result $run '62 one click on the card opens it for editing, the editor about 10 lines tall (within a line)' ((Editors).Count -eq 1 -and $pitch62 -gt 0 -and [Math]::Abs($editorHeight62 - 10 * $pitch62) -le $pitch62) "editors=$((Editors).Count) editor height=$([int]$editorHeight62) 10 lines=$([int](10 * $pitch62))"
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 800
+
+    $id62 = [string](Sql $script:data "SELECT Id FROM Notes WHERE Content LIKE 'L01%' AND DeletedAt IS NULL" @{} -Scalar)
+    $at = Centre (Card 'L01')
+    Double-Click $at[0] $at[1]
+    Start-Sleep -Milliseconds 800
+    Add-Result $run '62 a double-click on the card does not fold it: not folded, one editor, no "Folded" in its help text' ($id62 -ne '' -and (Flag $id62 'IsFolded') -eq 0 -and (Editors).Count -eq 1 -and (Card-Help 'L01') -notmatch 'Folded') "folded=$(Flag $id62 'IsFolded') editors=$((Editors).Count) help='$(Card-Help 'L01')'"
+
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 1000
+    $again62 = Height62 (Card 'L01')
+    Add-Result $run '62 leaving the card (Escape) returns it to its 5-line height' ((Editors).Count -eq 0 -and [Math]::Abs($again62 - $inactive62) -le 1) "editors=$((Editors).Count) height=$([int]$inactive62)->$([int]$again62)"
+
+    # Two tall pictures: both would be about 320 DIPs, far more than the 5-line cap (about 100 DIPs). Written as the note's own
+    # text, drawn from the data root's attachments; the card shows the first, cut at the cap.
+    Add-Type -AssemblyName System.Drawing
+    $attachments62 = Join-Path $script:data 'attachments'; New-Item -ItemType Directory -Force $attachments62 | Out-Null
+    $pics62 = '01J00000000000000000000P01', '01J00000000000000000000P02'
+    foreach ($p in $pics62) {
+        $file = Join-Path $attachments62 "$p.png"
+        Assert-UnderRun $run $file
+        $bmp = New-Object System.Drawing.Bitmap 160, 320
+        try {
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            try { $g.Clear([System.Drawing.Color]::FromArgb(255, 255, 0, 0)) } finally { $g.Dispose() }
+            $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+        }
+        finally { $bmp.Dispose() }
+    }
+    Send-ToNoto @(0x11) 0x4E   # Ctrl+N
+    Start-Sleep -Milliseconds 600
+    Set-EditorText ("Pair`n![first]($('attachments/' + $pics62[0] + '.png'))`n![second]($('attachments/' + $pics62[1] + '.png'))")
+    Start-Sleep -Milliseconds 1200
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 2000   # the pictures decode and draw
+    $pair62 = Height62 (Card 'Pair')
+    Add-Result $run '62 a note with two pictures shows one: its card is no taller than the 5-line card, and taller than a one-line card' ($pair62 -gt 0 -and $pair62 -le $inactive62 + 1 -and $pair62 -gt $oneHeight62 + $pitch62) "pair card=$([int]$pair62) 5-line card=$([int]$inactive62) one-line card=$([int]$oneHeight62)"
+
+    # the 40-line note becomes the one-line "Saved by Back" again, which case 18 edits
+    Edit-Card 'L01'
+    Set-EditorText 'Saved by Back'
+    Start-Sleep -Milliseconds 1200
+    Send-ToNoto @() 0x1B
 
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'

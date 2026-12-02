@@ -79,6 +79,9 @@ public static class NoteText
     /// <summary>How many lines the card being edited shows before the rest is reached by the caret (#326, ADR-016 §2).</summary>
     public const int CollapsedLines = 10;
 
+    /// <summary>How many lines a card that is not being edited shows of its note (the owner's card model, #339, ADR-016 §2).</summary>
+    public const int ReadLines = 5;
+
     /// <summary>
     /// What one line of the note text takes up in the editor, in DIPs (#326): its line height plus the space after its
     /// paragraph. A line of a note is usually a paragraph of its own, so this is the pitch 10 lines are measured in.
@@ -106,6 +109,19 @@ public static class NoteText
         ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
 
         return expanded || !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
+    }
+
+    /// <summary>
+    /// The tallest a card's read view is (#339): <paramref name="lines"/> lines of <paramref name="lineHeight"/>
+    /// (<see cref="EffectiveLineHeight"/>, the same line the editor's <see cref="EditHeight"/> counts). A cap, not a
+    /// height: a note shorter than that is as tall as its text, and whatever is taller, a picture or any block, is cut
+    /// there. No limit while no line height is known yet (not laid out).
+    /// </summary>
+    public static double ReadHeight(int lines, double lineHeight)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
+
+        return !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
     }
 
     /// <summary>

@@ -10,6 +10,14 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ## [Unreleased]
 
+### Changed
+
+- A note that is not being edited shows at most 5 lines, whatever it holds: a note with two pictures shows the first. One
+  click on it edits it at 10 lines, the expand button on its bar shows the whole note, and leaving it shows 5 lines again.
+  There is no double-click on a note any more, so a second click is a click in the editor; the mini view (the title and
+  "+ N lines") is entered by the bar's Fold button and left by the "+ N lines" pill, and the menu and shortcuts for it are
+  unchanged. A double-click on a folder still opens it (#339).
+
 ### Added
 
 - Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
@@ -73,8 +81,7 @@ format or behavior. Breaking changes are always called out explicitly.
 - Two more global shortcuts, off by default and rebindable in Settings › Shortcuts: *change side*
   (Ctrl+Shift+Win+S) moves Noto to the other edge, and *keep open* (Ctrl+Shift+Win+K) turns Keep Noto open on or off.
   Neither shows or hides Noto; Ctrl+D inside Noto is unchanged (#198).
-- The note list's bar has a *More* menu with Fold all and Unfold all, and a double-click on a note that isn't being
-  edited folds or unfolds it; inside a note being edited, a double-click still selects a word (#190).
+- The note list's bar has a *More* menu with Fold all and Unfold all (#190).
 - Settings › Appearance › *Note colour style*: Background tints a coloured note and marks its edge, as before; Bar
   shows only the coloured edge (#191).
 - The note list's **+** button has a menu (right-click or Shift+F10) with *New note from clipboard*, and a picture in a

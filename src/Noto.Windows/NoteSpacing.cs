@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Noto.Core.Workspace;
 
 namespace Noto;
@@ -29,6 +31,24 @@ internal static class NoteSpacing
 
     /// <summary>The space after each paragraph, in DIPs, at the note text's <paramref name="size"/>.</summary>
     internal static double SpaceAfter(double size) => NoteText.SpaceAfter(Paragraphs, size);
+
+    /// <summary>
+    /// One line of the note text in <paramref name="family"/> at <paramref name="size"/>, in the presets now
+    /// (<see cref="NoteText.EffectiveLineHeight"/>): the pitch the editing card's 10 lines and the read view's 5 are
+    /// measured in. Normal keeps the font's own line height, which only the font can say: a probe measures it.
+    /// </summary>
+    internal static double EffectiveLine(FontFamily family, double size)
+    {
+        double own = 0;
+        if (LineMultiple <= 0)
+        {
+            var probe = new TextBlock { Text = "Ag", FontFamily = family, FontSize = size };
+            probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            own = probe.DesiredSize.Height;
+        }
+
+        return NoteText.EffectiveLineHeight(LineHeight, Paragraphs, size, own);
+    }
 
     /// <summary>Whether a heading after the first line keeps its space above.</summary>
     internal static bool SpacesHeadings => NoteText.SpacesHeadings(Paragraphs);

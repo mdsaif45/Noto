@@ -76,22 +76,9 @@ public sealed partial class NoteEditorHost
         QueueTaskMarks();
     }
 
-    /// <summary>
-    /// A line of the note text, from the same settings the text is styled with (<see cref="NoteSpacing"/>, the size and
-    /// family). Normal keeps the font's own line height, which only the font can say: a probe measures it.
-    /// </summary>
-    private double MeasureLineHeight()
-    {
-        double own = 0;
-        if (NoteSpacing.LineMultiple <= 0)
-        {
-            var probe = new TextBlock { Text = "Ag", FontFamily = _mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize = FontSize };
-            probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-            own = probe.DesiredSize.Height;
-        }
-
-        return NoteText.EffectiveLineHeight(NoteSpacing.LineHeight, NoteSpacing.Paragraphs, FontSize, own);
-    }
+    /// <summary>A line of the note text, from the same settings the text is styled with (<see cref="NoteSpacing.EffectiveLine"/>).</summary>
+    private double MeasureLineHeight() =>
+        NoteSpacing.EffectiveLine(_mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize);
 
     /// <summary>
     /// Whether the note is longer than its 10 lines, read after layout from RichEdit's own extent: the button shows only
