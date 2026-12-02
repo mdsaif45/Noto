@@ -7,9 +7,11 @@
         draws, so the page, the lists and the pop-up menus all scroll with the same thin line (the reference is
         Microsoft Sticky Notes).
 
-        IMPLICIT, NOT KEYED. The application merges this dictionary after WinUI's own, and an implicit Style for a type
-        in a later dictionary replaces the framework's, for the bar inside every framework template too (a ScrollViewer
-        creates its bars without naming a style). It is not based on the framework's style: nothing of that template is
+        KEYED AND IMPLICIT (#328). NotoScrollBarStyle is the style, and an unkeyed Style over the same type is
+        based on it. The application merges this dictionary after WinUI's own, so the implicit one should replace the
+        framework's for the bar inside every framework template (a ScrollViewer creates its bars without naming a
+        style), but the owner still saw the framework's bar, so nothing relies on that: Noto.Windows' ScrollBars
+        behaviour sets the keyed style on each bar it finds (ADR-011). It is not based on the framework's style: nothing of that template is
         wanted, and its part names, states and visuals below are the ones the framework's ScrollBar expects, read from
         the Windows App SDK's own generic.xaml (DefaultScrollBarStyle), not guessed.
 
@@ -38,7 +40,7 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <Style TargetType="ScrollBar">
+    <Style x:Key="NotoScrollBarStyle" TargetType="ScrollBar">
         <Setter Property="MinWidth" Value="{StaticResource ScrollBarThickness}" />
         <Setter Property="MinHeight" Value="{StaticResource ScrollBarThickness}" />
         <Setter Property="Background" Value="Transparent" />
@@ -209,5 +211,15 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!--
+        The implicit style: the same style, unkeyed, so every bar that resolves an implicit style takes it. It is not
+        the only way a bar gets the look: whether a bar inside a framework template resolves this one, or the
+        framework's own (an unkeyed ScrollBar style based on DefaultScrollBarStyle, in the dictionaries
+        XamlControlsResources merges), is the framework's to decide and was not seen to work on the owner's screen
+        (2026-12-02). Noto.Windows' ScrollBars behaviour finds each bar and sets NotoScrollBarStyle on it by key, which
+        does not depend on that resolution.
+    -->
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource NotoScrollBarStyle}" />
 
 </ResourceDictionary>

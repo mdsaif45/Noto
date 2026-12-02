@@ -32,8 +32,10 @@
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
         content is pinned Dark under a see-through window, and the chosen theme is set on the drawer below it)
-    22  per theme: the scroll bar is the design system's own (#328): in a folder of many cards, the stack's thumb, idle, is
-        narrower than 10 DIP and is not the framework's thumb colour (the framework hides its bar when idle)
+    22  per theme: the scroll bar is the design system's own (#328): on the note stack (a folder of many cards) AND on
+        Settings (scrolled, so it needs a bar), the thumb, idle, is the custom thumb colour (the overlay at its idle
+        opacity over what is behind it) and narrower than 10 DIP, and is not the framework's thumb colour (the framework
+        hides its bar when idle); a failure prints the sampled pixels
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Visual.ps1 -NotoExe <path>\Noto.exe
@@ -241,22 +243,48 @@ function Colour-Count($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24
     }
     finally { $bmp.Dispose() }
 }
-function Bar-Strip($List, $Card, [double] $Scale) {
+function Bar-Strip($Viewer, [int[]] $Rows, [double] $FillDip, [double] $ScanDip, [double] $Scale) {
     <#
-      The stack's scroll bar thumb as drawn (22, #328), along one card's middle row: the pixels in the list's right 16 DIP
-      that differ from the card's own fill (sampled well inside the card), how wide that is in DIP, and the colour of
-      its middle column.
+      A scroll bar thumb as drawn (22, #328), along the given screen rows of a viewer: on each row, the pixels in the
+      viewer's right $ScanDip that differ from the fill (sampled at $FillDip from its right edge, where nothing but what
+      the thumb lies over is drawn); the row with the most such pixels is the thumb's. Returns that row's fill, how many
+      columns, how wide in DIP, the colour of its middle column, and every sampled pixel as #rrggbb for a failure message.
     #>
     $c = Capture-Window; $bmp = $c.Bitmap
     try {
-        $l = $List.Current.BoundingRectangle; $r = $Card.Current.BoundingRectangle
-        $y = [int]($r.Y + $r.Height / 2) - $c.Top
+        $l = $Viewer.Current.BoundingRectangle
         $right = [Math]::Min([int]($l.X + $l.Width) - $c.Left, $bmp.Width)
-        $fill = $bmp.GetPixel($right - [int](40 * $Scale), $y)
-        $cols = @(for ($x = $right - [int](16 * $Scale); $x -lt $right; $x++) { $p = $bmp.GetPixel($x, $y); if ((Distance $p $fill) -ge 20) { $p } })
-        [pscustomobject]@{ Fill = $fill; Columns = $cols.Count; WidthDip = $cols.Count / $Scale; Colour = $(if ($cols.Count) { $cols[[int]($cols.Count / 2)] }) }
+        $best = $null
+        foreach ($row in $Rows) {
+            $y = $row - $c.Top
+            if ($y -lt 0 -or $y -ge $bmp.Height) { continue }
+            $fill = $bmp.GetPixel($right - [int]($FillDip * $Scale), $y)
+            $cols = @(for ($x = $right - [int]($ScanDip * $Scale); $x -lt $right; $x++) { $p = $bmp.GetPixel($x, $y); if ((Distance $p $fill) -ge 20) { $p } })
+            if (-not $best -or $cols.Count -gt $best.Columns) {
+                $best = [pscustomobject]@{ Fill = $fill; Columns = $cols.Count; WidthDip = $cols.Count / $Scale; Row = $row
+                    Colour = $(if ($cols.Count) { $cols[[int]($cols.Count / 2)] })
+                    Pixels = ($cols | ForEach-Object { '#{0:X2}{1:X2}{2:X2}' -f $_.R, $_.G, $_.B }) -join ' ' }
+            }
+        }
+        $best
     }
     finally { $bmp.Dispose() }
+}
+function Hex($Colour) { if ($Colour) { '#{0:X2}{1:X2}{2:X2}' -f $Colour.R, $Colour.G, $Colour.B } else { 'none' } }
+function Blend([System.Drawing.Color] $Fill, [int] $Over, [double] $Alpha) {
+    [System.Drawing.Color]::FromArgb(255, [int]($Fill.R * (1 - $Alpha) + $Over * $Alpha), [int]($Fill.G * (1 - $Alpha) + $Over * $Alpha), [int]($Fill.B * (1 - $Alpha) + $Over * $Alpha))
+}
+function Bar-Check([string] $Where, [string] $Theme, $Strip) {
+    <#
+      22: one surface's idle thumb. Its colour is the design system's (Colors.xaml: #1A1A1A in Light, #F2F2F2 in Dark, at
+      alpha 0x80, at the idle opacity 0.5, over the fill: within 14 of that) and it is not the framework's idle-less thumb
+      (ControlStrongFill: black 45% in Light, white 55% in Dark: at least 20 away); it is narrower than 10 DIP. The message
+      prints what was sampled either way.
+    #>
+    $custom = if ($Strip) { Blend $Strip.Fill $(if ($Theme -eq 'Light') { 0x1A } else { 0xF2 }) (0.5 * 0x80 / 255.0) }
+    $framework = if ($Strip) { if ($Theme -eq 'Light') { Blend $Strip.Fill 0 (0x72 / 255.0) } else { Blend $Strip.Fill 255 (0x8B / 255.0) } }
+    $ok = [bool]($Strip -and $Strip.Columns -gt 0 -and $Strip.WidthDip -lt 10 -and $Strip.Colour -and (Distance $Strip.Colour $custom) -le 14 -and (Distance $Strip.Colour $framework) -ge 20)
+    Add-Result $run "22 ${Theme}: ${Where}: the scroll bar thumb, idle, is the custom thumb colour and narrower than 10 DIP" $ok "thumb columns=$(if ($Strip) { $Strip.Columns }) width DIP=$(if ($Strip) { '{0:N1}' -f $Strip.WidthDip }) middle colour=$(Hex $(if ($Strip) { $Strip.Colour })) custom thumb expected=$(Hex $custom) framework thumb would be=$(Hex $framework) fill=$(Hex $(if ($Strip) { $Strip.Fill })) row=$(if ($Strip) { $Strip.Row }) sampled pixels=[$(if ($Strip) { $Strip.Pixels })]"
 }
 function In-Theme([string] $Theme, $Pixel) { if (-not $Pixel) { return $false }; $l = ($Pixel.R + $Pixel.G + $Pixel.B) / 3; if ($Theme -eq 'Light') { $l -gt 180 } else { $l -lt 90 } }
 function Distance([System.Drawing.Color] $a, [System.Drawing.Color] $b) { [Math]::Max([Math]::Abs($a.R - $b.R), [Math]::Max([Math]::Abs($a.G - $b.G), [Math]::Abs($a.B - $b.B))) }
@@ -357,9 +385,22 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         if ($many) { $many.SetFocus(); Start-Sleep -Milliseconds 300; Send-ToNoto @(0x11) 0x28 1200 }
         $manyCards = @(Items (Find-ById 'NoteList'))
         Start-Sleep -Seconds 4
-        $strip = if ($manyCards.Count -ge 3) { Bar-Strip (Find-ById 'NoteList') $manyCards[2] $scale }
-        $frameworkThumb = if ($strip) { if ($theme -eq 'Light') { $a = 0x72 / 255.0; $b = 0 } else { $a = 0x8B / 255.0; $b = 255 }; [System.Drawing.Color]::FromArgb(255, [int]($strip.Fill.R * (1 - $a) + $b * $a), [int]($strip.Fill.G * (1 - $a) + $b * $a), [int]($strip.Fill.B * (1 - $a) + $b * $a)) }
-        Add-Result $run "22 ${theme}: the stack's scroll bar thumb, idle, is narrower than 10 DIP and is not the framework's thumb colour" ($strip -and $strip.Columns -gt 0 -and $strip.WidthDip -lt 10 -and $strip.Colour -and (Distance $strip.Colour $frameworkThumb) -ge 20) "cards=$($manyCards.Count) thumb columns=$(if ($strip) { $strip.Columns }) width DIP=$(if ($strip) { '{0:N1}' -f $strip.WidthDip }) colour=$(if ($strip -and $strip.Colour) { '#{0:X2}{1:X2}{2:X2}' -f $strip.Colour.R, $strip.Colour.G, $strip.Colour.B }) framework thumb would be=$(if ($frameworkThumb) { '#{0:X2}{1:X2}{2:X2}' -f $frameworkThumb.R, $frameworkThumb.G, $frameworkThumb.B }) card fill=$(if ($strip) { $strip.Fill.Name })"
+        $strip = if ($manyCards.Count -ge 3) { $card = $manyCards[2].Current.BoundingRectangle; Bar-Strip (Find-ById 'NoteList') @([int]($card.Y + $card.Height / 2)) 40 16 $scale }
+        Bar-Check "the note stack ($($manyCards.Count) cards)" $theme $strip
+
+        # ... and on Settings, scrolled so that it needs a bar. Its controls end 16 DIP from its right edge (the gutter), so
+        # the fill is read in the 2 DIP between them and the 14 DIP strip, and the thumb is looked for on twelve rows.
+        Send-ToNoto @(0x11) 0xBC 1400
+        $null = Find-ById 'SettingsRoot'
+        $settingsScroll = By-Id 'SettingsScroll'
+        $settingsPattern = $settingsScroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        $needsBar = [bool]$settingsPattern.Current.VerticallyScrollable
+        if ($needsBar) { $settingsPattern.SetScrollPercent(-1, 30) }
+        Start-Sleep -Seconds 4
+        $sr = $settingsScroll.Current.BoundingRectangle
+        $settingsStrip = if ($needsBar) { Bar-Strip $settingsScroll @(1..12 | ForEach-Object { [int]($sr.Y + $sr.Height * $_ / 13) }) 15 14 $scale }
+        Bar-Check "Settings (scrollable: $needsBar)" $theme $settingsStrip
+        Send-ToNoto @() 0x1B 900
         (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
 
         # 3 - note cards

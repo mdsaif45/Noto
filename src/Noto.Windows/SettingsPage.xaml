@@ -59,7 +59,7 @@
             local:Accessible.Announces="True"
             AutomationProperties.LiveSetting="Assertive" />
 
-        <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="{StaticResource ScrollBarGutter}">
+        <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="{StaticResource ScrollBarGutter}" local:ScrollBars.Themed="True">
             <StackPanel Spacing="{StaticResource SpaceXL}">
 
                 <!-- GENERAL -->

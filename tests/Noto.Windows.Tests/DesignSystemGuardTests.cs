@@ -667,16 +667,25 @@ public sealed class DesignSystemGuardTests
         double.Parse(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(X + "Double").Single(e => KeyOf(e) == key).Value, CultureInfo.InvariantCulture);
 
     [Fact]
-    public void The_scroll_bar_is_one_implicit_style_in_the_design_system_that_keeps_the_frameworks_parts_states_and_patterns()
+    public void The_scroll_bar_is_one_keyed_and_implicit_style_in_the_design_system_that_keeps_the_frameworks_parts_states_and_patterns()
     {
         // #328: every ScrollViewer, ListView and RichEditBox gets the bar by an implicit style, merged by Generic.xaml.
         string file = Path.Join(DesignSystem, "Styles", "ScrollBar.xaml");
         Assert.True(Closure(Path.Join(DesignSystem, "Themes", "Generic.xaml")).Contains(Path.GetFullPath(file)), "Generic.xaml does not merge ScrollBar.xaml");
 
-        XElement style = Load(file).Descendants(Xaml + "Style").Single();
+        // KEYED AND IMPLICIT (#328): the style is NotoScrollBarStyle, which Noto.Windows' ScrollBars behaviour sets on a bar by
+        // key (so no bar depends on how WinUI resolves an implicit style inside a framework template), and an unkeyed
+        // style over the same type, based on it, stays for any bar the behaviour does not reach.
+        List<XElement> styles = Load(file).Descendants(Xaml + "Style").ToList();
+        Assert.Equal(2, styles.Count);
+        XElement style = Assert.Single(styles, s => (string?)s.Attribute(X + "Key") == "NotoScrollBarStyle");
         Assert.Equal("ScrollBar", (string?)style.Attribute("TargetType"));
-        Assert.Null(style.Attribute(X + "Key"));
         Assert.Null(style.Attribute("BasedOn"));
+
+        XElement implicitStyle = Assert.Single(styles, s => (string?)s.Attribute(X + "Key") is null);
+        Assert.Equal("ScrollBar", (string?)implicitStyle.Attribute("TargetType"));
+        Assert.Equal("{StaticResource NotoScrollBarStyle}", (string?)implicitStyle.Attribute("BasedOn"));
+        Assert.Empty(implicitStyle.Elements());
 
         // No other file declares a bar or a style for one, so there is one look.
         var others = DesignSystemFiles().Where(f => !f.EndsWith("ScrollBar.xaml", StringComparison.Ordinal)).Concat(Views)

@@ -54,6 +54,7 @@
 
         <ListView
             x:Name="RecycleBinList"
+            local:ScrollBars.Themed="True"
             Grid.Row="2"
             ItemsSource="{x:Bind Entries}"
             ItemContainerStyle="{StaticResource NoteRowStyle}"
