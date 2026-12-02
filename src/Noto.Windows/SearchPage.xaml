@@ -62,6 +62,7 @@
 
         <ListView
             x:Name="ResultList"
+            local:ScrollBars.Themed="True"
             Grid.Row="2"
             ItemsSource="{x:Bind Results}"
             ItemContainerStyle="{StaticResource NoteRowStyle}"

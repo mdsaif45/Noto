@@ -2,6 +2,7 @@
     x:Class="Noto.WelcomePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Noto"
     AutomationProperties.AutomationId="WelcomeRoot"
     AutomationProperties.Name="Welcome to Noto">
 
@@ -21,7 +22,7 @@
     -->
 
     <Grid Background="{ThemeResource SurfaceSidebarBrush}" Padding="{StaticResource PanePadding}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" local:ScrollBars.Themed="True">
             <StackPanel
                 x:Name="WelcomeLayout"
                 MaxWidth="{StaticResource ReadingWidth}"

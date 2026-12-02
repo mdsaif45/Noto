@@ -94,7 +94,8 @@ format or behavior. Breaking changes are always called out explicitly.
 - One thin scroll bar everywhere the drawer scrolls (the note stack, the folder list, Settings, menus): a rounded
   thumb about 6 px wide that fades to a faint indicator when you are not reading, widens to about 12 px under the pointer,
   and has no arrow buttons or track. It reads on Light, Dark and coloured cards; in high contrast it is your own
-  colours. Keyboard and screen-reader scrolling are unchanged (#328).
+  colours. Keyboard and screen-reader scrolling are unchanged. It is set on every bar by name, so it no longer depends on
+  how WinUI picks a style for a bar inside a list or a page (#328).
 
 ### Changed
 

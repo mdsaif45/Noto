@@ -1679,6 +1679,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>A menu declared in XAML takes the scroll bar's style when it opens (a short window scrolls it), as ScrollBars.Watch does for one made in code.</summary>
+    private void OnMenuOpened(object sender, object e) => ScrollBars.ApplyToOpenPopups(WorkspaceContent);
+
     /// <summary>
     /// The card's Format menu: the same commands as the editor's keys, run on its selection, then the editor has focus
     /// again so typing goes on where it was.
@@ -2337,6 +2340,7 @@ public sealed partial class MainWindow : Window
         NoteList.SelectedItem = card;
 
         var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
         menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.End)));
         menu.Items.Add(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()));
         menu.Items.Add(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)));
@@ -2452,6 +2456,7 @@ public sealed partial class MainWindow : Window
         }
 
         var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
         foreach (MenuFlyoutItemBase item in MoveDestinations(id))
         {
             menu.Items.Add(item);
@@ -2667,6 +2672,7 @@ public sealed partial class MainWindow : Window
         FolderList.SelectedItem = folder;
 
         var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
         menu.Items.Add(MenuItem("Open", "Ctrl+Down", EnterSelectedFolder));
         menu.Items.Add(MenuItem("Rename", "F2", BeginRename));
         menu.Items.Add(MenuItem("Copy link", string.Empty, () => CopyFolderLink(folder.Id)));
@@ -2960,6 +2966,7 @@ public sealed partial class MainWindow : Window
     private void OnNoteListMenuClick(object sender, RoutedEventArgs e)
     {
         var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
+        ScrollBars.Watch(menu);
         menu.Items.Add(MenuItem("Fold all", "Ctrl+Alt+Shift+Left", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true)));
         menu.Items.Add(MenuItem("Unfold all", "Ctrl+Alt+Shift+Right", () => FoldAll(folded: false), _stack.CanFoldAll(folded: false)));
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -3054,6 +3061,7 @@ public sealed partial class MainWindow : Window
         if (sender is FrameworkElement { DataContext: NoteCard card } button)
         {
             var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
+            ScrollBars.Watch(menu);
 
             foreach (MenuFlyoutItemBase item in ColorItems(card))
             {

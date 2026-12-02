@@ -442,11 +442,22 @@ value is a token; nothing here adds a literal.
   Dark.
 **2026-12-02 — the scroll bar (#328).**
 
-- **One implicit `ScrollBar` style and template** in `Styles/ScrollBar.xaml`, merged by
-  `Generic.xaml` after WinUI's. Every `ScrollViewer`, `ListView`, `RichEditBox` and menu in
-  the application gets it, framework templates included, because an implicit style in a
-  later dictionary replaces the framework's. No view declares a bar or a style for one. It
-  is not based on the framework's style; it keeps the framework's part names, state groups
+- **One `ScrollBar` style and template**, keyed `NotoScrollBarStyle` and also declared as
+  the implicit style (an unkeyed style based on it), in `Styles/ScrollBar.xaml`, merged by
+  `Generic.xaml` after WinUI's. The implicit style was meant to reach every `ScrollViewer`,
+  `ListView`, `RichEditBox` and menu, framework templates included, because an implicit
+  style in a later dictionary replaces the framework's; but the owner still saw the
+  framework's bar on the note stack and Settings, and whether a bar made inside a framework
+  template resolves it, against the framework's own unkeyed `ScrollBar` style, is not
+  something the code can prove. So **nothing relies on it** (amended 2026-12-02): the
+  `ScrollBars` behaviour (`Noto.Windows/ScrollBars.cs`) sets `NotoScrollBarStyle` as a local
+  value on every `ScrollBar` it finds under a surface's root (`local:ScrollBars.Themed="True"`
+  on the note stack, the folder list, Settings, Search, the Recycle Bin, Welcome and the
+  editor host), idempotently, on load and on the root's layout passes until a bar exists,
+  because a scroller's bars come from its template. Menus and combo boxes pop up outside
+  those roots and are handed the same walk when they open. A guard test scans every view's
+  `ScrollViewer` and list and fails if one is not under such a root. No view declares a bar
+  or a style for one. The style is not based on the framework's; it keeps the framework's part names, state groups
   and state names (`CommonStates`, `ScrollingIndicatorStates`, `ConsciousStates`), which
   the framework's `ScrollBar` looks up and drives by name, and
   `DesignSystemGuardTests` reads them from the restored Windows App SDK package, so none
@@ -473,6 +484,10 @@ value is a token; nothing here adds a literal.
   px of padding a row or card has; the widened bar's extra 2 px over a row's text is on a
   bar the pointer is already on.
 - **Decided, not built:** no scroll bar inside a note (#326); this style is the page's.
+- **The editing card.** The editing card is 10 lines tall and nothing draws a bar inside
+  a note (#326); the page (the stack, Settings, every scrolled surface) has the one thin bar.
+  The editor host takes the behaviour too, so a bar that is ever shown inside a card is the
+  same style.
 - **Verification.** Guard tests hold the source facts; `Invoke-Visual.ps1` case 22 holds
   the pixels (a folder of many cards: the thumb is narrower than 10 px at rest and is not
   the framework's colour).
@@ -541,6 +556,9 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
   card's colour (ADR-017's 2026-12-02 amendment). Theme files (ADR-023) set tints
   and markers as before; Fill colours are Noto's own and a theme cannot set them
   (the schema is unchanged).
+  the pixels, on the note stack and on Settings: the thumb at rest is the design system's
+  colour over what is behind it, is narrower than 10 px and is not the framework's, and a
+  failure prints the sampled pixels.
 
 ---
 
