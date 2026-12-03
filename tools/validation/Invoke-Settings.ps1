@@ -94,6 +94,10 @@
        and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; set back off
     27 a chord Noto uses in its own window is refused (#272): recording Ctrl+B for show and hide is refused by name
        ("Ctrl+B is Noto's bold shortcut"), the stored binding is unchanged
+    30 a new note gets a random colour (#341, J24): New note colour reads Random on a fresh install with nothing
+       stored; in a fresh folder, 8 notes made with Ctrl+N each store a ColorKey from note1 to note6, at least 3
+       colours appear and no two notes in a row share one; chosen None (stored as the empty string), 3 more notes
+       store no ColorKey (NULL); Random chosen again is stored by name
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Settings.ps1 -NotoExe <frozen Release>\Noto.exe
@@ -123,6 +127,8 @@ $Scope = [System.Windows.Automation.TreeScope]
 $FolderId = '01J0000000000000000000F0S1'
 $NoteId = '01J0000000000000000000N0S1'
 $AskFolderId = '01J0000000000000000000F0S2'
+$ColourFolderId = '01J0000000000000000000F0S3'
+$ColourNoteId = '01J0000000000000000000N0S3'
 $RunPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 $Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'workspace.ctrl-enter-hides')
@@ -961,6 +967,60 @@ try {
             Send-ToNoto @($VK.CTRL) 0x42   # Ctrl+B
             $refused = Wait-Trace $m 'Noto\.Hotkey rebind outcome=Refused refusal=Noto .*to=Ctrl\+B .*action=ShowHide'
             Add-Result $run "27 recording Ctrl+B for show and hide is refused by name; the stored binding stays $before" ($refused -and (Recorder-Status) -match "Ctrl\+B is Noto's bold shortcut" -and (Stored 'activation.hotkey.binding') -eq $before) "status='$(Recorder-Status)' stored=$(Stored 'activation.hotkey.binding') trace: $(Trace-Since $m)"
+            Close-Settings-ByBack
+        }
+
+        # ------------------------------------------------ 30 a new note gets a random colour (#341)
+        if (Want 30) {
+            # A fresh folder holding one uncoloured note, written while Noto is stopped, as case 25 writes its own.
+            if (-not (Stop-Noto $script:noto)) { throw 'Noto did not exit cleanly' }
+            $stamp = [DateTimeOffset]::UtcNow.ToString('O')
+            $null = Invoke-NotoSql $run -Exe $NotoExe -DataRoot $data -Sql "INSERT INTO Folders (Id, Name, SortOrder, CreatedAt, UpdatedAt) VALUES (`$f, 'Colour trial', 9, `$t, `$t)" -Parameters @{ '$f' = $ColourFolderId; '$t' = $stamp }
+            $null = Invoke-NotoSql $run -Exe $NotoExe -DataRoot $data -Sql "INSERT INTO Notes (Id, FolderId, Content, SortOrder, CreatedAt, UpdatedAt) VALUES (`$n, `$f, 'Colour trial note', 1, `$t, `$t)" -Parameters @{ '$n' = $ColourNoteId; '$f' = $ColourFolderId; '$t' = $stamp }
+            $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
+            Noto-Front '30'
+
+            function Trial-Colours { [string](Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql "SELECT GROUP_CONCAT(IFNULL(ColorKey, 'NULL'), ',') FROM (SELECT ColorKey FROM Notes WHERE FolderId = `$f AND DeletedAt IS NULL AND Id <> `$s ORDER BY CreatedAt, Id)" -Parameters @{ '$f' = $ColourFolderId; '$s' = $ColourNoteId }) }
+            function Make-TrialNotes([int] $Count) {
+                To-FolderList
+                $row = @(Items 'FolderList' | Where-Object { $_.Current.Name -like 'Colour trial*' })[0]
+                $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 300
+                Send-ToNoto @(0x11) 0x28   # Ctrl+Down: into the folder
+                $null = Find-ById 'NoteList'
+                for ($i = 0; $i -lt $Count; $i++) {
+                    Send-ToNoto @(0x11) 0x4E   # Ctrl+N
+                    if (-not (Until { (Focused-Id) -eq 'NoteEditor' })) { throw "Ctrl+N made no editing note (note $($i + 1))" }
+                    Send-ToNoto @() 0x1B   # leave the editor; the note stays
+                    $null = Until { (Focused-Id) -ne 'NoteEditor' }
+                    Start-Sleep -Milliseconds 1100   # a later creation time for each
+                }
+            }
+
+            To-FolderList; Open-Settings-ByButton
+            $shownAtFirst = Combo-Value 'NewNoteColorSetting'
+            $storedAtFirst = Stored 'appearance.new-note-color'
+            Close-Settings-ByBack
+            Add-Result $run '30 New note colour reads Random with nothing stored' ($shownAtFirst -eq 'Random' -and $null -eq $storedAtFirst) "shown='$shownAtFirst' stored='$storedAtFirst'"
+
+            Make-TrialNotes 8
+            $keys = @((Trial-Colours) -split ',')
+            $allPalette = $keys.Count -eq 8 -and @($keys | Where-Object { $_ -notmatch '^note[1-6]$' }).Count -eq 0
+            $distinct = @($keys | Sort-Object -Unique).Count
+            $repeats = @(0..6 | Where-Object { $keys[$_] -eq $keys[$_ + 1] }).Count
+            Add-Result $run '30 Random: 8 new notes each store a colour from note1 to note6, at least 3 colours, no two in a row the same' ($allPalette -and $distinct -ge 3 -and $repeats -eq 0) "colours=$($keys -join ',') distinct=$distinct repeats=$repeats"
+
+            To-FolderList; Open-Settings-ByButton
+            Choose 'NewNoteColorSetting' 'None'
+            $noneStored = Stored 'appearance.new-note-color'
+            Close-Settings-ByBack
+            Make-TrialNotes 3
+            $after = @((Trial-Colours) -split ',')
+            $nulls = @($after | Select-Object -Skip 8)
+            Add-Result $run '30 None (stored as the empty string): 3 new notes store no colour (NULL)' ($noneStored -eq '' -and $after.Count -eq 11 -and $nulls.Count -eq 3 -and @($nulls | Where-Object { $_ -ne 'NULL' }).Count -eq 0) "stored='$noneStored' colours=$($after -join ',')"
+
+            To-FolderList; Open-Settings-ByButton
+            Choose 'NewNoteColorSetting' 'Random'
+            Add-Result $run '30 Random chosen again is stored by name' ((Stored 'appearance.new-note-color') -eq 'random') "stored='$(Stored 'appearance.new-note-color')'"
             Close-Settings-ByBack
         }
 

@@ -97,8 +97,8 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>How a coloured card shows its colour: tinted with a bar, or the bar only (#191, F10).</summary>
     public NoteColorStyle NoteColorStyle => _settings.Read(SettingKeys.AppearanceNoteColorStyle);
 
-    /// <summary>The colour a new note starts with, or <see langword="null"/> for none (#245, J24).</summary>
-    public string? NewNoteColor => _settings.Read(SettingKeys.AppearanceNewNoteColor) is { Length: > 0 } key ? key : null;
+    /// <summary>The colour a new note starts with, as stored (#245, #341; J24): see <see cref="NewNoteColour"/>.</summary>
+    public string NewNoteColor => _settings.Read(SettingKeys.AppearanceNewNoteColor);
 
     /// <summary>Whether a <c>#rrggbb</c> code shows a chip of its colour on the card (#245, F14).</summary>
     public bool ColorChips => _settings.Read(SettingKeys.AppearanceColorChips);
@@ -361,8 +361,11 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <returns>Whether it was kept: a value that is not a style is refused.</returns>
     public bool SetNoteColorStyle(NoteColorStyle style) => TryWrite(SettingKeys.AppearanceNoteColorStyle, style);
 
-    /// <summary>Sets the colour a new note starts with (#245), <see langword="null"/> for none. Notes already written keep their own.</summary>
-    /// <returns>Whether it was kept: a key that is not one of the six is refused.</returns>
+    /// <summary>
+    /// Sets the colour a new note starts with (#245, #341): <see cref="NewNoteColour.Random"/>, a palette key, or
+    /// <see langword="null"/> for none. Notes already written keep their own.
+    /// </summary>
+    /// <returns>Whether it was kept: a value that is none of those is refused.</returns>
     public bool SetNewNoteColor(string? colorKey) => TryWrite(SettingKeys.AppearanceNewNoteColor, colorKey ?? string.Empty);
 
     /// <summary>Sets whether a <c>#rrggbb</c> code shows a chip of its colour on the card (#245).</summary>

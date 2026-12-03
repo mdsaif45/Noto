@@ -305,7 +305,7 @@ public sealed class WorkspacePreferencesTests
         Assert.Equal(string.Empty, preferences.BackupFolder);
         Assert.False(preferences.RecycleImportedFiles);
         Assert.False(preferences.AskFolder);
-        Assert.Null(preferences.NewNoteColor);
+        Assert.Equal("random", preferences.NewNoteColor);
         Assert.True(preferences.ColorChips);
         Assert.Equal(ColorCopyFormat.AsWritten, preferences.ColorCopyFormat);
     }
@@ -466,9 +466,9 @@ public sealed class WorkspacePreferencesTests
     }
 
     [Fact]
-    public void None_is_stored_as_empty_and_read_back_as_no_colour()
+    public void None_is_stored_as_empty_and_read_back_as_none_not_random()
     {
-        // A setting always has a value, so none is the empty key; the creation path sees null, as a note's no colour is.
+        // #245's stored choice keeps its meaning (#341): empty is None, and only an absent row is Random.
         var store = new FakeSettings();
         var preferences = new WorkspacePreferences(store);
         Assert.True(preferences.SetNewNoteColor("note1"));
@@ -476,7 +476,19 @@ public sealed class WorkspacePreferencesTests
         Assert.True(preferences.SetNewNoteColor(null));
 
         Assert.Equal(string.Empty, store.Raw(SettingKeys.AppearanceNewNoteColor.Name));
-        Assert.Null(new WorkspacePreferences(store).NewNoteColor);
+        Assert.Equal(string.Empty, new WorkspacePreferences(store).NewNoteColor);
+    }
+
+    [Fact]
+    public void Random_is_stored_by_name_and_is_what_a_store_with_no_row_reads()
+    {
+        var store = new FakeSettings();
+        Assert.Equal("random", new WorkspacePreferences(store).NewNoteColor);
+        Assert.Empty(store.Writes);
+
+        Assert.True(new WorkspacePreferences(store).SetNewNoteColor(NewNoteColour.Random));
+
+        Assert.Equal("random", store.Raw(SettingKeys.AppearanceNewNoteColor.Name));
     }
 
     [Fact]
@@ -594,7 +606,7 @@ public sealed class WorkspacePreferencesTests
         "SetParagraphSpacing" => preferences.ParagraphSpacing,
         "SetNewNoteMode" => preferences.NewNoteMode,
         "SetAskFolder" => preferences.AskFolder,
-        "SetNewNoteColor" => preferences.NewNoteColor!,
+        "SetNewNoteColor" => preferences.NewNoteColor,
         "SetColorChips" => preferences.ColorChips,
         "SetColorCopyFormat" => preferences.ColorCopyFormat,
         "SetHotkeyEnabled" => preferences.HotkeyEnabled,
