@@ -1061,14 +1061,17 @@ public sealed partial class MainWindow : Window
         if (e.Key is VirtualKey.Enter or VirtualKey.F2 && e.OriginalSource is ListViewItem { Content: NoteCard card })
         {
             e.Handled = true;
-            EditCard(card.Id, CaretPlacement.End);
+            EditCard(card.Id, CaretPlacement.Start);
         }
     }
 
     /// <summary>
     /// A click on a card edits it (ADR-016 §6): a note is edited in place, not opened, so single-click opening (J7)
-    /// concerns folders only. A click inside the editor is the editor's. A note card has no double-click of its own
-    /// (#339): a second click is a click in the editor, which a double-click uses to select a word.
+    /// concerns folders only. The note shows from its first line, the caret at its start (#340): a long note is read from
+    /// the top, not from where it ends. (Where the click landed is not used: the read view and the editor lay a note out
+    /// differently, so a point on one is not a place in the other.) A click inside the editor is the editor's. A note card
+    /// has no double-click of its own (#339): a second click is a click in the editor, which a double-click uses to select
+    /// a word.
     /// </summary>
     private void OnNoteListTapped(object sender, TappedRoutedEventArgs e)
     {
@@ -1083,7 +1086,7 @@ public sealed partial class MainWindow : Window
         if ((e.OriginalSource as FrameworkElement)?.DataContext is NoteCard { IsEditing: false } card)
         {
             e.Handled = true;
-            EditCard(card.Id, CaretPlacement.End);
+            EditCard(card.Id, CaretPlacement.Start);
         }
     }
 
@@ -1480,15 +1483,13 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The editor's note became longer or shorter than 10 lines, or was expanded or collapsed (#326): the card's bar
-    /// follows, so its button shows only on a note with something more to show, and says what a press does.
+    /// The editor's note was expanded or collapsed (#326): the card's bar follows, so its button says what a press does.
     /// </summary>
     private void OnEditorExpansionChanged(object? sender, EventArgs e)
     {
         if (sender is NoteEditorHost { Note: { } note } host && Notes.FirstOrDefault(n => n.Id == note.Value) is { } card)
         {
             card.IsExpanded = host.Expanded;
-            card.CanExpand = host.CanExpand;
         }
     }
 
@@ -2228,7 +2229,7 @@ public sealed partial class MainWindow : Window
         NoteList.SelectedItem = card;
 
         var menu = new MenuFlyout();
-        menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.End)));
+        menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.Start)));
         menu.Items.Add(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()));
         menu.Items.Add(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)));
 

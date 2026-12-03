@@ -124,12 +124,23 @@ public static class NoteText
         return !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
     }
 
+    /// <summary>How many lines of the note one notch of the mouse wheel moves it inside its card (#340).</summary>
+    public const int WheelLines = 3;
+
     /// <summary>
-    /// Whether a note whose text is <paramref name="contentHeight"/> tall is longer than the editor's collapsed height
-    /// <paramref name="collapsedHeight"/>, so the card shows its expand button (#326). Longer by more than half a
-    /// <paramref name="lineHeight"/>: the font's own line height is measured and RichEdit's can differ by a fraction of a
-    /// DIP per line, and a note of exactly 10 lines must not offer to show more.
+    /// Where a wheel turn of <paramref name="wheelDelta"/> (120 per notch, positive away from the user, as Windows reports
+    /// it) takes a note scrolled to <paramref name="offset"/> inside its card (#340): <see cref="WheelLines"/> lines of
+    /// <paramref name="lineHeight"/> a notch, held to the note's own <paramref name="scrollableHeight"/>. Null when the
+    /// note cannot move that way (it fits its card, or is already at that end): the wheel then belongs to the page.
     /// </summary>
-    public static bool Overflows(double contentHeight, double collapsedHeight, double lineHeight) =>
-        !double.IsInfinity(collapsedHeight) && contentHeight > collapsedHeight + (lineHeight / 2);
+    public static double? WheelTarget(double offset, double scrollableHeight, int wheelDelta, double lineHeight)
+    {
+        if (!(scrollableHeight > 0) || wheelDelta == 0 || !(lineHeight > 0))
+        {
+            return null;
+        }
+
+        double target = Math.Clamp(offset - (wheelDelta / 120.0 * WheelLines * lineHeight), 0, scrollableHeight);
+        return Math.Abs(target - offset) < 0.5 ? null : target;
+    }
 }

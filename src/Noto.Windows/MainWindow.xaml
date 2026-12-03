@@ -674,13 +674,13 @@
                                         </Button.Flyout>
                                     </Button>
                                     <!--
-                                        Expand / collapse (#326): the note at its full length, or its 10 lines. Hidden, not
-                                        disabled, on a note that is not longer than 10 lines. Name and tooltip say what a press does.
+                                        Expand / collapse (#326, #340): the note at its full length, or its 10 lines. Always
+                                        there while a card is edited, and always enabled, whatever the note's length. Name and
+                                        tooltip say what a press does.
                                     -->
                                     <Button
                                         x:Name="CardExpandButton"
                                         Style="{StaticResource HeaderButtonStyle}"
-                                        Visibility="{x:Bind ExpandVisibility, Mode=OneWay}"
                                         Click="OnExpandCardClick"
                                         ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
                                         AutomationProperties.Name="{x:Bind ExpandName, Mode=OneWay}">
