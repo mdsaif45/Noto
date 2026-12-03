@@ -12,25 +12,15 @@ namespace Noto;
 
 /// <summary>
 /// The editing card's height (#326, ADR-016 §2): at most 10 lines of the note's own font and spacing, or the note at its
-/// full length when expanded. Beyond 10 lines the note scrolls inside its card with no bar: by the caret, and by the mouse
-/// wheel (<see cref="OnPointerWheel"/>) while it can scroll that way, then the wheel moves the page; touch and pen move the page.
+/// full length when expanded. Beyond 10 lines the note scrolls inside its card (#340): the wheel moves it, as do touch, pen
+/// and the caret; its scroll bar is hidden. At the end of the note the wheel goes on to the page.
 /// </summary>
 public sealed partial class NoteEditorHost
 {
-    /// <summary>
-    /// Lines a wheel notch scrolls (Windows' default for "lines to scroll at a time"; the user's own setting is not read).
-    /// The note scrolls in lines of the text, the page by the same notch in DIPs.
-    /// </summary>
-    private const int WheelLines = 3;
-
-    /// <summary>A wheel notch's delta (WHEEL_DELTA).</summary>
-    private const double WheelNotch = 120;
-
-    /// <summary>What a wheel notch moves the page when the editor hands it on (see <see cref="OnPointerWheel"/>): about three lines.</summary>
-    private const double WheelStep = 48.0 / WheelNotch;
+    /// <summary>What a wheel notch moves the page when the note cannot move (see <see cref="OnPointerWheel"/>): about three lines.</summary>
+    private const double WheelStep = 48.0 / 120.0;
 
     private bool _expanded;
-    private bool _canExpand;
 
     /// <summary>One line of the note text as the editor lays it out now (<see cref="NoteText.EffectiveLineHeight"/>); 0 until measured.</summary>
     private double _lineHeight;
@@ -59,10 +49,7 @@ public sealed partial class NoteEditorHost
         }
     }
 
-    /// <summary>Whether the note is longer than 10 lines, so there is something to expand (or, when expanded, to collapse).</summary>
-    internal bool CanExpand => _canExpand;
-
-    /// <summary><see cref="Expanded"/> or <see cref="CanExpand"/> changed.</summary>
+    /// <summary><see cref="Expanded"/> changed. The button is always there, so nothing else about it changes.</summary>
     internal event EventHandler? ExpansionChanged;
 
     /// <summary>
@@ -81,46 +68,14 @@ public sealed partial class NoteEditorHost
         NoteSpacing.EffectiveLine(_mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize);
 
     /// <summary>
-    /// Whether the note is longer than its 10 lines, read after layout from RichEdit's own extent: the button shows only
-    /// then. A note that has become short while expanded is collapsed, so the state never outlives its button.
+    /// The note's own scroller: no scroll bar, but it scrolls (#340). Its mode stays Enabled, because a scroller that is
+    /// Disabled does not take <see cref="ScrollViewer.ChangeView"/>, which the wheel and the caret move it with. Set on the
+    /// scroller itself as well as by the style, once its template is up.
     /// </summary>
-    private void UpdateExpansion()
-    {
-        // Not laid out yet: no answer, and no change.
-        if (_scroller is not { ViewportHeight: > 0, ExtentHeight: > 0 } scroller || Note is null)
-        {
-            return;
-        }
-
-        double collapsed = NoteText.EditHeight(NoteText.CollapsedLines, _lineHeight, expanded: false);
-        bool overflows = NoteText.Overflows(scroller.ExtentHeight, collapsed, _lineHeight);
-
-        if (!overflows && _expanded)
-        {
-            _expanded = false;
-            ApplyHeight();
-            _canExpand = false;
-            ExpansionChanged?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
-        if (overflows != _canExpand)
-        {
-            _canExpand = overflows;
-            ExpansionChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    /// <summary>
-    /// The note's scroller has no bar (#326: the page's is the only one) and takes no scrolling of its own under the
-    /// user's hand: touch and pen pans go on to the page, and the wheel is decided by <see cref="OnPointerWheel"/>, so the
-    /// framework's scroller never scrolls on its own what the host also moves. It is moved by the caret
-    /// (<see cref="KeepCaretVisible"/>) and the wheel (<see cref="ScrollNoteTo"/>).
-    /// </summary>
-    private static void HideOwnScrolling(ScrollViewer scroller)
+    private static void ConfigureScroller(ScrollViewer scroller)
     {
         scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
-        scroller.VerticalScrollMode = ScrollMode.Disabled;
+        scroller.VerticalScrollMode = ScrollMode.Enabled;
     }
 
     /// <summary>Brings the caret into view once the layout that follows has settled: it moves nothing the user can see move.</summary>
@@ -144,9 +99,7 @@ public sealed partial class NoteEditorHost
 
     /// <summary>
     /// Scrolls the note inside its card so the caret's line is in view (collapsed: the text beyond 10 lines is reached
-    /// only this way), and, expanded, asks the page to show it. Done here as well as by RichEdit's own caret following,
-    /// which a scroller with no scrolling of its own may not do. A scroll mode that is off is turned on for the move and
-    /// off again when the queue is idle.
+    /// only this way), and, expanded, asks the page to show it. Done here as well as by RichEdit's own caret following.
     /// </summary>
     private void KeepCaretVisible()
     {
@@ -168,7 +121,7 @@ public sealed partial class NoteEditorHost
 
         if (Math.Abs(target - offset) >= 0.5)
         {
-            ScrollNoteTo(scroller, target);
+            _ = scroller.ChangeView(null, Math.Max(0, target), null, disableAnimation: true);
         }
         else if (_expanded)
         {
@@ -189,35 +142,60 @@ public sealed partial class NoteEditorHost
     }
 
     /// <summary>
-    /// The wheel over the card being edited (#326): the note scrolls, bar-less, while it can scroll the way the wheel
-    /// turned; at its top or bottom, or when it fits its 10 lines or is expanded (nothing to scroll), the page does
-    /// (<see cref="NoteText.WheelTarget"/>). The PR's first version disabled the editor's scroller and passed every wheel
-    /// to the page, so the note's own text could not be scrolled with the mouse. The scroller stays disabled: the
-    /// framework's wheel handling is not relied on (whether it would chain at the ends, or double the host's move), so
-    /// exactly one thing scrolls per notch.
+    /// The wheel over the note scrolls the note when it can move that way, about three lines a notch, and the page when it
+    /// cannot (it fits its card, or is at that end), so the wheel never stops at a note (#340). Either way the event is
+    /// marked handled, so the framework scrolls nothing a second time. Seen on the scroller's content, below the scroller
+    /// itself in the bubbling order (<see cref="WheelSurface"/>), so it runs before the scroller's own wheel handling, which
+    /// a handled event does not get. A horizontal wheel and Ctrl+wheel are left alone.
     /// </summary>
     private void OnPointerWheel(object sender, PointerRoutedEventArgs e)
     {
         PointerPointProperties properties = e.GetCurrentPoint(NoteEditor).Properties;
-        int delta = properties.MouseWheelDelta;
-        if (properties.IsHorizontalMouseWheel || delta == 0 || e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control))
+        if (e.Handled || properties.IsHorizontalMouseWheel || e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control))
         {
             return;
         }
 
         if (_scroller is { } scroller
-            && NoteText.WheelTarget(NoteText.CanScroll(scroller.VerticalOffset, scroller.ScrollableHeight, delta), scroller.ScrollableHeight > 0) == WheelScrollTarget.Editor)
+            && NoteText.WheelTarget(scroller.VerticalOffset, scroller.ScrollableHeight, properties.MouseWheelDelta, _lineHeight) is { } target)
         {
-            double line = _lineHeight > 0 ? _lineHeight : WheelStep * WheelNotch / WheelLines;
-            ScrollNoteTo(scroller, scroller.VerticalOffset - (delta / WheelNotch * WheelLines * line));
+            _ = scroller.ChangeView(null, target, null, disableAnimation: true);
             e.Handled = true;
-            return;
         }
-
-        // The page: unhandled it reaches the stack on its own; if something handled it anyway it is passed on here.
-        if (e.Handled && PageScroller() is { } page)
+        else if (PageScroller() is { } page)
         {
-            _ = page.ChangeView(null, Math.Max(0, page.VerticalOffset - (delta * WheelStep)), null, disableAnimation: true);
+            _ = page.ChangeView(null, Math.Max(0, page.VerticalOffset - (properties.MouseWheelDelta * WheelStep)), null, disableAnimation: true);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// The element the wheel is taken on: the editor's scroll content presenter, inside the scroller, found after the
+    /// scroller's template is applied; the scroller itself if it has none (the wheel is then seen after the scroller's own
+    /// handling, which is why it is not the first choice).
+    /// </summary>
+    private static UIElement WheelSurface(ScrollViewer scroller)
+    {
+        _ = scroller.ApplyTemplate();
+        return (UIElement?)Find(scroller) ?? scroller;
+
+        static ScrollContentPresenter? Find(DependencyObject parent)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(parent, i);
+                if (child is ScrollContentPresenter presenter)
+                {
+                    return presenter;
+                }
+
+                if (Find(child) is { } found)
+                {
+                    return found;
+                }
+            }
+
+            return null;
         }
     }
 

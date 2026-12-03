@@ -57,7 +57,7 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 
 > **Dated note (2026-11-30).** The card's bar on `main` is colour · Format · fold · delete (ADR-017 added Format). Pin and move
 > (to top, to bottom) are in the card's context menu (right-click, Shift+F10), not on the bar. Since 2026-12-02 (#326) the bar
-> also has an expand / collapse button between Format and fold, on a note longer than 10 lines (the amendment below).
+> also has an expand / collapse button between Format and fold (the amendments below; always shown since #340).
 
 | State | Body | How it is entered |
 |---|---|---|
@@ -74,6 +74,9 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 
 > **Amended 2026-12-02 (#326): the Editing state is 10 lines tall, the note scrolls inside it without a bar, and the page has the only bar.** Microsoft Sticky
 > Notes, the reference for the stack, has no scroll bar inside a note; Noto now matches it.
+> **Amended 2026-12-02 (#326): the Editing state is 10 lines tall, and the page scrolls, never the note.** Microsoft Sticky
+> Notes, the reference for the stack, has no scroll bar inside a note; Noto now matches it. *Superseded in part by #340 (below):
+> the note scrolls inside its card by the wheel, and the button is always shown. The height, the state and the cost stand.*
 >
 > ```
 > a note longer than 10 lines, editing          the same note, expanded
@@ -185,6 +188,52 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   card's content fades in, in `SetEditing`; no `Height` is animated.
 > - **Not yet run:** `Invoke-NoteStack.ps1` case 62 (a 40-line note is about 5 lines tall inactive and about 10 editing; a
 >   double click does not fold it; leaving returns it to 5; a note with two pictures shows one, at most the cap). PENDING.
+
+> **Amended 2026-12-04 (#340): the note scrolls inside its card, the button is always there, and a card opens at its top.** The
+> owner's feedback on the preview.ui3 build, three blockers that stop a long note being read at all. This reverses two
+> decisions of #326 above ("the wheel scrolls the page, never the note"; the button "hidden, not disabled").
+>
+> ```
+> editing, a note longer than 10 lines             wheel over the note
+> ┌───────────────────────────────────┐            ┌ can the note move that way? ┐
+> │ line 1  (opens here, caret at 0)  │            yes -> the note moves 3 lines a notch
+> │ ...                               │            no  (fits, or at that end) -> the page moves
+> │ line 10                           │            either way the event is handled once
+> ├───────────────────────────────────┤
+> │ bar: colour format EXPAND fold del│   EXPAND is always there, always enabled
+> └───────────────────────────────────┘
+> ```
+>
+> - **Wheel, touch and pen scroll the note.** The editor's own `ScrollViewer` stays vertical-scroll Enabled with its bar hidden
+>   (`VerticalScrollBarVisibility` Hidden still scrolls). #326 set its mode to Disabled and moved it from the host, which is
+>   the likely reason nothing scrolled: the default RichEditBox template binds the scroller's `VerticalScrollMode` to the
+>   style's (`generic.xaml`, `DefaultRichEditBoxStyle`), so Disabled reached it, and a scroller that is Disabled does not take
+>   `ChangeView` (not in the documentation of `ScrollMode` or `ChangeView`, which only say "scrolling is disabled"; known from
+>   practice and from #326's own code turning the mode on around each move, not read in the framework's source, which is not
+>   shipped). The host takes the wheel on the scroller's scroll content presenter, below the scroller in the bubbling order so
+>   the scroller's own wheel handling, which a handled event does not get, cannot also move it, and moves the note by
+>   `NoteText.WheelTarget` (`NoteText.WheelLines` = 3 lines of the note's own line a notch, `ChangeView` without animation).
+>   When the note cannot move that way (it fits its card, or is at that end) the host moves the page instead, by the same
+>   step, so the wheel never stops at a note. A horizontal wheel and Ctrl+wheel are left alone. Touch and pen pan the scroller
+>   by the framework's own manipulation, now that it is Enabled; the caret still scrolls the note (`KeepCaretVisible`).
+> - **What makes it scroll** is the editor's `MaxHeight` (10 lines, on the host) alone: the host, the grid in its template and
+>   the card's row (Auto) give the editor no other limit and no layer clips or enlarges it, so the scroller's viewport is the
+>   10 lines and its `ScrollableHeight` is greater than 0 once the note is longer.
+> - **The expand / collapse button is always on the bar** while a card is edited, between Format and Fold, always enabled, its
+>   glyph, tooltip and accessible name saying what a press does ("Show full note" / "Show 10 lines"). The rule that hid it on a
+>   note of 10 lines or fewer, and the measure after layout it needed (`NoteText.Overflows`, `UpdateExpansion`,
+>   `NoteCard.CanExpand`), are removed. On a short note a press changes only the glyph and the name (the card is as tall as its
+>   text either way). The state is still the editing session's: leaving editing resets it.
+> - **A card opens at its top.** One click, Enter, F2 or the menu's Edit shows the note from its first line, the caret at
+>   offset 0 and the scroll offset 0 (`CaretPlacement.Start`; it was `End`, which scrolled a long note to its bottom).
+>   Ctrl+Alt+Down still lands at the start of the next card and Ctrl+Alt+Up at the end of the previous one; Ctrl+N is empty; a
+>   caret placed by a search hit is where the hit is. Typing keeps the caret in view as before. A click does not place the caret
+>   where it landed: the card being clicked is the read view (a RichTextBlock, markup left out), the editor lays the same note
+>   out differently (markup is in its text, headings and pictures differ), so a point on one is not a place in the other, and
+>   `GetRangeFromPoint` on an editor that does not exist yet would need a second, guessed layout. Start of the text, always.
+> - **Not yet run:** `Invoke-NoteStack.ps1` cases 60 and 62 (the expand button exists on a short note's editing card; a click
+>   on a 40-line note opens at its first line with the caret at 0; the wheel over the editor moves the visible top line without
+>   moving the list's offset). PENDING.
 
 ### 3. The editor-host seam (the P2 boundary)
 

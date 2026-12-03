@@ -135,7 +135,8 @@ selects a word. A double-click on a folder opens it (C4) and on a file link open
 
 The card bar's expand / collapse button (*Show full note* / *Show 10 lines*, #326) has no chord: no key in the tables here
 is a natural fit that is free, and the rules under "Rules for a new chord" rule out the rest. It is a button on the card's
-bar, named for assistive technology, and shown only on a note longer than 10 lines.
+bar, named for assistive technology, and always shown while a card is edited (#340). Enter, F2 and a click on a card open it
+at the start of its note; Ctrl+Alt+Down opens the next card at its start and Ctrl+Alt+Up the previous at its end.
 
 ### Editor (the card being edited)
 

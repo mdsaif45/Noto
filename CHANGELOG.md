@@ -12,6 +12,11 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
+  the note is at that end or fits), touch and pen pan it, and the caret still follows what you type. There is no scroll bar.
+  Clicking a note, or pressing Enter or F2 on it, now shows it from its first line with the caret at the start, instead of
+  from its last line. The expand / collapse button (*Show full note* / *Show 10 lines*) is always on the card's bar while you
+  edit, next to Fold, whatever the note's length (#340).
 - A note that is not being edited shows at most 5 lines, whatever it holds: a note with two pictures shows the first. One
   click on it edits it at 10 lines, the expand button on its bar shows the whole note, and leaving it shows 5 lines again.
   There is no double-click on a note any more, so a second click is a click in the editor; the mini view (the title and
@@ -117,6 +122,10 @@ format or behavior. Breaking changes are always called out explicitly.
   bottom the list; touch or pen over it moves the list. Text beyond the 10 lines is also reached with the caret (typing, arrow keys, Find). A button on the card's bar,
   *Show full note* / *Show 10 lines*, shows the note at its full length and back; a note of 10 lines or fewer has no button.
   A shorter note is as tall as its text, and a new note starts at 10 lines (#326).
+- A note you are editing is 10 lines tall, in the note's own font size, line height and paragraph spacing. Text beyond the
+  10 lines is reached with the caret (typing, arrow keys, Find), the wheel, touch or pen (#340). A button on the card's bar,
+  *Show full note* / *Show 10 lines*, shows the note at its full length and back. A shorter note is as tall as its text, and
+  a new note starts at 10 lines (#326).
 - Clicking another card while editing is smoother: the cards below move to their new place and the card's content fades
   in, instead of everything snapping at once, and the new card's editor is made on the next tick so the click paints
   first. Nothing animates when Windows' animation effects are off (#337).

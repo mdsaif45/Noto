@@ -124,44 +124,23 @@ public static class NoteText
         return !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
     }
 
-    /// <summary>
-    /// Whether a note whose text is <paramref name="contentHeight"/> tall is longer than the editor's collapsed height
-    /// <paramref name="collapsedHeight"/>, so the card shows its expand button (#326). Longer by more than half a
-    /// <paramref name="lineHeight"/>: the font's own line height is measured and RichEdit's can differ by a fraction of a
-    /// DIP per line, and a note of exactly 10 lines must not offer to show more.
-    /// </summary>
-    public static bool Overflows(double contentHeight, double collapsedHeight, double lineHeight) =>
-        !double.IsInfinity(collapsedHeight) && contentHeight > collapsedHeight + (lineHeight / 2);
-
-    /// <summary>The half DIP a scroller's offset may be off its end by (fractional layout) and still count as at the end.</summary>
-    private const double ScrollEndTolerance = 0.5;
+    /// <summary>How many lines of the note one notch of the mouse wheel moves it inside its card (#340).</summary>
+    public const int WheelLines = 3;
 
     /// <summary>
-    /// Whether a scroller at <paramref name="offset"/> with <paramref name="scrollableHeight"/> to scroll can move in the
-    /// direction of a mouse wheel turn (#326): a positive <paramref name="wheelDelta"/> is a turn away from the user,
-    /// which scrolls up (the offset falls), a negative one scrolls down. Within half a DIP of an end it is at that end.
+    /// Where a wheel turn of <paramref name="wheelDelta"/> (120 per notch, positive away from the user, as Windows reports
+    /// it) takes a note scrolled to <paramref name="offset"/> inside its card (#340): <see cref="WheelLines"/> lines of
+    /// <paramref name="lineHeight"/> a notch, held to the note's own <paramref name="scrollableHeight"/>. Null when the
+    /// note cannot move that way (it fits its card, or is already at that end): the wheel then belongs to the page.
     /// </summary>
-    public static bool CanScroll(double offset, double scrollableHeight, int wheelDelta) =>
-        wheelDelta > 0 ? offset > ScrollEndTolerance
-        : wheelDelta < 0 && offset < scrollableHeight - ScrollEndTolerance;
+    public static double? WheelTarget(double offset, double scrollableHeight, int wheelDelta, double lineHeight)
+    {
+        if (!(scrollableHeight > 0) || wheelDelta == 0 || !(lineHeight > 0))
+        {
+            return null;
+        }
 
-    /// <summary>
-    /// What a mouse wheel turn over the card being edited scrolls (#326): the note's own content while it can scroll that
-    /// way, else the page (the standard chaining: at the note's top or bottom, or when the note fits its 10 lines, or is
-    /// expanded and has nothing to scroll).
-    /// </summary>
-    /// <param name="canScrollInDirection">The note's scroller can move the way the wheel turned (<see cref="CanScroll"/>).</param>
-    /// <param name="overflows">The note is longer than the editor is tall, so it has content to scroll.</param>
-    public static WheelScrollTarget WheelTarget(bool canScrollInDirection, bool overflows) =>
-        canScrollInDirection && overflows ? WheelScrollTarget.Editor : WheelScrollTarget.Page;
-}
-
-/// <summary>What a wheel turn over the card being edited scrolls (<see cref="NoteText.WheelTarget"/>).</summary>
-public enum WheelScrollTarget
-{
-    /// <summary>The note's own content, in its card.</summary>
-    Editor,
-
-    /// <summary>The page: the stack of cards.</summary>
-    Page,
+        double target = Math.Clamp(offset - (wheelDelta / 120.0 * WheelLines * lineHeight), 0, scrollableHeight);
+        return Math.Abs(target - offset) < 0.5 ? null : target;
+    }
 }
