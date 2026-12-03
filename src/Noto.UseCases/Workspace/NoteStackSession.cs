@@ -22,8 +22,10 @@ namespace Noto.UseCases.Workspace;
 /// the handlers, for the window to report; a business failure is returned.
 /// </para>
 /// </remarks>
-public sealed class NoteStackSession(ListNotesInFolderQuery list, CommandDispatcher commands)
+public sealed class NoteStackSession(ListNotesInFolderQuery list, CommandDispatcher commands, Func<int>? random = null)
 {
+    private readonly Func<int> _random = random ?? (() => System.Random.Shared.Next());
+
     private readonly ListNotesInFolderQuery _list = list ?? throw new ArgumentNullException(nameof(list));
     private readonly CommandDispatcher _commands = commands ?? throw new ArgumentNullException(nameof(commands));
 
@@ -187,10 +189,12 @@ public sealed class NoteStackSession(ListNotesInFolderQuery list, CommandDispatc
 
     /// <summary>
     /// Creates a note at <paramref name="placement"/> beside <paramref name="selected"/> (B5), in <paramref name="mode"/>
-    /// (#195, D28) and <paramref name="colorKey"/> (#245, J24), and edits it, saving the card being edited first. Empty,
-    /// unless a <c>noto://</c> link gave it <paramref name="content"/> (#192).
+    /// (#195, D28) and the colour <paramref name="colorSetting"/> gives (#245, #341, J24: Random, none or a palette key,
+    /// see <see cref="NewNoteColour"/>), and edits it, saving the card being edited first. Random avoids the colour of the
+    /// folder's newest note, so two notes in a row differ. Empty, unless a <c>noto://</c> link gave it
+    /// <paramref name="content"/> (#192).
     /// </summary>
-    public CommandResult<NoteId> Create(NewNotePlacement placement, NoteId? selected, string content = "", NoteMode mode = NoteMode.Markdown, string? colorKey = null)
+    public CommandResult<NoteId> Create(NewNotePlacement placement, NoteId? selected, string content = "", NoteMode mode = NoteMode.Markdown, string colorSetting = NewNoteColour.None)
     {
         if (Folder is not { } folder)
         {
@@ -203,6 +207,9 @@ public sealed class NoteStackSession(ListNotesInFolderQuery list, CommandDispatc
         {
             return CommandResult.Failed<NoteId>(left.Failure!);
         }
+
+        string? previous = _notes.MaxBy(note => note.CreatedAt)?.ColorKey;
+        string? colorKey = NewNoteColour.Pick(colorSetting, previous, _random());
 
         CommandResult<NoteId> created = _commands.Dispatch(new CreateNote(folder, content, placement, selected, mode, colorKey));
 

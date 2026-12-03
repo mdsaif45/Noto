@@ -101,6 +101,29 @@ public sealed class NoteColourGuardTests
     }
 
     [Fact]
+    public void A_new_note_colour_of_random_is_the_default_and_the_one_creation_path_resolves_it_against_the_newest_note()
+    {
+        // #341 (J24): Random is stored by name and is the default; None stays the empty string (#245).
+        string keys = Code(SourcePath("src", "Noto.Core", "Settings", "SettingKeys.cs"));
+        Assert.Contains("new(\"appearance.new-note-color\", NewNoteColour.Random, NewNoteColour.IsValidSetting);", keys, StringComparison.Ordinal);
+        string pick = Code(SourcePath("src", "Noto.Core", "Notes", "NewNoteColour.cs"));
+        Assert.Contains("public const string Random = \"random\";", pick, StringComparison.Ordinal);
+        Assert.Contains("public const string None = \"\";", pick, StringComparison.Ordinal);
+
+        // The session reads the newest note's colour from the folder it has open and hands the command a palette key.
+        string session = Code(SourcePath("src", "Noto.UseCases", "Workspace", "NoteStackSession.cs"));
+        Assert.Contains("string? previous = _notes.MaxBy(note => note.CreatedAt)?.ColorKey;", session, StringComparison.Ordinal);
+        Assert.Contains("string colorSetting = NewNoteColour.None)", session, StringComparison.Ordinal);
+        Assert.Contains("internal string NewNoteColor { get; set; } = NewNoteColour.Random;", Main, StringComparison.Ordinal);
+
+        // What it does with a real Ctrl+N: Invoke-Settings.ps1 case 30.
+        string harness = File.ReadAllText(SourcePath("tools", "validation", "Invoke-Settings.ps1"));
+        Assert.Contains("if (Want 30) {", harness, StringComparison.Ordinal);
+        Assert.Contains("'30 Random: 8 new notes each store a colour from note1 to note6, at least 3 colours, no two in a row the same'", harness, StringComparison.Ordinal);
+        Assert.Contains("'30 None (stored as the empty string): 3 new notes store no colour (NULL)'", harness, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_colour_style_is_applied_live_to_every_card_and_never_changes_what_is_said()
     {
         Assert.Contains("public static string StateOf(NoteColorStyle style) => style == NoteColorStyle.Bar ? \"BarStyle\" : \"BackgroundStyle\";", Palette, StringComparison.Ordinal);
@@ -143,7 +166,7 @@ public sealed class NoteColourGuardTests
     [Fact]
     public void New_note_colour_is_a_settings_row_by_the_palette_names_applied_live_by_every_creation_path()
     {
-        // #245 (J24): None, then the six by the palette's own keys and names, in shortcut order, after the colour style.
+        // #245, #341 (J24): Random (the default), None, then the six by the palette's own keys and names, in shortcut order, after the colour style.
         XDocument page = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
         XElement box = page.Descendants(Xaml + "ComboBox").Single(e => (string?)e.Attribute(X + "Name") == "NewNoteColorSetting");
         var items = box.Elements(Xaml + "ComboBoxItem").ToList();
@@ -151,10 +174,11 @@ public sealed class NoteColourGuardTests
         Assert.Equal("New note colour", (string?)box.Attribute("AutomationProperties.Name"));
         Assert.NotNull(box.Attribute("AutomationProperties.HelpText"));
         Assert.Equal("OnNewNoteColorChanged", (string?)box.Attribute("SelectionChanged"));
-        Assert.Equal(["None", "Yellow", "Green", "Blue", "Purple", "Pink", "Grey"], items.Select(i => (string?)i.Attribute("Content")));
-        Assert.Null(items[0].Attribute("Tag"));
-        Assert.Equal(Noto.Core.Notes.NoteColor.Keys, items.Skip(1).Select(i => (string?)i.Attribute("Tag")));
-        Assert.Equal(Regex.Matches(Palette, @"\(""note\d"", ""(\w+)""\)").Select(m => m.Groups[1].Value), items.Skip(1).Select(i => (string?)i.Attribute("Content")));
+        Assert.Equal(["Random", "None", "Yellow", "Green", "Blue", "Purple", "Pink", "Grey"], items.Select(i => (string?)i.Attribute("Content")));
+        Assert.Equal(Noto.Core.Notes.NewNoteColour.Random, (string?)items[0].Attribute("Tag"));
+        Assert.Equal(Noto.Core.Notes.NewNoteColour.None, (string?)items[1].Attribute("Tag"));
+        Assert.Equal(Noto.Core.Notes.NoteColor.Keys, items.Skip(2).Select(i => (string?)i.Attribute("Tag")));
+        Assert.Equal(Regex.Matches(Palette, @"\(""note\d"", ""(\w+)""\)").Select(m => m.Groups[1].Value), items.Skip(2).Select(i => (string?)i.Attribute("Content")));
 
         var names = page.Descendants(Xaml + "ComboBox").Select(e => (string?)e.Attribute(X + "Name")).ToList();
         Assert.Equal(names.IndexOf("NoteColorStyleSetting") + 1, names.IndexOf("NewNoteColorSetting"));
@@ -171,6 +195,7 @@ public sealed class NoteColourGuardTests
         Assert.Contains("_stack.Create(NewNotePlacement, selected, content, NewNoteMode, NewNoteColor);", Body(Main, "CreateNoteInOpenFolder"), StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(string.Join('\n', Directory.EnumerateFiles(Windows, "*.cs").Select(Code)), @"_stack\.Create\("));
         Assert.Contains("new CreateNote(folder, content, placement, selected, mode, colorKey)", Code(SourcePath("src", "Noto.UseCases", "Workspace", "NoteStackSession.cs")), StringComparison.Ordinal);
+        Assert.Contains("string? colorKey = NewNoteColour.Pick(colorSetting, previous, _random());", Code(SourcePath("src", "Noto.UseCases", "Workspace", "NoteStackSession.cs")), StringComparison.Ordinal);
         Assert.Contains("ColorKey = NoteColor.IsValid(command.ColorKey) ? command.ColorKey : null,", Code(SourcePath("src", "Noto.UseCases", "Notes", "CreateNote.cs")), StringComparison.Ordinal);
 
         // An import never creates through CreateNote, so it keeps the colour it brings.
