@@ -432,16 +432,18 @@ public static class SettingKeys
         new("appearance.note-color-style", NoteColorStyle.Background, Enum.IsDefined);
 
     /// <summary>
-    /// The colour a new note starts with (#245; parity J24): one of <see cref="NoteColor.Keys"/>, or empty for none.
+    /// The colour a new note starts with (#245, #341; parity J24): <see cref="NewNoteColour.Random"/>, none (empty) or one
+    /// of <see cref="NoteColor.Keys"/>.
     /// </summary>
     /// <remarks>
-    /// Default empty, no colour, as every note was before the setting existed. Applied by note creation, the paths the
-    /// new-note mode takes (Ctrl+N, the + button, the card menu, the new-note and clipboard shortcuts, a link); an
-    /// import keeps the colour it brings, and a note's own colour never changes with this. Empty rather than absent
-    /// because a setting always has a value; anything that is neither is refused when written and reads as the default.
+    /// Default <see cref="NewNoteColour.Random"/>: an install that stored nothing gets a random palette colour for each
+    /// new note, never the same twice in a row in a folder. Empty is None, as #245 stored it, so a stored choice keeps its
+    /// meaning. Applied by note creation, the paths the new-note mode takes (Ctrl+N, the + button, the card menu, the
+    /// new-note and clipboard shortcuts, a link); an import keeps the colour it brings, and a note's own colour never
+    /// changes with this. Anything else is refused when written and reads as the default.
     /// </remarks>
     public static readonly SettingKey<string> AppearanceNewNoteColor =
-        new("appearance.new-note-color", string.Empty, static key => key.Length == 0 || NoteColor.IsValid(key));
+        new("appearance.new-note-color", NewNoteColour.Random, NewNoteColour.IsValidSetting);
 
     /// <summary>
     /// Whether a <c>#rrggbb</c> code in a note shows a chip of its colour on the card (#245; parity F14, J18).

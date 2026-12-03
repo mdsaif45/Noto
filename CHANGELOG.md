@@ -12,6 +12,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- A new note now starts in a random one of the six colours, never the one the folder's newest note has, so two notes in
+  a row differ. Settings › Appearance › *New note colour* has a new choice, *Random*, which is the default. *None* and a
+  named colour work as before, and a choice you already made is kept (#341).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game
