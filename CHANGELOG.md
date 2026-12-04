@@ -34,11 +34,20 @@ format or behavior. Breaking changes are always called out explicitly.
 - A new note now starts in a random one of the six colours, never the one the folder's newest note has, so two notes in
   a row differ. Settings › Appearance › *New note colour* has a new choice, *Random*, which is the default. *None* and a
   named colour work as before, and a choice you already made is kept (#341).
+- Settings › Help › *About Noto* shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
+  on the clipboard for a bug report, and *Logs* has *Open logs folder*, which shows the folder in Explorer. Before Noto
+  has logged anything there is no folder, and it says so instead of making one (#315).
+- Settings › Sidebar › *Show the Noto icon in the notification area* (on by default). Off removes the icon at once,
+  with no restart, and an Explorer restart does not bring it back; show Noto with its shortcut or by starting it
+  again. Noto's saving when Windows ends the session is not affected (#321).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game
   out of full-screen: Noto cannot be shown over it, so the request is ignored. Borderless and windowed full-screen are
   unchanged, and Noto shows over them as before (#287).
+- Settings › Appearance › *Theme*: install a `.nototheme` colour theme file (checked for readable contrast first),
+  choose it, show it in Explorer, or remove it to the Windows Recycle Bin. The Light/Dark row is now called *Mode*
+  (#269, ADR-023).
 - Space shows a picture full size inside Noto: on a card it opens the note's first picture, and in a note being
   edited the selected picture. Left and Right move between the note's pictures; Escape or Space closes it (#268).
 - Settings › Importing › *Move imported files to the Windows Recycle Bin* (off by default): files dropped on Noto
@@ -142,6 +151,15 @@ format or behavior. Breaking changes are always called out explicitly.
   and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
 - A coloured note is its colour while you edit it, too: the editor no longer draws a plain card-coloured box inside the
   tint (#331).
+- An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
+  card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
+- While a game runs in exclusive full-screen, Noto's New note, New note from clipboard and Search shortcuts, and a
+  link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
+  but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,
+  and files dropped on the Open Bar, are held back the same way (#304).
+- When a note, folder or the Recycle Bin cannot be read or changed, the notice says it once, such as "Could not move
+  the note.", and no longer repeats itself with an internal id after it. The cause goes to the trace for diagnosis.
+  "Recycle Bin" is capitalised in the three notices that wrote it in lower case (#313).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:

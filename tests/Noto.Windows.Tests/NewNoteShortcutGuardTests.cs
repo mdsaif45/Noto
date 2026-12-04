@@ -64,7 +64,8 @@ public sealed class NewNoteShortcutGuardTests
         string pressed = Regex.Match(App, @"private void OnHotkeyPressed\(GlobalAction action, int messageTime\)[\s\S]*?\n    }\n").Value;
         string search = Regex.Match(pressed, @"if \(action == GlobalAction\.Search\)[\s\S]*?return;\s*\}").Value;
 
-        Assert.Contains("_coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime)", search, StringComparison.Ordinal);
+        // The launch is the helper's (ExclusiveFullScreenGuardTests): Search opens only when Noto was shown.
+        Assert.Contains("if (ShowForShortcut(action, messageTime))", search, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspaceRequest.Toggle", search, StringComparison.Ordinal);
         Assert.Contains("_main?.OpenSearchFromShortcut();", search, StringComparison.Ordinal);
 
@@ -78,7 +79,7 @@ public sealed class NewNoteShortcutGuardTests
         string pressed = Regex.Match(App, @"private void OnHotkeyPressed\(GlobalAction action, int messageTime\)[\s\S]*?\n    }\n").Value;
         string newNote = Regex.Match(pressed, @"if \(action is GlobalAction\.NewNote or GlobalAction\.NoteFromClipboard\)[\s\S]*?return;\s*\}").Value;
 
-        Assert.Contains("_coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime)", newNote, StringComparison.Ordinal);
+        Assert.Contains("if (ShowForShortcut(action, messageTime))", newNote, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspaceRequest.Toggle", newNote, StringComparison.Ordinal);
         Assert.Contains("_main?.NewNoteFromGlobalShortcut(fromClipboard: action == GlobalAction.NoteFromClipboard);", newNote, StringComparison.Ordinal);
 

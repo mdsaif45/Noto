@@ -302,6 +302,26 @@ tray does not depend on run at login.
   Identity by window is the cost of not using a GUID while unsigned.
 - **The icon was a placeholder at first;** #95 replaced it with Noto's own.
 
+## Dated note: the icon's switch (2026-12-01, TR1)
+
+The settings surface arrived, and with it the first reconsideration criterion below: *Show the Noto icon in the
+notification area* (Settings › Sidebar, `activation.tray-icon.enabled`, on by default; parity J1, principle 7). This
+note describes what was built. It changes none of the decisions above.
+
+- **The switch is the icon only.** Off deletes the icon (`NIM_DELETE`); on adds it again (`NIM_ADD`, then
+  `NIM_SETVERSION`). It is applied at once, with no restart. Started with the switch off, the icon is never added.
+- **The hidden window stays.** It is created whatever the switch says: the session messages (the save before the
+  session ends), `TaskbarCreated`, the ignored `WM_CLOSE` and the Quit path are exactly as above. A guard test pins
+  that the switch reaches only the icon's add and delete.
+- **`TaskbarCreated` follows the switch.** While the icon is off, an Explorer restart does not add it; while it is on,
+  it is deleted and added as before.
+- **The menu and the icon's selection are unchanged** whenever the icon is on.
+- **Reaching Noto with the icon off:** its global shortcut, and starting it again (ADR-013's hand-off, which shows it).
+  A shown or minimized Noto also keeps its taskbar button; a hidden one has none (ADR-007 §4). Nothing prevents turning
+  off the shortcut as well; starting Noto again always works.
+- **Validation:** unit and guard tests are in the repository; the runtime check is `Invoke-Tray.ps1` case 20 and is
+  not yet run.
+
 ## Future reconsideration criteria
 
 - **Noto is signed with a stable install path (#5, ADR-008):** a GUID identity
@@ -309,4 +329,4 @@ tray does not depend on run at login.
 - **Windows changes overflow activation,** or an icon on the taskbar itself is
   measured not to take activation: reconsider the toggle for that case only.
 - **The settings surface arrives:** the tray toggle (J1) and #16's "each
-  activation surface can be turned off".
+  activation surface can be turned off". (Done 2026-12-01: see the dated note above.)

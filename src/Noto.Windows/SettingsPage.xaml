@@ -345,6 +345,25 @@
                                     AutomationProperties.HelpText="Shows Noto and imports them, as a drop on Noto does." />
                             </Grid>
 
+                            <!-- TR1 (J1, principle 7): the notification-area icon, on by default; off removes the icon only. Applied at once. -->
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Show the Noto icon in the notification area" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Off removes the icon only. Show Noto with its shortcut or by starting it again." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch
+                                    x:Name="NotificationIconSetting"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingToggleSwitchStyle}"
+                                    Toggled="OnNotificationIconToggled"
+                                    AutomationProperties.Name="Show the Noto icon in the notification area"
+                                    AutomationProperties.HelpText="Off removes the icon only. Show Noto with its shortcut or by starting it again." />
+                            </Grid>
+
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -361,7 +380,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
-                                    <TextBlock Text="Theme" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Mode" Style="{StaticResource SettingLabelStyle}" />
                                     <TextBlock Text="High contrast, when on in Windows, is used instead." Style="{StaticResource SettingDescriptionStyle}" />
                                 </StackPanel>
                                 <ComboBox
@@ -369,12 +388,60 @@
                                     Grid.Column="1"
                                     Style="{StaticResource SettingComboBoxStyle}"
                                     SelectionChanged="OnThemeChanged"
-                                    AutomationProperties.Name="Theme"
+                                    AutomationProperties.Name="Mode"
                                     AutomationProperties.HelpText="High contrast, when on in Windows, is used instead.">
                                     <ComboBoxItem Content="Use Windows setting" Tag="System" />
                                     <ComboBoxItem Content="Light" Tag="Light" />
                                     <ComboBoxItem Content="Dark" Tag="Dark" />
                                 </ComboBox>
+                            </Grid>
+
+                            <!--
+                                #269 (ADR-023 §8; parity F2-F7, J22): the theme file Noto is drawn in, Default or an installed
+                                one, listed from the themes folder each time Settings opens; installed, shown in Explorer and
+                                removed (to the Windows Recycle Bin) here.
+                            -->
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Theme" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock
+                                        x:Name="ThemeFileText"
+                                        Text="Noto's own colours."
+                                        Style="{StaticResource SettingDescriptionStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
+                                        <Button
+                                            x:Name="InstallThemeButton"
+                                            Style="{StaticResource SettingSubtleButtonStyle}"
+                                            Content="Install theme…"
+                                            Click="OnInstallThemeClick"
+                                            AutomationProperties.Name="Install a theme file" />
+                                        <Button
+                                            x:Name="RevealThemeButton"
+                                            Style="{StaticResource SettingSubtleButtonStyle}"
+                                            Content="Show in Explorer"
+                                            IsEnabled="False"
+                                            Click="OnRevealThemeClick"
+                                            AutomationProperties.Name="Show the theme's file in Explorer" />
+                                        <Button
+                                            x:Name="RemoveThemeButton"
+                                            Style="{StaticResource SettingSubtleButtonStyle}"
+                                            Content="Remove"
+                                            IsEnabled="False"
+                                            Click="OnRemoveThemeClick"
+                                            AutomationProperties.Name="Remove the theme to the Windows Recycle Bin" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ComboBox
+                                    x:Name="ThemeFileSetting"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingComboBoxStyle}"
+                                    SelectionChanged="OnThemeFileChanged"
+                                    AutomationProperties.Name="Theme"
+                                    AutomationProperties.HelpText="Noto's own colours, or a theme file you installed." />
                             </Grid>
 
                             <!-- #191: how a coloured note shows its colour (F10, J23). -->
@@ -1432,6 +1499,55 @@
                                     Content="Show tour"
                                     Click="OnShowWelcomeClick"
                                     AutomationProperties.Name="Show the welcome tour" />
+                            </Grid>
+
+                            <!-- About Noto (#315): the version; Copy version puts one line on the clipboard, and the result is said politely under it. -->
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="About Noto" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock x:Name="AboutVersionText" Style="{StaticResource SettingDescriptionStyle}" />
+                                    <TextBlock
+                                        x:Name="AboutStatusText"
+                                        Style="{StaticResource SettingDescriptionStyle}"
+                                        Visibility="Collapsed"
+                                        local:Accessible.Announces="True"
+                                        AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="CopyVersionButton"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    Content="Copy version"
+                                    Click="OnCopyVersionClick"
+                                    AutomationProperties.Name="Copy the Noto version"
+                                    AutomationProperties.HelpText="Puts the version and the Windows build on the clipboard, for a bug report. Nothing else." />
+                            </Grid>
+
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Logs" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Noto's own record of failures, never note text." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="OpenLogsButton"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    Content="Open logs folder"
+                                    Click="OnOpenLogsFolderClick"
+                                    AutomationProperties.Name="Open the logs folder"
+                                    AutomationProperties.HelpText="Shows the folder in Explorer. Before Noto has logged anything, there is none." />
                             </Grid>
                         </StackPanel>
                     </Border>

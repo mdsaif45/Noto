@@ -222,7 +222,7 @@ reach every note and folder command; tags still have no UI ([progress.md](../pro
 | Slide-in | validated | #145 (`Invoke-Motion`); none when Windows' animation effects are off |
 | Adjustable width | validated | inner-edge resize, remembered per display (#16 slice 3) |
 | Global shortcut | validated | `Ctrl+Alt+Win+Space`, shows and hides (#16 slices 4–5); five more, off by default, rebindable |
-| **Every activation surface independently disableable** (principle 7) | partially implemented | the shortcuts, the Open Bar, Hot Side and drag to reveal each have a switch in Settings (#185); the tray cannot be turned off |
+| **Every activation surface independently disableable** (principle 7) | implemented | the shortcuts, the Open Bar, Hot Side and drag to reveal each have a switch in Settings (#185), and now the tray icon (TR1: off removes the icon only; the run, `Invoke-Tray.ps1` case 20, is pending) |
 | Note list, folder navigation, selection | validated | M2-1, M2-2 |
 | Note editor | validated | a rendered markdown editor with hidden markup (ADR-017); autosave after a second without a change, and on leave, hide and close |
 | Create, edit, delete | implemented | notes and folders, with the Recycle Bin |

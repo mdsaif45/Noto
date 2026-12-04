@@ -349,6 +349,123 @@ public sealed partial class TrayIconTests(ITestOutputHelper output)
 
     [Fact]
     [Trait("Category", DesktopSession.RequiresDesktopTrait)]
+    public void Created_hidden_it_adds_no_icon_but_the_window_and_the_session_messages_work()
+    {
+        if (!DesktopSession.ShouldRun(out string reason))
+        {
+            output.WriteLine(reason);
+            return;
+        }
+
+        // TR1: off at start is no NIM_ADD, and nothing else changes: the hidden window still takes the session's end.
+        using var tray = TrayIcon.Create("Noto test", shown: false);
+        var ending = 0;
+        tray.SessionEnding += (_, _) => ending++;
+
+        Assert.False(tray.IsShown);
+        Assert.False(tray.IsAdded);
+        Assert.NotEqual(0, IconRect(tray));
+        Assert.True(Native.IsWindow(tray.Hwnd));
+        Assert.True(tray.IsAttached);
+        Assert.Equal(1, Native.SendMessage(tray.Hwnd, 0x0011, 0, 0));
+        Assert.Equal(1, ending);
+    }
+
+    [Fact]
+    [Trait("Category", DesktopSession.RequiresDesktopTrait)]
+    public void Hide_deletes_only_the_icon_and_Show_adds_it_again_without_a_restart()
+    {
+        if (!DesktopSession.ShouldRun(out string reason))
+        {
+            output.WriteLine(reason);
+            return;
+        }
+
+        using var tray = TrayIcon.Create("Noto test");
+        bool shell = Native.FindWindow("Shell_TrayWnd", null) != 0;
+        var ended = new List<bool>();
+        tray.SessionEnded += (_, e) => ended.Add(e.Ending);
+
+        tray.Hide();
+
+        Assert.False(tray.IsShown);
+        Assert.False(tray.IsAdded);
+        Assert.True(Native.IsWindow(tray.Hwnd));
+        Assert.True(tray.IsAttached);
+        _ = Native.SendMessage(tray.Hwnd, 0x0010, 0, 0);   // WM_CLOSE is still ignored
+        _ = Native.SendMessage(tray.Hwnd, 0x0016, 1, 0);   // and the session's end is still reported
+        Assert.True(Native.IsWindow(tray.Hwnd));
+        Assert.Equal([true], ended.ToArray());
+        tray.Hide();                                        // idempotent
+        Assert.False(tray.IsAdded);
+
+        tray.Show();
+        tray.Show();                                        // a live icon is left alone: no failed second add
+
+        Assert.True(tray.IsShown);
+
+        if (!shell)
+        {
+            output.WriteLine("No taskbar on this desktop: the icon itself cannot be checked.");
+            return;
+        }
+
+        Assert.True(tray.IsAdded, $"error {tray.LastError}");
+        Assert.Equal(0, IconRect(tray));
+    }
+
+    [Fact]
+    [Trait("Category", DesktopSession.RequiresDesktopTrait)]
+    public void Taskbar_created_does_not_add_a_hidden_icon_and_still_adds_a_shown_one()
+    {
+        if (!DesktopSession.ShouldRun(out string reason))
+        {
+            output.WriteLine(reason);
+            return;
+        }
+
+        using var tray = TrayIcon.Create("Noto test");
+        uint taskbarCreated = Native.RegisterWindowMessage("TaskbarCreated");
+        var readded = 0;
+        tray.Readded += (_, _) => readded++;
+        tray.Hide();
+
+        _ = Native.SendMessage(tray.Hwnd, taskbarCreated, 0, 0);
+
+        Assert.Equal(0, readded);
+        Assert.False(tray.IsAdded);
+        Assert.NotEqual(0, IconRect(tray));
+
+        tray.Show();
+        _ = Native.SendMessage(tray.Hwnd, taskbarCreated, 0, 0);
+
+        Assert.Equal(1, readded);
+        Assert.True(tray.IsShown);
+    }
+
+    [Fact]
+    [Trait("Category", DesktopSession.RequiresDesktopTrait)]
+    public void A_hidden_icon_is_disposed_cleanly()
+    {
+        if (!DesktopSession.ShouldRun(out string reason))
+        {
+            output.WriteLine(reason);
+            return;
+        }
+
+        var tray = TrayIcon.Create("Noto test", shown: false);
+
+        tray.Dispose();
+        tray.Show();
+        tray.Hide();
+
+        Assert.False(tray.IsAdded);
+        Assert.False(tray.IsAttached);
+        Assert.False(Native.IsWindow(tray.Hwnd));
+    }
+
+    [Fact]
+    [Trait("Category", DesktopSession.RequiresDesktopTrait)]
     public void Disposing_deletes_the_icon_destroys_the_window_and_is_idempotent()
     {
         if (!DesktopSession.ShouldRun(out string reason))

@@ -256,7 +256,7 @@ public sealed partial class RecycleBinPage : UserControl
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not empty the Recycle Bin: {ex.Message}");
+            ShowNotice(FailureNotice.Could("empty the Recycle Bin", ex));
             Reload(focus: null);
         }
     }
@@ -286,7 +286,7 @@ public sealed partial class RecycleBinPage : UserControl
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not change the Recycle Bin: {ex.Message}");
+            ShowNotice(FailureNotice.Could("change the Recycle Bin", ex));
             Reload(item.Id);
         }
     }
@@ -327,7 +327,7 @@ public sealed partial class RecycleBinPage : UserControl
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not read the Recycle Bin: {ex.Message}");
+            ShowNotice(FailureNotice.Could("read the Recycle Bin", ex));
             return null;
         }
     }

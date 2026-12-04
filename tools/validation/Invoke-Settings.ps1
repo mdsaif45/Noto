@@ -94,6 +94,9 @@
        and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; set back off
     27 a chord Noto uses in its own window is refused (#272): recording Ctrl+B for show and hide is refused by name
        ("Ctrl+B is Noto's bold shortcut"), the stored binding is unchanged
+    29 Help: About Noto (#315): the version shown equals the frozen Noto.exe's product version; Copy version leaves
+       "Noto <version>, Windows <build>" on the clipboard and says so; Open logs folder says "There are no logs yet."
+       and creates nothing while the logs folder is absent, then opens an Explorer window on it once it is there
     30 a new note gets a random colour (#341, J24): New note colour reads Random on a fresh install with nothing
        stored; in a fresh folder, 8 notes made with Ctrl+N each store a ColorKey from note1 to note6, at least 3
        colours appear and no two notes in a row share one; chosen None (stored as the empty string), 3 more notes
@@ -131,7 +134,7 @@ $ColourFolderId = '01J0000000000000000000F0S3'
 $ColourNoteId = '01J0000000000000000000N0S3'
 $RunPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
-$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'workspace.ctrl-enter-hides')
+$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'activation.tray-icon.enabled', 'workspace.ctrl-enter-hides')
 
 # ---------------------------------------------------------------- helpers
 
@@ -180,7 +183,7 @@ function Items([string] $ListId) {
     @((Find-ById $ListId).FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
 }
 function Count-In($Under, [string] $Id) { @($Under.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id))).Count }
-$SettingsControls = @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton')
+$SettingsControls = @('SettingsBackButton', 'ThemeFileSetting', 'InstallThemeButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'NotificationIconSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton', 'CopyVersionButton', 'OpenLogsButton')
 function Settings-Wrong {
     <# What is wrong with the open page as UI Automation has it: one SettingsRoot named Settings, each control exactly once in the window and inside it. Empty when nothing. #>
     $window = $AE::FromHandle($noto.Hwnd)
@@ -970,6 +973,49 @@ try {
             Close-Settings-ByBack
         }
 
+        # ------------------------------------------------ 29 Help: About Noto (#315)
+        if (Want 29) {
+            Noto-Front '29'
+            To-FolderList; Open-Settings-ByButton
+            $product = (Get-Item $NotoExe).VersionInfo.ProductVersion
+            $null = Show-Id 'OpenLogsButton'
+            $shown = (Element 'AboutVersionText').Current.Name
+            Add-Result $run '29 About Noto shows the version, equal to the frozen Noto.exe product version, with no path' ($shown -eq "Version $product" -and $shown.Contains('\') -eq $false -and $shown.Contains('/') -eq $false) "shown='$shown' product='$product'"
+
+            $saved = Get-Clipboard -Raw
+            try {
+                Set-Clipboard -Value 'before'
+                $null = Show-Id 'CopyVersionButton'
+                (Find-ById 'CopyVersionButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $want = "Noto $product, Windows $([Environment]::OSVersion.Version.ToString(3))"
+                $copied = Until { (Get-Clipboard -Raw) -eq $want } 10
+                $said = Until { (Element 'AboutStatusText').Current.Name -eq 'Copied the version.' } 5
+                Add-Result $run '29 Copy version leaves Noto <version>, Windows <build> on the clipboard and says it was copied' ($copied -and $said) "clipboard='$(Get-Clipboard -Raw)' wanted='$want'"
+            }
+            finally { if ($null -ne $saved) { Set-Clipboard -Value $saved } else { Set-Clipboard -Value $null } }
+
+            # Before anything has been logged there is no logs folder, and the button makes none.
+            $logs = Join-Path $data 'logs'
+            if (-not (Test-Path $logs)) {
+                $null = Show-Id 'OpenLogsButton'
+                (Find-ById 'OpenLogsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $notice = Until { (Visible-Id 'SettingsNoticeText') -and (Element 'SettingsNoticeText').Current.Name -eq 'There are no logs yet.' } 5
+                Add-Result $run '29 Open logs folder with no logs folder says so and creates nothing' ($notice -and -not (Test-Path $logs)) "notice=$notice exists=$(Test-Path $logs)"
+                New-Item -ItemType Directory -Path $logs | Out-Null   # the harness makes it, standing in for the log's first write
+            }
+
+            $uri = ([Uri]::new($logs)).AbsoluteUri.TrimEnd('/')
+            $existing = Explorer-Windows $uri
+            $null = Show-Id 'OpenLogsButton'
+            (Find-ById 'OpenLogsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $opened = Until { (Explorer-Windows $uri) -gt $existing } 15
+            Add-Result $run '29 Open logs folder opens an Explorer window on the logs folder' $opened "uri=$uri"
+            $null = Explorer-Windows $uri -Close
+            Start-Sleep -Milliseconds 800
+            Noto-Front '29 back'
+            Close-Settings-ByBack
+        }
+
         # ------------------------------------------------ 30 a new note gets a random colour (#341)
         if (Want 30) {
             # A fresh folder holding one uncoloured note, written while Noto is stopped, as case 25 writes its own.
@@ -1102,7 +1148,7 @@ try {
             $null = Until { (Focused-Id) -ne '' }
             $login = Login-Expected
             $expected = @('SettingsBackButton') + $(if ($login -ne 'WindowsDisabled') { @('LaunchAtLoginSetting') } else { @('OpenStartupAppsButton') }) +
-                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
+                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'NotificationIconSetting', 'ThemeSetting', 'InstallThemeButton', 'ThemeFileSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'CopyVersionButton', 'OpenLogsButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
             # The sequence must name every keyboard-reachable control on the page, so a control added to the page without
             # being added here fails by name instead of as a sequence that merely ends early.
             $page = @($expected | Where-Object { $_ -notin 'SearchButton', 'SettingsButton', 'PinToggle' } | Sort-Object -Unique)

@@ -5,6 +5,7 @@ using Noto.Core.Folders;
 using Noto.Core.Images;
 using Noto.Core.Links;
 using Noto.Core.Notes;
+using Noto.Core.Themes;
 using AutomaticBackups = Noto.Core.Portability.AutomaticBackups;
 using Edge = Noto.Core.Workspace.WorkspaceEdge;
 using EscapeBehavior = Noto.Core.Workspace.EscapeBehavior;
@@ -33,9 +34,8 @@ namespace Noto.Core.Settings;
 /// #16 slice 3 adds the edge and the width, which the docked window reads at
 /// launch; slice 6 adds the Escape behaviour and hiding on deactivation.
 /// Slice 1's settings surface adds the theme and single-click opening, and
-/// makes every workspace setting here take effect as it is written. Hover
-/// and tray toggles and the hover delay are still absent: none has a
-/// consumer yet.
+/// makes every workspace setting here take effect as it is written. The hover
+/// delay is still absent: it has no consumer yet.
 /// </para>
 /// <para>
 /// <b>Per-display settings are a family</b>, not a key per display: see
@@ -238,6 +238,18 @@ public static class SettingKeys
         new("activation.open-bar-drop.enabled", true);
 
     /// <summary>
+    /// Whether Noto's icon is in the notification area (TR1; parity J1, principle 7).
+    /// </summary>
+    /// <remarks>
+    /// Default on: the icon is how Noto has been reached since #16 slice 7, and the first launch has no other visible
+    /// handle. Off removes the icon only: the hidden window behind it stays, because it takes the session's end and
+    /// Explorer's restart (ADR-014). Noto is then reached by its shortcut and by starting it again (ADR-013).
+    /// Applied at once, no restart.
+    /// </remarks>
+    public static readonly SettingKey<bool> TrayIconEnabled =
+        new("activation.tray-icon.enabled", true);
+
+    /// <summary>
     /// The vertical screen edge the workspace docks to.
     /// </summary>
     /// <remarks>
@@ -378,6 +390,19 @@ public static class SettingKeys
     /// </remarks>
     public static readonly SettingKey<WorkspaceTheme> AppearanceTheme =
         new("appearance.theme", WorkspaceTheme.System, Enum.IsDefined);
+
+    /// <summary>
+    /// The installed theme file Noto is drawn in (#269, ADR-023 §8; parity F2–F7, J22): empty for Default, Noto's own
+    /// colours, or a file's name in the data root's <c>themes</c> folder.
+    /// </summary>
+    /// <remarks>
+    /// Default empty. Only a bare <c>*.nototheme</c> file name is kept (<see cref="ThemeFile.IsFileName"/>): a path, a
+    /// separator or <c>..</c> is refused when written and reads as the default, so no value, a restored one included,
+    /// points outside <c>themes</c>. A file that is gone or can't be read is kept here and Default is drawn, so a file
+    /// fixed later applies at the next start.
+    /// </remarks>
+    public static readonly SettingKey<string> AppearanceThemeFile =
+        new("appearance.theme-file", string.Empty, ThemeFile.IsFileName);
 
     /// <summary>
     /// The family notes are written and read in (F13, #154; parity D47, J12).
@@ -681,6 +706,7 @@ public static class SettingKeys
         DragRevealEnabled,
         OpenBarMode,
         OpenBarDrop,
+        TrayIconEnabled,
         WorkspaceEdge,
         WorkspaceWidth,
         WorkspaceEscape,
@@ -690,6 +716,7 @@ public static class SettingKeys
         WorkspaceOpenLastFolder,
         WorkspaceRecentFolders,
         AppearanceTheme,
+        AppearanceThemeFile,
         AppearanceNoteFont,
         AppearanceNoteSize,
         AppearanceLineHeight,

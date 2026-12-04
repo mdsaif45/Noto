@@ -589,6 +589,15 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
   row pixel, the left and right margins are equal within 1 px, and with another window in
   front it is gone (sampled before and after). A failure prints the sampled pixels.
 
+**2026-11-25 — theme files, as built (#269).**
+
+- **An on switch takes the accent through `SelectionIndicator`**
+  (`ToggleSwitchFillOn*`), as WinUI draws it otherwise; in high contrast,
+  WinUI's own Highlight and ButtonFace. A focused input's underline stays the
+  Windows accent (ADR-023's amendment).
+- The six switch keys WinUI animates as colours stay colour aliases; a theme
+  writes their values instead (ADR-023's amendment).
+
 ---
 
 ## Alternatives rejected

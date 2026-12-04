@@ -470,6 +470,33 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void The_tray_icon_switch_is_on_when_nothing_is_stored_and_off_only_when_stored_off()
+    {
+        // TR1: the icon is there from the first launch; only an explicit False removes it.
+        Assert.True(_context.LoadedStore().Read(SettingKeys.TrayIconEnabled));
+
+        _context.SeedRaw("activation.tray-icon.enabled", "False");
+
+        Assert.False(_context.LoadedStore().Read(SettingKeys.TrayIconEnabled));
+    }
+
+    [Theory]
+    [InlineData("perhaps")]
+    [InlineData("0")]
+    [InlineData("")]
+    public void A_stored_tray_icon_value_that_is_not_a_boolean_reads_as_on_is_reported_and_left_alone(string stored)
+    {
+        // An unreadable switch must never remove the icon: the default is on, and the row is not repaired.
+        _context.SeedRaw("activation.tray-icon.enabled", stored);
+
+        var store = _context.LoadedStore();
+
+        Assert.True(store.Read(SettingKeys.TrayIconEnabled));
+        Assert.Equal(("activation.tray-icon.enabled", SettingFallbackReason.Corrupt, "Boolean"), Assert.Single(_context.Log.Fallbacks));
+        Assert.Equal(stored, _context.RawValueOf("activation.tray-icon.enabled"));
+    }
+
+    [Fact]
     public void A_settings_read_failure_falls_back_to_defaults_without_throwing()
     {
         // "Settings cannot prevent the application from starting" (#9). This
@@ -623,11 +650,11 @@ public sealed class SettingsStoreTests : IDisposable
         // Guards the scope boundary: #9's two hotkey keys, #16 slice 3's edge
         // and global width, and slice 6's Escape behaviour and hiding on
         // deactivation, Slice 1's single-click opening and theme, #193's folder history, P1.2's new-note
-        // placement, ADR-021's welcome state, #196's file links and importing, #254's picture export, #257's colour copy format, #185's Hot Side, drag to reveal and Open Bar, and #7's log level. Tray toggles belong to later slices and must not
+        // placement, ADR-021's welcome state, #196's file links and importing, #254's picture export, #257's colour copy format, #185's Hot Side, drag to reveal and Open Bar, TR1's notification-area icon, and #7's log level. Tray toggles belong to later slices and must not
         // appear here by accident. The per-display width is a family
         // (SettingKeys.Families), not a key.
         Assert.Equal(
-            ["activation.hotkey.enabled", "activation.hotkey.binding", "activation.new-note.enabled", "activation.new-note.binding", "activation.clipboard-note.enabled", "activation.clipboard-note.binding", "activation.search.enabled", "activation.search.binding", "activation.change-side.enabled", "activation.change-side.binding", "activation.keep-open.enabled", "activation.keep-open.binding", "activation.hot-side.enabled", "activation.drag-reveal.enabled", "activation.open-bar.mode", "activation.open-bar-drop.enabled", "workspace.edge", "workspace.width", "workspace.escape", "workspace.ctrl-enter-hides", "workspace.hide-on-deactivation", "workspace.single-click-open", "workspace.open-last-folder", "workspace.recent-folders", "appearance.theme", "appearance.note-font", "appearance.note-size", "appearance.line-height", "appearance.paragraph-spacing", "appearance.note-color-style", "appearance.new-note-color", "appearance.color-chips", "editor.format-toolbar", "editor.file-links", "editor.color-copy-format", "importing.picture", "importing.text-file", "importing.recycle-files", "exporting.picture-background", "exporting.picture-margins", "exporting.picture-shape", "exporting.picture-footer", "editor.paste-code-block", "editor.checked-tasks-to-bottom", "backup.automatic", "backup.frequency", "backup.folder", "notes.new-placement", "notes.new-mode", "notes.ask-folder", "notes.recent-move-folders", "onboarding.welcome", "diagnostics.log-level"],
+            ["activation.hotkey.enabled", "activation.hotkey.binding", "activation.new-note.enabled", "activation.new-note.binding", "activation.clipboard-note.enabled", "activation.clipboard-note.binding", "activation.search.enabled", "activation.search.binding", "activation.change-side.enabled", "activation.change-side.binding", "activation.keep-open.enabled", "activation.keep-open.binding", "activation.hot-side.enabled", "activation.drag-reveal.enabled", "activation.open-bar.mode", "activation.open-bar-drop.enabled", "activation.tray-icon.enabled", "workspace.edge", "workspace.width", "workspace.escape", "workspace.ctrl-enter-hides", "workspace.hide-on-deactivation", "workspace.single-click-open", "workspace.open-last-folder", "workspace.recent-folders", "appearance.theme", "appearance.theme-file", "appearance.note-font", "appearance.note-size", "appearance.line-height", "appearance.paragraph-spacing", "appearance.note-color-style", "appearance.new-note-color", "appearance.color-chips", "editor.format-toolbar", "editor.file-links", "editor.color-copy-format", "importing.picture", "importing.text-file", "importing.recycle-files", "exporting.picture-background", "exporting.picture-margins", "exporting.picture-shape", "exporting.picture-footer", "editor.paste-code-block", "editor.checked-tasks-to-bottom", "backup.automatic", "backup.frequency", "backup.folder", "notes.new-placement", "notes.new-mode", "notes.ask-folder", "notes.recent-move-folders", "onboarding.welcome", "diagnostics.log-level"],
             SettingKeys.All.Select(k => k.Name));
     }
 }

@@ -19,9 +19,18 @@
         Light/Dark choice sets the theme on the window's content, not on the
         application, which may only be set at start-up. Declared inside each
         theme dictionary, a brush is one object per theme and the element's
-        theme picks it. This is the pattern WinUI's own dictionaries use. Each
-        brush names its colour from the SAME dictionary, so the lookup never
-        leaves it (ADR-011 rule 6).
+        theme picks it. This is the pattern WinUI's own dictionaries use.
+
+        A LIGHT OR DARK BRUSH CARRIES ITS COLOUR AS A LITERAL, not as
+        {StaticResource ...Color} (#269, ADR-023 §6). ThemeColors reads those
+        brushes at start-up, from managed code, in both themes; a brush that
+        names a colour is resolved by that read in the APPLICATION's theme (the
+        Windows app mode), not its dictionary's, and the wrong colour is cached
+        on the one object every consumer shares (a Light drop-down drawn
+        #2D2D2D under a Dark Windows, measured). A literal has nothing to
+        resolve. DesignSystemGuardTests holds each literal equal to the *Color
+        it stands for, so the two cannot drift; only the accent brushes keep a
+        {ThemeResource} (a Windows accent shade, the same in every theme).
 
         High contrast is first-class, not an afterthought: it maps to the
         SystemColor* resources the OS supplies, so the user's own high-contrast
@@ -83,9 +92,10 @@
         SystemControlFocusVisual* for the focus ring every native control draws.
         They are mapped to Noto's roles at the end of each dictionary
         (lightweight styling): every native control then has Noto's states
-        without a copied template, and the focus ring has one source. Left as
-        Windows draws them: a focused input's accent underline, a switch that
-        is on (the accent), a list item's selection pill (the accent). In high
+        without a copied template, and the focus ring has one source. A switch
+        that is on takes the accent through SelectionIndicator, so a theme's
+        accent shows there too (#269); left as Windows draws them: a focused
+        input's accent underline, a list item's selection pill. In high
         contrast, a control with no "text on hover" key of its own shows hover
         as a Highlight border on the window colour, never as a Highlight fill
         under window text.
@@ -127,28 +137,28 @@
             <StaticResource x:Key="SurfaceCardSelectedColor" ResourceKey="SurfaceCardColor" />
             <Color x:Key="SurfaceScrimColor">#99000000</Color>
 
-            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="{StaticResource SurfaceWindowColor}" />
-            <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="{StaticResource SurfaceSidebarColor}" />
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
-            <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}" />
-            <SolidColorBrush x:Key="BorderFocusBrush" Color="{StaticResource BorderFocusColor}" />
-            <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="{StaticResource BorderFocusInnerColor}" />
-            <SolidColorBrush x:Key="InteractionHoverBrush" Color="{StaticResource InteractionHoverColor}" />
-            <SolidColorBrush x:Key="InteractionSelectedBrush" Color="{StaticResource InteractionSelectedColor}" />
-            <SolidColorBrush x:Key="InteractionSelectedTextBrush" Color="{StaticResource InteractionSelectedTextColor}" />
-            <SolidColorBrush x:Key="InteractionTextBrush" Color="{StaticResource InteractionTextColor}" />
+            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="#FAFAFA" />
+            <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="#F3F3F3" />
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1A1A1A" />
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#5E5E5E" />
+            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E0E0E0" />
+            <SolidColorBrush x:Key="BorderFocusBrush" Color="#E4000000" />
+            <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="#B3FFFFFF" />
+            <SolidColorBrush x:Key="InteractionHoverBrush" Color="#EAEAEA" />
+            <SolidColorBrush x:Key="InteractionSelectedBrush" Color="#E1E1E1" />
+            <SolidColorBrush x:Key="InteractionSelectedTextBrush" Color="#1A1A1A" />
+            <SolidColorBrush x:Key="InteractionTextBrush" Color="#1A1A1A" />
             <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="{ThemeResource SystemAccentColorDark1}" />
-            <SolidColorBrush x:Key="SurfaceInputBrush" Color="{StaticResource SurfaceInputColor}" />
-            <SolidColorBrush x:Key="TextDangerBrush" Color="{StaticResource TextDangerColor}" />
-            <SolidColorBrush x:Key="InteractionPressedBrush" Color="{StaticResource InteractionPressedColor}" />
-            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="{StaticResource InteractionOverlayHoverColor}" />
-            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="{StaticResource InteractionOverlayPressedColor}" />
-            <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
-            <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}" />
-            <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="{StaticResource SurfaceCardHoverColor}" />
-            <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="{StaticResource SurfaceCardSelectedColor}" />
-            <SolidColorBrush x:Key="SurfaceScrimBrush" Color="{StaticResource SurfaceScrimColor}" />
+            <SolidColorBrush x:Key="SurfaceInputBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextDangerBrush" Color="#B42318" />
+            <SolidColorBrush x:Key="InteractionPressedBrush" Color="#DADADA" />
+            <SolidColorBrush x:Key="TextDisabledBrush" Color="#9A9A9A" />
+            <SolidColorBrush x:Key="SurfaceCardBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceScrimBrush" Color="#99000000" />
+            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="#141A1A1A" />
+            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="#241A1A1A" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
@@ -212,24 +222,40 @@
             <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="TextDisabledBrush" />
+            <!--
+                #269 (ADR-023 §7): an on switch in the accent, so a theme's accent shows there too. Noto's own is WinUI's:
+                the accent, then the same at 0.9 and 0.8 under the pointer and pressed (AccentFillColor*Brush).
+            -->
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="SelectionIndicatorBrush" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.9" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.8" />
 
             <!-- The editor (ADR-017): a link's text, and the surface behind inline and fenced code. -->
             <Color x:Key="TextLinkColor">#0B5CAD</Color>
             <Color x:Key="SurfaceCodeColor">#F0F0F0</Color>
-            <SolidColorBrush x:Key="TextLinkBrush" Color="{StaticResource TextLinkColor}" />
-            <SolidColorBrush x:Key="SurfaceCodeBrush" Color="{StaticResource SurfaceCodeColor}" />
+            <SolidColorBrush x:Key="TextLinkBrush" Color="#0B5CAD" />
+            <SolidColorBrush x:Key="SurfaceCodeBrush" Color="#F0F0F0" />
 
             <!-- Search (ADR-018): a matched word start, marked behind its text. Text on it measures 13.9:1. -->
             <Color x:Key="SearchMatchColor">#FFE58A</Color>
             <Color x:Key="SearchMatchTextColor">#1A1A1A</Color>
-            <SolidColorBrush x:Key="SearchMatchBrush" Color="{StaticResource SearchMatchColor}" />
-            <SolidColorBrush x:Key="SearchMatchTextBrush" Color="{StaticResource SearchMatchTextColor}" />
+            <SolidColorBrush x:Key="SearchMatchBrush" Color="#FFE58A" />
+            <SolidColorBrush x:Key="SearchMatchTextBrush" Color="#1A1A1A" />
 
             <!-- A ::highlight:: (F8, #151): a highlighter's yellow behind the text, the text on it. -->
             <Color x:Key="MarkColor">#FFF0A0</Color>
             <Color x:Key="MarkTextColor">#1A1A1A</Color>
-            <SolidColorBrush x:Key="MarkBrush" Color="{StaticResource MarkColor}" />
-            <SolidColorBrush x:Key="MarkTextBrush" Color="{StaticResource MarkTextColor}" />
+            <SolidColorBrush x:Key="MarkBrush" Color="#FFF0A0" />
+            <SolidColorBrush x:Key="MarkTextBrush" Color="#1A1A1A" />
+
+            <!--
+                #269 (ADR-023 §7): a quote's text and a task's checkbox, which a theme may colour on their own. Noto's own
+                is the secondary text, so the look is as before.
+            -->
+            <StaticResource x:Key="TextQuoteColor" ResourceKey="TextSecondaryColor" />
+            <StaticResource x:Key="TaskMarkColor" ResourceKey="TextSecondaryColor" />
+            <SolidColorBrush x:Key="TextQuoteBrush" Color="#5E5E5E" />
+            <SolidColorBrush x:Key="TaskMarkBrush" Color="#5E5E5E" />
 
             <!--
                 The note palette (F7, #150; ADR-011): note1 to note6 are Yellow, Green, Blue, Purple, Pink and Grey.
@@ -249,23 +275,23 @@
             <Color x:Key="Note5MarkerColor">#C2387F</Color>
             <Color x:Key="Note6TintColor">#408B949E</Color>
             <Color x:Key="Note6MarkerColor">#6E7781</Color>
-            <SolidColorBrush x:Key="Note1TintBrush" Color="{StaticResource Note1TintColor}" />
-            <SolidColorBrush x:Key="Note1MarkerBrush" Color="{StaticResource Note1MarkerColor}" />
-            <SolidColorBrush x:Key="Note2TintBrush" Color="{StaticResource Note2TintColor}" />
-            <SolidColorBrush x:Key="Note2MarkerBrush" Color="{StaticResource Note2MarkerColor}" />
-            <SolidColorBrush x:Key="Note3TintBrush" Color="{StaticResource Note3TintColor}" />
-            <SolidColorBrush x:Key="Note3MarkerBrush" Color="{StaticResource Note3MarkerColor}" />
-            <SolidColorBrush x:Key="Note4TintBrush" Color="{StaticResource Note4TintColor}" />
-            <SolidColorBrush x:Key="Note4MarkerBrush" Color="{StaticResource Note4MarkerColor}" />
-            <SolidColorBrush x:Key="Note5TintBrush" Color="{StaticResource Note5TintColor}" />
-            <SolidColorBrush x:Key="Note5MarkerBrush" Color="{StaticResource Note5MarkerColor}" />
-            <SolidColorBrush x:Key="Note6TintBrush" Color="{StaticResource Note6TintColor}" />
-            <SolidColorBrush x:Key="Note6MarkerBrush" Color="{StaticResource Note6MarkerColor}" />
+            <SolidColorBrush x:Key="Note1TintBrush" Color="#40F5C400" />
+            <SolidColorBrush x:Key="Note1MarkerBrush" Color="#A6780A" />
+            <SolidColorBrush x:Key="Note2TintBrush" Color="#403FB950" />
+            <SolidColorBrush x:Key="Note2MarkerBrush" Color="#2D8A3E" />
+            <SolidColorBrush x:Key="Note3TintBrush" Color="#403A96F5" />
+            <SolidColorBrush x:Key="Note3MarkerBrush" Color="#1F6FD1" />
+            <SolidColorBrush x:Key="Note4TintBrush" Color="#40A371F7" />
+            <SolidColorBrush x:Key="Note4MarkerBrush" Color="#8250DF" />
+            <SolidColorBrush x:Key="Note5TintBrush" Color="#40EC6CB0" />
+            <SolidColorBrush x:Key="Note5MarkerBrush" Color="#C2387F" />
+            <SolidColorBrush x:Key="Note6TintBrush" Color="#408B949E" />
+            <SolidColorBrush x:Key="Note6MarkerBrush" Color="#6E7781" />
             <!-- The scroll bar's thumb (#328): see the roles above. -->
             <Color x:Key="ScrollBarThumbColor">#801A1A1A</Color>
             <Color x:Key="ScrollBarThumbHoverColor">#B31A1A1A</Color>
-            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource ScrollBarThumbColor}" />
-            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource ScrollBarThumbHoverColor}" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#801A1A1A" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#B31A1A1A" />
             <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
 
             <!--
@@ -282,13 +308,13 @@
             <Color x:Key="Note5FillColor">#FBDCEA</Color>
             <Color x:Key="Note6FillColor">#E9EBEE</Color>
             <Color x:Key="NoteFillHoverColor">#0D000000</Color>
-            <SolidColorBrush x:Key="Note1FillBrush" Color="{StaticResource Note1FillColor}" />
-            <SolidColorBrush x:Key="Note2FillBrush" Color="{StaticResource Note2FillColor}" />
-            <SolidColorBrush x:Key="Note3FillBrush" Color="{StaticResource Note3FillColor}" />
-            <SolidColorBrush x:Key="Note4FillBrush" Color="{StaticResource Note4FillColor}" />
-            <SolidColorBrush x:Key="Note5FillBrush" Color="{StaticResource Note5FillColor}" />
-            <SolidColorBrush x:Key="Note6FillBrush" Color="{StaticResource Note6FillColor}" />
-            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="{StaticResource NoteFillHoverColor}" />
+            <SolidColorBrush x:Key="Note1FillBrush" Color="#FFF3B0" />
+            <SolidColorBrush x:Key="Note2FillBrush" Color="#D8F2D0" />
+            <SolidColorBrush x:Key="Note3FillBrush" Color="#D6E9FB" />
+            <SolidColorBrush x:Key="Note4FillBrush" Color="#EBE1FA" />
+            <SolidColorBrush x:Key="Note5FillBrush" Color="#FBDCEA" />
+            <SolidColorBrush x:Key="Note6FillBrush" Color="#E9EBEE" />
+            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="#0D000000" />
         </ResourceDictionary>
 
         <!--
@@ -325,28 +351,28 @@
             <StaticResource x:Key="SurfaceCardSelectedColor" ResourceKey="SurfaceCardColor" />
             <Color x:Key="SurfaceScrimColor">#CC000000</Color>
 
-            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="{StaticResource SurfaceWindowColor}" />
-            <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="{StaticResource SurfaceSidebarColor}" />
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
-            <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}" />
-            <SolidColorBrush x:Key="BorderFocusBrush" Color="{StaticResource BorderFocusColor}" />
-            <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="{StaticResource BorderFocusInnerColor}" />
-            <SolidColorBrush x:Key="InteractionHoverBrush" Color="{StaticResource InteractionHoverColor}" />
-            <SolidColorBrush x:Key="InteractionSelectedBrush" Color="{StaticResource InteractionSelectedColor}" />
-            <SolidColorBrush x:Key="InteractionSelectedTextBrush" Color="{StaticResource InteractionSelectedTextColor}" />
-            <SolidColorBrush x:Key="InteractionTextBrush" Color="{StaticResource InteractionTextColor}" />
+            <SolidColorBrush x:Key="SurfaceWindowBrush" Color="#1C1C1C" />
+            <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="#202020" />
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A8A8A8" />
+            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#383838" />
+            <SolidColorBrush x:Key="BorderFocusBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="#B3000000" />
+            <SolidColorBrush x:Key="InteractionHoverBrush" Color="#2D2D2D" />
+            <SolidColorBrush x:Key="InteractionSelectedBrush" Color="#383838" />
+            <SolidColorBrush x:Key="InteractionSelectedTextBrush" Color="#F2F2F2" />
+            <SolidColorBrush x:Key="InteractionTextBrush" Color="#F2F2F2" />
             <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="{ThemeResource SystemAccentColorLight2}" />
-            <SolidColorBrush x:Key="SurfaceInputBrush" Color="{StaticResource SurfaceInputColor}" />
-            <SolidColorBrush x:Key="TextDangerBrush" Color="{StaticResource TextDangerColor}" />
-            <SolidColorBrush x:Key="InteractionPressedBrush" Color="{StaticResource InteractionPressedColor}" />
-            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="{StaticResource InteractionOverlayHoverColor}" />
-            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="{StaticResource InteractionOverlayPressedColor}" />
-            <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
-            <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}" />
-            <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="{StaticResource SurfaceCardHoverColor}" />
-            <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="{StaticResource SurfaceCardSelectedColor}" />
-            <SolidColorBrush x:Key="SurfaceScrimBrush" Color="{StaticResource SurfaceScrimColor}" />
+            <SolidColorBrush x:Key="SurfaceInputBrush" Color="#2D2D2D" />
+            <SolidColorBrush x:Key="TextDangerBrush" Color="#FF99A4" />
+            <SolidColorBrush x:Key="InteractionPressedBrush" Color="#333333" />
+            <SolidColorBrush x:Key="TextDisabledBrush" Color="#767676" />
+            <SolidColorBrush x:Key="SurfaceCardBrush" Color="#2D2D2D" />
+            <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#323232" />
+            <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="#2D2D2D" />
+            <SolidColorBrush x:Key="SurfaceScrimBrush" Color="#CC000000" />
+            <SolidColorBrush x:Key="InteractionOverlayHoverBrush" Color="#14F2F2F2" />
+            <SolidColorBrush x:Key="InteractionOverlayPressedBrush" Color="#24F2F2F2" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
@@ -410,24 +436,40 @@
             <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="TextDisabledBrush" />
+            <!--
+                #269 (ADR-023 §7): an on switch in the accent, so a theme's accent shows there too. Noto's own is WinUI's:
+                the accent, then the same at 0.9 and 0.8 under the pointer and pressed (AccentFillColor*Brush).
+            -->
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="SelectionIndicatorBrush" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.9" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.8" />
 
             <!-- The editor (ADR-017): a link's text, and the surface behind inline and fenced code. -->
             <Color x:Key="TextLinkColor">#8CC2FF</Color>
             <Color x:Key="SurfaceCodeColor">#3A3A3A</Color>
-            <SolidColorBrush x:Key="TextLinkBrush" Color="{StaticResource TextLinkColor}" />
-            <SolidColorBrush x:Key="SurfaceCodeBrush" Color="{StaticResource SurfaceCodeColor}" />
+            <SolidColorBrush x:Key="TextLinkBrush" Color="#8CC2FF" />
+            <SolidColorBrush x:Key="SurfaceCodeBrush" Color="#3A3A3A" />
 
             <!-- Search (ADR-018): a matched word start, marked behind its text. Text on it measures 6.8:1. -->
             <Color x:Key="SearchMatchColor">#6B5A00</Color>
             <Color x:Key="SearchMatchTextColor">#FFFFFF</Color>
-            <SolidColorBrush x:Key="SearchMatchBrush" Color="{StaticResource SearchMatchColor}" />
-            <SolidColorBrush x:Key="SearchMatchTextBrush" Color="{StaticResource SearchMatchTextColor}" />
+            <SolidColorBrush x:Key="SearchMatchBrush" Color="#6B5A00" />
+            <SolidColorBrush x:Key="SearchMatchTextBrush" Color="#FFFFFF" />
 
             <!-- A ::highlight:: (F8, #151): a dark highlighter behind the text, the text on it. -->
             <Color x:Key="MarkColor">#5A4B00</Color>
             <Color x:Key="MarkTextColor">#FFFFFF</Color>
-            <SolidColorBrush x:Key="MarkBrush" Color="{StaticResource MarkColor}" />
-            <SolidColorBrush x:Key="MarkTextBrush" Color="{StaticResource MarkTextColor}" />
+            <SolidColorBrush x:Key="MarkBrush" Color="#5A4B00" />
+            <SolidColorBrush x:Key="MarkTextBrush" Color="#FFFFFF" />
+
+            <!--
+                #269 (ADR-023 §7): a quote's text and a task's checkbox, which a theme may colour on their own. Noto's own
+                is the secondary text, so the look is as before.
+            -->
+            <StaticResource x:Key="TextQuoteColor" ResourceKey="TextSecondaryColor" />
+            <StaticResource x:Key="TaskMarkColor" ResourceKey="TextSecondaryColor" />
+            <SolidColorBrush x:Key="TextQuoteBrush" Color="#A8A8A8" />
+            <SolidColorBrush x:Key="TaskMarkBrush" Color="#A8A8A8" />
 
             <!--
                 The note palette (F7, #150; ADR-011). Dark tints are fainter than light ones: a brighter hue lifts the
@@ -445,23 +487,23 @@
             <Color x:Key="Note5MarkerColor">#EC6CB0</Color>
             <Color x:Key="Note6TintColor">#1F8B949E</Color>
             <Color x:Key="Note6MarkerColor">#8B949E</Color>
-            <SolidColorBrush x:Key="Note1TintBrush" Color="{StaticResource Note1TintColor}" />
-            <SolidColorBrush x:Key="Note1MarkerBrush" Color="{StaticResource Note1MarkerColor}" />
-            <SolidColorBrush x:Key="Note2TintBrush" Color="{StaticResource Note2TintColor}" />
-            <SolidColorBrush x:Key="Note2MarkerBrush" Color="{StaticResource Note2MarkerColor}" />
-            <SolidColorBrush x:Key="Note3TintBrush" Color="{StaticResource Note3TintColor}" />
-            <SolidColorBrush x:Key="Note3MarkerBrush" Color="{StaticResource Note3MarkerColor}" />
-            <SolidColorBrush x:Key="Note4TintBrush" Color="{StaticResource Note4TintColor}" />
-            <SolidColorBrush x:Key="Note4MarkerBrush" Color="{StaticResource Note4MarkerColor}" />
-            <SolidColorBrush x:Key="Note5TintBrush" Color="{StaticResource Note5TintColor}" />
-            <SolidColorBrush x:Key="Note5MarkerBrush" Color="{StaticResource Note5MarkerColor}" />
-            <SolidColorBrush x:Key="Note6TintBrush" Color="{StaticResource Note6TintColor}" />
-            <SolidColorBrush x:Key="Note6MarkerBrush" Color="{StaticResource Note6MarkerColor}" />
+            <SolidColorBrush x:Key="Note1TintBrush" Color="#14F5C400" />
+            <SolidColorBrush x:Key="Note1MarkerBrush" Color="#F5C400" />
+            <SolidColorBrush x:Key="Note2TintBrush" Color="#1C3FB950" />
+            <SolidColorBrush x:Key="Note2MarkerBrush" Color="#3FB950" />
+            <SolidColorBrush x:Key="Note3TintBrush" Color="#213A96F5" />
+            <SolidColorBrush x:Key="Note3MarkerBrush" Color="#3A96F5" />
+            <SolidColorBrush x:Key="Note4TintBrush" Color="#21A371F7" />
+            <SolidColorBrush x:Key="Note4MarkerBrush" Color="#A371F7" />
+            <SolidColorBrush x:Key="Note5TintBrush" Color="#1FEC6CB0" />
+            <SolidColorBrush x:Key="Note5MarkerBrush" Color="#EC6CB0" />
+            <SolidColorBrush x:Key="Note6TintBrush" Color="#1F8B949E" />
+            <SolidColorBrush x:Key="Note6MarkerBrush" Color="#8B949E" />
             <!-- The scroll bar's thumb (#328): see the roles above. -->
             <Color x:Key="ScrollBarThumbColor">#80F2F2F2</Color>
             <Color x:Key="ScrollBarThumbHoverColor">#B3F2F2F2</Color>
-            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource ScrollBarThumbColor}" />
-            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{StaticResource ScrollBarThumbHoverColor}" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#80F2F2F2" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#B3F2F2F2" />
             <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
 
             <!--
@@ -476,13 +518,13 @@
             <Color x:Key="Note5FillColor">#531F3B</Color>
             <Color x:Key="Note6FillColor">#2F343A</Color>
             <Color x:Key="NoteFillHoverColor">#0DFFFFFF</Color>
-            <SolidColorBrush x:Key="Note1FillBrush" Color="{StaticResource Note1FillColor}" />
-            <SolidColorBrush x:Key="Note2FillBrush" Color="{StaticResource Note2FillColor}" />
-            <SolidColorBrush x:Key="Note3FillBrush" Color="{StaticResource Note3FillColor}" />
-            <SolidColorBrush x:Key="Note4FillBrush" Color="{StaticResource Note4FillColor}" />
-            <SolidColorBrush x:Key="Note5FillBrush" Color="{StaticResource Note5FillColor}" />
-            <SolidColorBrush x:Key="Note6FillBrush" Color="{StaticResource Note6FillColor}" />
-            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="{StaticResource NoteFillHoverColor}" />
+            <SolidColorBrush x:Key="Note1FillBrush" Color="#3A3200" />
+            <SolidColorBrush x:Key="Note2FillBrush" Color="#143A1B" />
+            <SolidColorBrush x:Key="Note3FillBrush" Color="#12304D" />
+            <SolidColorBrush x:Key="Note4FillBrush" Color="#35255C" />
+            <SolidColorBrush x:Key="Note5FillBrush" Color="#531F3B" />
+            <SolidColorBrush x:Key="Note6FillBrush" Color="#2F343A" />
+            <SolidColorBrush x:Key="NoteFillHoverBrush" Color="#0DFFFFFF" />
         </ResourceDictionary>
 
         <!--
@@ -603,6 +645,10 @@
             <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="InteractionHoverBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="InteractionHoverBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="TextDisabledBrush" />
+            <!-- #269: an on switch as WinUI draws it in high contrast: Highlight, and ButtonFace under the pointer and pressed. -->
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemColorButtonFaceColor}" />
 
             <!-- The editor (ADR-017): a link in the system's hyperlink colour, code with no fill. -->
             <StaticResource x:Key="TextLinkColor" ResourceKey="SystemColorHotlightColor" />
@@ -621,6 +667,12 @@
             <StaticResource x:Key="MarkTextColor" ResourceKey="SystemColorHighlightTextColor" />
             <SolidColorBrush x:Key="MarkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="MarkTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+
+            <!-- #269: a quote's text and a task's checkbox, as the secondary text is in high contrast. -->
+            <StaticResource x:Key="TextQuoteColor" ResourceKey="SystemColorGrayTextColor" />
+            <StaticResource x:Key="TaskMarkColor" ResourceKey="SystemColorGrayTextColor" />
+            <SolidColorBrush x:Key="TextQuoteBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="TaskMarkBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
 
             <!--
                 The note palette in high contrast (F7, #150): the user's colours win, so a card is never tinted (the
