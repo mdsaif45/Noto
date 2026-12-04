@@ -561,24 +561,111 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void The_interaction_overlays_are_the_text_colour_at_8_and_14_percent_and_high_contrast_keeps_Highlight()
+    {
+        // A control with no fill of its own hovers as a shade of what is behind it, so a coloured card's button is not
+        // a grey box (#324). The shade is the text colour, translucent; the flat greys of InteractionHover and
+        // InteractionPressed, which list rows, the filled button, the pill and the ToggleSwitch aliases use, are
+        // unchanged.
+        foreach (var colours in LightAndDark.Select(ThemeDictionary))
+        {
+            var text = ColourOf(colours, "TextPrimaryColor");
+            var hover = ColourOf(colours, "InteractionOverlayHoverColor");
+            var pressed = ColourOf(colours, "InteractionOverlayPressedColor");
+
+            Assert.Equal((text.R, text.G, text.B), (hover.R, hover.G, hover.B));
+            Assert.Equal((text.R, text.G, text.B), (pressed.R, pressed.G, pressed.B));
+            Assert.InRange(hover.A, 0.07, 0.09);
+            Assert.InRange(pressed.A, 0.13, 0.15);
+            Assert.Equal("InteractionOverlayHoverColor", Target(colours, "InteractionOverlayHoverBrush"));
+            Assert.Equal("InteractionOverlayPressedColor", Target(colours, "InteractionOverlayPressedBrush"));
+        }
+
+        Assert.Equal("#EAEAEA", ThemeDictionary("Light").Elements().Single(e => KeyOf(e) == "InteractionHoverColor").Value.Trim());
+        Assert.Equal("#DADADA", ThemeDictionary("Light").Elements().Single(e => KeyOf(e) == "InteractionPressedColor").Value.Trim());
+        Assert.Equal("#2D2D2D", ThemeDictionary("Dark").Elements().Single(e => KeyOf(e) == "InteractionHoverColor").Value.Trim());
+        Assert.Equal("#333333", ThemeDictionary("Dark").Elements().Single(e => KeyOf(e) == "InteractionPressedColor").Value.Trim());
+
+        // High contrast is the user's palette: Highlight, with HighlightText (InteractionText) on it, as hover is.
+        var hc = ThemeDictionary("HighContrast");
+        foreach (string role in new[] { "InteractionOverlayHover", "InteractionOverlayPressed" })
+        {
+            Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Color"));
+            Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Brush"));
+        }
+    }
+
+    [Fact]
+    public void The_icon_glyph_keeps_3_to_1_over_the_hover_and_pressed_overlay_on_every_surface_and_note_colour()
+    {
+        // WCAG 1.4.11, non-text: the glyph of a hovered or pressed icon button, over the overlay, over what the button
+        // is on: the window, the sidebar, the toolbar's input surface, a card in each of its fills, and each note
+        // colour's tint over the card in each of its fills (the card bar's buttons).
+        string[] surfaces = ["SurfaceWindowColor", "SurfaceSidebarColor", "SurfaceInputColor", "SurfaceCardColor", "SurfaceCardHoverColor", "SurfaceCardSelectedColor"];
+        string[] cards = ["SurfaceCardColor", "SurfaceCardHoverColor", "SurfaceCardSelectedColor"];
+        var failures = new List<string>();
+
+        foreach (string theme in LightAndDark)
+        {
+            var colours = ThemeDictionary(theme);
+            var glyph = ColourOf(colours, "InteractionTextColor");
+
+            foreach (string role in new[] { "InteractionOverlayHoverColor", "InteractionOverlayPressedColor" })
+            {
+                var overlay = ColourOf(colours, role);
+
+                foreach (string surface in surfaces)
+                {
+                    var under = ColourOf(colours, surface);
+                    Check($"{theme} {role} on {surface}", Flatten(overlay, under));
+
+                    if (cards.Contains(surface))
+                    {
+                        for (int n = 1; n <= 6; n++)
+                        {
+                            Check($"{theme} {role} on Note{n} over {surface}", Flatten(overlay, Flatten(ColourOf(colours, $"Note{n}TintColor"), under)));
+                        }
+                    }
+                }
+
+                void Check(string what, (double A, double R, double G, double B) background)
+                {
+                    double ratio = Contrast(glyph, background);
+
+                    if (ratio < 3)
+                    {
+                        failures.Add($"{what}: {ratio:F2}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    [Fact]
     public void Hover_and_press_set_the_text_that_belongs_on_their_fill_in_every_template()
     {
         // In high contrast the hover and pressed fills are Highlight; text left as WindowText on Highlight is the
         // pairing the OS never makes. Every template sets InteractionText with the fill. A row fills with the
-        // interaction fills; a card with its own (SurfaceCardHover), which high contrast also makes Highlight.
+        // interaction fills; a card with its own (SurfaceCardHover), which high contrast also makes Highlight. A control
+        // with no fill of its own (the subtle button, the header toggle) lays the InteractionOverlay roles over what it
+        // is on, so it suits a coloured card; high contrast makes those Highlight too.
         var failures = new List<string>();
         var hc = ThemeDictionary("HighContrast");
         string[] rowFills = ["{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}"];
+        string[] overlayFills = ["{ThemeResource InteractionOverlayHoverBrush}", "{ThemeResource InteractionOverlayPressedBrush}"];
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceCardHoverBrush"));
 
         foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
+            bool overlay = (string?)template.Ancestors(Xaml + "Style").FirstOrDefault()?.Attribute(X + "Key") is "SubtleButtonStyle" or "HeaderToggleButtonStyle";
 
             foreach (string state in new[] { "PointerOver", "Pressed" })
             {
                 var setters = Setters(State(template, state));
-                string fill = card ? "{ThemeResource SurfaceCardHoverBrush}" : rowFills[state == "Pressed" ? 1 : 0];
+                string fill = card ? "{ThemeResource SurfaceCardHoverBrush}" : (overlay ? overlayFills : rowFills)[state == "Pressed" ? 1 : 0];
 
                 if (!setters.Contains(("Root.Background", fill))
                     || !setters.Contains(("Content.Foreground", "{ThemeResource InteractionTextBrush}")))
@@ -723,6 +810,13 @@ public sealed class DesignSystemGuardTests
         string hex = element.Value.Trim().TrimStart('#');
         uint value = uint.Parse(hex.Length == 6 ? "FF" + hex : hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return (((value >> 24) & 0xFF) / 255.0, ((value >> 16) & 0xFF) / 255.0, ((value >> 8) & 0xFF) / 255.0, (value & 0xFF) / 255.0);
+    }
+
+    /// <summary>A translucent colour laid over an opaque one: what is drawn there.</summary>
+    private static (double A, double R, double G, double B) Flatten((double A, double R, double G, double B) fore, (double A, double R, double G, double B) back)
+    {
+        double Over(double f, double b) => (fore.A * f) + ((1 - fore.A) * b);
+        return (1, Over(fore.R, back.R), Over(fore.G, back.G), Over(fore.B, back.B));
     }
 
     /// <summary>WCAG 2.x contrast ratio, the foreground composited over an opaque background.</summary>
