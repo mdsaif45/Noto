@@ -7,7 +7,8 @@
   Run by .github/workflows/release.yml in a full clone (fetch-depth 0, tags included), with the commit to release checked out.
   Throws, naming the first rule broken; otherwise prints OK.
 
-    version  R1: X.Y.Z, X.Y.Z-alpha.N, X.Y.Z-beta.N or X.Y.Z-rc.N, N a positive integer without a leading zero.
+    version  R1: X.Y.Z, X.Y.Z-beta.N or X.Y.Z-rc.N, N a positive integer without a leading zero. X.Y.Z-alpha.N is a valid
+             version but not a release: an alpha is a build, so this script refuses it.
     ref      refs/heads/main, or refs/heads/release/<major>.<minor> (a hotfix, R3). Nothing else.
     tag      v<version> does not exist yet.
     order    On main the version is greater, by SemVer 2.0.0 precedence, than every existing v* tag. On a release branch it
@@ -15,6 +16,8 @@
              descends from that line's newest tag.
     commit   On main the commit is in origin/main's history.
     notes    CHANGELOG.md has '## [<version>] - YYYY-MM-DD' with a real date that is not in the future, and text under it.
+             (For a stable version the text is the whole milestone's; the release PR folds the pre-releases in. This script
+             cannot see that and only requires text.)
 
   Dot-sourcing this file only defines the functions (tools/packaging/Test-ReleaseReady.ps1 does that).
 
@@ -22,8 +25,8 @@
   Writes the CHANGELOG text under the version's heading to this file (the release notes).
 
 .PARAMETER Today
-  The date the CHANGELOG date is compared with (yyyy-MM-dd); today in UTC by default. One day ahead is accepted: the cut
-  date is written where the owner is, which can be a day ahead of UTC.
+  The date the CHANGELOG date is compared with (yyyy-MM-dd); today in UTC by default. One day ahead is accepted, for time
+  zones: the cut date is written where the owner is, which can be a day ahead of UTC.
 
 .EXAMPLE
   pwsh -NoProfile -File tools/packaging/Assert-ReleaseReady.ps1 -Version 0.4.0 -Ref refs/heads/main -NotesOut notes.md
@@ -37,12 +40,12 @@ param(
     [string] $Today = [datetime]::UtcNow.ToString('yyyy-MM-dd')
 )
 
-$ReleaseVersionPattern = '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(alpha|beta|rc)\.[1-9]\d*)?$'
+$ReleaseVersionPattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?\z'
 
 # A SemVer 2.0.0 version (no build metadata, no leading v) as Major/Minor/Patch/Pre, or $null. Wider than R1's pattern: it
 # also reads tags from before R1.
 function ConvertTo-SemVer([string] $Text) {
-    if ($Text -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$') { return $null }
+    if ($Text -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\z') { return $null }
     [pscustomobject]@{
         Major = [bigint]$Matches[1]; Minor = [bigint]$Matches[2]; Patch = [bigint]$Matches[3]
         Pre   = if ($Matches[4]) { $Matches[4].Split('.') } else { @() }
@@ -64,7 +67,7 @@ function Compare-SemVer([string] $Left, [string] $Right) {
     if (-not $b.Pre.Count) { return -1 }
     for ($i = 0; $i -lt [Math]::Min($a.Pre.Count, $b.Pre.Count); $i++) {
         $x = $a.Pre[$i]; $y = $b.Pre[$i]
-        $xNumeric = $x -match '^\d+$'; $yNumeric = $y -match '^\d+$'
+        $xNumeric = $x -match '^[0-9]+\z'; $yNumeric = $y -match '^[0-9]+\z'
         if ($xNumeric -and $yNumeric) {
             if ([bigint]$x -ne [bigint]$y) { return $(if ([bigint]$x -lt [bigint]$y) { -1 } else { 1 }) }
         }
@@ -100,14 +103,15 @@ function Invoke-Git {
 }
 
 if ($Version -cnotmatch $ReleaseVersionPattern) {
-    throw "'$Version' is not a release version: use X.Y.Z, X.Y.Z-alpha.N, X.Y.Z-beta.N or X.Y.Z-rc.N (N from 1, no leading zero)."
+    throw "'$Version' is not a release version: use X.Y.Z, X.Y.Z-beta.N or X.Y.Z-rc.N (N from 1, no leading zero)."
 }
+if ($Version.Contains('-alpha.')) { throw "'$Version' is an alpha. An alpha is a build, not a release; use Build artifacts (Actions > Build artifacts) or New-Release.ps1." }
 $new = ConvertTo-SemVer $Version
 
 # R3: the ref. A hotfix branch names the line it fixes.
 $line = $null
 if ($Ref -eq 'refs/heads/main') { }
-elseif ($Ref -match '^refs/heads/release/(\d+)\.(\d+)$') { $line = "$([bigint]$Matches[1]).$([bigint]$Matches[2])" }
+elseif ($Ref -match '^refs/heads/release/([0-9]+)\.([0-9]+)\z') { $line = "$([bigint]$Matches[1]).$([bigint]$Matches[2])" }
 else { throw "Releases are cut from refs/heads/main or refs/heads/release/<major>.<minor>, not '$Ref'." }
 
 if ((Invoke-Git rev-parse --is-shallow-repository).Output -eq 'true') { throw 'The clone is shallow: fetch the full history and the tags (fetch-depth 0).' }
@@ -146,7 +150,7 @@ else {
 $section = Get-ChangelogSection (Get-Content -LiteralPath $ChangelogPath) $Version
 if (-not $section) { throw "$ChangelogPath has no '## [$Version] - YYYY-MM-DD' heading." }
 $date = [datetime]::MinValue
-if ($section.Date -notmatch '^\d{4}-\d{2}-\d{2}$' -or -not [datetime]::TryParseExact($section.Date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref] $date)) {
+if ($section.Date -notmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}\z' -or -not [datetime]::TryParseExact($section.Date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, 'None', [ref] $date)) {
     throw "The date '$($section.Date)' in the $Version heading is not a yyyy-MM-dd date."
 }
 if ($date -gt [datetime]::ParseExact($Today, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture).AddDays(1)) { throw "The date $($section.Date) in the $Version heading is in the future (today is $Today UTC)." }

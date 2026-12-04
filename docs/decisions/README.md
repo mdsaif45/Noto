@@ -38,11 +38,11 @@ These records are the defense against that.
 | [ADR-021](ADR-021-welcome.md) | The welcome: a four-step tour for a new workspace | Accepted |
 | [ADR-022](ADR-022-uri-and-command-line.md) | The `noto://` link and the command line | Accepted |
 | [ADR-023](ADR-023-theme-files.md) | Theme files: their format, and the tokens a theme may change | Accepted |
-| [ADR-024](ADR-024-release-process.md) | The release process: versions, stages, gates, and what the workflow enforces | **Proposed** |
+| [ADR-024](ADR-024-release-process.md) | The release process: versions, stages, gates, and what the workflow enforces | Accepted |
 
 ### Why two are Proposed
 
-ADR-005 and ADR-006 design the context engine. The clarified product strategy
+Only ADR-005 and ADR-006 are Proposed. They design the context engine. The clarified product strategy
 makes **SideNotes parity** the first product and places contextual notes at
 **M6**, after parity and hardening.
 

@@ -7,8 +7,9 @@ name: Release
 #   build     the installer, the portable zip and SHA256SUMS.txt, by build.yml, from the commit validate checked
 #   release   the annotated tag on that commit, then a DRAFT release with the notes and the files
 #
-# A person smoke-tests the draft's installer and publishes it. A draft is published or deleted within 3 days. Nothing
-# here publishes, and a pre-release is never marked Latest.
+# A person smoke-tests the draft's installer and publishes it, choosing Latest at that moment (gh release edit
+# v<version> --draft=false --latest=<true|false>): GitHub ignores Latest on a draft. A draft is published or deleted
+# within 3 days. Nothing here publishes.
 on:
   workflow_dispatch:
     inputs:
@@ -71,7 +72,7 @@ jobs:
           SHA: ${{ steps.facts.outputs.sha }}
         run: |
           # The newest run of each required check (a re-run replaces the first); anything but success fails. A commit
-          # on a release/* branch has none until CI is run on it (Actions > CI > Run workflow).
+          # on a release/* branch has none until CI is dispatched on that branch (Actions > CI > Run workflow).
           runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
             --jq '.check_runs[] | {name, conclusion, started_at}')
           failed=0
@@ -124,7 +125,7 @@ jobs:
         working-directory: artifacts
         run: |
           # Everything promised is there, and nothing changed on the way from the build.
-          for f in Noto.App-win-Setup.exe "Noto.App-$VERSION-full.nupkg" releases.win.json assets.win.json \
+          for f in Noto.App-win-Setup.exe "Noto.App-$VERSION-full.nupkg" RELEASES releases.win.json assets.win.json \
                    "Noto-$VERSION-win-x64-portable.zip" SHA256SUMS.txt; do
             [ -f "$f" ] || { echo "::error::The build did not produce $f."; exit 1; }
           done
@@ -155,23 +156,36 @@ jobs:
         shell: bash
         run: |
           # An annotated tag, made here, on the commit that was validated and built. Publishing the draft later cannot
-          # move it, and gh below refuses to run without it (--verify-tag).
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Noto $VERSION" "$SHA"
-          git push origin "refs/tags/$TAG"
+          # move it, and gh below refuses to run without it (--verify-tag). Safe to re-run (Re-run failed jobs): a tag
+          # already on origin at the validated commit is kept; at any other commit the run stops.
+          remote=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -n 1 | cut -f 1)
+          if [ -z "$remote" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Noto $VERSION" "$SHA"
+            git push origin "refs/tags/$TAG"
+          elif [ "$remote" = "$SHA" ]; then
+            echo "The tag $TAG is already on origin at $SHA; keeping it."
+          else
+            echo "::error::The tag $TAG is already on origin at $remote, not at the validated commit $SHA."
+            exit 1
+          fi
+          echo "on_origin=true" >> "$GITHUB_OUTPUT"
 
       - name: Create the draft release
         shell: bash
         run: |
-          # A draft, never published here. Latest is for a stable release only.
-          flags=(--verify-tag --draft --title "Noto v$VERSION" --notes-file notes.md)
-          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          # A draft, never published here. Latest is for a stable release cut from main only: not a pre-release, not a
+          # hotfix of an older line. GitHub ignores Latest on a draft and a published draft defaults to Latest, so the
+          # owner states it again at publish (the summary line below).
+          if [ "$PRERELEASE" != true ] && [ "$GITHUB_REF" = refs/heads/main ]; then latest=true; else latest=false; fi
+          flags=(--verify-tag --draft --title "Noto v$VERSION" --notes-file notes.md "--latest=$latest")
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "$TAG" artifacts/* "${flags[@]}"
-          echo "Draft release $TAG created from $SHA. Smoke-test its installer, then publish it or delete it within 3 days." >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft release $TAG created from $SHA. Smoke-test its installer, then publish it with: gh release edit $TAG --draft=false --latest=$latest (or delete it) within 3 days." >> "$GITHUB_STEP_SUMMARY"
 
       - name: How to recover
-        if: failure() && steps.tag.outcome != 'skipped'
+        if: failure() && steps.tag.outputs.on_origin == 'true'
         shell: bash
         run: |
-          echo "::error::If the tag $TAG was pushed but there is no draft release, delete the tag (git push origin :refs/tags/$TAG) and run again; if a draft exists, delete it too."
+          echo "::error::If the tag $TAG is on origin but there is no draft release, delete the tag (git push origin :refs/tags/$TAG) and run again; if a draft exists, delete it too."
