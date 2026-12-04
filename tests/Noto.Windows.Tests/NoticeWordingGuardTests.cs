@@ -27,12 +27,12 @@ public sealed class NoticeWordingGuardTests
             {
                 string argument = Enclosed(text, call.Index + call.Length - 1, '(', ')');
 
-                foreach (Match hole in Regex.Matches(argument, @"\{([^{}]*)\}"))
+                var holes = Regex.Matches(argument, @"\{([^{}]*)\}")
+                    .Where(hole => Regex.IsMatch(hole.Groups[1].Value, @"(?i)\b(?:ex|exception|failure|message|id)\b"));
+
+                foreach (Match hole in holes)
                 {
-                    if (Regex.IsMatch(hole.Groups[1].Value, @"(?i)\b(?:ex|exception|failure|message|id)\b"))
-                    {
-                        offenders.Add($"{Path.GetFileName(file)}: {call.Value}{argument}) holds {hole.Value}");
-                    }
+                    offenders.Add($"{Path.GetFileName(file)}: {call.Value}{argument}) holds {hole.Value}");
                 }
             }
         }
@@ -49,16 +49,12 @@ public sealed class NoticeWordingGuardTests
         {
             string text = Code(file);
 
-            foreach (Match catchClause in Regex.Matches(text, @"catch \(StorageException ex\)"))
+            var blocks = Regex.Matches(text, @"catch \(StorageException ex\)")
+                .Select(catchClause => Enclosed(text, text.IndexOf('{', catchClause.Index), '{', '}'))
+                .Where(block => Regex.IsMatch(block, Pattern) || block.Contains("FailureNotice.Could(", StringComparison.Ordinal));
+
+            foreach (string block in blocks)
             {
-                int open = text.IndexOf('{', catchClause.Index);
-                string block = Enclosed(text, open, '{', '}');
-
-                if (!Regex.IsMatch(block, Pattern) && !block.Contains("FailureNotice.Could(", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
                 shown++;
                 Assert.True(
                     Regex.IsMatch(block, @"FailureNotice\.Could\(""[^""]+"", ex\)"),
@@ -113,13 +109,9 @@ public sealed class NoticeWordingGuardTests
             }
         }
 
-        foreach (string file in Directory.EnumerateFiles(directory, "*.xaml"))
-        {
-            if (File.ReadAllText(file).Contains("recycle bin", StringComparison.Ordinal))
-            {
-                offenders.Add(Path.GetFileName(file));
-            }
-        }
+        offenders.AddRange(Directory.EnumerateFiles(directory, "*.xaml")
+            .Where(file => File.ReadAllText(file).Contains("recycle bin", StringComparison.Ordinal))
+            .Select(file => Path.GetFileName(file)));
 
         Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
     }
