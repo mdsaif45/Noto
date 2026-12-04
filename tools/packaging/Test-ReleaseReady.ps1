@@ -33,7 +33,7 @@ Check '1.0.0-alpha < 1.0.0-alpha.1 (the shorter list is lower)' ((Compare-SemVer
 
 # R1: the release version pattern.
 foreach ($good in '0.4.0', '10.20.30', '0.4.0-alpha.1', '0.4.0-beta.12', '0.4.0-rc.3') { Check "accepts $good" ($good -cmatch $ReleaseVersionPattern) }
-foreach ($bad in '0.4', 'v0.4.0', '0.4.0-beta', '0.4.0-beta.0', '0.4.0-beta.01', '0.4.0-dev.1', '0.4.0-beta.1.2', '01.4.0', '0.4.0+build', '0.4.0 ', '0.4.0-BETA.1') { Check "rejects '$bad'" ($bad -cnotmatch $ReleaseVersionPattern) }
+foreach ($bad in '0.4', 'v0.4.0', '0.4.0-beta', '0.4.0-beta.0', '0.4.0-beta.01', '0.4.0-dev.1', '0.4.0-beta.1.2', '01.4.0', '0.4.0+build', '0.4.0 ', "0.4.0`n", '0.4.0-BETA.1', "0.4.0-beta.1`n") { Check "rejects '$bad'" ($bad -cnotmatch $ReleaseVersionPattern) }
 
 # The CHANGELOG section: fixed-string heading, ends at the next heading or the link list.
 $changelog = @(
@@ -81,10 +81,12 @@ try {
     Check 'the notes are the section' ((Get-Content ../notes.md -Raw) -eq "four`n")
     Check 'refuses an existing tag' ((Verdict '0.2.0').Contains('already exists'))
     Check 'refuses a version below the newest tag' ((Verdict '0.3.0').Contains('not greater than v0.4.0-beta.1'))
-    Check 'refuses a beta that is below 0.4.0-beta.1' ((Verdict '0.4.0-alpha.1').Contains('not greater than'))
+    Check 'refuses an alpha: a build, not a release' ((Verdict '0.5.0-alpha.1').Contains('An alpha is a build, not a release; use Build artifacts'))
+    Check 'refuses an alpha below the newest tag as an alpha' ((Verdict '0.4.0-alpha.1').Contains('An alpha is a build'))
     Check 'refuses a bad version' ((Verdict '0.4.0-beta').Contains('not a release version'))
     Check 'refuses another branch' ((Verdict '0.4.0' 'refs/heads/feat/x').Contains('not ''refs/heads/feat/x'''))
     Check 'refuses a release branch named for a version' ((Verdict '0.4.0' 'refs/heads/release/0.4.0-beta.1').Contains('refs/heads/main or'))
+    Check 'refuses a release branch with a trailing newline' ((Verdict '0.4.0' "refs/heads/release/0.4`n").Contains('refs/heads/main or'))
     Check 'refuses a missing heading' ((Verdict '0.9.0').Contains('no ''## [0.9.0]'))
     Check 'refuses a future date' ((Verdict '0.5.0').Contains('in the future'))
     Check 'refuses an impossible date' ((Verdict '0.6.0').Contains('not a yyyy-MM-dd date'))

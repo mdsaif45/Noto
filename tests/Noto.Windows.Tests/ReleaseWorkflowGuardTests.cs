@@ -6,7 +6,8 @@ namespace Noto.Windows.Tests;
 /// <summary>
 /// How a release is cut (ADR-024, R5 and R6), checked in the workflow files and the validation script: only main (or a
 /// hotfix branch) releases, the pre-release flag is the version's own, the tag is annotated and made by the workflow on the
-/// commit that was validated and built, the release is a draft, Latest is for a stable release, and the files carry checksums.
+/// commit that was validated and built, the release is a draft, Latest is for a stable release cut from main, and the files
+/// carry checksums.
 /// </summary>
 /// <remarks>
 /// A workflow cannot be run here. These pin what a change to <c>release.yml</c>, <c>build.yml</c> or
@@ -24,7 +25,7 @@ public sealed class ReleaseWorkflowGuardTests
     public void Only_main_and_a_release_branch_can_release_and_both_jobs_check_it()
     {
         Assert.Contains("$Ref -eq 'refs/heads/main'", Script, StringComparison.Ordinal);
-        Assert.Contains(@"'^refs/heads/release/(\d+)\.(\d+)$'", Script, StringComparison.Ordinal);
+        Assert.Contains(@"'^refs/heads/release/([0-9]+)\.([0-9]+)\z'", Script, StringComparison.Ordinal);
         Assert.Contains("--is-ancestor HEAD origin/main", Script, StringComparison.Ordinal);
         Assert.Contains("--is-ancestor \"refs/tags/$newest\" HEAD", Script, StringComparison.Ordinal);
 
@@ -38,8 +39,13 @@ public sealed class ReleaseWorkflowGuardTests
     [Fact]
     public void The_version_pattern_is_the_release_policys_and_the_script_runs_only_when_called()
     {
-        Assert.Contains(@"'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(alpha|beta|rc)\.[1-9]\d*)?$'", Script, StringComparison.Ordinal);
+        Assert.Contains(@"'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?\z'", Script, StringComparison.Ordinal);
         Assert.Contains("$Version -cnotmatch $ReleaseVersionPattern", Script, StringComparison.Ordinal);
+
+        // An alpha passes the pattern and is refused as a release: it is a build.
+        Assert.Contains("if ($Version.Contains('-alpha.')) { throw", Script, StringComparison.Ordinal);
+        Assert.Contains("An alpha is a build, not a release; use Build artifacts", Script, StringComparison.Ordinal);
+        Assert.Contains("An alpha is a build, not a release; use Build artifacts", SelfTest, StringComparison.Ordinal);
         Assert.Contains("$MyInvocation.InvocationName -eq '.'", Script, StringComparison.Ordinal);
         Assert.Contains(". $script", SelfTest, StringComparison.Ordinal);
     }
@@ -55,8 +61,11 @@ public sealed class ReleaseWorkflowGuardTests
         Assert.DoesNotContain("inputs.prerelease", Release, StringComparison.Ordinal);
         Assert.Contains("if [[ \"$VERSION\" == *-* ]]; then prerelease=true; else prerelease=false; fi", Release, StringComparison.Ordinal);
 
-        // Latest only for a stable release; a pre-release is explicitly not Latest.
-        Assert.Contains("if [ \"$PRERELEASE\" = true ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi", Release, StringComparison.Ordinal);
+        // Latest only for a stable release cut from main; a pre-release and a hotfix are explicitly not Latest.
+        Assert.Contains("if [ \"$PRERELEASE\" != true ] && [ \"$GITHUB_REF\" = refs/heads/main ]; then latest=true; else latest=false; fi", Release, StringComparison.Ordinal);
+        Assert.Contains("\"--latest=$latest\"", Release, StringComparison.Ordinal);
+        Assert.Contains("if [ \"$PRERELEASE\" = true ]; then flags+=(--prerelease); fi", Release, StringComparison.Ordinal);
+        Assert.DoesNotContain("flags+=(--latest)", Release, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,12 +78,24 @@ public sealed class ReleaseWorkflowGuardTests
         int create = Index(release, "gh release create \"$TAG\" artifacts/* \"${flags[@]}\"");
 
         Assert.True(tag < push && push < create);
+
+        // Safe to re-run: a tag already on origin at the validated commit is kept, at another commit the run stops, and the
+        // recovery message appears only once the tag is on origin.
+        Assert.Contains("git ls-remote origin \"refs/tags/$TAG\" \"refs/tags/$TAG^{}\"", release, StringComparison.Ordinal);
+        Assert.Contains("elif [ \"$remote\" = \"$SHA\" ]; then", release, StringComparison.Ordinal);
+        Assert.Contains("is already on origin at $remote, not at the validated commit $SHA.", release, StringComparison.Ordinal);
+        Assert.Contains("echo \"on_origin=true\" >> \"$GITHUB_OUTPUT\"", release, StringComparison.Ordinal);
+        Assert.Contains("if: failure() && steps.tag.outputs.on_origin == 'true'", release, StringComparison.Ordinal);
         Assert.Contains("--verify-tag --draft", release, StringComparison.Ordinal);
         Assert.Contains("--title \"Noto v$VERSION\"", release, StringComparison.Ordinal);
         Assert.Contains("--notes-file notes.md", release, StringComparison.Ordinal);
         Assert.DoesNotContain("--target", Release, StringComparison.Ordinal);
-        Assert.DoesNotContain("--draft=false", Release, StringComparison.Ordinal);
-        Assert.DoesNotContain("gh release edit", Release, StringComparison.Ordinal);
+
+        // The workflow never publishes: "gh release edit ... --draft=false" appears only in the summary line that tells the
+        // owner how to publish, never as a command of its own.
+        Assert.DoesNotMatch(@"(?m)^\s*gh release edit", Release);
+        Assert.Equal(1, Regex.Count(Release, @"--draft=false"));
+        Assert.Contains("publish it with: gh release edit $TAG --draft=false --latest=$latest (or delete it) within 3 days.\" >> \"$GITHUB_STEP_SUMMARY\"", Release, StringComparison.Ordinal);
         Assert.DoesNotContain("--generate-notes", Release, StringComparison.Ordinal);
     }
 
@@ -104,6 +125,10 @@ public sealed class ReleaseWorkflowGuardTests
         string ci = File.ReadAllText(SourcePath(".github", "workflows", "ci.yml"));
         Assert.Contains("name: Build & test", ci, StringComparison.Ordinal);
         Assert.Contains("name: Validate docs & governance", ci, StringComparison.Ordinal);
+
+        // A release/* commit has no CI until it is dispatched there; the script's own tests run in the docs job.
+        Assert.Matches(@"\n  workflow_dispatch:\n", ci.Replace("\r\n", "\n"));
+        Assert.Contains("run: pwsh -NoProfile -File tools/packaging/Test-ReleaseReady.ps1", ci, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -134,7 +159,7 @@ public sealed class ReleaseWorkflowGuardTests
         Assert.True(Index(Build, "SHA256SUMS.txt") < Index(Build, "actions/upload-artifact"));
 
         string release = Job("release");
-        foreach (string file in new[] { "Noto.App-win-Setup.exe", "\"Noto.App-$VERSION-full.nupkg\"", "releases.win.json", "assets.win.json", "\"Noto-$VERSION-win-x64-portable.zip\"", "SHA256SUMS.txt" })
+        foreach (string file in new[] { "Noto.App-win-Setup.exe", "\"Noto.App-$VERSION-full.nupkg\" RELEASES releases.win.json", "assets.win.json", "\"Noto-$VERSION-win-x64-portable.zip\"", "SHA256SUMS.txt" })
         {
             Assert.Contains(file, release, StringComparison.Ordinal);
         }

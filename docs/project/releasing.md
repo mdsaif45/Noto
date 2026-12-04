@@ -1,11 +1,11 @@
 # Releasing Noto
 
-**Status:** follows [ADR-024](../decisions/ADR-024-release-process.md) (Proposed until the owner accepts it). **Date:** 2026-12-04.
+**Status:** follows [ADR-024](../decisions/ADR-024-release-process.md) (Accepted, 2026-12-04). **Date:** 2026-12-04.
 
 This is the runbook: the steps and the commands. The reasons, the stage definitions and the gates table are in ADR-024; this file does not repeat them. Run every `git` and `gh` command in Git Bash.
 
 ```text
-PRs -> main -> release PR (CHANGELOG) -> merge -> Actions > Release (main) -> DRAFT + tag -> smoke test -> publish
+PRs -> main -> release PR (CHANGELOG) -> merge -> Actions > Release (main) -> DRAFT + tag -> smoke test -> publish (--latest=true|false)
                                                                               |
                                                           fails after tagging: delete draft + tag, fix, run again
 ```
@@ -19,9 +19,9 @@ Who: the **owner** decides, tests the draft and publishes. The lead agent may ru
 | An internal build | `X.Y.Z-alpha.N` | No. Never a GitHub release. Steps in [Alpha](#alpha) |
 | A published pre-release for testers | `X.Y.Z-beta.N` | Yes, pre-release |
 | A frozen candidate | `X.Y.Z-rc.N` | Yes, pre-release |
-| The release | `X.Y.Z` | Yes, *Latest* |
+| The release | `X.Y.Z` | Yes; *Latest* when cut from `main` (set at publish, step 8) |
 
-The version must match `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$` and be greater than every existing `v*` tag. The gates for each stage: [ADR-024, R8](../decisions/ADR-024-release-process.md#r8-gates-by-stage).
+The version must match `^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?\z` and be greater than every existing `v*` tag. An alpha matches it but the workflow refuses it: an alpha is a build, not a release. The gates for each stage: [ADR-024, R8](../decisions/ADR-024-release-process.md#r8-gates-by-stage).
 
 ## Alpha
 
@@ -50,7 +50,7 @@ Replace `X.Y.Z[-stage.N]` with the version, for example `0.4.0-beta.1`.
    git fetch origin
    git switch -c docs/release-X.Y.Z origin/main
    ```
-3. **Edit `CHANGELOG.md`** in that PR (the release PR checklist below). Open the PR with `.github/pull_request_template.md`, paste the checklist into *Testing*, and fill it in.
+3. **Edit `CHANGELOG.md`** in that PR (the release PR checklist below). For a **stable** after betas or rcs, `[Unreleased]` is empty: fold the bullets of the `[X.Y.Z-beta.N]` and `[X.Y.Z-rc.N]` sections under `## [X.Y.Z] - YYYY-MM-DD`, and delete those headings and their link lines (their tags keep them). Open the PR with `.github/pull_request_template.md`, paste the checklist into *Testing*, and fill it in.
 4. **Merge the release PR** when CI is green. Wait for CI on the merge commit on `main`.
 5. **Dispatch the workflow on `main`:**
    ```bash
@@ -61,11 +61,11 @@ Replace `X.Y.Z[-stage.N]` with the version, for example `0.4.0-beta.1`.
    The workflow validates (ref, version, precedence, tag, commit on `main`, CHANGELOG heading and date, CI), builds, creates the **annotated tag** `vX.Y.Z` on that commit and a **draft** release. It does not publish.
 6. **Check the draft** (list below).
 7. **Smoke-test the installer** from the draft on a Windows machine (it is unsigned: SmartScreen and Smart App Control may warn or block; ADR-008). Install, start, make a note, quit, start again.
-8. **Publish within 3 days,** or delete the draft and the tag (below):
+8. **Publish within 3 days,** or delete the draft and the tag (below). The owner sets *Latest* in the same command, because GitHub ignores it on a draft and publishing a draft makes it *Latest* by default:
    ```bash
-   gh release edit vX.Y.Z --draft=false
+   gh release edit vX.Y.Z --draft=false --latest=<true|false>
    ```
-   The tag already exists, so publishing creates and moves nothing. For a stable, *Latest* is set by the workflow; for a pre-release it is not.
+   `--latest=true` only for a stable cut from `main`; `--latest=false` for a pre-release and for a hotfix. The run's summary prints the command with the right value. The tag already exists, so publishing creates and moves nothing.
 9. **Check the result:**
    ```bash
    gh release list --limit 5
@@ -82,10 +82,11 @@ Paste into the release PR. Every box is ticked by the person who did it, with th
 Release: X.Y.Z[-stage.N]   Commit built: (the merge commit, filled in after merge)
 
 CHANGELOG.md
-- [ ] `[Unreleased]` content moved under `## [X.Y.Z] - YYYY-MM-DD` (ISO date of the planned cut; not in the future when the workflow runs)
+- [ ] `[Unreleased]` content moved under `## [X.Y.Z] - YYYY-MM-DD` (ISO date of the planned cut; the workflow accepts a date up to one day ahead of UTC, for time zones, and no later)
+- [ ] (stable) the section is the whole milestone's notes: the bullets of every `[X.Y.Z-beta.N]` and `[X.Y.Z-rc.N]` section folded in, and those headings and their link lines removed (the tags keep them)
 - [ ] a new, empty `## [Unreleased]` above it
-- [ ] compare links at the end of the file: `[Unreleased]` compares `vX.Y.Z...main`; `[X.Y.Z]` compares the previous tag to `vX.Y.Z` (the first release of a line: the `releases/tag/` link)
-- [ ] if a minor was skipped: the section says so ("0.3.0 was not released; its changes are in 0.4.0")
+- [ ] compare links at the end of the file: `[Unreleased]` compares `vX.Y.Z...main`; `[X.Y.Z-stage.N]` compares the previous tag (any stage) to its tag; `[X.Y.Z]` of a stable compares the previous **stable** tag to `vX.Y.Z` (the first release: the `releases/tag/` link)
+- [ ] if a minor was skipped: the section says so ("0.3.0 was not released; its changes are in 0.4.0"); the workflow does not check this
 - [ ] breaking changes (data format, behaviour) are called out
 - [ ] known problems are listed (beta, rc, stable)
 
@@ -109,7 +110,7 @@ Open the draft (Releases page, or `gh release view vX.Y.Z --web`).
 
 - [ ] **Title** is `Noto vX.Y.Z[-stage.N]`; the **tag** is `vX.Y.Z[-stage.N]` and the target is the commit you meant (`git rev-parse vX.Y.Z^{commit}`, the same as the CHANGELOG commit on `main`).
 - [ ] The tag is **annotated:** `git cat-file -t vX.Y.Z` prints `tag`.
-- [ ] **Pre-release** is ticked for a version with `-`, and not ticked for one without. A pre-release is not *Latest*.
+- [ ] **Pre-release** is ticked for a version with `-`, and not ticked for one without. A draft shows no *Latest*: you set it at publish (step 8).
 - [ ] **Notes** are the CHANGELOG section, then the fixed footer (unsigned, SmartScreen / Smart App Control, checksums).
 - [ ] **Seven assets**, none missing, none empty: `Noto.App-win-Setup.exe`, `Noto.App-X.Y.Z[-stage.N]-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json`, `Noto-X.Y.Z[-stage.N]-win-x64-portable.zip`, `SHA256SUMS.txt`.
 - [ ] **Checksums match:**
@@ -126,7 +127,7 @@ If anything is wrong, **delete the draft and the tag** (below), fix, and run aga
 
 ## Publish, or delete
 
-**Publish** (step 8): `gh release edit vX.Y.Z --draft=false`, or the *Publish release* button. Within 3 days of the run.
+**Publish** (step 8): `gh release edit vX.Y.Z --draft=false --latest=<true|false>`. Within 3 days of the run. If you use the *Publish release* button instead, its *Set as the latest release* box must say the same.
 
 **Delete a draft that is not going to be published,** and its tag:
 
@@ -142,17 +143,17 @@ gh api -X DELETE repos/mdsaif45/Noto/releases/<id>
 git push origin :refs/tags/vX.Y.Z
 ```
 
-A **published** release is not deleted to correct it: cut the next version. (The one exception is a pre-release the owner has decided to withdraw; ADR-024, D1.)
+A **published** release is not deleted to correct it: cut the next version. (The one exception is ADR-024, D1's alternative for `v0.4.0-beta.1`, which the owner may choose; the recommendation there is to keep it and cut `0.4.0-beta.2`.)
 
 ## If the workflow fails
 
 | Where it failed | State | Do |
 |---|---|---|
 | Before the tag (validation, build) | Nothing created | Read the run's error. Fix the cause (CHANGELOG, a failing check, the version) in a PR to `main`, merge, dispatch again. The same version can be used. |
-| After the tag, before the draft | A tag, no draft | Delete the tag: `git push origin :refs/tags/vX.Y.Z`. Fix the cause. Dispatch again. |
+| After the tag, before the draft | A tag, no draft | If the cause is transient (a network error): *Re-run failed jobs* on the run. The tag step keeps a tag already at the validated commit. Otherwise delete the tag (`git push origin :refs/tags/vX.Y.Z`), fix the cause and dispatch again. |
 | After the draft was created | A tag and a draft | Delete both (above). Fix the cause. Dispatch again. |
 
-Do not move a tag, and do not leave a half-made draft: the next run refuses a version whose tag exists.
+Do not move a tag, and do not leave a half-made draft: a new dispatch refuses a version whose tag exists.
 
 ## Hotfix of a published version
 
@@ -165,15 +166,24 @@ For a defect in a published version when `main` has moved on. Example: `0.2.1` f
    git switch -c release/0.2 v0.2.0
    git push -u origin release/0.2
    ```
-3. **Bring the fix to the line:** a PR into `release/0.2` that cherry-picks the commit(s) (`git cherry-pick -x <sha>`), with the harness for the area run on the build.
-4. **Release PR into `release/0.2`:** `CHANGELOG.md` gets `## [0.2.1] - YYYY-MM-DD` with the fix. A second PR to `main` carries the same section into `main`'s CHANGELOG under the right place, so `main` names every version cut.
-5. **CI does not run on `release/*` today.** Run `dotnet test` on the branch commit and put the result in the release PR; the workflow says it skipped the CI check.
-6. **Dispatch from the line:**
+3. **Bring the release machinery to the line,** once, in a PR into `release/0.2`: the branch starts from an old tag, and the workflow that runs is the branch's own file.
+   ```bash
+   git switch -c docs/release-machinery-0.2 release/0.2
+   git checkout origin/main -- .github/workflows tools/packaging
+   ```
+4. **Bring the fix to the line:** a PR into `release/0.2` that cherry-picks the commit(s) (`git cherry-pick -x <sha>`), with the harness for the area run on the build.
+5. **Release PR into `release/0.2`:** `CHANGELOG.md` gets `## [0.2.1] - YYYY-MM-DD` with the fix. A second PR to `main` carries the same section into `main`'s CHANGELOG under the right place, so `main` names every version cut.
+6. **Run CI on the branch.** CI does not run on `release/*` by itself, and the workflow requires both CI checks to be green on the commit. After the release PR is merged, dispatch CI on the line and wait for green:
+   ```bash
+   gh workflow run ci.yml --ref release/0.2
+   gh run watch          # pick the run
+   ```
+7. **Dispatch from the line:**
    ```bash
    gh workflow run release.yml --ref release/0.2 -f version=0.2.1
    ```
-   The workflow requires the branch's major.minor to match, the commit to descend from `v0.2.0`, and the version to be greater than every `v0.2.*` tag. A hotfix of an older line is never *Latest*.
-7. Check, smoke-test and publish as in steps 6 to 9 above.
+   The workflow requires the branch's major.minor to match, the commit to descend from `v0.2.0`, and the version to be greater than every `v0.2.*` tag. It creates the draft with `--latest=false`.
+8. Check, smoke-test and publish as in steps 6 to 9 above, with `--latest=false`: a hotfix of an older line is never *Latest*.
 
 ## The gates
 
