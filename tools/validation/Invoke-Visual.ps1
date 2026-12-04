@@ -28,6 +28,8 @@
         the height it had with nothing stored (the look before the setting); the same for Paragraph spacing
     16  per theme: a #rrggbb code (F14, #155) shows a swatch of its colour, and UI Automation reads the card's text as
         written, with no object character for the swatch
+    24  per theme: the editor's right-click menu (#327, the framework's text menu) is drawn in that theme, sampled
+        with the same popup-fill helper as 14
     19  per theme: Settings' New note colour set to Blue (#245), Ctrl+N makes a blue note; Show colour chips off hides
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
@@ -448,6 +450,13 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $share = Edge-Accent $edited
         Add-Result $run "$($base + 5)  ${theme}: the edited card takes the accent on its edge" ($share -ge 0.8) ("accent share of the top edge={0:P0}" -f $share)
         $shots += Shot "$t-editor"
+
+        # 24 - #327: the editor's own right-click menu (the framework's text menu, opened by Shift+F10 in the edited text)
+        # is drawn in the chosen theme, not the pinned-Dark window content's
+        Send-ToNoto @(0x10) 0x79 800
+        $editorMenuFill = Popup-Fill 'AppBarButton'
+        Send-ToNoto @() 0x1B 500
+        Add-Result $run "24 ${theme}: the editor's right-click menu is drawn in $theme" (In-Theme $theme $editorMenuFill) "fill=$(if ($editorMenuFill) { $editorMenuFill.Name } else { 'no menu' })"
         Send-ToNoto @() 0x1B 900
 
         # the image-rich note, scrolled into view

@@ -30,7 +30,8 @@
         The root has no background and is pinned Dark: WinUI fills a window
         whose content is Light with opaque white under everything (measured
         2026-11-07), so the theme the user chose is set one level down, on
-        WorkspaceContent (App.ApplyTheme). Popups follow that element's theme.
+        WorkspaceContent (App.ApplyTheme). Popups follow that element's theme: every flyout
+        also takes it explicitly when it opens (PopupTheme, ADR-011).
     -->
     <!--
         KeyboardAcceleratorPlacementMode="Hidden" on every element that hosts accelerators (B6, F1): WinUI would
@@ -644,7 +645,7 @@
                                         AutomationProperties.Name="Format">
                                         <FontIcon Glyph="&#xE8D2;" FontSize="{StaticResource IconSize}" />
                                         <Button.Flyout>
-                                            <MenuFlyout Placement="TopEdgeAlignedRight">
+                                            <MenuFlyout Placement="TopEdgeAlignedRight" Opening="OnFormatMenuOpening">
                                                 <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick" />
                                                 <MenuFlyoutItem Text="Italic" Tag="Italic" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnFormatClick" />
                                                 <MenuFlyoutItem Text="Underline" Tag="Underline" KeyboardAcceleratorTextOverride="Ctrl+U" Click="OnFormatClick" />

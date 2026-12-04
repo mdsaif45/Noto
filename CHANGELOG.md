@@ -91,6 +91,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu
+  and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:
