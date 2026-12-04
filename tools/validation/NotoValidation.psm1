@@ -51,6 +51,24 @@ namespace NotoVal
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+        public delegate bool MonitorEnumProc(IntPtr m, IntPtr dc, ref RECT r, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorEnumProc p, IntPtr l);
+        [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr m, int type, out uint x, out uint y);
+
+        // Each attached display as { left, top, right, bottom, effective DPI (96 = 100%), 1 if primary }. Read-only.
+        public static int[][] Monitors()
+        {
+            var list = new List<int[]>();
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr m, IntPtr dc, ref RECT r, IntPtr l) =>
+            {
+                var mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); GetMonitorInfo(m, ref mi);
+                uint dx = 96, dy = 96;
+                try { if (GetDpiForMonitor(m, 0, out dx, out dy) != 0) dx = 96; } catch { dx = 96; }
+                list.Add(new int[] { r.Left, r.Top, r.Right, r.Bottom, (int)dx, (mi.dwFlags & 1) != 0 ? 1 : 0 });
+                return true;
+            }, IntPtr.Zero);
+            return list.ToArray();
+        }
 
         public static string Text(IntPtr h) { var sb = new StringBuilder(256); GetWindowText(h, sb, 256); return sb.ToString(); }
         public static IntPtr[] TopWindows(uint pid)
@@ -129,12 +147,34 @@ $VK = @{ CTRL = 0x11; ALT = 0x12; SHIFT = 0x10; LWIN = 0x5B; SPACE = 0x20; D = 0
 
 # ------------------------------------------------------------------ run context
 
+function Get-NotoProductVersion {
+    param([string] $Exe)
+    if (-not $Exe) { return $null }
+    try { (Get-Item -LiteralPath $Exe -ErrorAction Stop).VersionInfo.ProductVersion } catch { $null }
+}
+
+function Get-MachineInfo {
+    <#
+      What a run ran on, for results.json: the displays (count, bounds, DPI), the Windows build and the Noto exe's
+      product version. Read-only, and never fails a run: a part that cannot be read is left empty.
+    #>
+    param([string] $NotoExe)
+    $displays = try { @([NotoVal.Win32]::Monitors() | ForEach-Object { [pscustomobject]@{ Left = $_[0]; Top = $_[1]; Width = $_[2] - $_[0]; Height = $_[3] - $_[1]; Dpi = $_[4]; ScalePercent = [int][math]::Round($_[4] * 100 / 96); Primary = [bool]$_[5] } }) } catch { @() }
+    $build = try {
+        $v = [Environment]::OSVersion.Version
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+        "$($v.Major).$($v.Minor).$($v.Build).$($cv.UBR)"
+    } catch { [Environment]::OSVersion.VersionString }
+    [pscustomobject]@{ DisplayCount = $displays.Count; Displays = $displays; WindowsBuild = $build; NotoExe = $NotoExe; NotoVersion = (Get-NotoProductVersion $NotoExe) }
+}
+
 function New-ValidationRun {
-    param([Parameter(Mandatory)] [string] $Name)
+    <# -NotoExe records the exe's product version in results.json from the start; without it Start-Noto records it on its first call. #>
+    param([Parameter(Mandatory)] [string] $Name, [string] $NotoExe)
     $id = '{0}-{1:yyyyMMdd-HHmmss}-{2}' -f $Name, (Get-Date), ([guid]::NewGuid().ToString('N').Substring(0, 6))
     $root = Join-Path $script:Base $id
     New-Item -ItemType Directory $root -Force | Out-Null
-    [pscustomobject]@{ Id = $id; Root = $root; Started = [System.Collections.Generic.List[object]]::new(); Seen = [System.Collections.Generic.HashSet[int]]::new(); Results = [System.Collections.Generic.List[object]]::new(); Invalid = [System.Collections.Generic.List[string]]::new(); Controls = [System.Collections.Generic.List[object]]::new(); Desktop = $null }
+    [pscustomobject]@{ Id = $id; Root = $root; Started = [System.Collections.Generic.List[object]]::new(); Seen = [System.Collections.Generic.HashSet[int]]::new(); Results = [System.Collections.Generic.List[object]]::new(); Invalid = [System.Collections.Generic.List[string]]::new(); Controls = [System.Collections.Generic.List[object]]::new(); Desktop = $null; Machine = (Get-MachineInfo $NotoExe) }
 }
 
 function Assert-UnderRun {
@@ -163,13 +203,47 @@ function Complete-ValidationRun {
     param($Run, [string] $Title)
     $failed = @($Run.Results | Where-Object { -not $_.Pass })
     $verdict = if ($Run.Invalid.Count) { 'INVALID' } elseif ($failed.Count) { "$($failed.Count) FAILED" } else { 'ALL PASS' }
-    [pscustomobject]@{ Run = $Run.Id; Title = $Title; Verdict = $verdict; Invalid = @($Run.Invalid); Controls = @($Run.Controls); Results = @($Run.Results) } |
+    $machine = if ($Run.PSObject.Properties['Machine']) { $Run.Machine } else { $null }
+    [pscustomobject]@{ Run = $Run.Id; Title = $Title; Machine = $machine; Verdict = $verdict; Invalid = @($Run.Invalid); Controls = @($Run.Controls); Results = @($Run.Results) } |
         ConvertTo-Json -Depth 6 | Set-Content (Join-Path $Run.Root 'results.json')
     Write-Host "=== $Title"
     $refused = @($Run.Controls | Where-Object Refused).Count
     Write-Host "  $($Run.Results.Count) checks, $($failed.Count) failed, $($Run.Invalid.Count) invalid; negative controls refused $refused/$($Run.Controls.Count) -> $verdict"
     Write-Host "  evidence: $(Join-Path $Run.Root 'results.json')"
     if ($Run.Invalid.Count) { 2 } elseif ($failed.Count) { 1 } else { 0 }
+}
+
+function Get-ValidationSummary {
+    <#
+      A run's results.json as one object: Run, Title, Verdict, Checks, Failed, Invalid, ControlsRefused, ControlsTotal,
+      Machine, Evidence (the file) and FailureLines (a Markdown bullet for each failed check and invalid reason).
+      With -Markdown, a Markdown table instead (a header once, then a row for each path piped in). -Path may also be a
+      run root holding results.json. Returns $null for a path with no readable results.json.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory, ValueFromPipeline)] [string] $Path, [switch] $Markdown)
+    begin { $first = $true }
+    process {
+        $file = if (Test-Path -LiteralPath $Path -PathType Container) { Join-Path $Path 'results.json' } else { $Path }
+        $j = try { Get-Content -LiteralPath $file -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
+        if (-not $j) { return }
+        $prop = { param($o, $n) if ($o -and $o.PSObject.Properties[$n]) { $o.$n } }
+        $results = @(& $prop $j 'Results')
+        $controls = @(& $prop $j 'Controls')
+        $invalid = @(& $prop $j 'Invalid')
+        $failed = @($results | Where-Object { -not $_.Pass })
+        $cut = { param($t) $t = "$t" -replace '\s+', ' '; if ($t.Length -gt 200) { $t.Substring(0, 200) + '...' } else { $t } }
+        $summary = [pscustomobject]@{
+            Run = & $prop $j 'Run'; Title = & $prop $j 'Title'; Verdict = & $prop $j 'Verdict'
+            Checks = $results.Count; Failed = $failed.Count; Invalid = $invalid.Count
+            ControlsRefused = @($controls | Where-Object Refused).Count; ControlsTotal = $controls.Count
+            Machine = & $prop $j 'Machine'; Evidence = $file
+            FailureLines = @(@($invalid | ForEach-Object { '- INVALID: ' + (& $cut $_) }) + @($failed | ForEach-Object { '- FAIL `' + $_.Case + '`: ' + (& $cut $_.Detail) }))
+        }
+        if (-not $Markdown) { return $summary }
+        if ($first) { '| Run | Verdict | Checks | Failed | Invalid | Controls refused | Evidence |'; '|---|---|---:|---:|---:|---:|---|'; $first = $false }
+        '| {0} | {1} | {2} | {3} | {4} | {5}/{6} | {7} |' -f $summary.Run, $summary.Verdict, $summary.Checks, $summary.Failed, $summary.Invalid, $summary.ControlsRefused, $summary.ControlsTotal, ($file -replace '\|', '\|')
+    }
 }
 
 # ------------------------------------------------------------------ processes
@@ -254,6 +328,7 @@ function Start-Noto {
     #>
     param($Run, [Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $DataRoot, [switch] $KeepWelcome)
     Assert-UnderRun $Run $DataRoot
+    if ($Run.PSObject.Properties['Machine'] -and -not $Run.Machine.NotoVersion) { $Run.Machine.NotoExe = $Exe; $Run.Machine.NotoVersion = Get-NotoProductVersion $Exe }
     $fresh = -not (Test-Path (Join-Path $DataRoot 'noto.db'))
     $p = Start-ViaShell $Run -File $Exe -Arguments "--data-root=`"$DataRoot`"" -Marker "--data-root=`"$DataRoot`""
     $deadline = (Get-Date).AddSeconds(30); $h = [IntPtr]::Zero
@@ -592,12 +667,23 @@ function Send-ShellChord {
 }
 
 function Enter-TempDesktop {
-    <# Every test runs on a fresh virtual desktop, so no click or keystroke can reach the developer's own windows. #>
+    <#
+      Every test runs on a fresh virtual desktop, so no click or keystroke can reach the developer's own windows.
+      The shell sometimes ignores the first Win+Ctrl+D (seen right after an unlock): up to 3 retries, 2 s apart. Each
+      round looks first, so a desktop that arrived late is taken, never doubled.
+    #>
     param($Run)
     $Run.Desktop = Get-DesktopState
-    Send-ShellChord $Run @($VK.LWIN, $VK.CTRL) $VK.D
-    $now = Get-DesktopState
-    if ($now.Current -eq $Run.Desktop.Current) { throw 'no temporary virtual desktop was created' }
+    $now = $Run.Desktop
+    for ($attempt = 0; $attempt -le 3; $attempt++) {
+        if ($attempt) { Write-Host "  no temporary virtual desktop yet; retry $attempt of 3"; Start-Sleep -Seconds 2 }
+        $now = Get-DesktopState
+        if ($now.Current -ne $Run.Desktop.Current) { break }
+        Send-ShellChord $Run @($VK.LWIN, $VK.CTRL) $VK.D
+        $now = Get-DesktopState
+        if ($now.Current -ne $Run.Desktop.Current) { break }
+    }
+    if ($now.Current -eq $Run.Desktop.Current) { throw 'no temporary virtual desktop was created (3 retries)' }
     $Run.Desktop | Add-Member -NotePropertyName Temp -NotePropertyValue $now.Current -Force
 }
 
