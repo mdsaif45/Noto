@@ -232,17 +232,14 @@ public static class ScrollBars
         menu.Opened += (sender, _) => ApplyToOpenPopups((sender as FlyoutBase)?.Target);
         menu.Opening += (sender, _) =>
         {
-            foreach (MenuFlyoutItemBase item in menu.Items)
+            foreach (MenuFlyoutSubItem sub in menu.Items.OfType<MenuFlyoutSubItem>())
             {
-                if (item is MenuFlyoutSubItem sub)
-                {
-                    sub.PointerEntered -= OnSubItemAsked;
-                    sub.PointerEntered += OnSubItemAsked;
-                    sub.GotFocus -= OnSubItemAsked;
-                    sub.GotFocus += OnSubItemAsked;
-                    sub.Tapped -= OnSubItemAsked;
-                    sub.Tapped += OnSubItemAsked;
-                }
+                sub.PointerEntered -= OnSubItemAsked;
+                sub.PointerEntered += OnSubItemAsked;
+                sub.GotFocus -= OnSubItemAsked;
+                sub.GotFocus += OnSubItemAsked;
+                sub.Tapped -= OnSubItemAsked;
+                sub.Tapped += OnSubItemAsked;
             }
         };
     }
@@ -262,12 +259,9 @@ public static class ScrollBars
 
         void Pass()
         {
-            foreach (Popup popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(root))
+            foreach (UIElement child in VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Select(popup => popup.Child).OfType<UIElement>())
             {
-                if (popup.Child is { } child)
-                {
-                    Apply(child);
-                }
+                Apply(child);
             }
         }
 

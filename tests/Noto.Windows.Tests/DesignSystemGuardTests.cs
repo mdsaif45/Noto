@@ -1040,9 +1040,8 @@ public sealed class DesignSystemGuardTests
             Assert.Equal("{StaticResource RadiusScrollBarThumb}", (string?)thumb.Attribute("CornerRadius"));
         });
 
-        foreach (string state in new[] { "Expanded", "ExpandedWithoutAnimation" })
+        foreach (var setters in new List<string> { "Expanded", "ExpandedWithoutAnimation" }.Select(state => Setters(State(template, state))))
         {
-            var setters = Setters(State(template, state));
             Assert.Contains(("VerticalThumb.Background", "{ThemeResource ScrollBarThumbHoverBrush}"), setters);
             Assert.Contains(("HorizontalThumb.Background", "{ThemeResource ScrollBarThumbHoverBrush}"), setters);
         }

@@ -132,6 +132,14 @@ function Find-ById([string] $Id, [int] $Seconds = 10) {
     throw "no visible element '$Id' within ${Seconds}s"
 }
 function Items($List) { @($List.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem)) | Where-Object { -not $_.Current.IsOffscreen }) }
+function Enter-Folder([string] $Title) {
+    <# Selects the folder row titled $Title (by its selection pattern, never by position: which folder is selected carries over from the case before), focuses it and enters its stack (Ctrl+Down). #>
+    $row = @(Items (Find-ById 'FolderList') | Where-Object { (Get-RowTitle $_.Current.Name) -eq $Title })[0]
+    if (-not $row) { throw "no folder row '$Title'" }
+    $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
+    $row.SetFocus(); Start-Sleep -Milliseconds 300
+    Send-ToNoto @(0x11) 0x28 1200
+}
 function Send-ToNoto([int[]] $Mods, [int] $Key, [int] $Wait = 600) {
     if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
@@ -454,19 +462,20 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         # 22 - #328, #335: the scroll bar is the design system's own, thin, in the page's right margin and hidden with the
         # window. In a folder of forty cards the stack scrolls: left alone for a few seconds, its thumb is a thin line at most
         # 8 DIP wide, lies right of every card pixel, the page's margins are equal, and the thumb is not the framework's
-        # thumb colour. (The framework's
-        # own bar hides when idle, and its thumb when shown is ControlStrongFill: black at 45% in Light, white at 55% in
-        # Dark, which is what a bar that was never restyled would draw.)
-        $folders = Items (Find-ById 'FolderList')
-        $many = @($folders | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Many cards' })[0]
-        if ($many) { $many.SetFocus(); Start-Sleep -Milliseconds 300; Send-ToNoto @(0x11) 0x28 1200 }
+        # thumb colour. (The framework's own bar hides when idle, and its thumb when shown is ControlStrongFill: black at 45%
+        # in Light, white at 55% in Dark, which is what a bar that was never restyled would draw.) The thumb is looked for on
+        # twelve rows spread over the whole list, as on Settings: at scroll top it covers only the first fifth of forty cards,
+        # so a single card's row (the page's edges need a card) can sit below it. The edges are measured on that card's row.
+        Enter-Folder 'Many cards'
         $manyCards = @(Items (Find-ById 'NoteList'))
         Start-Sleep -Seconds 4
-        $stackRow = if ($manyCards.Count -ge 3) { $card = $manyCards[2].Current.BoundingRectangle; @([int]($card.Y + $card.Height / 2)) } else { @() }
-        $strip = if ($stackRow.Count) { Bar-Strip $stackRow $scale }
-        $edges = if ($stackRow.Count) { Page-Edges $stackRow $scale }
-        Bar-Check "the note stack ($($manyCards.Count) cards)" $theme $strip $edges $scale
-        if ($stackRow.Count) { Hide-Check 'the note stack' $theme $stackRow $strip $scale }
+        $nl = (Find-ById 'NoteList').Current.BoundingRectangle
+        $stackRows = @(1..12 | ForEach-Object { [int]($nl.Y + $nl.Height * $_ / 13) })
+        $strip = Bar-Strip $stackRows $scale
+        $cardRow = if ($manyCards.Count -ge 3) { $card = $manyCards[2].Current.BoundingRectangle; @([int]($card.Y + $card.Height / 2)) } else { @() }
+        $edges = if ($cardRow.Count) { Page-Edges $cardRow $scale }
+        Bar-Check "the note stack ($($manyCards.Count) visible cards)" $theme $strip $edges $scale
+        Hide-Check 'the note stack' $theme $stackRows $strip $scale
 
         # ... and on Settings, scrolled so that it needs a bar. Its controls end well inside the 16 DIP right margin, the bar
         # is in that margin, and the thumb is looked for on twelve rows (and the page's edges on the same rows).
@@ -487,9 +496,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
 
         # 3 - note cards
-        $folders = Items (Find-ById 'FolderList')
-        $folders[0].SetFocus(); Start-Sleep -Milliseconds 300
-        Send-ToNoto @(0x11) 0x28 1200
+        Enter-Folder 'Work'   # the folder that holds the seeded 'Project plan' and 'Weekly sync' (cases 15 to 18), not whichever is first or still selected
         $cards = Items (Find-ById 'NoteList')
         $rects = @($cards | ForEach-Object { $_.Current.BoundingRectangle })
         $gaps = @(for ($i = 1; $i -lt $rects.Count; $i++) { [int]($rects[$i].Y - ($rects[$i - 1].Y + $rects[$i - 1].Height)) })
