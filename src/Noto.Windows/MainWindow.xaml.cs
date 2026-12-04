@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Noto.Core.Activation;
 using Noto.Core.Commands;
 using Noto.Core.Folders;
@@ -126,12 +127,6 @@ public sealed partial class MainWindow : Window
     /// <summary>When one click last entered a folder (an <see cref="Environment.TickCount64"/>), see <see cref="OnNoteListTapped"/>.</summary>
     private long _enteredByClickAt;
 
-    /// <summary>The click that last began editing a card, see <see cref="OnNoteListPointerPressed"/>; <see langword="null"/> once used.</summary>
-    private CardClick? _cardClick;
-
-    /// <summary>When a double-click last folded or unfolded a card (an <see cref="Environment.TickCount64"/>), see <see cref="OnNoteListTapped"/>.</summary>
-    private long _foldedByClickAt;
-
     /// <summary>Windows' own settings, read live: the double-click time.</summary>
     private readonly UISettings _system = new();
 
@@ -150,10 +145,6 @@ public sealed partial class MainWindow : Window
         // Each row's states for assistive technology go on its container (OnRowContainerContentChanging).
         FolderList.ContainerContentChanging += OnRowContainerContentChanging;
         NoteList.ContainerContentChanging += OnRowContainerContentChanging;
-
-        // A double-click on a card folds or unfolds it (B12, #190). Handled events too: the second press lands in the
-        // editor the first click opened, which handles it.
-        NoteList.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnNoteListPointerPressed), handledEventsToo: true);
 
         // Files dropped on a folder or the stack are imported (F9, #152).
         AttachDropTargets();
@@ -1071,13 +1062,17 @@ public sealed partial class MainWindow : Window
         if (e.Key is VirtualKey.Enter or VirtualKey.F2 && e.OriginalSource is ListViewItem { Content: NoteCard card })
         {
             e.Handled = true;
-            EditCard(card.Id, CaretPlacement.End);
+            EditCard(card.Id, CaretPlacement.Start);
         }
     }
 
     /// <summary>
     /// A click on a card edits it (ADR-016 §6): a note is edited in place, not opened, so single-click opening (J7)
-    /// concerns folders only. A click inside the editor is the editor's.
+    /// concerns folders only. The note shows from its first line, the caret at its start (#340): a long note is read from
+    /// the top, not from where it ends. (Where the click landed is not used: the read view and the editor lay a note out
+    /// differently, so a point on one is not a place in the other.) A click inside the editor is the editor's. A note card
+    /// has no double-click of its own (#339): a second click is a click in the editor, which a double-click uses to select
+    /// a word.
     /// </summary>
     private void OnNoteListTapped(object sender, TappedRoutedEventArgs e)
     {
@@ -1089,66 +1084,28 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // The second click of a double-click that folded or unfolded a card (B12, #190): it must not edit it again.
-        if (Environment.TickCount64 - _foldedByClickAt <= _system.DoubleClickTime)
+        // Whatever the press landed on inside the card, text or the blank of its padding and gaps: the card's own row, not
+        // the element's data context, which the card's template parts do not have (a click on blank card did nothing).
+        if (CardOf(e.OriginalSource) is { IsEditing: false } card)
         {
             e.Handled = true;
-            return;
-        }
-
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is NoteCard { IsEditing: false } card)
-        {
-            e.Handled = true;
-            bool wasFolded = card.IsFolded;
-            EditCard(card.Id, CaretPlacement.End);
-
-            // Perhaps the first click of a double-click: OnNoteListPointerPressed decides on the second press.
-            _cardClick = _stack.Editing is { } editing && editing.Value == card.Id
-                ? new CardClick(card.Id, wasFolded, Environment.TickCount64, e.GetPosition(NoteList))
-                : null;
+            EditCard(card.Id, CaretPlacement.Start);
         }
     }
 
-    /// <summary>
-    /// A double-click on a card that is not being edited folds it, or unfolds a folded one (B12, #190), and leaves it not
-    /// editing, as the card bar's Fold and the "+ N lines" pill do.
-    /// </summary>
-    /// <remarks>
-    /// The first click has already edited the card (<see cref="OnNoteListTapped"/>: one click edits, ADR-016 §6), so the
-    /// second press lands in its editor. Decided here, on that press, not on a double tap: the click's element was
-    /// replaced, and on its release the editor would toggle a checklist box under the pointer. The fold saves and leaves
-    /// editing (nothing was typed between the clicks), so the card is never left half entered. A double-click in a card
-    /// that was already being edited began no <see cref="_cardClick"/>, so it stays the editor's: it selects a word.
-    /// </remarks>
-    private void OnNoteListPointerPressed(object sender, PointerRoutedEventArgs e)
+    /// <summary>The card whose row holds an element, or null for one outside every card (the empty stack).</summary>
+    private static NoteCard? CardOf(object? source)
     {
-        PointerPoint point = e.GetCurrentPoint(NoteList);
-
-        if (_cardClick is not { } first || !point.Properties.IsLeftButtonPressed)
+        for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
         {
-            return;
+            if (node is ListViewItem { Content: NoteCard card })
+            {
+                return card;
+            }
         }
 
-        _cardClick = null;
-        long now = Environment.TickCount64;
-
-        if (_stack.Editing is not { } editing || editing.Value != first.Id
-            || !DoubleClick.IsSecond(first.At, first.Position.X, first.Position.Y, now, point.Position.X, point.Position.Y, _system.DoubleClickTime))
-        {
-            return;
-        }
-
-        e.Handled = true;
-        _foldedByClickAt = now;
-
-        if (TryEndEdit())
-        {
-            FoldCard(first.Id, folded: !first.WasFolded);
-        }
+        return null;
     }
-
-    /// <summary>A click that began editing a card: which card, whether it was folded, and when and where (in the list).</summary>
-    private readonly record struct CardClick(string Id, bool WasFolded, long At, Windows.Foundation.Point Position);
 
     private void OnNoteSelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _selectedNoteId = (NoteList.SelectedItem as NoteCard)?.Id;
@@ -1543,15 +1500,13 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The editor's note became longer or shorter than 10 lines, or was expanded or collapsed (#326): the card's bar
-    /// follows, so its button shows only on a note with something more to show, and says what a press does.
+    /// The editor's note was expanded or collapsed (#326): the card's bar follows, so its button says what a press does.
     /// </summary>
     private void OnEditorExpansionChanged(object? sender, EventArgs e)
     {
         if (sender is NoteEditorHost { Note: { } note } host && Notes.FirstOrDefault(n => n.Id == note.Value) is { } card)
         {
             card.IsExpanded = host.Expanded;
-            card.CanExpand = host.CanExpand;
         }
     }
 
@@ -2291,7 +2246,7 @@ public sealed partial class MainWindow : Window
         NoteList.SelectedItem = card;
 
         var menu = new MenuFlyout();
-        menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.End)));
+        menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.Start)));
         menu.Items.Add(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()));
         menu.Items.Add(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)));
 

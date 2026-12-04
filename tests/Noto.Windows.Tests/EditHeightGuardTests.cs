@@ -5,9 +5,10 @@ using Xunit;
 namespace Noto.Windows.Tests;
 
 /// <summary>
-/// #326 in the source: the card being edited is at most 10 lines of the note's own text, its text beyond that is reached
-/// by the caret, nothing scrolls inside a note, and the card's bar expands and collapses it. The arithmetic is
-/// <c>NoteTextTests</c>'; what a real card does is Invoke-NoteStack.ps1's case 60 to show.
+/// #326 and #340 in the source: the card being edited is at most 10 lines of the note's own text, a longer note scrolls
+/// inside its card by the wheel, touch, pen and the caret, it opens at its top, and the card's bar always has the button that
+/// expands and collapses it. The arithmetic is <c>NoteTextTests</c>'; what a real card does is Invoke-NoteStack.ps1's
+/// cases 60 and 62 to show.
 /// </summary>
 public sealed class EditHeightGuardTests
 {
@@ -26,15 +27,17 @@ public sealed class EditHeightGuardTests
 
         // A line is what the text is styled with: the size, the family, and the two spacing presets (#234), and the font's
         // own height only for Normal, measured from the same family and size.
-        string measure = Body(Height, "MeasureLineHeight");
-        Assert.Contains("NoteText.EffectiveLineHeight(NoteSpacing.LineHeight, NoteSpacing.Paragraphs, FontSize, own)", measure, StringComparison.Ordinal);
-        Assert.Contains("if (NoteSpacing.LineMultiple <= 0)", measure, StringComparison.Ordinal);
-        Assert.Contains("FontFamily = _mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize = FontSize", measure, StringComparison.Ordinal);
+        // The one measure (NoteSpacing.EffectiveLine) is the read view's too (#339): a card reads and edits in one pitch.
+        Assert.Contains("NoteSpacing.EffectiveLine(_mode == NoteMode.Code ? new FontFamily(CodeFont) : FontFamily, FontSize)", Height, StringComparison.Ordinal);
+        string measure = Body(File.ReadAllText(Path.Join(Windows, "NoteSpacing.cs")), "EffectiveLine");
+        Assert.Contains("NoteText.EffectiveLineHeight(LineHeight, Paragraphs, size, own)", measure, StringComparison.Ordinal);
+        Assert.Contains("if (LineMultiple <= 0)", measure, StringComparison.Ordinal);
+        Assert.Contains("FontFamily = family, FontSize = size", measure, StringComparison.Ordinal);
 
         // Every way the text's look changes (size, family, spacing, theme, mode) restyles all, which sets the height again;
         // a note starts collapsed.
         Assert.Matches(@"ApplyHeight\(\);\s*_selection = CurrentSelection\(\);\s*Restyle\(\(0, _text\.Length\)\);", Body(Host, "RestyleAll"));
-        Assert.Matches(@"_expanded = false;\s*_canExpand = false;\s*ApplyHeight\(\);\s*_text = Normalize\(markdown\);", Body(Host, "Load"));
+        Assert.Matches(@"_expanded = false;\s*ApplyHeight\(\);\s*_text = Normalize\(markdown\);", Body(Host, "Load"));
     }
 
     [Fact]
@@ -46,25 +49,36 @@ public sealed class EditHeightGuardTests
     }
 
     [Fact]
-    public void Nothing_scrolls_inside_a_note_the_wheel_touch_and_pen_reach_the_page_and_only_the_caret_moves_the_text()
+    public void A_note_scrolls_inside_its_card_its_scroller_is_enabled_with_no_bar_and_the_host_moves_it_by_the_wheel()
     {
-        // No bar and no scrolling of the user's own on the editor's scroller: from the style (no flash of a bar), and on
-        // the scroller itself once its template is up.
+        // The scroller stays Enabled (a Disabled one does not take ChangeView) with its bar hidden: from the style (no
+        // flash of a bar), and on the scroller itself once its template is up.
         XDocument styles = XDocument.Load(Path.Join(Path.GetDirectoryName(Windows)!, "Noto.UI", "Styles", "FolderPane.xaml"));
         XElement style = styles.Descendants().Single(e => (string?)e.Attribute(X + "Key") == "NoteEditorStyle");
         Assert.Equal("Hidden", (string?)style.Elements().Single(e => (string?)e.Attribute("Property") == "ScrollViewer.VerticalScrollBarVisibility").Attribute("Value"));
-        Assert.Equal("Disabled", (string?)style.Elements().Single(e => (string?)e.Attribute("Property") == "ScrollViewer.VerticalScrollMode").Attribute("Value"));
+        Assert.Equal("Enabled", (string?)style.Elements().Single(e => (string?)e.Attribute("Property") == "ScrollViewer.VerticalScrollMode").Attribute("Value"));
 
-        Assert.Matches(@"_scroller = scroller;\s*HideOwnScrolling\(scroller\);", Body(Host, "FollowScrollOf"));
-        string hide = Body(Height, "HideOwnScrolling");
-        Assert.Contains("scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;", hide, StringComparison.Ordinal);
-        Assert.Contains("scroller.VerticalScrollMode = ScrollMode.Disabled;", hide, StringComparison.Ordinal);
+        Assert.Matches(@"_scroller = scroller;\s*ConfigureScroller\(scroller\);", Body(Host, "FollowScrollOf"));
+        string configure = Body(Height, "ConfigureScroller");
+        Assert.Contains("scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;", configure, StringComparison.Ordinal);
+        Assert.Contains("scroller.VerticalScrollMode = ScrollMode.Enabled;", configure, StringComparison.Ordinal);
+        Assert.DoesNotContain("ScrollMode.Disabled", Height + Host, StringComparison.Ordinal);
+        Assert.DoesNotContain("HideOwnScrolling", Height + Host, StringComparison.Ordinal);
 
-        // A wheel handled by anything is passed to the stack's scroller: it never stops at a note.
-        Assert.Contains("NoteEditor.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnPointerWheel), handledEventsToo: true);", Host, StringComparison.Ordinal);
+        // The wheel is taken below the scroller (its scroll content presenter), so it runs before the scroller's own wheel
+        // handling, and is handled there: the note moves about three lines a notch, or the page when the note cannot move.
+        Assert.Contains("WheelSurface(scroller).AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnPointerWheel), handledEventsToo: false);", Body(Host, "FollowScrollOf"), StringComparison.Ordinal);
+        Assert.DoesNotContain("NoteEditor.AddHandler(PointerWheelChangedEvent", Host, StringComparison.Ordinal);
+        string surface = Body(Height, "WheelSurface");
+        Assert.Contains("scroller.ApplyTemplate()", surface, StringComparison.Ordinal);
+        Assert.Contains("ScrollContentPresenter", surface, StringComparison.Ordinal);
+
         string wheel = Body(Height, "OnPointerWheel");
-        Assert.Contains("if (!e.Handled || PageScroller() is not { } page)", wheel, StringComparison.Ordinal);
+        Assert.Contains("NoteText.WheelTarget(scroller.VerticalOffset, scroller.ScrollableHeight, properties.MouseWheelDelta, _lineHeight)", wheel, StringComparison.Ordinal);
+        Assert.Contains("scroller.ChangeView(null, target, null, disableAnimation: true)", wheel, StringComparison.Ordinal);
         Assert.Contains("page.ChangeView(null, Math.Max(0, page.VerticalOffset - (properties.MouseWheelDelta * WheelStep)), null, disableAnimation: true)", wheel, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Count(wheel, @"e\.Handled = true;"));
+        Assert.Contains("properties.IsHorizontalMouseWheel", wheel, StringComparison.Ordinal);
 
         // The caret moves the text: after a selection change, an edit and a caret placed, in the editor's own scroller.
         Assert.Matches(@"OnSelectionForToolbar\(\);\s*QueueCaretVisible\(\);", Host);
@@ -75,16 +89,36 @@ public sealed class EditHeightGuardTests
         string keep = Body(Height, "KeepCaretVisible");
         Assert.Contains("double target = caret.Top < offset ? caret.Top : caret.Bottom > offset + scroller.ViewportHeight ? caret.Bottom - scroller.ViewportHeight : offset;", keep, StringComparison.Ordinal);
         Assert.Contains("scroller.ChangeView(null, Math.Max(0, target), null, disableAnimation: true)", keep, StringComparison.Ordinal);
+        Assert.DoesNotContain("VerticalScrollMode", keep, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_card_bar_has_a_button_that_expands_and_collapses_hidden_not_disabled_and_named_for_what_it_does()
+    public void A_card_opened_by_a_click_Enter_F2_or_the_menu_shows_the_note_from_its_top_the_caret_at_its_start()
+    {
+        Assert.Contains("EditCard(card.Id, CaretPlacement.Start);", Body(Window, "OnNoteListTapped"), StringComparison.Ordinal);
+        Assert.DoesNotContain("CaretPlacement.End", Body(Window, "OnNoteListTapped"), StringComparison.Ordinal);
+        Assert.Contains("EditCard(card.Id, CaretPlacement.Start);", Body(Window, "OnNoteListPreviewKeyDown"), StringComparison.Ordinal);
+        Assert.Contains("MenuItem(\"Edit\", \"Enter\", () => EditCard(card.Id, CaretPlacement.Start))", Window, StringComparison.Ordinal);
+        Assert.DoesNotContain("EditCard(card.Id, CaretPlacement.End)", Window, StringComparison.Ordinal);
+
+        // Ctrl+Alt+Up and Down keep their direction: onto the next card at its start, onto the previous at its end.
+        Assert.Contains("EditCard(next.Value, leave == EditorLeave.Next ? CaretPlacement.Start : CaretPlacement.End);", Window, StringComparison.Ordinal);
+
+        // Start is offset 0, scrolled into view, and the host's own caret following brings the note to its top.
+        string place = Body(Host, "PlaceCaret");
+        Assert.Contains("int at = placement == CaretPlacement.Start ? 0 : _text.Length;", place, StringComparison.Ordinal);
+        Assert.Contains("NoteEditor.Document.Selection.ScrollIntoView(PointOptions.None);", place, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_card_bar_always_has_a_button_that_expands_and_collapses_enabled_and_named_for_what_it_does()
     {
         XElement bar = Named("CardBar");
         XElement button = Named("CardExpandButton");
         Assert.Contains(button, bar.Elements());
 
-        Assert.Equal("{x:Bind ExpandVisibility, Mode=OneWay}", (string?)button.Attribute("Visibility"));
+        // Always there, never disabled, whatever the note's length (#340): no visibility and no enabled binding.
+        Assert.Null(button.Attribute("Visibility"));
         Assert.Null(button.Attribute("IsEnabled"));
         Assert.Equal("{x:Bind ExpandName, Mode=OneWay}", (string?)button.Attribute("AutomationProperties.Name"));
         Assert.Equal("{x:Bind ExpandName, Mode=OneWay}", (string?)button.Attribute("ToolTipService.ToolTip"));
@@ -95,7 +129,7 @@ public sealed class EditHeightGuardTests
         Assert.Null(button.Attribute("AutomationProperties.AcceleratorKey"));
         Assert.DoesNotContain(button.Descendants(), e => e.Name.LocalName == "KeyboardAccelerator");
 
-        Assert.Contains("public Visibility ExpandVisibility => CanExpand ? Visibility.Visible : Visibility.Collapsed;", Card, StringComparison.Ordinal);
+        Assert.DoesNotContain("ExpandVisibility", Card + File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")), StringComparison.Ordinal);
         Assert.Contains("public string ExpandName => IsExpanded ? $\"Show {NoteText.CollapsedLines} lines\" : \"Show full note\";", Card, StringComparison.Ordinal);
         Assert.Contains("public string ExpandGlyph => IsExpanded ? \"\\uE73F\" : \"\\uE740\";", Card, StringComparison.Ordinal);
     }
@@ -104,7 +138,7 @@ public sealed class EditHeightGuardTests
     public void The_expanded_state_is_the_editing_sessions_never_stored_and_the_card_keeps_it_for_its_editor()
     {
         // Leaving editing resets it; nothing in the use cases or the stored note knows it.
-        Assert.Matches(@"if \(!value\)\s*\{\s*IsExpanded = false;\s*CanExpand = false;\s*\}", Card);
+        Assert.Matches(@"if \(!value\)\s*\{\s*IsExpanded = false;\s*\}", Card);
         string[] stored = [Path.Join(Path.GetDirectoryName(Windows)!, "Noto.UseCases"), Path.Join(Path.GetDirectoryName(Windows)!, "Noto.Core"), Path.Join(Path.GetDirectoryName(Windows)!, "Noto.Infrastructure")];
         Assert.DoesNotMatch(@"IsExpanded|CanExpand", string.Join('\n', stored.SelectMany(d => Directory.EnumerateFiles(d, "*.cs", SearchOption.AllDirectories)).Select(File.ReadAllText)));
 
@@ -112,9 +146,7 @@ public sealed class EditHeightGuardTests
         Assert.Matches(@"host\.Expanded = card\.IsExpanded;\s*host\.ExpansionChanged -= OnEditorExpansionChanged;\s*host\.ExpansionChanged \+= OnEditorExpansionChanged;", Body(Window, "AttachEditor"));
         Assert.Contains("host.ExpansionChanged -= OnEditorExpansionChanged;", Body(Window, "OnEditorHostUnloaded"), StringComparison.Ordinal);
 
-        string changed = Body(Window, "OnEditorExpansionChanged");
-        Assert.Contains("card.IsExpanded = host.Expanded;", changed, StringComparison.Ordinal);
-        Assert.Contains("card.CanExpand = host.CanExpand;", changed, StringComparison.Ordinal);
+        Assert.Contains("card.IsExpanded = host.Expanded;", Body(Window, "OnEditorExpansionChanged"), StringComparison.Ordinal);
 
         // The button toggles the editor and gives it its focus back; collapsing shows the card in the stack again.
         string click = Body(Window, "OnExpandCardClick");
@@ -123,13 +155,14 @@ public sealed class EditHeightGuardTests
     }
 
     [Fact]
-    public void Whether_there_is_more_to_show_is_read_after_layout_and_a_note_that_became_short_is_collapsed()
+    public void Nothing_decides_whether_a_note_is_long_enough_to_expand()
     {
-        Assert.Matches(@"UpdateExpansion\(\);\s*NoteEditor\.LayoutUpdated -= PlaceTaskMarks;", Body(Host, "PlaceTaskMarks"));
-
-        string update = Body(Height, "UpdateExpansion");
-        Assert.Contains("NoteText.Overflows(scroller.ExtentHeight, collapsed, _lineHeight)", update, StringComparison.Ordinal);
-        Assert.Matches(@"if \(!overflows && _expanded\)\s*\{\s*_expanded = false;\s*ApplyHeight\(\);", update);
+        // The button is always there (#340): no measure after layout, no short-note collapse, no flag for the bar.
+        string everything = Host + Height + Window + Card;
+        Assert.DoesNotContain("UpdateExpansion", everything, StringComparison.Ordinal);
+        Assert.DoesNotContain("Overflows", everything, StringComparison.Ordinal);
+        Assert.DoesNotContain("CanExpand", everything, StringComparison.Ordinal);
+        Assert.DoesNotContain("_canExpand", everything, StringComparison.Ordinal);
     }
 
     private static XElement Named(string name) => Template.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);

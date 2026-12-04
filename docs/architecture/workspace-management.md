@@ -77,6 +77,7 @@ key / menu item / button / drop
   (#190).
 - **Fold all and unfold all:** Ctrl+Alt+Shift+Left/Right, through one command for the open folder.
 - **Folded state is stored:** `IsFolded` is the domain's.
+- **With the mouse (#339):** the card bar's Fold button folds the card being edited and the "+ N lines" pill unfolds it. A note card has no double-click, so a double-click is not a fold gesture; the menu and the chords above are unchanged.
 - **Editing a folded card unfolds it, and the unfold is stored** (ADR-016 §2). A folded card shows its title only; its content is untouched.
 
 ### B2 precisely: pin and fold state (2026-11-02)

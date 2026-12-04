@@ -15,7 +15,7 @@ Turn on with `Win+Ctrl+Enter`. Scan mode off unless a row says otherwise.
 | N3 | Card stack | enter a folder (Ctrl+Down), arrow through cards | each card's title; its help text (pinned, folded); the folder's title as the surface's heading |
 | N4 | Card stack | create (Ctrl+N), pin, fold, move, reorder, delete a card | "Note created", "Pinned"/"Unpinned", "Folded"/"Unfolded", "Moved to …", "Moved up/down/to top/to bottom", "Note moved to the Recycle Bin": once each, not repeated |
 | N5 | Editor | open a note (Enter), read by line and by character | the text as written; hidden markup **not** read as noise (ADR-017 §6); "Note content" as the editor's name |
-| N6 | Editor, long note | a note longer than 10 lines: read to the end with Narrator's reading keys, then again after "Show full note" on the card's bar | reading continues into the text past line 10 (the card scrolls it into view as the caret moves; with the full note shown the whole note is there); the caret stays in view; the button is named "Show full note" / "Show 10 lines" (ADR-016 §2, #326) |
+| N6 | Editor, long note | a note longer than 10 lines: read to the end with Narrator's reading keys, then again after "Show full note" on the card's bar | reading continues into the text past line 10 (the card scrolls it into view as the caret moves, and the wheel scrolls it; with the full note shown the whole note is there); the caret stays in view; the button is always on the bar, named "Show full note" / "Show 10 lines" (ADR-016 §2, #326, #340) |
 | N7 | Editor | format (Ctrl+B, Ctrl+K), lists (Ctrl+L), tasks (Ctrl+T, Ctrl+.) | the changed text; a task's state where it is read |
 | N8 | Pictures | a note with pictures | the caption (the source text), never the picture twice |
 | N9 | Search | Ctrl+F, type, arrow through results | the count as it changes ("N results"), each result's title and folder; "No notes match" |
@@ -54,7 +54,7 @@ Settings > System > Display > Scale. Restart nothing between changes unless Wind
 | D1 | 100% | layout as designed; no clipped text or controls |
 | D2 | 125% | same; the drawer's width scales; the switch tracks whole (Invoke-Visual's check) |
 | D3 | 150% | same; long folder names end in an ellipsis; card text wraps |
-| D4 | 200% | same; the editing card is 10 lines tall, its text beyond them reached by the caret, with no scroll bar inside it (#326) |
+| D4 | 200% | same; the editing card is 10 lines tall, its text beyond them reached by the caret or the wheel, with no scroll bar inside it (#326, #340) |
 | D5 | Text size (Accessibility > Text size) 150% and 225% | text grows; nothing overlaps; the editor and cards reflow |
 | D6 | Scale changed while Noto is shown | Noto re-docks at the new size without a restart |
 

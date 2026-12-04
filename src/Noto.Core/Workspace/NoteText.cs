@@ -79,6 +79,9 @@ public static class NoteText
     /// <summary>How many lines the card being edited shows before the rest is reached by the caret (#326, ADR-016 §2).</summary>
     public const int CollapsedLines = 10;
 
+    /// <summary>How many lines a card that is not being edited shows of its note (the owner's card model, #339, ADR-016 §2).</summary>
+    public const int ReadLines = 5;
+
     /// <summary>
     /// What one line of the note text takes up in the editor, in DIPs (#326): its line height plus the space after its
     /// paragraph. A line of a note is usually a paragraph of its own, so this is the pitch 10 lines are measured in.
@@ -109,11 +112,35 @@ public static class NoteText
     }
 
     /// <summary>
-    /// Whether a note whose text is <paramref name="contentHeight"/> tall is longer than the editor's collapsed height
-    /// <paramref name="collapsedHeight"/>, so the card shows its expand button (#326). Longer by more than half a
-    /// <paramref name="lineHeight"/>: the font's own line height is measured and RichEdit's can differ by a fraction of a
-    /// DIP per line, and a note of exactly 10 lines must not offer to show more.
+    /// The tallest a card's read view is (#339): <paramref name="lines"/> lines of <paramref name="lineHeight"/>
+    /// (<see cref="EffectiveLineHeight"/>, the same line the editor's <see cref="EditHeight"/> counts). A cap, not a
+    /// height: a note shorter than that is as tall as its text, and whatever is taller, a picture or any block, is cut
+    /// there. No limit while no line height is known yet (not laid out).
     /// </summary>
-    public static bool Overflows(double contentHeight, double collapsedHeight, double lineHeight) =>
-        !double.IsInfinity(collapsedHeight) && contentHeight > collapsedHeight + (lineHeight / 2);
+    public static double ReadHeight(int lines, double lineHeight)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
+
+        return !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
+    }
+
+    /// <summary>How many lines of the note one notch of the mouse wheel moves it inside its card (#340).</summary>
+    public const int WheelLines = 3;
+
+    /// <summary>
+    /// Where a wheel turn of <paramref name="wheelDelta"/> (120 per notch, positive away from the user, as Windows reports
+    /// it) takes a note scrolled to <paramref name="offset"/> inside its card (#340): <see cref="WheelLines"/> lines of
+    /// <paramref name="lineHeight"/> a notch, held to the note's own <paramref name="scrollableHeight"/>. Null when the
+    /// note cannot move that way (it fits its card, or is already at that end): the wheel then belongs to the page.
+    /// </summary>
+    public static double? WheelTarget(double offset, double scrollableHeight, int wheelDelta, double lineHeight)
+    {
+        if (!(scrollableHeight > 0) || wheelDelta == 0 || !(lineHeight > 0))
+        {
+            return null;
+        }
+
+        double target = Math.Clamp(offset - (wheelDelta / 120.0 * WheelLines * lineHeight), 0, scrollableHeight);
+        return Math.Abs(target - offset) < 0.5 ? null : target;
+    }
 }

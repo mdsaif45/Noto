@@ -74,9 +74,9 @@
         focus kept, nothing else folded; Alt+Shift+Left in the editor saves, folds and leaves editing; in the editor
         Alt+Shift+Down edits the next card and Alt+Shift+Up returns, its text kept
     50  #190: the list bar's More menu (named) folds every card, then unfolds every card, each item disabled when it would
-        change nothing; a double-click on a card that is not being edited (its title) folds it and leaves it not
-        editing, focus on it; a second double-click unfolds it; a double-click inside the editor of a card already being
-        edited stays the editor's: it neither folds nor leaves editing
+        change nothing. #339: a double-click on a card that is not being edited does not fold it (it edits it, once,
+        unfolded); a double-click inside the editor of a card already being edited stays the editor's: it neither folds
+        nor leaves editing
     51  #187 (B3, D43): Shift+F10 on the + button: New note and New note from clipboard, the second disabled with
         nothing on the clipboard; with text on it, choosing it makes one new note holding that text, editing, stored on
         Escape. The clipboard is set with Set-Clipboard and the user's text restored afterwards
@@ -99,15 +99,22 @@
         and unpins with the unsaved text kept and the card still editing; on the folder list it pins and unpins the
         focused folder
 
-    60  #326: a 40-line note being edited has an editor about 10 lines tall (within a line), shows line 1 and not line 40,
-        has its caret line in view at the end of the text, and its card has no scroll bar element; the mouse wheel over the
-        editor scrolls the stack and not the note; typing at the last line keeps the caret in view; the card bar's Show
-        full note makes the editor taller (the button becomes Show 10 lines) and Show 10 lines returns it with the caret in
-        view; a note that becomes shorter than 10 lines has no button and is collapsed again when it grows; a one-line note
-        offers no button when edited again
+    60  #326, #340: a 40-line note being edited has an editor about 10 lines tall (within a line), shows line 1 and not
+        line 40, has its caret line in view at the end of the text, and its card has no scroll bar element; the mouse wheel
+        over the editor moves the note (line 1 leaves the view, line 4 or a later one appears) and not the stack, and at the
+        end of the note moves the stack; typing at the last line keeps the caret in view; the card bar's Show full note
+        makes the editor taller (the button becomes Show 10 lines) and Show 10 lines returns it with the caret in view; the
+        button is on a short note's editing card too (present, enabled, whatever the length), and is Show full note again
+        when a one-line note is edited again
     61  #337: switching the editing card A -> B and back, five times, in the 43-card folder: Noto's "Noto.Card switch" trace
         line has a total of at most 120 ms (median of the five), B's editor is focused with one editor in the stack, and A
         reads (its card shows no editor); the trace line carries no note text
+    62  #339: the card model. A 40-line note's card, not being edited, is about 5 lines tall (within a line: its height
+        exceeds a one-line card's by about 4 line pitches, the pitch measured in its editor); one click opens it with an
+        editor about 10 lines tall, showing the note from its first line (line 1 at the editor's top, line 40 out of view)
+        with the caret at the start (#340), and so does Enter; a double-click on it does not fold it (not folded, one editor, no "Folded" in its
+        help text); leaving it (Escape) returns the card to its 5-line height; a note with two pictures shows one: its
+        card is no taller than the 5-line card (both pictures would be taller than 5 lines)
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
@@ -828,7 +835,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Add-Result $run '49 in the editor Alt+Shift+Down edits the next card, Alt+Shift+Up returns to it with its text' ($null -ne $next -and $wentNext -and (Editors).Count -eq 1 -and (Editor-Value) -eq $typed -and (Focused) -match 'id=NoteEditor') "next='$next' got='$nextSaid' back=$(Editor-Value) focus=$(Focused)"
     Send-ToNoto @() 0x1B
 
-    # 50 - #190: the list bar's menu folds all and unfolds all; a double-click folds a card that is not being edited
+    # 50 - #190: the list bar's menu folds all and unfolds all; #339: a double-click does not fold a card
     $menuButton = Find-ById 'NoteListMenuButton'
     $menuName = $menuButton.Current.Name
     $total = ActiveCount
@@ -844,14 +851,14 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @() 0x1B   # closes the menu
     Add-Result $run '50 the list bar''s More menu folds every card, then unfolds every card; each disabled when it would change nothing' ($menuName -eq 'More' -and $foldedAll -eq $total -and -not $foldOffered -and $unfoldOffered -and $leftFolded -eq 0 -and -not $unfoldAgain) "name=$menuName folded=$foldedAll/$total offered fold=$foldOffered unfold=$unfoldOffered after=$leftFolded unfold again=$unfoldAgain"
 
-    # A one-line card, so its centre is its title.
+    # A one-line card, so its centre is its title. #339: a note card has no double-click of its own, so a double-click edits it
+    # (its first click does), once, and folds nothing.
     $c = Cards | Where-Object { $_.Current.Name -like 'Filler *' -and -not $_.Current.IsOffscreen } | Select-Object -First 1
     $name = Get-RowTitle $c.Current.Name; $id = IdOf $name; $xy = Centre $c
     Double-Click $xy[0] $xy[1]
-    $folded = (Flag $id 'IsFolded') -eq 1; $notEditing = (Editors).Count -eq 0; $focus = Focused-Name; $help = Card-Help $name
-    $xy = Centre (Card $name)
-    Double-Click $xy[0] $xy[1]
-    Add-Result $run '50 a double-click on a card''s title folds it, not editing, focus on it; a second unfolds it' ($folded -and $notEditing -and $focus -eq $name -and $help -match 'Folded' -and (Flag $id 'IsFolded') -eq 0 -and (Editors).Count -eq 0 -and (Stored $id) -eq $name) "card=$name folded=$folded editors=$((Editors).Count) focus=$focus help='$help' unfolded=$((Flag $id 'IsFolded') -eq 0) db=$(Stored $id)"
+    Start-Sleep -Milliseconds 600
+    Add-Result $run '50 a double-click on a card does not fold it: it is edited once, unfolded, and stays editing' ((Flag $id 'IsFolded') -eq 0 -and (Editors).Count -eq 1 -and (Editor-Value) -eq $name -and (Card-Help $name) -notmatch 'Folded') "card=$name folded=$(Flag $id 'IsFolded') editors=$((Editors).Count) value=$(Editor-Value) help='$(Card-Help $name)'"
+    Send-ToNoto @() 0x1B
 
     # In a card already being edited (past the double-click time), a double-click is the editor's.
     Edit-Card $name
@@ -1072,13 +1079,26 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $bars60 = if ($item60) { @($item60.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ScrollBar))).Count } else { -1 }
     Add-Result $run '60 a 40-line note being edited: the editor is about 10 lines tall (within a line), shows line 1 and not line 40, its caret line is in view at the end of the text, and the card has no scroll bar element' ($endInView -and $tenLines -and $topInView -and $lastHidden -and $bars60 -eq 0) "line pitch=$([int]$pitch60) editor height=$([int]$height60) caret line in view at end=$endInView top in view=$topInView last hidden=$lastHidden scroll bars in the card=$bars60"
 
-    # the wheel over the note moves the stack, not the note: with the note scrolled to its end, the last line is at the same
-    # place in the editor before and after (the stack moves it up, so the bottom row is the one that stays on screen)
-    Send-ToNoto @(0x11) 0x23   # Ctrl+End
-    $last60 = Line60 'L40'
+    # the wheel over the note moves the note (#340): from the top, one notch (three lines) takes line 1 out of the view and
+    # brings line 4, or a later one, in, and the stack does not move
     $list60 = (Find-ById 'NoteList').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
     $editorBox = (Editor60).Current.BoundingRectangle
     $over = @([int]($editorBox.X + $editorBox.Width / 2), [int]($editorBox.Y + $editorBox.Height / 2))
+    $listTop = $list60.Current.VerticalScrollPercent
+    $firstBefore = InView60 (Line60 'L01')
+    Fence $over[0] $over[1]
+    [void][NotoVal.Win32]::SetCursorPos($over[0], $over[1]); Start-Sleep -Milliseconds 200
+    [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 800
+    $firstGone = -not (InView60 (Line60 'L01'))
+    $laterShown = @(4..14 | Where-Object { InView60 (Line60 ('L{0:D2}' -f $_)) }).Count -gt 0
+    $listTopAfter = $list60.Current.VerticalScrollPercent
+    Add-Result $run '60 the mouse wheel over the editor moves the note (line 1 leaves the view, line 4 or a later one appears) and not the stack' ($firstBefore -and $firstGone -and $laterShown -and $listTopAfter -eq $listTop) "line 1 in view before=$firstBefore gone after=$firstGone a later line shown=$laterShown stack scroll=$([Math]::Round($listTop, 2))->$([Math]::Round($listTopAfter, 2))"
+
+    # at the end of the note the wheel is the stack's: with the note scrolled to its end, the last line is at the same
+    # place in the editor before and after (the stack moves it up, so the bottom row is the one that stays on screen)
+    Send-ToNoto @(0x11) 0x23   # Ctrl+End
+    Start-Sleep -Milliseconds 400
+    $last60 = Line60 'L40'
     $offsetBefore = $last60.Y - $editorBox.Y
     $listBefore = $list60.Current.VerticalScrollPercent
     Fence $over[0] $over[1]
@@ -1088,7 +1108,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $listAfter = $list60.Current.VerticalScrollPercent
     $lastAfter = Line60 'L40'
     $noteKept = $last60 -and $lastAfter -and [Math]::Abs(($lastAfter.Y - (Editor60).Current.BoundingRectangle.Y) - $offsetBefore) -le 1
-    Add-Result $run '60 the mouse wheel over the editor scrolls the stack and not the note' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 2))->$([Math]::Round($listAfter, 2)) note kept its lines=$noteKept"
+    Add-Result $run '60 the mouse wheel over the editor at the end of the note scrolls the stack, and the note keeps its lines' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 2))->$([Math]::Round($listAfter, 2)) note kept its lines=$noteKept"
 
     # typing at the last line keeps the caret visible
     Send-ToNoto @(0x11) 0x23   # Ctrl+End
@@ -1108,22 +1128,24 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $nameBack = (Find-ById 'CardExpandButton').Current.Name
     Add-Result $run '60 Show 10 lines returns the editor to 10 lines, the button to Show full note, and keeps the caret in view' ([Math]::Abs($back60 - $height60) -le 1 -and $nameBack -eq 'Show full note' -and (InView60 (Line60 'L40X'))) "editor height=$([int]$back60) button=$nameBack caret line in view=$(InView60 (Line60 'L40X'))"
 
-    # a note of 10 lines or fewer has no button, and the expanded state does not outlive the editing session
+    # the button is on a short note's editing card too (#340), enabled, and the expanded state does not outlive the session:
+    # expanded now, the note shortened, the button is still there and still says Show 10 lines; edited again it says Show full note
     $show = Find-ById 'CardExpandButton'
     $show.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1000
     Set-EditorText 'Saved by Back'
     Start-Sleep -Milliseconds 1200
-    $shortHidden = -not (By-Id 'CardExpandButton') -or (By-Id 'CardExpandButton').Current.IsOffscreen
-    Set-EditorText $lines60
-    Start-Sleep -Milliseconds 1200
-    $collapsedAgain = (Find-ById 'CardExpandButton').Current.Name -eq 'Show full note'
-    Add-Result $run '60 a note that becomes shorter than 10 lines has no button (hidden, not disabled) and is collapsed again when it grows' ($shortHidden -and $collapsedAgain) "button hidden when short=$shortHidden collapsed when long again=$collapsedAgain"
-    Set-EditorText 'Saved by Back'
+    $shortButton = By-Id 'CardExpandButton'
+    $shortThere = [bool]($shortButton -and -not $shortButton.Current.IsOffscreen -and $shortButton.Current.IsEnabled)
+    $shortName = if ($shortButton) { $shortButton.Current.Name } else { '' }
+    Add-Result $run '60 a short note''s editing card has the expand button, present and enabled' ($shortThere -and $shortName -eq 'Show 10 lines') "present and enabled=$shortThere name=$shortName"
     Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 800
     Edit-Card 'Saved by Back'
-    $freshHidden = -not (By-Id 'CardExpandButton') -or (By-Id 'CardExpandButton').Current.IsOffscreen
+    Start-Sleep -Milliseconds 800
+    $freshButton = By-Id 'CardExpandButton'
+    $freshThere = [bool]($freshButton -and -not $freshButton.Current.IsOffscreen -and $freshButton.Current.IsEnabled -and $freshButton.Current.Name -eq 'Show full note')
     Send-ToNoto @() 0x1B
-    Add-Result $run '60 the card of a one-line note offers no expand button when edited again' $freshHidden "hidden=$freshHidden"
+    Add-Result $run '60 the card of a one-line note, edited again, has the expand button, collapsed (Show full note)' $freshThere "present, enabled and Show full note=$freshThere"
 
     # 61 - #337: switching the editing card is quick: Noto.Card switch total <= 120 ms (median of 5), the new editor focused,
     # the old card reading
@@ -1147,6 +1169,99 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         Send-ToNoto @() 0x1B
     }
     finally { $log61.Dispose() }
+
+    # 62 - #339: the card model. Not being edited a card is at most 5 lines, editing 10; one click edits, a double-click folds
+    # nothing, leaving returns to 5; a note with two pictures shows one (its card is no taller than the 5-line cap).
+    # Heights are compared with a one-line card's, which has the same chrome: the difference is lines, not pixels.
+    $lines62 = (1..40 | ForEach-Object { 'L{0:D2}' -f $_ }) -join "`n"
+    function Height62($Card) { if ($Card) { $Card.Current.BoundingRectangle.Height } else { -1 } }
+    function Click62($Card) {
+        $at = Centre $Card
+        Fence $at[0] $at[1]
+        [void][NotoVal.Win32]::SetCursorPos($at[0], $at[1]); Start-Sleep -Milliseconds 150
+        [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
+    }
+    Edit-Card 'Saved by Back'
+    Set-EditorText $lines62
+    Start-Sleep -Milliseconds 1200
+    Send-ToNoto @(0x11) 0x24   # Ctrl+Home
+    $top62 = Line60 'L01'; $second62 = Line60 'L02'
+    $pitch62 = if ($top62 -and $second62) { $second62.Y - $top62.Y } else { 0 }
+    Send-ToNoto @() 0x1B       # saves, leaves: the card reads
+    Start-Sleep -Milliseconds 1000
+    $one62 = Cards | Where-Object { $_.Current.Name -like 'Filler *' -and -not $_.Current.IsOffscreen } | Select-Object -First 1
+    $oneHeight62 = Height62 $one62
+    $tall62 = Card 'L01'
+    $inactive62 = Height62 $tall62
+    $fiveLines = $pitch62 -gt 0 -and $oneHeight62 -gt 0 -and [Math]::Abs(($inactive62 - $oneHeight62) - 4 * $pitch62) -le $pitch62
+    Add-Result $run '62 a 40-line note''s card, not being edited, is about 5 lines tall (a one-line card plus 4 line pitches, within a line)' $fiveLines "pitch=$([int]$pitch62) one-line card=$([int]$oneHeight62) 40-line card=$([int]$inactive62) extra=$([int]($inactive62 - $oneHeight62)) expected=$([int](4 * $pitch62))"
+
+    Click62 (Card 'L01')
+    $editorHeight62 = if (Editors) { (Editor60).Current.BoundingRectangle.Height } else { -1 }
+    Add-Result $run '62 one click on the card opens it for editing, the editor about 10 lines tall (within a line)' ((Editors).Count -eq 1 -and $pitch62 -gt 0 -and [Math]::Abs($editorHeight62 - 10 * $pitch62) -le $pitch62) "editors=$((Editors).Count) editor height=$([int]$editorHeight62) 10 lines=$([int](10 * $pitch62))"
+
+    # #340: the note opens at its top, whatever it was left at: line 1 at the editor's top, line 40 out of the view, the caret at 0
+    function Top62 {
+        $first = Line60 'L01'
+        $range = (Editor60).GetCurrentPattern($TP60::Pattern)
+        $caret = $range.GetSelection() | Select-Object -First 1
+        $atStart = [bool]($caret -and $caret.CompareEndpoints([System.Windows.Automation.Text.TextPatternRangeEndpoint]::Start, $range.DocumentRange, [System.Windows.Automation.Text.TextPatternRangeEndpoint]::Start) -eq 0)
+        $atTop = [bool]($first -and [Math]::Abs($first.Y - (Editor60).Current.BoundingRectangle.Y) -le [Math]::Max($pitch62, 1))
+        [pscustomobject]@{ Ok = ($atTop -and $atStart -and -not (InView60 (Line60 'L40'))); AtTop = $atTop; AtStart = $atStart }
+    }
+    $clickTop = Top62
+    Add-Result $run '62 a click on a 40-line note opens it at its first line: line 1 at the editor''s top, line 40 out of view, the caret at the start' $clickTop.Ok "line 1 at the top=$($clickTop.AtTop) caret at 0=$($clickTop.AtStart)"
+    Send-ToNoto @(0x11) 0x23   # Ctrl+End, so the note is left scrolled to its end
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 800
+    Edit-Card 'L01'            # Enter
+    Start-Sleep -Milliseconds 900
+    $enterTop = Top62
+    Add-Result $run '62 Enter on the card opens it at its first line with the caret at the start, though the note was left at its end' $enterTop.Ok "line 1 at the top=$($enterTop.AtTop) caret at 0=$($enterTop.AtStart)"
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 800
+
+    $id62 = [string](Sql $script:data "SELECT Id FROM Notes WHERE Content LIKE 'L01%' AND DeletedAt IS NULL" @{} -Scalar)
+    $at = Centre (Card 'L01')
+    Double-Click $at[0] $at[1]
+    Start-Sleep -Milliseconds 800
+    Add-Result $run '62 a double-click on the card does not fold it: not folded, one editor, no "Folded" in its help text' ($id62 -ne '' -and (Flag $id62 'IsFolded') -eq 0 -and (Editors).Count -eq 1 -and (Card-Help 'L01') -notmatch 'Folded') "folded=$(Flag $id62 'IsFolded') editors=$((Editors).Count) help='$(Card-Help 'L01')'"
+
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 1000
+    $again62 = Height62 (Card 'L01')
+    Add-Result $run '62 leaving the card (Escape) returns it to its 5-line height' ((Editors).Count -eq 0 -and [Math]::Abs($again62 - $inactive62) -le 1) "editors=$((Editors).Count) height=$([int]$inactive62)->$([int]$again62)"
+
+    # Two tall pictures: both would be about 320 DIPs, far more than the 5-line cap (about 100 DIPs). Written as the note's own
+    # text, drawn from the data root's attachments; the card shows the first, cut at the cap.
+    Add-Type -AssemblyName System.Drawing
+    $attachments62 = Join-Path $script:data 'attachments'; New-Item -ItemType Directory -Force $attachments62 | Out-Null
+    $pics62 = '01J00000000000000000000P01', '01J00000000000000000000P02'
+    foreach ($p in $pics62) {
+        $file = Join-Path $attachments62 "$p.png"
+        Assert-UnderRun $run $file
+        $bmp = New-Object System.Drawing.Bitmap 160, 320
+        try {
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            try { $g.Clear([System.Drawing.Color]::FromArgb(255, 255, 0, 0)) } finally { $g.Dispose() }
+            $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+        }
+        finally { $bmp.Dispose() }
+    }
+    Send-ToNoto @(0x11) 0x4E   # Ctrl+N
+    Start-Sleep -Milliseconds 600
+    Set-EditorText ("Pair`n![first]($('attachments/' + $pics62[0] + '.png'))`n![second]($('attachments/' + $pics62[1] + '.png'))")
+    Start-Sleep -Milliseconds 1200
+    Send-ToNoto @() 0x1B
+    Start-Sleep -Milliseconds 2000   # the pictures decode and draw
+    $pair62 = Height62 (Card 'Pair')
+    Add-Result $run '62 a note with two pictures shows one: its card is no taller than the 5-line card, and taller than a one-line card' ($pair62 -gt 0 -and $pair62 -le $inactive62 + 1 -and $pair62 -gt $oneHeight62 + $pitch62) "pair card=$([int]$pair62) 5-line card=$([int]$inactive62) one-line card=$([int]$oneHeight62)"
+
+    # the 40-line note becomes the one-line "Saved by Back" again, which case 18 edits
+    Edit-Card 'L01'
+    Set-EditorText 'Saved by Back'
+    Start-Sleep -Milliseconds 1200
+    Send-ToNoto @() 0x1B
 
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'

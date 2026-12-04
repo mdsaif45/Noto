@@ -130,6 +130,54 @@ public sealed class NoteTextTests
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => NoteText.EditHeight(lines, 20, expanded: false));
     }
 
+    [Fact]
+    public void An_inactive_card_reads_five_lines_and_an_editing_one_ten()
+    {
+        Assert.Equal(5, NoteText.ReadLines);
+        Assert.Equal(10, NoteText.CollapsedLines);
+        Assert.True(NoteText.ReadLines < NoteText.CollapsedLines);
+    }
+
+    [Theory]
+    [InlineData(5, 20, 100)]
+    [InlineData(5, 16.5, 82.5)]
+    [InlineData(1, 18, 18)]
+    public void The_read_view_is_at_most_that_many_lines_tall(int lines, double lineHeight, double height)
+    {
+        Assert.Equal(height, NoteText.ReadHeight(lines, lineHeight));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void With_no_line_height_known_yet_the_read_view_has_no_limit(double lineHeight)
+    {
+        Assert.Equal(double.PositiveInfinity, NoteText.ReadHeight(NoteText.ReadLines, lineHeight));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void The_read_view_of_fewer_than_one_line_is_refused(int lines)
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => NoteText.ReadHeight(lines, 20));
+    }
+
+    [Fact]
+    public void The_read_view_and_the_editor_count_the_same_line_so_a_card_is_half_as_tall_inactive_as_editing()
+    {
+        foreach (TextSpacing line in Enum.GetValues<TextSpacing>())
+        {
+            foreach (TextSpacing paragraphs in Enum.GetValues<TextSpacing>())
+            {
+                double pitch = NoteText.EffectiveLineHeight(line, paragraphs, 14, 19);
+                Assert.Equal(NoteText.EditHeight(NoteText.CollapsedLines, pitch, expanded: false) / 2, NoteText.ReadHeight(NoteText.ReadLines, pitch), 6);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(TextSpacing.Normal, TextSpacing.Normal, 14, 19, 19)]       // the font's own height, measured by the view
     [InlineData(TextSpacing.Compact, TextSpacing.Normal, 20, 99, 23)]      // 1.15 of the size; the measured height is not used
@@ -154,16 +202,30 @@ public sealed class NoteTextTests
     }
 
     [Theory]
-    [InlineData(200, 200, 20, false)]    // exactly 10 lines
-    [InlineData(205, 200, 20, false)]    // a fraction of a line over: measuring noise
-    [InlineData(210, 200, 20, false)]    // half a line over is still not more
-    [InlineData(211, 200, 20, true)]     // over by more than half a line
-    [InlineData(220, 200, 20, true)]     // 11 lines
-    [InlineData(800, 200, 20, true)]     // 40 lines
-    [InlineData(60, 200, 20, false)]     // a short note
-    [InlineData(800, double.PositiveInfinity, 20, false)]   // no cap known yet: nothing to overflow
-    public void A_note_overflows_only_when_longer_than_ten_lines(double content, double collapsed, double lineHeight, bool overflows)
+    [InlineData(0, 400, -120, 60)]       // one notch down is three lines
+    [InlineData(100, 400, -240, 220)]    // two notches
+    [InlineData(100, 400, 120, 40)]      // one notch up
+    [InlineData(380, 400, -120, 400)]    // held to the bottom
+    [InlineData(30, 400, 120, 0)]        // held to the top
+    [InlineData(0, 400, -30, 15)]        // a touchpad's small step is proportional
+    public void A_wheel_turn_moves_a_note_three_lines_a_notch_inside_its_card(double offset, double scrollable, int delta, double expected)
     {
-        Assert.Equal(overflows, NoteText.Overflows(content, collapsed, lineHeight));
+        Assert.Equal(expected, NoteText.WheelTarget(offset, scrollable, delta, 20));
+    }
+
+    [Theory]
+    [InlineData(0, 0, -120)]        // the note fits its card
+    [InlineData(400, 400, -120)]    // already at the bottom: the wheel is the page's
+    [InlineData(0, 400, 120)]       // already at the top
+    [InlineData(0, 400, 0)]         // no movement asked for
+    public void A_wheel_turn_the_note_cannot_follow_is_the_pages(double offset, double scrollable, int delta)
+    {
+        Assert.Null(NoteText.WheelTarget(offset, scrollable, delta, 20));
+    }
+
+    [Fact]
+    public void A_wheel_turn_without_a_known_line_height_moves_nothing()
+    {
+        Assert.Null(NoteText.WheelTarget(0, 400, -120, 0));
     }
 }
