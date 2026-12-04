@@ -567,9 +567,8 @@ public sealed class DesignSystemGuardTests
         // a grey box (#324). The shade is the text colour, translucent; the flat greys of InteractionHover and
         // InteractionPressed, which list rows, the filled button, the pill and the ToggleSwitch aliases use, are
         // unchanged.
-        foreach (string theme in LightAndDark)
+        foreach (var colours in LightAndDark.Select(ThemeDictionary))
         {
-            var colours = ThemeDictionary(theme);
             var text = ColourOf(colours, "TextPrimaryColor");
             var hover = ColourOf(colours, "InteractionOverlayHoverColor");
             var pressed = ColourOf(colours, "InteractionOverlayPressedColor");
