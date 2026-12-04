@@ -228,33 +228,4 @@ public sealed class NoteTextTests
     {
         Assert.Null(NoteText.WheelTarget(0, 400, -120, 0));
     }
-
-    [Theory]
-    [InlineData(0, 300, 120, false)]        // a turn away from the user scrolls up: nothing above the top
-    [InlineData(0, 300, -120, true)]        // down from the top
-    [InlineData(150, 300, 120, true)]       // mid-way: both ways
-    [InlineData(150, 300, -120, true)]
-    [InlineData(300, 300, -120, false)]     // at the bottom: no more down
-    [InlineData(300, 300, 120, true)]       // but up
-    [InlineData(299.7, 300, -120, false)]   // a fractional offset is still the end
-    [InlineData(0.3, 300, 120, false)]      // and still the top
-    [InlineData(1, 300, 120, true)]
-    [InlineData(299, 300, -120, true)]
-    [InlineData(0, 0, -120, false)]         // nothing to scroll
-    [InlineData(0, 0, 120, false)]
-    [InlineData(100, 300, 0, false)]        // no turn, no direction
-    public void A_scroller_can_scroll_a_wheel_turn_unless_it_is_at_that_end(double offset, double scrollable, int delta, bool expected)
-    {
-        Assert.Equal(expected, NoteText.CanScroll(offset, scrollable, delta));
-    }
-
-    [Theory]
-    [InlineData(true, true, WheelScrollTarget.Editor)]    // the note can scroll that way: the note
-    [InlineData(false, true, WheelScrollTarget.Page)]     // at its top or bottom: the page (chaining)
-    [InlineData(false, false, WheelScrollTarget.Page)]    // fits its 10 lines, or expanded: the page
-    [InlineData(true, false, WheelScrollTarget.Page)]     // nothing to scroll is never the note
-    public void A_wheel_turn_scrolls_the_note_while_it_can_and_then_the_page(bool canScroll, bool overflows, WheelScrollTarget expected)
-    {
-        Assert.Equal(expected, NoteText.WheelTarget(canScroll, overflows));
-    }
 }

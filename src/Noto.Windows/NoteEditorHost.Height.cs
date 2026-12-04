@@ -133,14 +133,6 @@ public sealed partial class NoteEditorHost
         }
     }
 
-    /// <summary>Moves the note inside its card, with no animation. A scroll mode that is off is turned on for the move and off again when the queue is idle.</summary>
-    private void ScrollNoteTo(ScrollViewer scroller, double offset)
-    {
-        scroller.VerticalScrollMode = ScrollMode.Enabled;
-        _ = scroller.ChangeView(null, Math.Clamp(offset, 0, scroller.ScrollableHeight), null, disableAnimation: true);
-        _ = DispatcherQueue.TryEnqueueGuarded(DispatcherQueuePriority.Low, () => HideOwnScrolling(scroller));
-    }
-
     /// <summary>
     /// The wheel over the note scrolls the note when it can move that way, about three lines a notch, and the page when it
     /// cannot (it fits its card, or is at that end), so the wheel never stops at a note (#340). Either way the event is
