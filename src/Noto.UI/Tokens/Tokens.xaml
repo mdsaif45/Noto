@@ -208,10 +208,17 @@
         motion, quicker. It travels its own width, so it has no distance token.
         A surface entering travels Noto's distance, in DIPs. Normal (250 ms) has
         no consumer and is absent.
+
+        CARDS (#337): when the card being edited changes, the cards below it move
+        to their new place over Fast (the drawer's own pace), and the card's
+        content fades in over Faster; the curve is the drawer's. Composition
+        only (an offset and an opacity), never a size.
     -->
     <x:String x:Key="MotionDrawerEnterDuration">ControlFastAnimationDuration</x:String>
     <x:String x:Key="MotionDrawerExitDuration">ControlFasterAnimationDuration</x:String>
     <x:String x:Key="MotionSurfaceDuration">ControlFastAnimationDuration</x:String>
+    <x:String x:Key="MotionCardMoveDuration">ControlFastAnimationDuration</x:String>
+    <x:String x:Key="MotionCardFadeDuration">ControlFasterAnimationDuration</x:String>
     <x:String x:Key="MotionEasing">ControlFastOutSlowInKeySpline</x:String>
     <x:Double x:Key="MotionSurfaceDistance">16</x:Double>
 

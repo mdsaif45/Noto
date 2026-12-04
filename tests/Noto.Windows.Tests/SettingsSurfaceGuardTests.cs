@@ -680,9 +680,10 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(1, Regex.Count(code, @"partial class \w+ : Window\b"));
         Assert.DoesNotContain("Storyboard", views, StringComparison.Ordinal);
 
-        // Motion (Slice 1.3) runs on the compositor in one place, never through storyboards or anywhere else.
-        var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).ToList();
-        Assert.Equal(["ContentMotion.cs"], composing);
+        // Motion (Slice 1.3) runs on the compositor in two places, the drawer's and the cards' (#337), never through
+        // storyboards or anywhere else.
+        var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).Order().ToList();
+        Assert.Equal(["CardMotion.cs", "ContentMotion.cs"], composing);
     }
 
     // ---------------------------------------------------------------- helpers

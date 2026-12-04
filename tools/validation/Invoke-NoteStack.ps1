@@ -106,6 +106,9 @@
         full note makes the editor taller (the button becomes Show 10 lines) and Show 10 lines returns it with the caret in
         view; a note that becomes shorter than 10 lines has no button and is collapsed again when it grows; a one-line note
         offers no button when edited again
+    61  #337: switching the editing card A -> B and back, five times, in the 43-card folder: Noto's "Noto.Card switch" trace
+        line has a total of at most 120 ms (median of the five), B's editor is focused with one editor in the stack, and A
+        reads (its card shows no editor); the trace line carries no note text
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
@@ -1136,6 +1139,29 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $freshHidden = -not (By-Id 'CardExpandButton') -or (By-Id 'CardExpandButton').Current.IsOffscreen
     Send-ToNoto @() 0x1B
     Add-Result $run '60 the card of a one-line note offers no expand button when edited again' $freshHidden "hidden=$freshHidden"
+
+    # 61 - #337: switching the editing card is quick: Noto.Card switch total <= 120 ms (median of 5), the new editor focused,
+    # the old card reading
+    $log61 = [NotoVal.DebugLog]::new()
+    try {
+        Edit-Card 'Saved by Back'
+        $before61 = (@($log61.Lines($script:noto.Pid)) | Where-Object { $_ -match 'Noto\.Card switch ' }).Count
+        foreach ($step in 1..5) {
+            # Ctrl+Alt+Down to the next card, Ctrl+Alt+Up back: the editing card changes each time
+            Send-ToNoto @(0x11, 0x12) $(if ($step % 2) { 0x28 } else { 0x26 })
+        }
+        Start-Sleep -Milliseconds 600
+        $lines61 = @(@($log61.Lines($script:noto.Pid)) | Where-Object { $_ -match 'Noto\.Card switch ' } | Select-Object -Skip $before61)
+        $totals61 = @($lines61 | ForEach-Object { if ($_ -match 'total=(\d+)') { [int]$Matches[1] } } | Sort-Object)
+        $median61 = if ($totals61.Count) { $totals61[[int][Math]::Floor($totals61.Count / 2)] } else { -1 }
+        $focused61 = $AE::FocusedElement.Current.AutomationId -eq 'NoteEditor'
+        $oneEditor61 = (Editors).Count -eq 1
+        $aReads61 = [bool](Card 'Saved by Back') -and -not ((Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'NoteEditor')))
+        $clean61 = -not (@($lines61) -match 'Alpha|Beta|Gamma|Filler|Saved by')
+        Add-Result $run '61 switching the editing card five times: Noto.Card switch total is at most 120 ms (median), the new editor is focused, one editor, the old card reads, the trace has no note text' ($totals61.Count -ge 5 -and $median61 -ge 0 -and $median61 -le 120 -and $focused61 -and $oneEditor61 -and $aReads61 -and $clean61) "totals=$($totals61 -join ',') median=$median61 focused editor=$focused61 one editor=$oneEditor61 old card reads=$aReads61 trace without text=$clean61; $($lines61 | Select-Object -First 2 | ForEach-Object { $_ })"
+        Send-ToNoto @() 0x1B
+    }
+    finally { $log61.Dispose() }
 
     # 18 - closing while editing saves, then exits cleanly
     Edit-Card 'Saved by Back'
