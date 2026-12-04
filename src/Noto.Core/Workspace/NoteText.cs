@@ -105,7 +105,7 @@ public static class NoteText
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
 
-        return expanded || !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
+        return expanded || double.IsNaN(lineHeight) || lineHeight <= 0 || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
     }
 
     /// <summary>
