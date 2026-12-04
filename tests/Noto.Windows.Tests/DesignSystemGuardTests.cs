@@ -356,7 +356,13 @@ public sealed class DesignSystemGuardTests
     }
 
     /// <summary>Every theme key WinUI's own templates use as a ColorKeyFrame's value, read from the restored package.</summary>
-    private static HashSet<string> WinUiColourAnimatedKeys()
+    private static HashSet<string> WinUiColourAnimatedKeys() =>
+        Regex.Matches(WinUiGenericXaml(), @"<(?:Linear|Discrete|Easing|Spline)ColorKeyFrame[^>]*Value=""\{ThemeResource (\w+)\}""")
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet();
+
+    /// <summary>WinUI's own generic.xaml (its default templates), read from the restored package.</summary>
+    private static string WinUiGenericXaml()
     {
         string assets = SourcePath("src", "Noto.Windows", "obj", "project.assets.json");
         using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(assets));
@@ -368,9 +374,7 @@ public sealed class DesignSystemGuardTests
             .SelectMany(d => Directory.EnumerateFiles(d, "generic.xaml", SearchOption.AllDirectories))
             .First();
 
-        return Regex.Matches(File.ReadAllText(generic), @"<(?:Linear|Discrete|Easing|Spline)ColorKeyFrame[^>]*Value=""\{ThemeResource (\w+)\}""")
-            .Select(m => m.Groups[1].Value)
-            .ToHashSet();
+        return File.ReadAllText(generic);
     }
 
     /// <summary>What a theme entry finally is: a Color, a SolidColorBrush, or a system colour, following aliases.</summary>
@@ -510,6 +514,13 @@ public sealed class DesignSystemGuardTests
 
         foreach (var (file, template) in templates)
         {
+            // The scroll bar is never a tab stop (its style says so, held by the scroll bar's own test below): keyboard
+            // focus is in the content it scrolls, so it and its parts have no ring to draw.
+            if (InScrollBar(template))
+            {
+                continue;
+            }
+
             string name = $"{Path.GetFileName(file)}:{(string?)template.Attribute(X + "Key") ?? template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault()}";
             XElement? ring = template.Descendants(Xaml + "Border").FirstOrDefault(b => (string?)b.Attribute(X + "Name") == "FocusRing");
 
@@ -571,7 +582,8 @@ public sealed class DesignSystemGuardTests
         string[] rowFills = ["{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}"];
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceCardHoverBrush"));
 
-        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")))
+        // (The scroll bar draws no text: its thumb's hover is the scroll bar's own test.)
+        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t)))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
 
@@ -633,6 +645,247 @@ public sealed class DesignSystemGuardTests
         Assert.True(contract.All(names.Contains), "Missing: " + string.Join(", ", contract.Where(id => !names.Contains(id))));
         Assert.True(lookedUp.All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !names.Contains(id))));
         Assert.True(contract.All(id => scripts.Contains($"'{id}'", StringComparison.Ordinal)), "A contract id is no longer used by the harness; update the list.");
+    }
+
+    // ---------------------------------------------------------------- the scroll bar (#328)
+
+    private static readonly string[] ScrollBarPartNames =
+    [
+        "HorizontalRoot", "HorizontalSmallDecrease", "HorizontalLargeDecrease", "HorizontalThumb", "HorizontalLargeIncrease", "HorizontalSmallIncrease",
+        "VerticalRoot", "VerticalSmallDecrease", "VerticalLargeDecrease", "VerticalThumb", "VerticalLargeIncrease", "VerticalSmallIncrease",
+    ];
+
+    private static readonly string[] ScrollBarRootNames = ["HorizontalRoot", "VerticalRoot"];
+
+    private static XElement ScrollBarTemplate() =>
+        Load(Path.Join(DesignSystem, "Styles", "ScrollBar.xaml")).Descendants(Xaml + "ControlTemplate").Single(t => (string?)t.Attribute("TargetType") == "ScrollBar" && (string?)t.Attribute(X + "Key") is null);
+
+    private static bool InScrollBar(XElement template) =>
+        template.AncestorsAndSelf(Xaml + "ControlTemplate").Any(t => (string?)t.Attribute("TargetType") == "ScrollBar");
+
+    private static double Token(string key) =>
+        double.Parse(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(X + "Double").Single(e => KeyOf(e) == key).Value, CultureInfo.InvariantCulture);
+
+    [Fact]
+    public void The_scroll_bar_is_one_keyed_and_implicit_style_in_the_design_system_that_keeps_the_frameworks_parts_states_and_patterns()
+    {
+        // #328: every ScrollViewer, ListView and RichEditBox gets the bar by an implicit style, merged by Generic.xaml.
+        string file = Path.Join(DesignSystem, "Styles", "ScrollBar.xaml");
+        Assert.True(Closure(Path.Join(DesignSystem, "Themes", "Generic.xaml")).Contains(Path.GetFullPath(file)), "Generic.xaml does not merge ScrollBar.xaml");
+
+        // KEYED AND IMPLICIT (#328): the style is NotoScrollBarStyle, which Noto.Windows' ScrollBars behaviour sets on a bar by
+        // key (so no bar depends on how WinUI resolves an implicit style inside a framework template), and an unkeyed
+        // style over the same type, based on it, stays for any bar the behaviour does not reach.
+        List<XElement> styles = Load(file).Descendants(Xaml + "Style").ToList();
+        Assert.Equal(2, styles.Count);
+        XElement style = Assert.Single(styles, s => (string?)s.Attribute(X + "Key") == "NotoScrollBarStyle");
+        Assert.Equal("ScrollBar", (string?)style.Attribute("TargetType"));
+        Assert.Null(style.Attribute("BasedOn"));
+
+        XElement implicitStyle = Assert.Single(styles, s => (string?)s.Attribute(X + "Key") is null);
+        Assert.Equal("ScrollBar", (string?)implicitStyle.Attribute("TargetType"));
+        Assert.Equal("{StaticResource NotoScrollBarStyle}", (string?)implicitStyle.Attribute("BasedOn"));
+        Assert.Empty(implicitStyle.Elements());
+
+        // No other file declares a bar or a style for one, so there is one look.
+        var others = DesignSystemFiles().Where(f => !f.EndsWith("ScrollBar.xaml", StringComparison.Ordinal)).Concat(Views)
+            .Where(f => Load(f).Descendants().Any(e => e.Name.LocalName == "ScrollBar" || (e.Name.LocalName == "Style" && (string?)e.Attribute("TargetType") == "ScrollBar")))
+            .Select(Path.GetFileName)
+            .ToList();
+        Assert.True(others.Count == 0, "Declares a scroll bar of its own: " + string.Join(", ", others));
+
+        // Not a tab stop (so its template has no focus ring, see the focus test), a transparent track, and the strip's
+        // size a token.
+        var setters = style.Elements(Xaml + "Setter").ToDictionary(s => (string)s.Attribute("Property")!, s => (string?)s.Attribute("Value"));
+        Assert.Equal("False", setters["IsTabStop"]);
+        Assert.Equal("Transparent", setters["Background"]);
+        Assert.Equal("{StaticResource ScrollBarThickness}", setters["MinWidth"]);
+        Assert.Equal("{StaticResource ScrollBarThickness}", setters["MinHeight"]);
+
+        // The framework's ScrollBar looks its template up by part name and drives it by state name. Every part and
+        // state here is one that the Windows App SDK's own template has, read from the restored package.
+        XElement template = ScrollBarTemplate();
+        string framework = WinUiGenericXaml();
+        int start = framework.IndexOf("x:Key=\"DefaultScrollBarStyle\"", StringComparison.Ordinal);
+        Assert.True(start > 0, "WinUI's DefaultScrollBarStyle was not found");
+        string frameworkStyle = framework[start..framework.IndexOf("</Style>", start, StringComparison.Ordinal)];
+        HashSet<string> frameworkNames = Regex.Matches(frameworkStyle, @"x:Name=""(\w+)""").Select(m => m.Groups[1].Value).ToHashSet();
+        HashSet<string> names = template.Descendants().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>().ToHashSet();
+
+        Assert.All(ScrollBarPartNames, part => Assert.Contains(part, frameworkNames));
+        Assert.All(ScrollBarPartNames, part => Assert.Contains(part, names));
+        Assert.True(names.IsSubsetOf(frameworkNames), "Not in the framework's template: " + string.Join(", ", names.Except(frameworkNames)));
+        string[] groups = ["CommonStates", "ScrollingIndicatorStates", "ConsciousStates"];
+        Assert.All(groups, g => Assert.Contains(template.Descendants(Xaml + "VisualStateGroup"), v => (string?)v.Attribute(X + "Name") == g));
+        string[] states = ["Normal", "Disabled", "NoIndicator", "TouchIndicator", "MouseIndicator", "Collapsed", "Expanded", "CollapsedWithoutAnimation", "ExpandedWithoutAnimation"];
+        Assert.All(states, st => Assert.NotNull(State(template, st)));
+
+        // No arrow buttons and no track fill: the step buttons stay as parts, collapsed and empty, the track buttons
+        // keep paging and draw nothing.
+        Assert.All(ScrollBarPartNames.Where(n => n.Contains("Small", StringComparison.Ordinal)), n =>
+            Assert.Equal("Collapsed", (string?)template.Descendants().Single(e => (string?)e.Attribute(X + "Name") == n).Attribute("Visibility")));
+        Assert.Empty(template.Descendants(Xaml + "FontIcon"));
+        Assert.Empty(template.Descendants(Xaml + "Rectangle"));
+        Assert.DoesNotContain(template.Descendants().SelectMany(e => e.Attributes()), a => a.Name.LocalName == "Glyph");
+
+        // Only the pointer on the bar takes hits: the roots start transparent to them and the indicator state turns it on.
+        Assert.All(ScrollBarRootNames, root =>
+        {
+            Assert.Equal("False", (string?)template.Descendants().Single(e => (string?)e.Attribute(X + "Name") == root).Attribute("IsHitTestVisible"));
+            Assert.Contains((root + ".IsHitTestVisible", "True"), Setters(State(template, "MouseIndicator")));
+        });
+    }
+
+    [Fact]
+    public void The_scroll_bars_thumb_is_thin_at_rest_wider_under_the_pointer_and_every_value_is_a_token()
+    {
+        // 4 px at rest and 8 under the pointer or while dragged (#335; Invoke-Visual case 22 measures them: at most 8), never
+        // shorter than a hand can hit, and the strip it lives in holds the widened thumb and its inset.
+        double rest = Token("ScrollBarThumbWidth");
+        double expanded = Token("ScrollBarThumbWidthExpanded");
+        Assert.Equal(4, rest);
+        Assert.Equal(8, expanded);
+        Assert.True(Token("ScrollBarThumbMinLength") >= 24, "A thumb below 24 is hard to grab");
+
+        string vertical = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(Xaml + "Thickness").Single(e => KeyOf(e) == "ScrollBarVerticalThumbMargin").Value;
+        double inset = double.Parse(vertical.Split(',')[2], CultureInfo.InvariantCulture);
+        Assert.True(Token("ScrollBarThickness") >= expanded + inset, "The strip cannot hold the widened thumb and its inset");
+
+        // The template names them: the thumb's size, length, colours and corners, and their widened values.
+        XElement template = ScrollBarTemplate();
+        XElement VerticalThumb() => template.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "VerticalThumb");
+        XElement HorizontalThumb() => template.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "HorizontalThumb");
+
+        Assert.Equal("{StaticResource ScrollBarThumbWidth}", (string?)VerticalThumb().Attribute("Width"));
+        Assert.Equal("{StaticResource ScrollBarThumbMinLength}", (string?)VerticalThumb().Attribute("MinHeight"));
+        Assert.Equal("{StaticResource ScrollBarThumbWidth}", (string?)HorizontalThumb().Attribute("Height"));
+        Assert.Equal("{StaticResource ScrollBarThumbMinLength}", (string?)HorizontalThumb().Attribute("MinWidth"));
+        Assert.All(new[] { VerticalThumb(), HorizontalThumb() }, thumb =>
+        {
+            Assert.Equal("{ThemeResource ScrollBarThumbBrush}", (string?)thumb.Attribute("Background"));
+            Assert.Equal("{ThemeResource ScrollBarThumbIdleOpacity}", (string?)thumb.Attribute("Opacity"));
+            Assert.Equal("{StaticResource RadiusScrollBarThumb}", (string?)thumb.Attribute("CornerRadius"));
+        });
+
+        foreach (var setters in new List<string> { "Expanded", "ExpandedWithoutAnimation" }.Select(state => Setters(State(template, state))))
+        {
+            Assert.Contains(("VerticalThumb.Background", "{ThemeResource ScrollBarThumbHoverBrush}"), setters);
+            Assert.Contains(("HorizontalThumb.Background", "{ThemeResource ScrollBarThumbHoverBrush}"), setters);
+        }
+
+        var widened = Setters(State(template, "ExpandedWithoutAnimation"));
+        Assert.Contains(("VerticalThumb.Width", "{StaticResource ScrollBarThumbWidthExpanded}"), widened);
+        Assert.Contains(("HorizontalThumb.Height", "{StaticResource ScrollBarThumbWidthExpanded}"), widened);
+        var expandedTo = State(template, "Expanded")!.Descendants(Xaml + "DoubleAnimation").Select(a => (string?)a.Attribute("To")).ToList();
+        Assert.Equal(2, expandedTo.Count);
+        Assert.All(expandedTo, to => Assert.Equal("{StaticResource ScrollBarThumbWidthExpanded}", to));
+        Assert.All(template.Descendants(Xaml + "DoubleAnimation").Where(a => ((string?)a.Attribute("Storyboard.TargetProperty") ?? string.Empty) is "Width" or "Height"), a =>
+            Assert.Equal("True", (string?)a.Attribute("EnableDependentAnimation")));
+
+        // Idle is a fade, not a hide: nothing in a state collapses a root or a thumb.
+        Assert.DoesNotContain(template.Descendants(Xaml + "Setter"), s => ((string?)s.Attribute("Target") ?? string.Empty).EndsWith(".Visibility", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_scroll_bars_thumb_colours_are_overlays_that_read_on_every_surface_and_high_contrast_uses_system_colours()
+    {
+        // Light and Dark: the primary text colour as an overlay, translucent, the pointer's stronger than the rest, and
+        // each 3:1 against every surface a bar is drawn over (WCAG 1.4.11); the idle indicator is deliberately fainter.
+        string[] surfaces = ["SurfaceWindowColor", "SurfaceSidebarColor", "SurfaceInputColor", "SurfaceCardColor", "SurfaceCardHoverColor"];
+        var failures = new List<string>();
+
+        foreach (string theme in LightAndDark)
+        {
+            XElement colours = ThemeDictionary(theme);
+            var text = ColourOf(colours, "TextPrimaryColor");
+            var rest = ColourOf(colours, "ScrollBarThumbColor");
+            var hover = ColourOf(colours, "ScrollBarThumbHoverColor");
+
+            Assert.All(new[] { rest, hover }, c =>
+            {
+                Assert.InRange(c.A, 0.3, 0.9);
+                Assert.Equal((text.R, text.G, text.B), (c.R, c.G, c.B));
+            });
+            Assert.True(hover.A > rest.A, $"{theme}: the thumb under the pointer must be stronger than at rest");
+            double idle = double.Parse(colours.Elements(X + "Double").Single(e => KeyOf(e) == "ScrollBarThumbIdleOpacity").Value, CultureInfo.InvariantCulture);
+            Assert.InRange(idle, 0.2, 0.8);
+
+            foreach (string surface in surfaces)
+            {
+                foreach (var (name, colour) in new[] { ("ScrollBarThumbColor", rest), ("ScrollBarThumbHoverColor", hover) })
+                {
+                    double ratio = Contrast(colour, ColourOf(colours, surface));
+
+                    if (ratio < 3)
+                    {
+                        failures.Add($"{theme} {name} on {surface}: {ratio:F2}");
+                    }
+                }
+            }
+
+            Assert.Equal("{StaticResource ScrollBarThumbColor}", (string?)colours.Elements().Single(e => KeyOf(e) == "ScrollBarThumbBrush").Attribute("Color"));
+            Assert.Equal("{StaticResource ScrollBarThumbHoverColor}", (string?)colours.Elements().Single(e => KeyOf(e) == "ScrollBarThumbHoverBrush").Attribute("Color"));
+        }
+
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+
+        // High contrast is the user's palette: WindowText, Highlight under the pointer, fully opaque, no colour of Noto's.
+        XElement hc = ThemeDictionary("HighContrast");
+        Assert.Equal("SystemColorWindowTextColor", Target(hc, "ScrollBarThumbBrush"));
+        Assert.Equal("SystemColorWindowTextColor", Target(hc, "ScrollBarThumbColor"));
+        Assert.Equal("SystemColorHighlightColor", Target(hc, "ScrollBarThumbHoverBrush"));
+        Assert.Equal("SystemColorHighlightColor", Target(hc, "ScrollBarThumbHoverColor"));
+        Assert.Equal("1", hc.Elements(X + "Double").Single(e => KeyOf(e) == "ScrollBarThumbIdleOpacity").Value.Trim());
+        Assert.Empty(hc.Elements(Xaml + "Color"));
+
+        // Every key is in every theme (the same-keys test holds the sets equal; this names the ones this role adds).
+        string[] keys = ["ScrollBarThumbColor", "ScrollBarThumbHoverColor", "ScrollBarThumbBrush", "ScrollBarThumbHoverBrush", "ScrollBarThumbIdleOpacity"];
+        Assert.All(Themes, theme => Assert.All(keys, key => Assert.Contains(ThemeDictionary(theme).Elements(), e => KeyOf(e) == key)));
+    }
+
+    private static Thickness ThicknessToken(string key) =>
+        Thickness.Parse(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(Xaml + "Thickness").Single(e => KeyOf(e) == key).Value);
+
+    private sealed record Thickness(double Left, double Top, double Right, double Bottom)
+    {
+        public static Thickness Parse(string text)
+        {
+            double[] v = text.Split(',').Select(p => double.Parse(p, CultureInfo.InvariantCulture)).ToArray();
+            return v.Length == 4 ? new Thickness(v[0], v[1], v[2], v[3]) : new Thickness(v[0], v[0], v[0], v[0]);
+        }
+    }
+
+    [Fact]
+    public void A_pages_left_and_right_margins_are_equal_and_hold_the_widened_bar_with_a_gap_each_side()
+    {
+        // #335: the bar lives in the page's right margin, never over a card, a row or a control. The margin is the widened
+        // thumb and a gap on each side (the gap on the content's side, and the thumb's own inset from the window's edge), and
+        // the left margin is the same number, so the cards are the same distance from both edges.
+        Thickness page = ThicknessToken("PagePadding");
+        double gap = Token("ScrollBarGapToContent");
+        Assert.Equal(page.Left, page.Right);
+        Assert.True(page.Right >= Token("ScrollBarThumbWidthExpanded") + 2 * gap, "The margin cannot hold the widened bar and a gap each side");
+        Assert.True(gap >= 4, "At least 4 px between the bar and the content");
+
+        // The strip the bar draws in is the widened thumb and its inset from the viewer's edge: the thumb sits in the margin,
+        // and what is left of the margin is the gap to the content.
+        Thickness vertical = ThicknessToken("ScrollBarVerticalThumbMargin");
+        Assert.Equal(Token("ScrollBarThumbWidthExpanded") + vertical.Right, Token("ScrollBarThickness"));
+        Assert.True(page.Right - Token("ScrollBarThickness") >= gap, "The strip reaches into the content");
+
+        // The viewer reaches into the right margin by exactly that margin, and pads its content back by the same, so the
+        // content ends where the page's content area ends and the bar is drawn beyond it.
+        Assert.Equal(-page.Right, ThicknessToken("ScrollBleed").Right);
+        Assert.Equal(page.Right, ThicknessToken("ScrollInset").Right);
+        Assert.All(new[] { ThicknessToken("ScrollBleed"), ThicknessToken("ScrollInset") }, t => Assert.Equal((0d, 0d, 0d), (t.Left, t.Top, t.Bottom)));
+    }
+
+    [Fact]
+    public void The_one_sided_scroll_bar_gutter_is_gone()
+    {
+        // Replaced by PagePadding, ScrollBleed and ScrollInset (#335): a gutter on the right alone made a page asymmetric.
+        Assert.DoesNotContain(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(), e => KeyOf(e) == "ScrollBarGutter");
+        Assert.DoesNotContain(Views.Concat(DesignSystemFiles()), v => File.ReadAllText(v).Contains("StaticResource ScrollBarGutter", StringComparison.Ordinal));
     }
 
     // ---------------------------------------------------------------- helpers

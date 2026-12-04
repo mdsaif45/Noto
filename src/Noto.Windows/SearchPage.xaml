@@ -12,7 +12,7 @@
         Matches are marked with a text highlighter in the search-match tokens. Every visual value is a token.
     -->
     <Grid Background="{ThemeResource SurfaceSidebarBrush}"
-          Padding="{StaticResource PanePadding}"
+          Padding="{StaticResource PagePadding}"
           RowSpacing="{StaticResource SpaceS}">
 
         <Grid.RowDefinitions>
@@ -62,6 +62,9 @@
 
         <ListView
             x:Name="ResultList"
+            local:ScrollBars.Themed="True"
+            Margin="{StaticResource ScrollBleed}"
+            Padding="{StaticResource ScrollInset}"
             Grid.Row="2"
             ItemsSource="{x:Bind Results}"
             ItemContainerStyle="{StaticResource NoteRowStyle}"

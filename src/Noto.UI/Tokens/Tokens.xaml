@@ -74,10 +74,45 @@
     <Thickness x:Key="GroupPadding">12</Thickness>
 
     <!--
-        Room for a scroll bar beside scrolled content, so the bar is never drawn over it. WinUI's scroll bar overlays
-        its viewer's content and widens to ScrollBarSize (16) when the pointer reaches it.
+        THE PAGE'S SIDE MARGINS AND THE SCROLL BAR (#328, #335, ADR-011). A page (the folder list, the note stack, Search,
+        the Recycle Bin, Settings, Welcome) has ONE margin, the same on its left and on its right: PagePadding. The scroll
+        bar lives in the right margin and never over a card, a row or a Settings control: the viewer bleeds into that
+        margin (ScrollBleed, a negative right margin equal to the margin) and pads its content back by the same amount
+        (ScrollInset), so the content ends where it always did and the bar is drawn in the margin beyond it. The margin is
+        the widened thumb (ScrollBarThumbWidthExpanded, 8) and 4 on each side of it: 16. This replaces the old
+        ScrollBarGutter (0,0,16,0, one-sided, Settings only), which left every other page's bar over its content and
+        its left and right edges unequal.
+
+        PagePadding's side values, ScrollBleed's and ScrollInset's right values are one number written three times (a
+        Thickness cannot reference a Double); DesignSystemGuardTests holds that they agree and that the margin holds the
+        widened bar and a gap of ScrollBarGapToContent on each side.
     -->
-    <Thickness x:Key="ScrollBarGutter">0,0,16,0</Thickness>
+    <Thickness x:Key="PagePadding">16,8,16,8</Thickness>
+    <Thickness x:Key="ScrollBleed">0,0,-16,0</Thickness>
+    <Thickness x:Key="ScrollInset">0,0,16,0</Thickness>
+    <x:Double x:Key="ScrollBarGapToContent">4</x:Double>
+
+    <!--
+        THE SCROLL BAR (#328, ADR-011): thin at rest, wider on the pointer, in the page's right margin. The thumb is
+        ScrollBarThumbWidth (4) across at rest and ScrollBarThumbWidthExpanded (8) while the pointer is over it or it is
+        dragged, inset by ScrollBarVerticalThumbMargin (4) from the viewer's edge, in a strip ScrollBarThickness (12) wide (the
+        expanded thumb and its inset). Ends round fully: a radius past half the width is clamped to it. No arrow buttons
+        and no track fill; a thumb never shrinks below ScrollBarThumbMinLength, however long the content. The colours are
+        in Themes/Colors.xaml, the idle level included (high contrast stays opaque).
+
+        The two state durations are the Fast motion role's 167 ms (MotionSurfaceDuration names the WinUI key; a XAML
+        storyboard cannot read a key by name, so the value is held here, once). The composition fade ScrollBars runs when
+        the window loses or gains activation reads MotionSurfaceDuration itself (the same Fast role).
+    -->
+    <x:Double x:Key="ScrollBarThickness">12</x:Double>
+    <x:Double x:Key="ScrollBarThumbWidth">4</x:Double>
+    <x:Double x:Key="ScrollBarThumbWidthExpanded">8</x:Double>
+    <x:Double x:Key="ScrollBarThumbMinLength">30</x:Double>
+    <Thickness x:Key="ScrollBarVerticalThumbMargin">0,0,4,0</Thickness>
+    <Thickness x:Key="ScrollBarHorizontalThumbMargin">0,0,0,4</Thickness>
+    <CornerRadius x:Key="RadiusScrollBarThumb">4</CornerRadius>
+    <x:String x:Key="ScrollBarFadeDuration">00:00:00.167</x:String>
+    <x:String x:Key="ScrollBarWidenDuration">00:00:00.167</x:String>
 
     <!--
         A settings switch as wide as its track as drawn. WinUI's switch template lays the track out from its left and
