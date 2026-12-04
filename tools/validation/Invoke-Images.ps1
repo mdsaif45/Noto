@@ -14,7 +14,7 @@
   Keys reach Noto only while it is verifiably the foreground window.
 
      1  at start, an unreferenced file older than a week is swept; a newer one, and an old referenced one, are kept
-     2  a card draws its image below its caption: red, shape kept, at most 160 tall
+     2  a card draws its image below its caption: red, full width, at most 160 tall, cut to the 5-line cap, never taller than 2:1
      3  a card says when an image's file is missing or unreadable
      4  the editor draws the image below its line, in space it reserves: the next line starts below the picture
      5  a tall image is drawn at most 320 tall, its shape kept
@@ -307,9 +307,10 @@ exit (Invoke-IsolatedRun $run -Title 'Images (ADR-019)' -Body {
 
     # 2 - a card draws its image
     $box = Red-Box (Card 'Red')
-    $cardOk = $box -and $box.H -le [Math]::Ceiling(160 * $s) + 1 -and [Math]::Abs($box.W / $box.H - 2) -lt 0.06
+    # a card shows at most 5 lines, so the picture is cut to what is left under its caption: full width, never taller than 2:1
+    $cardOk = $box -and $box.W -ge 200 * $s -and $box.H -ge 8 -and $box.H -le [Math]::Ceiling(160 * $s) + 1 -and $box.W / $box.H -ge 1.94
     Shot 'cards'
-    Add-Result $run '2  a card draws its image below its caption: shape kept, at most 160 tall' $cardOk "box=$(Box-Text $box) scale=$s"
+    Add-Result $run '2  a card draws its image below its caption: full width, at most 160 tall, cut to the 5-line cap, never taller than 2:1' $cardOk "box=$(Box-Text $box) scale=$s"
 
     # 3 - a card's notices
     $missingCard = Raw-Find (Card 'Gone') 'Image not found'
