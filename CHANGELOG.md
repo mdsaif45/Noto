@@ -95,6 +95,12 @@ format or behavior. Breaking changes are always called out explicitly.
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
 
+### Changed
+
+- The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
+  section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
+  (ADR-024) (#TBD).
+
 ### Fixed
 
 - An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
