@@ -371,6 +371,24 @@ function Close-PdfSaveDialog {
     <# A "Save Print Output As" dialog still open is closed (WM_CLOSE to that window only). #>
     foreach ($d in @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $PdfSaveTitle)))) { [void][NotoVal.Win32]::PostMessage([IntPtr]$d.Current.NativeWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
 }
+function Wait-PrintUiClosed($Dialog, [int] $Seconds = 20) {
+    <#
+      After Close-PdfSaveDialog (which only posts WM_CLOSE): wait until the save dialog and the print dialog are gone.
+      Bring-Forward clicks the harness's target window, and refuses to when anything is drawn over it: the print dialog
+      is a window of its own, centred on the screen, still closing for a moment after the save dialog is. If the print
+      dialog outlasts the save dialog by 6 s it is cancelled (Escape, only while it is in front, as case 28 does).
+    #>
+    $deadline = (Get-Date).AddSeconds($Seconds); $closedAt = $null; $escaped = $false
+    while ((Get-Date) -lt $deadline) {
+        $save = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $PdfSaveTitle))).Count
+        $alive = $false; if ($Dialog) { try { $null = $Dialog.Current.Name; $alive = $true } catch { } }
+        if (-not $save -and -not $alive) { Start-Sleep -Milliseconds 500; return $true }
+        if (-not $save -and -not $closedAt) { $closedAt = Get-Date }
+        if (-not $save -and -not $escaped -and ((Get-Date) - $closedAt).TotalSeconds -gt 6) { $escaped = $true; try { Cancel-PrintDialog $Dialog } catch { Write-Host "  28b: $($_.Exception.Message)" } }
+        Start-Sleep -Milliseconds 300
+    }
+    $false
+}
 function Start-Fresh([string] $Theme) {
     Set-NotoSetting $run -Exe $NotoExe -DataRoot $script:data -Key 'appearance.theme' -Value $Theme
     $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $script:data
@@ -843,6 +861,7 @@ exit (Invoke-IsolatedRun $run -Title 'The markdown editor (ADR-017)' -Body {
             finally {
                 # Whatever happened: no save dialog left open, and no job of ours left in the printer's queue.
                 Close-PdfSaveDialog
+                if (-not (Wait-PrintUiClosed $(if ($open) { $open.Dialog } else { $null }))) { Write-Host '  28b: a print window is still open after 20 s' }
                 foreach ($job in @(Pdf-Jobs | Where-Object { $_.JobId -notin $jobsBefore })) {
                     Write-Host "  28b: removing a queued job of '$PdfPrinter': $($job.Name)"
                     Get-PrintJob -PrinterName $PdfPrinter -ErrorAction SilentlyContinue | Where-Object { $_.Id -eq $job.JobId } | Remove-PrintJob -ErrorAction SilentlyContinue

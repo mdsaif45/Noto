@@ -442,7 +442,8 @@ function Set-ForegroundByKeyboard {
     Start-Sleep -Milliseconds 200
     $x = [int](($r.Left + $r.Right) / 2); $y = [int]($r.Top + 80)
     $pt = New-Object NotoVal.Win32+POINT; $pt.X = $x; $pt.Y = $y
-    if ([NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2) -ne $Target.Hwnd) { throw "refusing to click at ($x,$y): it is not the target window" }
+    $top = [NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2)
+    if ($top -ne $Target.Hwnd) { throw "refusing to click at ($x,$y): it is not the target window (in front there: '$([NotoVal.Win32]::Text($top))', hwnd $([int64]$top))" }
     [void][NotoVal.Win32]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 150
     [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 500
@@ -680,6 +681,8 @@ namespace NotoVal {
 
 function Answer-Dialog {
     <#
+      (This module runs under Set-StrictMode -Version Latest, where an empty @(...)[0] throws "Index was outside the bounds of
+      the array": every first-match lookup below is Select-Object -First 1, which is $null when nothing matches.)
       A Windows file dialog: the path given to its name box and its own default button clicked, by the controls'
       messages. No keys. Found by ownership (-OwnerHwnd: its root owner is Noto's window, as for the dialogs Noto opens)
       or, for one the print system opens (Save Print Output As), by its exact title (-Title). Returns the dialog's name.
@@ -698,8 +701,8 @@ function Answer-Dialog {
         # Windows hosts the picker in a process of its own (measured): the dialog is Noto's by ownership, its root owner
         # being Noto's window, never by being any dialog on screen.
         $found = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')))
-        $dialog = if ($Title) { @($found | Where-Object { $_.Current.Name -eq $Title })[0] }
-                  else { @($found | Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $OwnerHwnd })[0] }
+        $dialog = if ($Title) { $found | Where-Object { $_.Current.Name -eq $Title } | Select-Object -First 1 }
+                  else { $found | Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $OwnerHwnd } | Select-Object -First 1 }
         if (-not $dialog) { Start-Sleep -Milliseconds 200 }
     }
     if (-not $dialog) {
@@ -712,8 +715,8 @@ function Answer-Dialog {
     # address bar, which has the same id; another process's controls report as panes, so by id and value pattern.
     $host_ = $dialog.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'FileNameControlHost'))
     $scope_ = if ($host_) { $host_ } else { $dialog }
-    $box = @($scope_.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-            Where-Object { $_.Current.AutomationId -in '1001', '1148', '1152' -and $_.Current.Name -notlike 'Address*' })[0]
+    $box = $scope_.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+            Where-Object { $_.Current.AutomationId -in '1001', '1148', '1152' -and $_.Current.Name -notlike 'Address*' } | Select-Object -First 1
     if (-not $box) {
         $edits = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.AutomationId -match 'FileName|^1[0-9]{3}$|^1$' -or $_.Current.Name -match 'File name|Folder' } | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName)/'$($_.Current.AutomationId)'/'$($_.Current.Name)'" }) -join '; '
         throw "the dialog '$($dialog.Current.Name)' has no name box (edits: $edits)"
@@ -721,8 +724,8 @@ function Answer-Dialog {
     [NotoVal.DialogText]::Set([IntPtr]$box.Current.NativeWindowHandle, $Path); Start-Sleep -Milliseconds 300
 
     # The dialog's own default button: id 1, named for what it does. A file in the list can have id 1 too, so never by id alone.
-    $button = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, '1')) |
-            Where-Object { $_.Current.ControlType -in $CT::Button, $CT::Pane -and $_.Current.Name -in 'Save', 'Open', 'Select Folder' })[0]
+    $button = $dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, '1')) |
+            Where-Object { $_.Current.ControlType -in $CT::Button, $CT::Pane -and $_.Current.Name -in 'Save', 'Open', 'Select Folder' } | Select-Object -First 1
     if (-not $button) { throw "the dialog '$($dialog.Current.Name)' has no Save, Open or Select Folder button" }
     $name = $dialog.Current.Name
     [NotoVal.DialogText]::Click([IntPtr]$button.Current.NativeWindowHandle)
