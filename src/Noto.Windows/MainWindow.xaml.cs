@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Noto.Core.Activation;
 using Noto.Core.Commands;
 using Noto.Core.Folders;
@@ -1089,11 +1090,27 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is NoteCard { IsEditing: false } card)
+        // Whatever the press landed on inside the card, text or the blank of its padding and gaps: the card's own row, not
+        // the element's data context, which the card's template parts do not have (a click on blank card did nothing).
+        if (CardOf(e.OriginalSource) is { IsEditing: false } card)
         {
             e.Handled = true;
             EditCard(card.Id, CaretPlacement.Start);
         }
+    }
+
+    /// <summary>The card whose row holds an element, or null for one outside every card (the empty stack).</summary>
+    private static NoteCard? CardOf(object? source)
+    {
+        for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is ListViewItem { Content: NoteCard card })
+            {
+                return card;
+            }
+        }
+
+        return null;
     }
 
     private void OnNoteSelectionChanged(object sender, SelectionChangedEventArgs e) =>

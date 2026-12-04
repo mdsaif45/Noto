@@ -420,7 +420,7 @@ public sealed class NoteStackGuardTests
 
         string tapped = Body(Main, "OnNoteListTapped");
         Assert.DoesNotContain("Fold", tapped, StringComparison.Ordinal);
-        Assert.Matches(@"is NoteCard \{ IsEditing: false \} card\)\s*\{\s*e\.Handled = true;\s*EditCard\(card\.Id, CaretPlacement\.Start\);\s*\}", tapped);
+        Assert.Matches(@"CardOf\(e\.OriginalSource\) is \{ IsEditing: false \} card\)\s*\{\s*e\.Handled = true;\s*EditCard\(card\.Id, CaretPlacement\.Start\);\s*\}", tapped);
         Assert.Null(MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "NoteList").Attribute("DoubleTapped"));
         Assert.DoesNotContain(Card().DescendantsAndSelf().SelectMany(e => e.Attributes()), a => a.Name.LocalName is "DoubleTapped" or "PointerPressed");
 

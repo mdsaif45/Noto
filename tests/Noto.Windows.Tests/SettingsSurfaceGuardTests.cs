@@ -327,7 +327,7 @@ public sealed class SettingsSurfaceGuardTests
         // Cards are edited in place, not opened (ADR-016 §6): one click on a card that is not editing edits it, whatever
         // the setting; a click in the editor is the editor's. A note card has no double click (#339,
         // NoteStackGuardTests), and never the framework's double tap.
-        Assert.Contains("(e.OriginalSource as FrameworkElement)?.DataContext is NoteCard { IsEditing: false } card", Body(Main, "OnNoteListTapped"), StringComparison.Ordinal);
+        Assert.Contains("CardOf(e.OriginalSource) is { IsEditing: false } card", Body(Main, "OnNoteListTapped"), StringComparison.Ordinal);
         Assert.DoesNotContain("SingleClickOpen", Body(Main, "OnNoteListTapped"), StringComparison.Ordinal);
         Assert.Null(MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "NoteList").Attribute("DoubleTapped"));
     }
