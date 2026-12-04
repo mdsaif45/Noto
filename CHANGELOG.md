@@ -10,6 +10,16 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ## [Unreleased]
 
+## [0.4.0-beta.1] - 2026-12-04
+
+The first beta: everything since 0.2.0 (the 0.3 and 0.4 work below). **Beta means** daily use by the author and willing
+testers, with bugs expected and no promise of a fixed data format; it is not a release candidate. **Unsigned**: Windows
+SmartScreen warns, and a machine with Smart App Control on will refuse to run it (ADR-008). **Not fully validated on a
+desktop**: the note card model (5-line read view, 10-line edit height, expand button, click and wheel behaviour), the
+scroll bar and the hover, menu and note-fill colours were merged and built with their unit and guard tests passing, but
+their desktop harness runs are still to be done. Try it on a throw-away data root (`Noto.exe --data-root="<folder>"`) or
+back up your notes first.
+
 ### Changed
 
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
@@ -378,6 +388,7 @@ newer version, run its installer; your notes are kept.
 
 Your notes are stored in `%LOCALAPPDATA%\Noto`.
 
-[Unreleased]: https://github.com/mdsaif45/Noto/compare/v0.2.0...main
+[Unreleased]: https://github.com/mdsaif45/Noto/compare/v0.4.0-beta.1...main
+[0.4.0-beta.1]: https://github.com/mdsaif45/Noto/releases/tag/v0.4.0-beta.1
 [0.2.0]: https://github.com/mdsaif45/Noto/releases/tag/v0.2.0
 [0.1.0]: https://github.com/mdsaif45/Noto/releases/tag/v0.1.0
