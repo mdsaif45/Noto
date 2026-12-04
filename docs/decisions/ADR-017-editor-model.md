@@ -319,6 +319,15 @@ Measured on frozen Release builds with the release baseline (`Invoke-Baseline.ps
 
 So §4's "it grows with its text inside the card; the stack scrolls" changes to: **it grows with its text up to the stack's own height; a longer note scrolls inside its card while it is edited.** Short notes look and behave as before. The checkbox and picture overlays are placed from RichEdit's view as before and follow its scroll by one shift, clipped to the card. A caret placed by search or by entering a card is brought into view inside the card first, then the card into the stack's view. The decision was the owner's (2026-11-05), between this, a cap for large notes only, and keeping the design with a documented limit.
 
+> **Amended 2026-12-02 (#326):** the cap is no longer the stack's height but **10 lines of the note's own text**, and the card
+> has an expand / collapse button on its bar for the note at full length (ADR-016 §2). A note longer than 10 lines is still
+> scrolled by RichEdit's own scroller inside the card, which has no bar: the host moves it to keep the caret's line in view
+> and for the mouse wheel, which scrolls the note while it can scroll that way and then the page (no nested bar; touch and
+> pen pans over a note move the page); the scroller takes no scrolling of its own so exactly one thing moves per wheel
+> notch (`NoteEditorHost.Height.cs`). The overlays follow the scroll by one shift as before.
+> The measurements above stand for the expanded view, which is as tall as the note, so it is as slow per keystroke as the
+> card was before the cap; the stack's `KeepScrollOffset` is kept for the same reason.
+
 ## Amendment: highlight and the quick-formatting toolbar (2026-11-11, F8, #151)
 
 **Highlight's Markdown form is `::text::`**, SideNotes' own (parity D6, inventory S6). ADR-004 already lists it in SideNotes' subset, and the implementation plan's Q8 fixed it beside underline's `==text==`. It is not CommonMark, as `==` is not, so another Markdown tool shows the colons; the note's text stays exactly what was written.

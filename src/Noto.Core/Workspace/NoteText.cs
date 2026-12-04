@@ -75,4 +75,77 @@ public static class NoteText
     /// editor (#234): every preset but Compact, which spaces nothing.
     /// </summary>
     public static bool SpacesHeadings(TextSpacing spacing) => spacing != TextSpacing.Compact;
+
+    /// <summary>How many lines the card being edited shows before the rest is reached by the caret (#326, ADR-016 §2).</summary>
+    public const int CollapsedLines = 10;
+
+    /// <summary>
+    /// What one line of the note text takes up in the editor, in DIPs (#326): its line height plus the space after its
+    /// paragraph. A line of a note is usually a paragraph of its own, so this is the pitch 10 lines are measured in.
+    /// </summary>
+    /// <param name="lineHeight">The line height preset (#234).</param>
+    /// <param name="paragraphs">The paragraph spacing preset (#234).</param>
+    /// <param name="size">The note text's size.</param>
+    /// <param name="ownLineHeight">
+    /// The font's own line height at <paramref name="size"/>, which only Normal uses: the view measures it, as it is the
+    /// font's and no number Core knows.
+    /// </param>
+    public static double EffectiveLineHeight(TextSpacing lineHeight, TextSpacing paragraphs, double size, double ownLineHeight)
+    {
+        double multiple = LineHeight(lineHeight);
+        return (multiple > 0 ? multiple * size : ownLineHeight) + SpaceAfter(paragraphs, size);
+    }
+
+    /// <summary>
+    /// The tallest the card's editor is (#326): <paramref name="lines"/> lines of <paramref name="lineHeight"/>, or no
+    /// limit when <paramref name="expanded"/> (the note at its full length). A note shorter than that is as tall as its
+    /// text: this is a cap, not a height. No limit either while no line height is known yet (not laid out).
+    /// </summary>
+    public static double EditHeight(int lines, double lineHeight, bool expanded)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
+
+        return expanded || double.IsNaN(lineHeight) || lineHeight <= 0 || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
+    }
+
+    /// <summary>
+    /// Whether a note whose text is <paramref name="contentHeight"/> tall is longer than the editor's collapsed height
+    /// <paramref name="collapsedHeight"/>, so the card shows its expand button (#326). Longer by more than half a
+    /// <paramref name="lineHeight"/>: the font's own line height is measured and RichEdit's can differ by a fraction of a
+    /// DIP per line, and a note of exactly 10 lines must not offer to show more.
+    /// </summary>
+    public static bool Overflows(double contentHeight, double collapsedHeight, double lineHeight) =>
+        !double.IsInfinity(collapsedHeight) && contentHeight > collapsedHeight + (lineHeight / 2);
+
+    /// <summary>The half DIP a scroller's offset may be off its end by (fractional layout) and still count as at the end.</summary>
+    private const double ScrollEndTolerance = 0.5;
+
+    /// <summary>
+    /// Whether a scroller at <paramref name="offset"/> with <paramref name="scrollableHeight"/> to scroll can move in the
+    /// direction of a mouse wheel turn (#326): a positive <paramref name="wheelDelta"/> is a turn away from the user,
+    /// which scrolls up (the offset falls), a negative one scrolls down. Within half a DIP of an end it is at that end.
+    /// </summary>
+    public static bool CanScroll(double offset, double scrollableHeight, int wheelDelta) =>
+        wheelDelta > 0 ? offset > ScrollEndTolerance
+        : wheelDelta < 0 && offset < scrollableHeight - ScrollEndTolerance;
+
+    /// <summary>
+    /// What a mouse wheel turn over the card being edited scrolls (#326): the note's own content while it can scroll that
+    /// way, else the page (the standard chaining: at the note's top or bottom, or when the note fits its 10 lines, or is
+    /// expanded and has nothing to scroll).
+    /// </summary>
+    /// <param name="canScrollInDirection">The note's scroller can move the way the wheel turned (<see cref="CanScroll"/>).</param>
+    /// <param name="overflows">The note is longer than the editor is tall, so it has content to scroll.</param>
+    public static WheelScrollTarget WheelTarget(bool canScrollInDirection, bool overflows) =>
+        canScrollInDirection && overflows ? WheelScrollTarget.Editor : WheelScrollTarget.Page;
+}
+
+/// <summary>What a wheel turn over the card being edited scrolls (<see cref="NoteText.WheelTarget"/>).</summary>
+public enum WheelScrollTarget
+{
+    /// <summary>The note's own content, in its card.</summary>
+    Editor,
+
+    /// <summary>The page: the stack of cards.</summary>
+    Page,
 }
