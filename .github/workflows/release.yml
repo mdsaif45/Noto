@@ -1,49 +1,89 @@
 name: Release
 
-# Releases are deliberately manual. Tagging does not publish on its own —
-# the release process must be understood and verified before it is automated.
+# How a release is cut: docs/decisions/ADR-024-release-process.md. Run it from main, once the release PR (the CHANGELOG
+# section for the version, dated) is merged: Actions > Release > Run workflow > branch main > the version.
+#
+#   validate  the version, the ref, the tag, the CHANGELOG heading and date, the commit, and the CI checks on that commit
+#   build     the installer, the portable zip and SHA256SUMS.txt, by build.yml, from the commit validate checked
+#   release   the annotated tag on that commit, then a DRAFT release with the notes and the files
+#
+# A person smoke-tests the draft's installer and publishes it. A draft is published or deleted within 3 days. Nothing
+# here publishes, and a pre-release is never marked Latest.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version to release (e.g. 0.1.0, without the leading v)
+        description: Version to release, without the leading v (0.4.0, 0.4.0-beta.1, 0.4.0-rc.1). Run it on main (a hotfix on release/<major>.<minor>).
         required: true
         type: string
-      prerelease:
-        description: Mark as a pre-release
-        type: boolean
-        default: true
+
+# One release at a time: a second run waits for the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
-    name: Validate version
+    name: Validate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      sha: ${{ steps.facts.outputs.sha }}
+      tag: ${{ steps.facts.outputs.tag }}
+      prerelease: ${{ steps.facts.outputs.prerelease }}
     steps:
+      # The whole history and every tag: the checks are about the tags and about main.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
-      - name: Check semantic version format
-        run: |
-          if ! echo "${{ inputs.version }}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
-            echo "::error::'${{ inputs.version }}' is not a valid semantic version."
-            exit 1
-          fi
+      - name: Check the version, the ref, the tag, the CHANGELOG and the commit
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+        run: tools/packaging/Assert-ReleaseReady.ps1 -Version $env:VERSION -Ref $env:REF
 
-      - name: Check tag does not already exist
+      - name: Derive the release facts
+        id: facts
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/v${{ inputs.version }}" >/dev/null 2>&1; then
-            echo "::error::Tag v${{ inputs.version }} already exists."
-            exit 1
-          fi
+          # The version is valid here. A '-' in it makes this a pre-release: nobody chooses.
+          if [[ "$VERSION" == *-* ]]; then prerelease=true; else prerelease=false; fi
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "tag=v$VERSION"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Check CHANGELOG has an entry
+      - name: Require the CI checks on that commit to be green
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.facts.outputs.sha }}
         run: |
-          if ! grep -q "## \[${{ inputs.version }}\]" CHANGELOG.md; then
-            echo "::error::CHANGELOG.md has no '## [${{ inputs.version }}]' section."
-            exit 1
-          fi
+          # The newest run of each required check (a re-run replaces the first); anything but success fails. A commit
+          # on a release/* branch has none until CI is run on it (Actions > CI > Run workflow).
+          runs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | {name, conclusion, started_at}')
+          failed=0
+          for name in 'Build & test' 'Validate docs & governance'; do
+            conclusion=$(jq -rs --arg n "$name" '[.[] | select(.name == $n)] | sort_by(.started_at) | last // {} | .conclusion // "missing or not finished"' <<< "$runs")
+            echo "$name: $conclusion"
+            if [ "$conclusion" != success ]; then
+              echo "::error::The CI check '$name' on $SHA is '$conclusion', not 'success'."
+              failed=1
+            fi
+          done
+          exit $failed
 
   build:
     name: Build
@@ -51,13 +91,27 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ inputs.version }}
+      # The commit validate checked, so the build, the tag and the CHANGELOG are one commit even if main has moved on.
+      ref: ${{ needs.validate.outputs.sha }}
 
   release:
-    name: Create release
+    name: Tag and create the draft release
     needs: [validate, build]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      TAG: ${{ needs.validate.outputs.tag }}
+      SHA: ${{ needs.validate.outputs.sha }}
+      PRERELEASE: ${{ needs.validate.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Download artifacts
         uses: actions/download-artifact@v8
@@ -65,15 +119,59 @@ jobs:
           name: noto-windows
           path: ./artifacts
 
-      - name: Create draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check the artifacts
+        shell: bash
+        working-directory: artifacts
         run: |
-          # Draft, never auto-published. A human reviews and publishes it. The installer, its release package and
-          # Velopack's release feed (ADR-008) are attached; v0.1 never reads the feed (no network access).
-          gh release create "v${{ inputs.version }}" ./artifacts/* \
-            --title "Noto v${{ inputs.version }}" \
-            --notes-file <(awk "/## \[${{ inputs.version }}\]/{f=1;next}/^## \[/{f=0}f" CHANGELOG.md) \
-            --draft \
-            ${{ inputs.prerelease && '--prerelease' || '' }} \
-            --target "${{ github.sha }}"
+          # Everything promised is there, and nothing changed on the way from the build.
+          for f in Noto.App-win-Setup.exe "Noto.App-$VERSION-full.nupkg" releases.win.json assets.win.json \
+                   "Noto-$VERSION-win-x64-portable.zip" SHA256SUMS.txt; do
+            [ -f "$f" ] || { echo "::error::The build did not produce $f."; exit 1; }
+          done
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Check once more and write the release notes
+        shell: pwsh
+        env:
+          REF: ${{ github.ref }}
+        run: tools/packaging/Assert-ReleaseReady.ps1 -Version $env:VERSION -Ref $env:REF -NotesOut notes.md
+
+      - name: Add the footer to the release notes
+        shell: bash
+        run: |
+          cat >> notes.md <<'EOF'
+
+          ---
+
+          **Not code-signed.** Windows SmartScreen warns on the installer's first run: choose More info, then Run anyway. Where Smart App Control is on, Windows can block an unsigned installer outright.
+
+          **Checking a download.** `SHA256SUMS.txt` lists the SHA-256 of every other file here: `sha256sum -c SHA256SUMS.txt`, or `Get-FileHash` in PowerShell.
+
+          **Files.** `Noto.App-win-Setup.exe` installs Noto for your user; the portable zip runs from any folder. The other files are the release feed for a later version. Noto has no update check yet: install a newer version by running its installer.
+          EOF
+
+      - name: Tag the commit
+        id: tag
+        shell: bash
+        run: |
+          # An annotated tag, made here, on the commit that was validated and built. Publishing the draft later cannot
+          # move it, and gh below refuses to run without it (--verify-tag).
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Noto $VERSION" "$SHA"
+          git push origin "refs/tags/$TAG"
+
+      - name: Create the draft release
+        shell: bash
+        run: |
+          # A draft, never published here. Latest is for a stable release only.
+          flags=(--verify-tag --draft --title "Noto v$VERSION" --notes-file notes.md)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          gh release create "$TAG" artifacts/* "${flags[@]}"
+          echo "Draft release $TAG created from $SHA. Smoke-test its installer, then publish it or delete it within 3 days." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: How to recover
+        if: failure() && steps.tag.outcome != 'skipped'
+        shell: bash
+        run: |
+          echo "::error::If the tag $TAG was pushed but there is no draft release, delete the tag (git push origin :refs/tags/$TAG) and run again; if a draft exists, delete it too."
