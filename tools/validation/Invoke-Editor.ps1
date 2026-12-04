@@ -59,11 +59,30 @@
         Automation) while Noto stays shown, held open (Noto.Workspace held=True); Escape, sent only while the dialog is
         the foreground window, cancels it: the task completes, the hold is let go, Noto is still shown, focus is back in
         the editor and the note is unchanged on screen and in the database. Printing a page is a manual check.
+    28b opt-in, -PrintPdf (#248, PR #262): the note printed to "Microsoft Print to PDF" (if that printer exists): the
+        printer chosen and read back, Print pressed, "Save Print Output As" answered with a path under the run, the
+        file starts with %PDF, Noto.Print completed with Submitted, no job left queued, Noto still shown. Controls not
+        found: INVALID, with the tree dumped
+
+  Two opt-in switches, off by default, for learning what Windows' print dialog offers (#248, PR #262):
+
+    -ProbePrintUi  case 28, once the dialog is open, writes the dialog's UI Automation tree (control type, name,
+                   automation id, class, patterns, bounding rectangle, state) and two screenshots (the dialog, the
+                   screen) into the run's folder as print-ui-tree.txt, print-ui-dialog.png and print-ui-screen.png,
+                   then cancels as before. It adds no result of its own: case 28's verdict is what it was.
+    -PrintPdf      after case 28, a case 28b: only if a printer named "Microsoft Print to PDF" exists, Ctrl+P again,
+                   that printer chosen in the dialog's printer list and read back as chosen, Print pressed, the "Save
+                   Print Output As" dialog answered with a path under the run (Answer-Dialog, by its title), and the
+                   file checked to start with %PDF; no job of that printer is left queued. The controls are found by
+                   the names in Find-PrintPdfControls: if they are not found, or the choice cannot be read back, the
+                   run is INVALID (never a failure) with the tree dumped as print-ui-28b-tree.txt, and nothing is
+                   printed. Nothing is ever printed to any other printer.
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Editor.ps1 -NotoExe <path>\Noto.exe
+  pwsh -NoProfile -File tools/validation/Invoke-Editor.ps1 -NotoExe <path>\Noto.exe -ProbePrintUi -PrintPdf
 #>
-param([Parameter(Mandatory)] [string] $NotoExe)
+param([Parameter(Mandatory)] [string] $NotoExe, [switch] $ProbePrintUi, [switch] $PrintPdf)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'NotoValidation.psm1') -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -275,6 +294,101 @@ function Card-Mode([string] $Card, [string] $Mode) {
 function Stored-Mode([string] $Id) { [string](Sql $script:data 'SELECT Mode FROM Notes WHERE Id = $n' @{ '$n' = $Id } -Scalar) }
 function Traces([string] $Pattern) { @($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match $Pattern }) }
 function Ms([string] $Line) { if ($Line -match 'ms=([0-9.]+)') { [double]$Matches[1] } else { $null } }
+# --- the print dialog: probe and Print to PDF (opt-in, see the header) ---
+$PdfPrinter = 'Microsoft Print to PDF'
+$PdfSaveTitle = 'Save Print Output As'
+function Open-PrintDialog {
+    <# Ctrl+P in the editor, and the new top-level window it brings (as case 28 finds it: named Print, else the first new one). #>
+    $tops = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.NativeWindowHandle })
+    Send-ToNoto @(0x11) 0x50 0
+    $dialog = $null; $new = @(); $deadline = (Get-Date).AddSeconds(15)
+    while (-not $dialog -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 300
+        $new = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.NativeWindowHandle -notin $tops -and $_.Current.NativeWindowHandle -ne $script:noto.Hwnd.ToInt32() })
+        $dialog = @($new | Where-Object { $_.Current.Name -match 'Print' }) + @($new) | Select-Object -First 1
+    }
+    [pscustomobject]@{ Dialog = $dialog; New = $new }
+}
+function Cancel-PrintDialog($Dialog) {
+    <# Escape, only reaching the dialog: never sent unless the foreground window is it, or is in its process (as case 28). #>
+    $dialogPid = $Dialog.Current.ProcessId
+    $fg = [NotoVal.Win32]::GetForegroundWindow(); $fgPid = 0; [void][NotoVal.Win32]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+    if ($fg -ne [IntPtr]$Dialog.Current.NativeWindowHandle -and ($fgPid -ne $dialogPid -or $fgPid -eq $script:noto.Pid)) { throw "refusing to send Escape: the foreground window is not the print dialog (fg pid $fgPid)" }
+    [NotoVal.Win32]::Keys(@([NotoVal.Win32]::Vk(0x1B, $false), [NotoVal.Win32]::Vk(0x1B, $true)))
+}
+function Save-PrintUiProbe($Dialog, $Windows, [string] $Name) {
+    <# The dialog's UI Automation tree and two screenshots, in the run's folder. Returns the file names. #>
+    $header = @("print dialog probe '$Name' (Noto pid $($script:noto.Pid))",
+        "dialog: name='$($Dialog.Current.Name)' class='$($Dialog.Current.ClassName)' pid=$($Dialog.Current.ProcessId) hwnd=$($Dialog.Current.NativeWindowHandle)",
+        "new top-level windows since before Ctrl+P:") +
+        @($Windows | ForEach-Object { "  name='$($_.Current.Name)' class='$($_.Current.ClassName)' pid=$($_.Current.ProcessId) hwnd=$($_.Current.NativeWindowHandle)" }) +
+        @("foreground: $(Get-ForegroundInfo | ConvertTo-Json -Compress)", 'tree:')
+    $tree = Write-UiaTree $run $Dialog "$Name-tree.txt" -Header $header
+    $shot = Save-ScreenShot $run "$Name-dialog.png" $Dialog.Current.BoundingRectangle
+    $screen = Save-ScreenShot $run "$Name-screen.png"
+    Write-Host "  [probe] $tree | $shot | $screen"
+    "$Name-tree.txt, $Name-dialog.png, $Name-screen.png"
+}
+function Find-PrintPdfControls($Dialog) {
+    <#
+      The controls case 28b uses, by the names it expects. These names are a HYPOTHESIS until -ProbePrintUi has shown
+      the dialog's real tree: a printer list (a ComboBox named like "Printer") whose item is named for the printer,
+      and a Print button. Anything not found is $null and 28b is INVALID with the tree dumped.
+    #>
+    $combo = @($Dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox)) | Where-Object { $_.Current.Name -match 'Printer' })[0]
+    $print = @($Dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button)) | Where-Object { $_.Current.Name -eq 'Print' })[0]
+    [pscustomobject]@{ Combo = $combo; Print = $print }
+}
+function Chosen-Printer($Combo) {
+    <# What the printer list says is chosen: its selection's name, its value, or its own name. #>
+    $names = @()
+    try { $names += @($Combo.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection() | ForEach-Object { $_.Current.Name }) } catch { }
+    try { $names += $Combo.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } catch { }
+    $names += $Combo.Current.Name
+    $names -join ' | '
+}
+function Select-PdfPrinter($Dialog, $Combo) {
+    <# Opens the printer list and picks the item named for the PDF printer. Returns whether it is chosen or its item was found. #>
+    if ((Chosen-Printer $Combo) -match [regex]::Escape($PdfPrinter)) { return $true }
+    try { $Combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand() } catch { }
+    $item = $null; $deadline = (Get-Date).AddSeconds(5)
+    while (-not $item -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 300
+        # The open list may be a popup of its own, in the dialog's process: looked for beside the dialog and below it.
+        $pool = @($Dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $PdfPrinter))) +
+            @($AE::RootElement.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $PdfPrinter)) | Where-Object { $_.Current.ProcessId -eq $Dialog.Current.ProcessId })
+        $item = @($pool | Where-Object { $_.Current.ControlType -eq $CT::ListItem })[0]
+    }
+    if (-not $item) { return $false }
+    try { $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+    catch { try { $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { return $false } }
+    Start-Sleep -Milliseconds 800
+    try { $Combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+    $true
+}
+function Pdf-Jobs { @(Get-CimInstance Win32_PrintJob -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "$PdfPrinter,*" }) }
+function Close-PdfSaveDialog {
+    <# A "Save Print Output As" dialog still open is closed (WM_CLOSE to that window only). #>
+    foreach ($d in @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $PdfSaveTitle)))) { [void][NotoVal.Win32]::PostMessage([IntPtr]$d.Current.NativeWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
+}
+function Wait-PrintUiClosed($Dialog, [int] $Seconds = 20) {
+    <#
+      After Close-PdfSaveDialog (which only posts WM_CLOSE): wait until the save dialog and the print dialog are gone.
+      Bring-Forward clicks the harness's target window, and refuses to when anything is drawn over it: the print dialog
+      is a window of its own, centred on the screen, still closing for a moment after the save dialog is. If the print
+      dialog outlasts the save dialog by 6 s it is cancelled (Escape, only while it is in front, as case 28 does).
+    #>
+    $deadline = (Get-Date).AddSeconds($Seconds); $closedAt = $null; $escaped = $false
+    while ((Get-Date) -lt $deadline) {
+        $save = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $PdfSaveTitle))).Count
+        $alive = $false; if ($Dialog) { try { $null = $Dialog.Current.Name; $alive = $true } catch { } }
+        if (-not $save -and -not $alive) { Start-Sleep -Milliseconds 500; return $true }
+        if (-not $save -and -not $closedAt) { $closedAt = Get-Date }
+        if (-not $save -and -not $escaped -and ((Get-Date) - $closedAt).TotalSeconds -gt 6) { $escaped = $true; try { Cancel-PrintDialog $Dialog } catch { Write-Host "  28b: $($_.Exception.Message)" } }
+        Start-Sleep -Milliseconds 300
+    }
+    $false
+}
 function Start-Fresh([string] $Theme) {
     Set-NotoSetting $run -Exe $NotoExe -DataRoot $script:data -Key 'appearance.theme' -Value $Theme
     $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $script:data
@@ -676,6 +790,7 @@ exit (Invoke-IsolatedRun $run -Title 'The markdown editor (ADR-017)' -Body {
     $dialogPid = if ($dialog) { $dialog.Current.ProcessId } else { 0 }
     $dialogText = if ($dialog) { "name='$($dialog.Current.Name)' class='$($dialog.Current.ClassName)' pid=$dialogPid noto-pid=$($script:noto.Pid)" } else { 'no dialog' }
     $shot28 = Shot 'print-dialog'
+    if ($dialog -and $ProbePrintUi) { $null = Save-PrintUiProbe $dialog $new 'print-ui' }   # evidence only: no result of its own
     if ($dialog) {
         # Escape only reaches the dialog: never sent unless the foreground window is it, or is in its process.
         $fg = [NotoVal.Win32]::GetForegroundWindow(); $fgPid = 0; [void][NotoVal.Win32]::GetWindowThreadProcessId($fg, [ref]$fgPid)
@@ -694,6 +809,68 @@ exit (Invoke-IsolatedRun $run -Title 'The markdown editor (ADR-017)' -Body {
     Add-Result $run '28 Ctrl+P opens Windows'' print dialog with Noto shown and held; Escape cancels it: Noto still shown, focus in the note, the note unchanged' ($null -ne $dialog -and ($traces28 -match 'Noto\.Print shown=True').Count -ge 1 -and (& $shown28 $during28) -and $done28 -match 'completion=(Canceled|Abandoned)' -and $held28 -and (& $shown28 $after28) -and $focus28 -eq 'NoteEditor' -and $value28 -eq $before28 -and (Stored $Groceries) -eq $stored28) "dialog: $dialogText; during: visible=$($during28.WsVisible) cloaked=$($during28.Cloaked) foreground-pid=$($during28.ForegroundPid); after: visible=$($after28.WsVisible) cloaked=$($after28.Cloaked) foreground=$($after28.IsForeground) focus=$focus28; unchanged: editor=$($value28 -eq $before28) stored=$((Stored $Groceries) -eq $stored28); traces: $($traces28 -replace '^.*(Noto\.)', '$1' -join ' | ') $shot28"
     if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { Bring-Forward }
     Send-ToNoto @() 0x1B 900
+
+    # 28b - opt-in (-PrintPdf): the note printed to "Microsoft Print to PDF", the file written under the run
+    if ($PrintPdf) {
+        $pdfOut = Join-Path $run.Root 'printed-note.pdf'; Assert-UnderRun $run $pdfOut
+        if (-not (Get-CimInstance Win32_Printer -Filter "Name='$PdfPrinter'" -ErrorAction SilentlyContinue)) {
+            Add-Invalid $run "28b -PrintPdf: no printer named '$PdfPrinter' on this machine; nothing was printed"
+        }
+        else {
+            $jobsBefore = @(Pdf-Jobs | ForEach-Object { $_.JobId })
+            try {
+                Edit-Card 'Groceries'
+                $mark28b = @(Traces 'Noto\.Print').Count
+                $open = Open-PrintDialog
+                if (-not $open.Dialog) { Add-Invalid $run '28b -PrintPdf: the print dialog did not open'; throw 'no print dialog' }
+                $controls = Find-PrintPdfControls $open.Dialog
+                $problem = $null
+                if (-not $controls.Combo) { $problem = "no ComboBox named like 'Printer'" }
+                elseif (-not $controls.Print) { $problem = "no Button named 'Print'" }
+                elseif (-not (Select-PdfPrinter $open.Dialog $controls.Combo)) { $problem = "no item named '$PdfPrinter' in the printer list" }
+                else {
+                    # Never print anywhere else: the choice is read back, and Print is pressed only if it says the PDF printer.
+                    $chosen = Chosen-Printer $controls.Combo
+                    if ($chosen -notmatch [regex]::Escape($PdfPrinter)) { $problem = "the printer list says '$chosen', not '$PdfPrinter'" }
+                }
+                if ($problem) {
+                    $files = Save-PrintUiProbe $open.Dialog $open.New 'print-ui-28b'
+                    Add-Invalid $run "28b -PrintPdf: the print dialog's controls were not found as expected ($problem); nothing was printed; tree and screenshots: $files"
+                    Cancel-PrintDialog $open.Dialog
+                }
+                else {
+                    $controls.Print.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                    $answered = $null; $answerError = ''
+                    try { $answered = Answer-Dialog $pdfOut -Seconds 30 -Title $PdfSaveTitle -Context { 'after Print' } } catch { $answerError = $_.Exception.Message }
+                    $deadline = (Get-Date).AddSeconds(45); $header = ''; $completed = $null
+                    while ((Get-Date) -lt $deadline -and -not ($completed -and $header)) {
+                        Start-Sleep -Milliseconds 500
+                        $completed = @(Traces 'Noto\.Print completed' | Select-Object -Skip $mark28b)[-1]
+                        if (Test-Path $pdfOut) { try { $fs = [System.IO.File]::Open($pdfOut, 'Open', 'Read', 'ReadWrite'); try { $b4 = [byte[]]::new(4); [void]$fs.Read($b4, 0, 4); $header = [System.Text.Encoding]::ASCII.GetString($b4) } finally { $fs.Dispose() } } catch { } }
+                    }
+                    Start-Sleep -Milliseconds 1500
+                    $deadline = (Get-Date).AddSeconds(20)
+                    while ((Get-Date) -lt $deadline -and @(Pdf-Jobs | Where-Object { $_.JobId -notin $jobsBefore }).Count) { Start-Sleep -Milliseconds 500 }
+                    $left = @(Pdf-Jobs | Where-Object { $_.JobId -notin $jobsBefore })
+                    $after28b = Get-WindowEvidence $script:noto
+                    $size28b = if (Test-Path $pdfOut) { (Get-Item $pdfOut).Length } else { 0 }
+                    Add-Result $run '28b Print to PDF: the note is written under the run as a PDF, no job left queued, Noto still shown' ($answered -eq $PdfSaveTitle -and $header -eq '%PDF' -and $size28b -gt 0 -and $completed -match 'completion=Submitted' -and $left.Count -eq 0 -and $after28b.WsVisible -and -not $after28b.Minimized -and $after28b.Cloaked -eq 0) "printer='$chosen' save dialog='$answered' $answerError file=$size28b bytes header='$header' completed='$completed' jobs left=$($left.Count) shown=$($after28b.WsVisible)"
+                }
+            }
+            catch { Write-Host "  28b stopped: $($_.Exception.Message)" }
+            finally {
+                # Whatever happened: no save dialog left open, and no job of ours left in the printer's queue.
+                Close-PdfSaveDialog
+                if (-not (Wait-PrintUiClosed $(if ($open) { $open.Dialog } else { $null }))) { Write-Host '  28b: a print window is still open after 20 s' }
+                foreach ($job in @(Pdf-Jobs | Where-Object { $_.JobId -notin $jobsBefore })) {
+                    Write-Host "  28b: removing a queued job of '$PdfPrinter': $($job.Name)"
+                    Get-PrintJob -PrinterName $PdfPrinter -ErrorAction SilentlyContinue | Where-Object { $_.Id -eq $job.JobId } | Remove-PrintJob -ErrorAction SilentlyContinue
+                }
+            }
+            if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { Bring-Forward }
+            Send-ToNoto @() 0x1B 900
+        }
+    }
 
     # 13 - cost on realistic notes
     # The long notes follow the three short ones; Ctrl+Alt+Down (G12) edits the next card, scrolling it into view, so
