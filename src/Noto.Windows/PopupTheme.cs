@@ -52,13 +52,13 @@ internal static class PopupTheme
         ElementTheme theme = target.ActualTheme;
         int themed = 0;
 
-        foreach (Popup popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(root))
+        foreach (FrameworkElement child in VisualTreeHelper.GetOpenPopupsForXamlRoot(root)
+            .Select(popup => popup.Child)
+            .OfType<FrameworkElement>()
+            .Where(element => element is FlyoutPresenter or MenuFlyoutPresenter or CommandBar))
         {
-            if (popup.Child is FrameworkElement child and (FlyoutPresenter or MenuFlyoutPresenter or CommandBar))
-            {
-                child.RequestedTheme = theme;
-                themed++;
-            }
+            child.RequestedTheme = theme;
+            themed++;
         }
 
         Trace.WriteLine($"Noto.Popup theme={theme} flyout={sender.GetType().Name} themed={themed}");

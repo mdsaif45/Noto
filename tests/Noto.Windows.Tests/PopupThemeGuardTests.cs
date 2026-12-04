@@ -88,7 +88,7 @@ public sealed partial class PopupThemeGuardTests
         Assert.Contains("flyout.Opened += OnOpened;", helper, StringComparison.Ordinal);
         Assert.Contains("ElementTheme theme = target.ActualTheme;", helper, StringComparison.Ordinal);
         Assert.Contains("VisualTreeHelper.GetOpenPopupsForXamlRoot(root)", helper, StringComparison.Ordinal);
-        Assert.Contains("popup.Child is FrameworkElement child and (FlyoutPresenter or MenuFlyoutPresenter or CommandBar)", helper, StringComparison.Ordinal);
+        Assert.Contains("element is FlyoutPresenter or MenuFlyoutPresenter or CommandBar", helper, StringComparison.Ordinal);
         Assert.Contains("child.RequestedTheme = theme;", helper, StringComparison.Ordinal);
 
         // Never the note's colour: a menu is neutral over a coloured card.
