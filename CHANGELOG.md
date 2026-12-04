@@ -99,7 +99,7 @@ format or behavior. Breaking changes are always called out explicitly.
 
 - The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
   section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
-  (ADR-024) (#TBD).
+  (ADR-024) (#343).
 
 ### Fixed
 
