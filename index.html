@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noto — a proper notes drawer for Windows</title>
+<meta name="description" content="Noto is a notes drawer docked to the edge of your screen. Native, local-first, keyboard-first and quiet. Free for Windows 11.">
+<meta property="og:title" content="Noto — a proper notes drawer for Windows">
+<meta property="og:description" content="Pull it out, write or find what you need, and dismiss it — without leaving what you were doing.">
+<meta property="og:image" content="https://mdsaif45.github.io/Noto/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2ece1">
+<link rel="icon" href="assets/noto-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- icon sprite, stroked like Fluent's line icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 16 16"><path d="M10 2 14 6l-2.5 1-2.5 2.5.5 3L9 13.5 2.5 7l1-.5 3 .5L9 4.5z"/><path d="M5.5 10.5 2 14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.5 4.5v8h13v-7H8L6.5 3.5h-5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.5" cy="8" r=".6"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13c1 0 1.3-.8.8-1.6-.5-.8 0-1.9 1-1.9H12a2.5 2.5 0 0 0 2.5-2.5C14.5 4.4 11.6 1.5 8 1.5z"/><circle cx="5" cy="7" r=".6"/><circle cx="8" cy="4.6" r=".6"/><circle cx="11" cy="6.4" r=".6"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.5L3 6M3 2.5V6h3.5"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 16 16"><path d="M6 13.5c-3 1-3-1.5-4.2-1.8m8.2 3.3v-2.3c0-.7.1-1-.3-1.4 2-.2 4-1 4-4.4a3.4 3.4 0 0 0-.9-2.4 3.2 3.2 0 0 0 0-2.3s-.8-.3-2.5.9a8.6 8.6 0 0 0-4.6 0C3.9 2 3.1 2.3 3.1 2.3a3.2 3.2 0 0 0 0 2.3 3.4 3.4 0 0 0-.9 2.4c0 3.4 2 4.2 4 4.4-.4.4-.4.8-.3 1.4v2.3"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/noto-icon.svg" alt="">Noto</a>
+    <nav aria-label="Sections">
+      <a href="#why">Why</a>
+      <a href="#features">Features</a>
+      <a href="#film">Film</a>
+      <a href="#keys">Keyboard</a>
+      <a href="#principles">Principles</a>
+    </nav>
+    <a class="btn small" href="https://github.com/mdsaif45/Noto/releases/latest"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-dl"/></svg>Download</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ═══ hero ═══ -->
+<section class="hero">
+  <div class="wrap hero-head">
+    <div class="kicker mono"><span class="dot"></span>v0.2 · free · Windows 11 · MIT</div>
+    <aside class="margin-note" aria-label="Tip">
+      <div class="app"><div class="card c1"><span class="pinned"><svg viewBox="0 0 16 16"><use href="#i-pin"/></svg></span><h4>psst</h4><p>This page has its own Noto. Press <b>N</b>, or pull the tab on the right edge.</p></div></div>
+      <svg class="arrow" viewBox="0 0 120 60" aria-hidden="true"><path d="M4 50 C 40 58, 80 40, 112 10"/><path d="M98 10 L112 10 L108 24"/></svg>
+    </aside>
+    <h1>
+      <span class="line"><span>Notes that</span></span>
+      <span class="line"><span>wait at the</span></span>
+      <span class="line"><span><em>edge.</em></span></span>
+    </h1>
+    <div class="hero-row">
+      <p>Noto is a notes drawer docked to the side of your screen. Pull it out, write or find what you need, and dismiss it — without leaving what you were doing.</p>
+      <div class="hero-cta">
+        <span class="keys" aria-label="Shortcut: Ctrl Alt Win Space"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">Win</span><span class="key wide">Space</span></span>
+        <a class="btn" href="https://github.com/mdsaif45/Noto/releases/latest"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-dl"/></svg>Download for Windows</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="stage-pin">
+      <div class="screen" id="screen" role="img" aria-label="A Windows desktop with a code editor open. Noto slides in from the right edge, showing a folder of coloured note cards.">
+        <div class="wall"></div>
+        <div class="work">
+          <div class="work-bar"><i></i><i></i><i></i><span>invoice-service — billing.ts</span></div>
+          <div class="work-body">
+            <div class="work-tree">▾ <b>src</b><br>&nbsp;&nbsp;api.ts<br>&nbsp;&nbsp;<b>billing.ts</b><br>&nbsp;&nbsp;tax.ts<br>&nbsp;&nbsp;queue.ts<br>▸ tests<br>▸ scripts<br>&nbsp;&nbsp;README.md</div>
+<div class="work-code"><span class="c">// where was that staging key again…</span>
+<span class="k">export async function</span> <span class="n">issueInvoice</span>(order: Order) {
+  <span class="k">const</span> tax = <span class="k">await</span> rates.lookup(order.region);
+  <span class="k">const</span> total = order.subtotal * (<span class="n">1</span> + tax);
+  <span class="k">if</span> (total &gt; LIMIT) {
+    <span class="k">return</span> queue.hold(order, <span class="s">"review"</span>);
+  }
+  <span class="k">await</span> ledger.write({
+    id: order.id,
+    total,
+    currency: <span class="s">"EUR"</span>,
+  });
+  <span class="k">return</span> mail.send(order.customer, <span class="s">"invoice"</span>);
+}
+
+<span class="c">// TODO: ask Priya about the rounding rule</span>
+<span class="k">export function</span> <span class="n">round</span>(n: number) {
+  <span class="k">return</span> Math.round(n * <span class="n">100</span>) / <span class="n">100</span>;
+}</div>
+          </div>
+        </div>
+        <div class="hint">
+          <span class="keys" id="heroKeys"><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">Win</span><span class="key wide">Space</span></span>
+          <span class="mono">scroll — or press it</span>
+        </div>
+        <div class="task">
+          <i></i><i></i><i></i><i class="noto"></i><i></i><i></i>
+          <span class="clock">14:32<br>08/12/2026</span>
+        </div>
+        <div class="drawer-scene" data-screen="cards"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ why ═══ -->
+<section class="sec" id="why">
+  <div class="wrap">
+    <div class="sec-label"><span class="num">01</span><span class="name">Why it exists</span><span class="aside mono">the gap</span></div>
+    <h2 class="rv">What you need is never in the window <span class="soft">you’re working in.</span></h2>
+    <p class="lede rv d1">So it ends up in a scratch file, a browser tab, a sticky note — and then it has to be found again. Notes tools sit at two extremes. Noto sits where you actually work.</p>
+
+    <div class="spectrum rv" id="spectrum">
+      <div class="spec-track">
+        <div class="spec-ticks"></div>
+        <div class="spec-line"></div>
+        <div class="spec-end l">Sticky notes<small>no structure, no search</small></div>
+        <div class="spec-end r">Notebook apps<small>structured, but not there while you work</small></div>
+        <div class="spec-mark" style="--x:50%"><span class="tag">Noto</span><span class="pin"></span></div>
+      </div>
+    </div>
+    <div class="spec-note">
+      <div class="rv"><b>Structured enough</b><p>Folders, colours, Markdown and full-text search — so things can be found.</p></div>
+      <div class="rv d1"><b>Present enough</b><p>Docked to the screen edge, one keystroke away, gone when dismissed.</p></div>
+      <div class="rv d2"><b>Built for Windows</b><p>An edge-docked drawer, which Windows didn’t have. Native WinUI 3, real Win32 behaviour.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ features ═══ -->
+<section class="sec" id="features" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-label"><span class="num">02</span><span class="name">What’s inside</span><span class="aside mono">screens drawn from the app’s own theme tokens</span></div>
+    <div class="feats">
+      <div class="feat-list">
+        <article class="feat act" data-show="folders">
+          <div class="fnum">01 / Folders</div>
+          <h3>Folders of notes, a keystroke away.</h3>
+          <p>Everything lives in folders you name. Pin the ones you live in, and Noto remembers where you were — <span class="link-u">Ctrl+Shift+O</span> jumps back.</p>
+          <span class="keys"><span class="key">Ctrl</span><span class="key">N</span>&nbsp;new folder&nbsp;&nbsp;<span class="key">Alt</span><span class="key">P</span>&nbsp;pin</span>
+        </article>
+        <article class="feat" data-show="cards">
+          <div class="fnum">02 / Cards</div>
+          <h3>Notes as cards, in six colours.</h3>
+          <p>Tint a card or just mark its edge. Fold the long ones. Pinned cards stay on top; sort the rest by name, date, or your own hand.</p>
+          <div class="chip-row"><span class="chip">Ctrl+1 … Ctrl+6</span><span class="chip">fold · unfold</span><span class="chip">Ctrl+Shift+D duplicate</span></div>
+        </article>
+        <article class="feat" data-show="editor">
+          <div class="fnum">03 / Editor</div>
+          <h3>Markdown, with the markup hidden.</h3>
+          <p>Type <code>#</code> for a heading and <code>- [ ]</code> for a task; you see the result, not the symbols. A note can also be Code or Plain text.</p>
+          <div class="chip-row"><span class="chip">tasks</span><span class="chip">code</span><span class="chip">links</span><span class="chip">Ctrl+Shift+T clear checked</span></div>
+        </article>
+        <article class="feat" data-show="search">
+          <div class="fnum">04 / Search</div>
+          <h3>Find it as you type.</h3>
+          <p>Full-text search over every note, on SQLite FTS5. Press <span class="link-u">Ctrl+F</span> inside Noto, or summon search straight from any app.</p>
+          <span class="keys"><span class="key">Ctrl</span><span class="key">Shift</span><span class="key">Win</span><span class="key">F</span></span>
+        </article>
+        <article class="feat" data-show="pictures">
+          <div class="fnum">05 / Pictures &amp; files</div>
+          <h3>Drop in pictures, files and folders.</h3>
+          <p>A dropped file becomes a shortcut with its own icon. <span class="link-u">Space</span> shows a picture full size; Left and Right move between them.</p>
+          <div class="chip-row"><span class="chip">drag &amp; drop</span><span class="chip">paste</span><span class="chip">copy as picture</span></div>
+        </article>
+        <article class="feat" data-show="bin">
+          <div class="fnum">06 / Safety</div>
+          <h3>Nothing is lost by accident.</h3>
+          <p>Deleted notes wait in a Recycle Bin. Noto backs itself up every day — or every fifteen minutes — and exports to plain Markdown.</p>
+          <div class="chip-row"><span class="chip">recycle bin</span><span class="chip">backup &amp; restore</span><span class="chip">export · import</span></div>
+        </article>
+        <article class="feat" data-show="settings">
+          <div class="fnum">07 / Settings</div>
+          <h3>Every trigger can be turned off.</h3>
+          <p>Six global shortcuts, each rebindable — and the recorder refuses a chord that something else already owns. Dock left or right. Light or dark.</p>
+          <div class="chip-row"><span class="chip">left · right</span><span class="chip">light · dark</span><span class="chip">line height</span></div>
+        </article>
+        <article class="feat" data-show="openbar">
+          <div class="fnum">08 / The Open Bar</div>
+          <h3>A handle on the edge of the screen.</h3>
+          <p>An optional slim handle stays while Noto is hidden. Click it to pull the drawer out, or drop files on it to make notes.</p>
+          <div class="chip-row"><span class="chip">off by default</span><span class="chip">hide when idle</span></div>
+        </article>
+      </div>
+
+      <div class="device-col">
+        <div class="device" id="device">
+          <span class="crop tl"></span><span class="crop br"></span>
+        </div>
+        <div class="device-meta">
+          <span class="mono" id="devLabel">01 — Folders</span>
+          <span class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-theme="light">Light</button><button aria-pressed="false" data-theme="dark">Dark</button></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ film ═══ -->
+<section class="sec film" id="film">
+  <div class="wrap">
+    <div class="sec-label"><span class="num">03</span><span class="name">The film</span><span class="aside mono">0:26 · no sound needed</span></div>
+    <h2 class="rv">Twenty-six seconds, <span class="soft">start to finish.</span></h2>
+    <div class="perf"></div>
+    <div class="reel rv">
+      <video src="assets/noto-film.mp4" poster="assets/noto-film-poster.jpg" controls muted playsinline loop preload="metadata"></video>
+    </div>
+    <div class="reel-bar mono"><span>Show · write · find · dismiss</span><span>1920 × 1080</span></div>
+  </div>
+</section>
+
+<!-- ═══ keyboard ═══ -->
+<section class="sec" id="keys">
+  <div class="wrap">
+    <div class="sec-label"><span class="num">04</span><span class="name">Keyboard-first</span><span class="aside mono">every action has a key</span></div>
+    <div class="kb-grid">
+      <div>
+        <h2 class="rv">Four keys, <span class="soft">from anywhere.</span></h2>
+        <div class="big-keys" id="bigKeys" aria-label="Ctrl Alt Win Space">
+          <span class="key">Ctrl</span><span class="key">Alt</span><span class="key">Win</span><span class="key wide">Space</span>
+        </div>
+        <p class="lede rv">Show and hide Noto over whatever you’re doing. Hands never leave the keyboard — and if a shortcut gets in your way, turn it off.</p>
+      </div>
+      <table class="ledger rv d1">
+        <caption>A few of them</caption>
+        <tr><td>New note, from any app</td><td><span class="keys"><span class="key">Ctrl</span><span class="key">⇧</span><span class="key">Win</span><span class="key">N</span></span></td></tr>
+        <tr><td>Note from the clipboard</td><td><span class="keys"><span class="key">Ctrl</span><span class="key">⇧</span><span class="key">Win</span><span class="key">V</span></span></td></tr>
+        <tr><td>Search, from any app</td><td><span class="keys"><span class="key">Ctrl</span><span class="key">⇧</span><span class="key">Win</span><span class="key">F</span></span></td></tr>
+        <tr><td>Move Noto to the other side</td><td><span class="keys"><span class="key">Ctrl</span><span class="key">⇧</span><span class="key">Win</span><span class="key">S</span></span></td></tr>
+        <tr><td>Colour a note</td><td><span class="keys"><span class="key">Ctrl</span><span class="key">1–6</span></span></td></tr>
+        <tr><td>Pin or unpin</td><td><span class="keys"><span class="key">Alt</span><span class="key">P</span></span></td></tr>
+        <tr><td>Keep Noto open</td><td><span class="keys"><span class="key">Ctrl</span><span class="key">D</span></span></td></tr>
+        <tr><td>Hide</td><td><span class="keys"><span class="key">Esc</span></span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ principles ═══ -->
+<section class="sec" id="principles" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-label"><span class="num">05</span><span class="name">Principles</span><span class="aside mono">and the trade-off each one commits to</span></div>
+    <h2 class="rv">Small on purpose. <span class="soft">Noto is not becoming Notion.</span></h2>
+    <div class="prin" style="margin-top:60px">
+      <div class="rv"><span class="mono">i.</span><b>Local-first</b><p>No account, no cloud, no telemetry. It never touches the network — it works on a plane.</p></div>
+      <div class="rv d1"><span class="mono">ii.</span><b>Fast</b><p>Under a second to usable, and effectively zero CPU while it waits at the edge.</p></div>
+      <div class="rv d2"><span class="mono">iii.</span><b>Quiet</b><p>Invisible until you ask for it. No badges, no nudges, no onboarding tour.</p></div>
+      <div class="rv"><span class="mono">iv.</span><b>Keyboard-first</b><p>Every action has a keyboard path, and every trigger can be turned off.</p></div>
+      <div class="rv d1"><span class="mono">v.</span><b>Native</b><p>Real Windows APIs and real Windows behaviour. Narrator reads every card.</p></div>
+      <div class="rv d2"><span class="mono">vi.</span><b>Yours</b><p>Notes are Markdown in a folder you own, at <code>%LOCALAPPDATA%\Noto</code>. Leave any time.</p></div>
+    </div>
+    <div class="stack mono rv"><span>C# / .NET</span><span>WinUI 3</span><span>Windows App SDK</span><span>Win32 interop</span><span>SQLite + FTS5</span><span>Markdown</span><span>Velopack</span></div>
+  </div>
+</section>
+
+<!-- ═══ end ═══ -->
+<section class="end" id="download">
+  <div class="wrap">
+    <div class="sec-label"><span class="num">06</span><span class="name">Get it</span><span class="aside mono">no installer wizard, no admin rights</span></div>
+    <div class="end-grid">
+      <div>
+        <h2 class="rv">Pull it out. Put it back.</h2>
+        <ul class="reqs rv d1">
+          <li><span>Windows 11, 64-bit</span><span>required</span></li>
+          <li><span>Installs for you alone, in seconds</span><span>Noto.App-win-Setup.exe</span></li>
+          <li><span>Never uses the network</span><span>0 requests</span></li>
+          <li><span>Open source</span><span>MIT</span></li>
+        </ul>
+      </div>
+      <div class="end-cta rv d2">
+        <a class="btn" href="https://github.com/mdsaif45/Noto/releases/latest"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><use href="#i-dl"/></svg>Download Noto v0.2</a>
+        <a class="link-u" href="https://github.com/mdsaif45/Noto">Source on GitHub</a>
+        <span class="mono" style="color:var(--mute);max-width:32ch">The installer isn’t signed yet: on first run choose “More info”, then “Run anyway”.</span>
+      </div>
+    </div>
+    <div class="giant" id="giant" aria-hidden="true">Noto</div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap mono">
+    <span>© 2026 Noto · MIT License</span>
+    <span><a href="https://github.com/mdsaif45/Noto">GitHub</a> · <a href="https://github.com/mdsaif45/Noto/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/mdsaif45/Noto/blob/main/docs/roadmap/roadmap.md">Roadmap</a></span>
+    <span>Try the tab on the right edge →</span>
+  </div>
+</footer>
+
+<!-- the page's own Noto: a working drawer -->
+<button class="edge-tab" id="edgeTab" aria-controls="live" aria-expanded="false" title="Open Noto (N)"><span>Noto</span></button>
+<div class="scrim" id="scrim"></div>
+<aside class="live" id="live" aria-label="Noto demo drawer" aria-hidden="true">
+  <div class="app" id="liveApp"></div>
+  <div class="live-note">This one works. Click a folder, edit a card. Esc to put it away.</div>
+</aside>
+
+<script src="screens.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
