@@ -48,6 +48,34 @@ public sealed class WorkspaceToggleTests
     }
 
     [Fact]
+    public void Dropped_is_the_coordinators_word_for_a_show_it_held_back_and_never_what_the_rules_decide()
+    {
+        // #304: a show dropped over an exclusive full-screen application (ADR-007) is told apart from None, which a
+        // launch on a window already in front also gets, and where a caller's work still runs. The rules never say it.
+        ActivationContext[] contexts =
+        [
+            After(Ready + 500),
+            After(Ready - 300),
+            After(Ready + 500) with { Hiding = true },
+            After(Ready + 500) with { GenerationCurrent = true, ActivationLanded = true },
+        ];
+
+        foreach (WorkspaceRequest request in Enum.GetValues<WorkspaceRequest>())
+        {
+            foreach (WorkspacePresence presence in Enum.GetValues<WorkspacePresence>())
+            {
+                foreach (ActivationContext context in contexts)
+                {
+                    Assert.NotEqual(WorkspaceAction.Dropped, WorkspaceToggle.Decide(request, presence, context));
+                }
+            }
+        }
+
+        Assert.Equal(WorkspaceAction.None, WorkspaceToggle.Decide(WorkspaceRequest.Launch, WorkspacePresence.Foreground, After(Ready + 500)));
+        Assert.False(WorkspaceToggle.BringsForward(WorkspaceAction.Dropped));
+    }
+
+    [Fact]
     public void A_press_made_before_the_last_transition_ended_is_stale()
     {
         // Queued behind a hide that took 200 ms: replaying it would show the

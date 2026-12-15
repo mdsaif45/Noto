@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Reflection;
+using Noto.Core.Diagnostics;
 using Noto.Core.Portability;
 using Noto.Infrastructure.Portability;
 using Noto.Infrastructure.Storage;
@@ -26,8 +26,7 @@ internal sealed class DataPortability(
     Action saveOpenNote,
     Action restart)
 {
-    private static readonly string AppVersion =
-        typeof(DataPortability).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+    private static readonly string BuildVersion = AppVersion.Of(typeof(DataPortability).Assembly);
 
     private int _busy;
 
@@ -40,7 +39,7 @@ internal sealed class DataPortability(
         saveOpenNote();
         try
         {
-            return await Run(() => BackupWriter.Create(database, paths.AttachmentsDirectory, file, AppVersion, TimeProvider.System, progress, cancellation));
+            return await Run(() => BackupWriter.Create(database, paths.AttachmentsDirectory, file, BuildVersion, TimeProvider.System, progress, cancellation));
         }
         catch (Exception ex) when (ex is OperationCanceledException or PortabilityException)
         {
@@ -88,7 +87,7 @@ internal sealed class DataPortability(
 
         try
         {
-            AutomaticBackupCheck check = await Run(() => AutomaticBackupWriter.BackupIfDue(database, paths, folder, frequency, AppVersion, TimeProvider.System));
+            AutomaticBackupCheck check = await Run(() => AutomaticBackupWriter.BackupIfDue(database, paths, folder, frequency, BuildVersion, TimeProvider.System));
             (NewestAutomaticBackup, _newestFor) = (check.Newest, folder);
             if (check.Written)
             {
@@ -148,7 +147,7 @@ internal sealed class DataPortability(
         await Run(() =>
         {
             Directory.CreateDirectory(paths.BackupsDirectory);
-            BackupWriter.Create(database, paths.AttachmentsDirectory, safety, AppVersion, TimeProvider.System, progress, cancellation);
+            BackupWriter.Create(database, paths.AttachmentsDirectory, safety, BuildVersion, TimeProvider.System, progress, cancellation);
             PendingRestore.Commit(paths, manifest);
             return 0;
         });

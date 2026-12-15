@@ -8,7 +8,7 @@
 .DESCRIPTION
   A fresh isolated data root with one folder of seeded notes and image files drawn by this script in pure red, so the
   pictures are found in screenshots by colour (cards.png, editor.png and pasted.png are kept in the run). The clipboard
-  is used for cases 9-11, 16 and 19 and restored. A file drop (case 12) is a real OLE drag (helpers/drop-files.ps1): the button is
+  is used for cases 9-11, 16, 19 and 21 and restored. A file drop (case 12) is a real OLE drag (helpers/drop-files.ps1): the button is
   pressed on a small window of the helper's own, shown over Noto without taking the foreground, and released over the
   editor's line. Both points are checked to be Noto's window first, and Noto is checked to be still in front after.
   Keys reach Noto only while it is verifiably the foreground window.
@@ -43,6 +43,9 @@
         red picture drawn in it, so pictures are decoded before rendering) and says "Picture copied."; read back by
         Windows PowerShell's Get-Clipboard -Format Image. Save as picture… is offered beside it; its dialog is not
         driven (NotePictureGuardTests holds its wiring)
+    21  #302: Copy as picture of an empty note puts a blank picture on the clipboard: every sampled pixel is the corner's
+        colour, so the card's "Empty note" label is not drawn in it (the text is the same on paper, which the harness
+        cannot reach; PrintGuardTests holds that)
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Images.ps1 -NotoExe <path>\Noto.exe
@@ -636,6 +639,9 @@ exit (Invoke-IsolatedRun $run -Title 'Images (ADR-019)' -Body {
 
     if (-not (Stop-Noto $script:noto)) { throw 'Noto did not exit cleanly' }
 
+    # An empty note for case 21, written while Noto is stopped, so no earlier case sees it.
+    $emptyId = '01J00000000000000000000N6A'
+    $null = Sql $script:data "INSERT INTO Notes (Id, FolderId, Content, SortOrder, CreatedAt, UpdatedAt) VALUES (`$n, `$f, '', 99, `$t, `$t)" @{ '$n' = $emptyId; '$f' = $FolderId; '$t' = [DateTimeOffset]::UtcNow.ToString('O') }
 
     # 13 - the picture pasted and undone in case 9 is no note's: aged a week, the next start sweeps it
     if ($script:pasted) { (Get-Item (Join-Path $folderOfImages $script:pasted)).LastWriteTime = $week }
@@ -645,6 +651,35 @@ exit (Invoke-IsolatedRun $run -Title 'Images (ADR-019)' -Body {
     $gone = $script:pasted -and -not (Test-Path (Join-Path $folderOfImages $script:pasted))
     $stillReferenced = (Test-Path (Attachment $Red)) -and (Test-Path (Attachment $Tall))
     Add-Result $run '13 a picture removed and older than a week is swept at the next start; referenced ones stay' ($gone -and $stillReferenced) "pasted=$($script:pasted) gone=$gone referenced kept=$stillReferenced"
+
+    # 21 - #302: Copy as picture of an empty note is blank: the card's "Empty note" label is not drawn in it
+    $savedClip = Get-Clipboard -Raw
+    try {
+        Bring-Forward
+        $folder = (Find-ById 'FolderList').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))
+        $folder.SetFocus(); Start-Sleep -Milliseconds 300
+        Send-ToNoto @(0x11) 0x28 1500
+        # Every sampled pixel (each 2 px) against the corner's: a blank picture has none that differ.
+        $GetBlank = 'Add-Type -AssemblyName System.Drawing; $i = Get-Clipboard -Format Image; if (-not $i) { "image=none"; return }; $b = New-Object System.Drawing.Bitmap $i; $k = $b.GetPixel(0, 0); $d = 0; for ($y = 0; $y -lt $b.Height; $y += 2) { for ($x = 0; $x -lt $b.Width; $x += 2) { $c = $b.GetPixel($x, $y); if ([Math]::Abs($c.R - $k.R) + [Math]::Abs($c.G - $k.G) + [Math]::Abs($c.B - $k.B) -gt 24) { $d++ } } }; "image=$($b.Width)x$($b.Height)"; "differing=$d"'
+        Set-Clipboard -Value 'before case 21'; Start-Sleep -Milliseconds 500
+        $card = Card 'Empty note'
+        $card.SetFocus(); Start-Sleep -Milliseconds 300
+        $mark = @(Traces 'Noto\.Picture').Count
+        Send-ToNoto @(0x10) 0x79 900       # Shift+F10: the card's menu
+        $item = Offered 'Copy as picture'
+        if ($item) { $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } else { Send-ToNoto @() 0x1B 600 }
+        $deadline = (Get-Date).AddSeconds(8)
+        while ((Get-Date) -lt $deadline -and -not @(Traces 'Noto\.Picture' | Select-Object -Skip $mark | Where-Object { $_ -match 'Noto\.Picture (copied|failed)' }).Count) { Start-Sleep -Milliseconds 200 }
+        Start-Sleep -Milliseconds 500
+        $blank = @(Invoke-Sta 'get-clipboard-blank' $GetBlank @())
+        $since = @(Traces 'Noto\.Picture' | Select-Object -Skip $mark)
+        $size = [string]@($blank | Where-Object { $_ -like 'image=*' })[0]
+        $differing = [int](@($blank | Where-Object { $_ -match '^differing=(\d+)$' } | ForEach-Object { $Matches[1] })[0])
+        Shot 'picture-copied-empty'
+        Add-Result $run '21 Copy as picture of an empty note puts a blank picture on the clipboard: no pixel unlike the corner, so no "Empty note" label' ($null -ne $item -and $size -match '^image=[1-9]' -and $differing -eq 0) "copy offered=$($null -ne $item) clipboard='$($blank -join ' | ')' trace='$($since -join ' | ')'"
+    }
+    finally { if ($null -ne $savedClip) { Set-Clipboard -Value $savedClip } else { Set-Clipboard -Value $null } }
+
     if (-not (Stop-Noto $script:noto)) { throw 'Noto did not exit cleanly' }
 }) }
 finally {

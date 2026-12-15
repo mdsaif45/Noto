@@ -106,6 +106,13 @@ public sealed record DisplayMonitor
 
     /// <summary>The work area as a placement at this display's scale.</summary>
     public WindowPlacement WorkAreaPlacement => new(DeviceName, WorkArea, Dpi);
+
+    /// <summary>
+    /// The area a workspace docked to <paramref name="edge"/> is placed in: the work area with Noto's own reservation
+    /// added back (<see cref="DockArea"/>), as a placement at this display's scale.
+    /// </summary>
+    public WindowPlacement DockAreaPlacement(DockEdge edge, PixelRect? ownReservation) =>
+        new(DeviceName, DockArea.For(WorkArea, Bounds, edge, ownReservation), Dpi);
 }
 
 /// <summary>

@@ -39,6 +39,30 @@ public sealed class SearchGuardTests
     }
 
     [Fact]
+    public void The_Search_boxs_help_text_names_every_key_in_shortcuts_mds_Search_table()
+    {
+        // shortcuts.md is the map; a chord added to its Search table must reach a screen reader's help text too (G47).
+        // Ctrl+Click is a mouse gesture, so it is not a key to announce.
+        string doc = File.ReadAllText(SourcePath("docs", "product", "shortcuts.md"));
+        int start = doc.IndexOf("### Search\n", StringComparison.Ordinal);
+        Assert.True(start >= 0, "shortcuts.md has no Search section.");
+        int end = doc.IndexOf("\n###", start + 4, StringComparison.Ordinal);
+        string table = doc[start..end];
+
+        var keys = Regex.Matches(table, @"^\| ([^|]+) \|", RegexOptions.Multiline)
+            .SelectMany(m => Regex.Matches(m.Groups[1].Value, "`([^`]+)`").Select(s => s.Groups[1].Value))
+            .Where(k => !k.EndsWith("Click", StringComparison.Ordinal))
+            .Select(k => k.Replace("Ctrl+", "Control+", StringComparison.Ordinal).Replace("Esc", "Escape", StringComparison.Ordinal))
+            .ToList();
+        Assert.True(keys.Count >= 8, "The Search table was not read: " + string.Join(", ", keys));
+
+        string help = (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "SearchBox").Attribute("AutomationProperties.HelpText") ?? string.Empty;
+        var missing = keys.Where(k => !help.Contains(k, StringComparison.Ordinal)).ToList();
+        Assert.True(missing.Count == 0, "SearchBox's HelpText lacks: " + string.Join(", ", missing));
+        Assert.Contains("Control+Shift+C copies it without its first line", help, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Opening_Search_saves_first_and_never_covers_Settings_or_the_bin()
     {
         string open = Body(Search, "OpenSearch");
