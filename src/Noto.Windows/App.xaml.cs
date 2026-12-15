@@ -1022,6 +1022,16 @@ public partial class App : Application
                 _coordinator.Pinned = pinned;
             }
         };
+        // #203: the header's Dock toggle writes the stored setting; the setting's change applies it (OnSettingChanged). A write
+        // that fails puts the toggle back to what is stored.
+        main.DockChanged += (_, on) =>
+        {
+            if (!preferences.SetDock(on))
+            {
+                main.SetDock(preferences.Dock);
+            }
+        };
+        main.SetDock(preferences.Dock);
         // #248: the print dialog holds the drawer open until its task completes; the user's pin is left alone.
         main.HoldOpenChanged += (_, held) =>
         {
@@ -1106,7 +1116,14 @@ public partial class App : Application
                 HideOnDeactivation = preferences.HideOnDeactivation,
             };
             _docked.AppActivationChanged += (_, e) => OnAppActivationChanged(e);
+            _docked.ReservationInvalidated += (_, _) => _coordinator?.OnReservationInvalidated();
             _coordinator.Hidden += (_, _) => TrimWhenHidden();
+
+            // #203: Dock reserves the edge while shown. A login start is hidden, so it holds nothing until the first show.
+            if (preferences.Dock)
+            {
+                _coordinator.SetDockMode(true);
+            }
 
             // #185: the edge is read again whenever Noto is hidden, the one state a reveal starts from.
             _coordinator.Hidden += (_, _) => ApplyEdgeReveal(preferences);
@@ -1457,23 +1474,12 @@ public partial class App : Application
             return;
         }
 
-        TrayMenuState state = TrayMenu.For(WindowActivation.PresenceOf(_windowHandle), _coordinator?.Pinned ?? false, _coordinator is not null);
-
-        // Read from Windows as the menu opens: the registration may have been
-        // removed or turned off elsewhere since the last time.
-        LoginStartupRow login = LoginStartupRow.For(_login?.State() ?? LoginStartupState.Off);
+        TrayMenuState state = TrayMenu.For(WindowActivation.PresenceOf(_windowHandle));
 
         tray.ShowMenu(
             request,
             [
                 new(TrayCommand.Show, "&Show Noto", state.ShowEnabled),
-                new(TrayCommand.Hide, "&Hide Noto", state.HideEnabled),
-                new(TrayCommand.KeepOpen, "&Keep Noto open", state.KeepOpenEnabled, state.KeepOpenChecked, SeparatorBefore: true),
-                new(
-                    TrayCommand.StartWithWindows,
-                    login.TurnedOffInWindows ? "Start Noto with &Windows (turned off in Windows Startup apps)" : "Start Noto with &Windows",
-                    login.Enabled && _login is not null,
-                    login.Checked),
                 new(TrayCommand.NoteFromClipboard, "New note from &clipboard", Enabled: true, SeparatorBefore: true),
                 new(TrayCommand.Settings, "S&ettings…", Enabled: true),
                 new(TrayCommand.Quit, "&Quit Noto", Enabled: true, SeparatorBefore: true),
@@ -1495,24 +1501,6 @@ public partial class App : Application
         {
             case TrayCommand.Show:
                 ActivateFromTray(Environment.TickCount, "show");
-                break;
-
-            case TrayCommand.Hide:
-                OnDismissRequested();
-                break;
-
-            case TrayCommand.KeepOpen:
-                // Through the header's toggle, the one pin path: it raises
-                // PinChanged, which sets the coordinator's pin.
-                if (_coordinator is not null)
-                {
-                    _main?.SetPinned(!_coordinator.Pinned);
-                }
-
-                break;
-
-            case TrayCommand.StartWithWindows:
-                ToggleLoginStartup();
                 break;
 
             case TrayCommand.NoteFromClipboard:
@@ -1538,33 +1526,6 @@ public partial class App : Application
                 Quit();
                 break;
         }
-    }
-
-    /// <summary>
-    /// Start Noto with Windows (#94, ADR-015): flips the registration, judged on
-    /// what Windows has now, not on what the menu showed.
-    /// </summary>
-    /// <remarks>
-    /// Off -> registered; on -> removed. Turned off in Windows' Startup apps:
-    /// nothing — Noto never changes that setting, and never reports it as on.
-    /// The state read back after the write is the one recorded.
-    /// </remarks>
-    private void ToggleLoginStartup()
-    {
-        if (_login is null)
-        {
-            return;
-        }
-
-        LoginStartupState before = _login.State();
-        LoginStartupState after = before switch
-        {
-            LoginStartupState.Off => _login.Enable(),
-            LoginStartupState.On => _login.Disable(),
-            _ => before,
-        };
-
-        Trace.WriteLine($"Noto.Login before={before} after={after}");
     }
 
     /// <summary>
@@ -1705,6 +1666,11 @@ public partial class App : Application
         else if (key == SettingKeys.WorkspaceHideOnDeactivation && _coordinator is not null)
         {
             _coordinator.HideOnDeactivation = preferences.HideOnDeactivation;
+        }
+        else if (key == SettingKeys.WorkspaceDock && _coordinator is not null)
+        {
+            _coordinator.SetDockMode(preferences.Dock);
+            _main?.SetDock(preferences.Dock);
         }
         else if (key == SettingKeys.WorkspaceSingleClickOpen && _main is not null)
         {
@@ -1965,6 +1931,10 @@ public partial class App : Application
         _keepOpenHotkey?.Dispose();
         _edgePointer?.Dispose();
         _openBar?.Dispose();
+
+        // #203: Dock's strip goes back before the process ends, the mutex goes and a successor starts. A crash needs no
+        // code: the shell gives the space back (docs/research/dock-appbar-spike.md).
+        _docked?.ReleaseReservation();
 
         // Every save has run: close the database file before the mutex goes, so a successor never meets this
         // process's handle and the process never ends holding it.

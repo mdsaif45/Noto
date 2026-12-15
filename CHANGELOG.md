@@ -12,6 +12,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
+  is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
+  hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
+  turning it off, takes effect at once. Built and tested, not yet run on a second monitor or Windows 10 (#203).
 - Settings › Help › *About Noto* shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
   on the clipboard for a bug report, and *Logs* has *Open logs folder*, which shows the folder in Explorer. Before Noto
   has logged anything there is no folder, and it says so instead of making one (#315).
@@ -97,6 +101,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- The icon's menu in the notification area is now Show Noto, New note from clipboard, Settings and Quit. Hide Noto,
+  Keep Noto open and Start Noto with Windows left it: Escape, the shortcut, a click on the icon or a click away already
+  hide Noto, Keep Noto open is the header's pin (Ctrl+D), and Start Noto with Windows is in Settings âº General.
 - The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
   section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
   (ADR-024) (#343).

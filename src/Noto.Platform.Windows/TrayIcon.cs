@@ -10,16 +10,19 @@ public enum TrayCommand
     /// <summary>Show Noto: a launch — show, restore or bring forward, never hide.</summary>
     Show = 1,
 
-    /// <summary>Hide Noto: a dismissal — saves first, never shows.</summary>
+    /// <summary>
+    /// Retired (2026-12-15, the owner's decision): no longer in the menu, and the application ignores it. Hiding is
+    /// Escape, the shortcut, a click on the icon or a click away. Kept so the ids after it stay the harness's.
+    /// </summary>
     Hide,
 
-    /// <summary>Keep Noto open: flips the session pin (parity A9).</summary>
+    /// <summary>Retired (2026-12-15): the header's pin button and Ctrl+D keep Noto open. Kept for its id.</summary>
     KeepOpen,
 
     /// <summary>Quit Noto: the close Alt+F4 makes.</summary>
     Quit,
 
-    /// <summary>Start Noto with Windows: flips the sign-in registration (#94, ADR-015).</summary>
+    /// <summary>Retired (2026-12-15): Start Noto with Windows is Settings'. Kept for its id.</summary>
     StartWithWindows,
 
     /// <summary>Show Noto with its settings open (Slice 1). Appended: the ids above are the harness's.</summary>
@@ -39,10 +42,7 @@ public readonly record struct TrayMenuItem(TrayCommand Command, string Label, bo
 
 /// <summary>Which menu rows are available, for where the workspace is.</summary>
 /// <param name="ShowEnabled">Show can change something: the workspace is not already in front.</param>
-/// <param name="HideEnabled">Hide can change something: the workspace is shown, and there is a coordinator to hide it.</param>
-/// <param name="KeepOpenEnabled">Pin applies: there is a coordinator.</param>
-/// <param name="KeepOpenChecked">Pinned for this session.</param>
-public readonly record struct TrayMenuState(bool ShowEnabled, bool HideEnabled, bool KeepOpenEnabled, bool KeepOpenChecked);
+public readonly record struct TrayMenuState(bool ShowEnabled);
 
 /// <summary>The menu's rules (#16 slice 7, ADR-014), as a pure function.</summary>
 /// <remarks>
@@ -54,13 +54,7 @@ public static class TrayMenu
 {
     /// <summary>The rows for a workspace at <paramref name="presence"/>.</summary>
     /// <param name="presence">Where the workspace is, read before the menu takes the foreground.</param>
-    /// <param name="pinned">Whether it is pinned for this session.</param>
-    /// <param name="coordinated">Whether a coordinator exists (docking succeeded).</param>
-    public static TrayMenuState For(WorkspacePresence presence, bool pinned, bool coordinated) => new(
-        ShowEnabled: presence != WorkspacePresence.Foreground,
-        HideEnabled: coordinated && presence is WorkspacePresence.Background or WorkspacePresence.Foreground,
-        KeepOpenEnabled: coordinated,
-        KeepOpenChecked: coordinated && pinned);
+    public static TrayMenuState For(WorkspacePresence presence) => new(ShowEnabled: presence != WorkspacePresence.Foreground);
 }
 
 /// <summary>The icon was selected: a click, or Enter or Space on it.</summary>
