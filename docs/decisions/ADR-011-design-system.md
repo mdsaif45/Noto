@@ -452,6 +452,19 @@ value is a token; nothing here adds a literal.
   *underline* in WinUI's own template is unchanged (a gradient brush).
 - The spec is `docs/architecture/design-system-v2/colour.md`; `DesignContrastGuardTests` holds every ratio it states.
 
+**2026-12-16 — design system v2, slice V3: button roles.**
+
+- **Supersedes "one button role by decision"** (rule 4 was read to mean no primary, secondary or danger button; a surface had no
+  need for one). Noto has five roles, each a style in `Buttons.xaml`: `PrimaryButtonStyle` (the accent fill, the one action a
+  surface is for), `SecondaryButtonStyle` (the control fill and a hairline), `SubtleButtonStyle` (no fill, no border),
+  `DestructiveButtonStyle` (the danger fill; the verb stays in the label, so it never rests on the red alone) and
+  `IconButtonStyle` (the subtle button as a 32px square), plus `HeaderToggleButtonStyle` for the icon that stays on. A surface
+  uses the role its action is, not a new style; a view's button names one (`DesignReuseGuardTests`). The old names
+  (`FolderPaneButtonStyle`, `HeaderButtonStyle`, the Settings wrappers) are aliases until the Settings page moves.
+- Buttons are 32 tall (`ControlHeightCompact`; 28 is `ControlHeightSmall`) with 12px of room each side, in the radius of the
+  scale (`RadiusControl`, 8; an icon button's `RadiusInner`, 4). Every state is a token and a disabled button keeps its shape. A
+  state change is an 83 ms colour fade (`MotionStateDuration`), not movement, so it is not gated on reduced motion.
+
 ---
 
 ## Alternatives rejected

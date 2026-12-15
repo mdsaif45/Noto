@@ -120,6 +120,10 @@ format or behavior. Breaking changes are always called out explicitly.
   and buttons and drop-downs show a visible hover and pressed fill in Dark (they were the same grey as at rest). The
   drawer's edge is drawn in a stronger colour. High Contrast still uses only your Windows colours.
 - A disabled button no longer grows a border (design system v2, colour and state ladder).
+- Buttons have roles: the Create folder button is filled with the accent, and Delete permanently, Empty and Remove (a theme) are
+  red, with their words still on them. Buttons are all 32 tall with rounder corners, and
+  hover and pressed now fade in over 83 ms. A selected header toggle (Keep Noto open) shows its icon in the accent colour, and a
+  disabled button keeps its shape and only dims its text (design system v2, button roles).
 
 ### Fixed
 
