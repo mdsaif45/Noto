@@ -98,6 +98,9 @@ public sealed class MotionGuardTests
         // The edge is the topmost child: Search, the Recycle Bin, the welcome and the picture stage are added to this grid in
         // code after it, and painted over it below the header (the owner saw the left border half gone in Search).
         Assert.Equal("100", (string?)edge.Attribute("Canvas.ZIndex"));
+        // ... in its own colour key, BorderEdge (2.2:1 on the sidebar), not the divider's BorderSubtle (1.2 to 1.4:1), so it holds
+        // against a wallpaper (design system v2, E1).
+        Assert.Equal("{ThemeResource BorderEdgeBrush}", (string?)edge.Attribute("BorderBrush"));
         string shape = Body(Main, "ShapeDrawer");
         Assert.Contains("new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1)", shape, StringComparison.Ordinal);
         Assert.Contains("new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0)", shape, StringComparison.Ordinal);

@@ -29,8 +29,9 @@
         on the one object every consumer shares (a Light drop-down drawn
         #2D2D2D under a Dark Windows, measured). A literal has nothing to
         resolve. DesignSystemGuardTests holds each literal equal to the *Color
-        it stands for, so the two cannot drift; only the accent brushes keep a
-        {ThemeResource} (a Windows accent shade, the same in every theme).
+        it stands for, so the two cannot drift; since
+        design system v2 no brush keeps a {ThemeResource} of a Windows accent
+        shade: Noto's own blue is the accent (below).
 
         High contrast is first-class, not an afterthought: it maps to the
         SystemColor* resources the OS supplies, so the user's own high-contrast
@@ -54,10 +55,15 @@
           SurfaceScrim        What dims the drawer behind the picture preview (#268): black,
                               translucent, so the picture stands out on Light and Dark alike.
                               In high contrast, the Window colour, opaque: the user's palette.
-          SelectionIndicator  The pill on a selected row: the user's accent, as Windows'
-                              own lists draw it (SystemAccentColorDark1 on light,
-                              SystemAccentColorLight2 on dark). In high contrast,
+          SelectionIndicator  The pill on a selected row: Noto's own blue (the accent as ink on a
+                              neutral surface), not the Windows accent (design system v2, D9;
+                              ADR-011's 2026-10-19 amendment is superseded). In high contrast,
                               HighlightText on the Highlight row.
+          Accent*, Danger*,   Noto's blue as a fill (AccentFill, Hover, Pressed) with the text on it
+          TextOn*, Border*,   (TextOnAccent), and as ink (AccentForeground); the red fill and its
+          SurfaceControl*     text; the border ladder (Subtle, Control, Strong, Elevated, Edge); the
+                              control ladder a button or drop-down is filled with. A theme file's
+                              accent still wins (ADR-023).
           BorderFocus,        The two-tone keyboard focus ring Windows 11 draws: a dark
           BorderFocusInner    outer stroke and a light inner one in Light, the reverse in
                               Dark, so the ring is visible on every fill, the accent
@@ -73,9 +79,9 @@
         They are mapped to Noto's roles at the end of each dictionary
         (lightweight styling): every native control then has Noto's states
         without a copied template, and the focus ring has one source. A switch
-        that is on takes the accent through SelectionIndicator, so a theme's
-        accent shows there too (#269); left as Windows draws them: a focused
-        input's accent underline, a list item's selection pill. In high
+        that is on takes the accent fill (AccentFill*), so a theme's accent shows
+        there too (#269); left as Windows draws them: a list item's selection
+        pill. A focused text field's border is AccentForeground. In high
         contrast, a control with no "text on hover" key of its own shows hover
         as a Highlight border on the window colour, never as a Highlight fill
         under window text.
@@ -108,12 +114,42 @@
             <Color x:Key="TextDangerColor">#B42318</Color>
 
             <Color x:Key="InteractionPressedColor">#DADADA</Color>
-            <Color x:Key="TextDisabledColor">#9A9A9A</Color>
+            <Color x:Key="TextDisabledColor">#8A8A8A</Color>
 
             <StaticResource x:Key="SurfaceCardColor" ResourceKey="SurfaceInputColor" />
             <Color x:Key="SurfaceCardHoverColor">#F9F9F9</Color>
             <StaticResource x:Key="SurfaceCardSelectedColor" ResourceKey="SurfaceCardColor" />
             <Color x:Key="SurfaceScrimColor">#99000000</Color>
+
+            <!--
+                Design system v2, slice V2 (colour.md): the control ladder, floating surface, borders, accent family, danger fill, text on
+                a fill and the selection fill. Noto's own blue is the default accent in Light and Dark (D9); a theme file that sets
+                accent still wins (ADR-023). Each brush carries its colour as a literal, as every Light and Dark brush does.
+            -->
+            <Color x:Key="SurfaceControlColor">#FFFFFF</Color>
+            <Color x:Key="SurfaceControlHoverColor">#F1F1F1</Color>
+            <Color x:Key="SurfaceControlPressedColor">#E6E6E6</Color>
+            <Color x:Key="SurfaceControlDisabledColor">#F9F9F9</Color>
+            <Color x:Key="SurfaceFloatingColor">#FFFFFF</Color>
+            <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
+            <Color x:Key="TextOnAccentHoverColor">#FFFFFF</Color>
+            <Color x:Key="TextOnDangerColor">#FFFFFF</Color>
+            <Color x:Key="TextOnDangerHoverColor">#FFFFFF</Color>
+            <Color x:Key="TextSelectionColor">#590F6CBD</Color>
+            <Color x:Key="BorderControlColor">#8A8A8A</Color>
+            <Color x:Key="BorderStrongColor">#5E5E5E</Color>
+            <Color x:Key="BorderElevatedColor">#DADADA</Color>
+            <Color x:Key="BorderEdgeColor">#A5A5A5</Color>
+            <Color x:Key="AccentFillColor">#0F6CBD</Color>
+            <Color x:Key="AccentFillHoverColor">#0E63AE</Color>
+            <Color x:Key="AccentFillPressedColor">#0D5B9F</Color>
+            <Color x:Key="AccentForegroundColor">#0F6CBD</Color>
+            <Color x:Key="SelectionIndicatorColor">#0F6CBD</Color>
+            <Color x:Key="DangerFillColor">#C42B1C</Color>
+            <Color x:Key="DangerFillHoverColor">#B4281A</Color>
+            <Color x:Key="DangerFillPressedColor">#A52418</Color>
+            <Color x:Key="InteractionSelectedHoverColor">#D9D9D9</Color>
+            <Color x:Key="InteractionSelectedPressedColor">#D5D5D5</Color>
 
             <SolidColorBrush x:Key="SurfaceWindowBrush" Color="#FAFAFA" />
             <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="#F3F3F3" />
@@ -126,20 +162,43 @@
             <SolidColorBrush x:Key="InteractionSelectedBrush" Color="#E1E1E1" />
             <SolidColorBrush x:Key="InteractionSelectedTextBrush" Color="#1A1A1A" />
             <SolidColorBrush x:Key="InteractionTextBrush" Color="#1A1A1A" />
-            <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="{ThemeResource SystemAccentColorDark1}" />
             <SolidColorBrush x:Key="SurfaceInputBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextDangerBrush" Color="#B42318" />
             <SolidColorBrush x:Key="InteractionPressedBrush" Color="#DADADA" />
-            <SolidColorBrush x:Key="TextDisabledBrush" Color="#9A9A9A" />
+            <SolidColorBrush x:Key="TextDisabledBrush" Color="#8A8A8A" />
             <SolidColorBrush x:Key="SurfaceCardBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#F9F9F9" />
             <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="SurfaceScrimBrush" Color="#99000000" />
+            <SolidColorBrush x:Key="SurfaceControlBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceControlHoverBrush" Color="#F1F1F1" />
+            <SolidColorBrush x:Key="SurfaceControlPressedBrush" Color="#E6E6E6" />
+            <SolidColorBrush x:Key="SurfaceControlDisabledBrush" Color="#F9F9F9" />
+            <SolidColorBrush x:Key="SurfaceFloatingBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnDangerBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="#590F6CBD" />
+            <SolidColorBrush x:Key="BorderControlBrush" Color="#8A8A8A" />
+            <SolidColorBrush x:Key="BorderStrongBrush" Color="#5E5E5E" />
+            <SolidColorBrush x:Key="BorderElevatedBrush" Color="#DADADA" />
+            <SolidColorBrush x:Key="BorderEdgeBrush" Color="#A5A5A5" />
+            <SolidColorBrush x:Key="AccentFillBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="AccentFillHoverBrush" Color="#0E63AE" />
+            <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#0D5B9F" />
+            <SolidColorBrush x:Key="AccentForegroundBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="DangerFillBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="#B4281A" />
+            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="#A52418" />
+            <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="#D9D9D9" />
+            <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="#D5D5D5" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="SurfaceSidebarBrush" />
+            <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="SurfaceControlDisabledBrush" />
             <StaticResource x:Key="TextControlForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="TextPrimaryBrush" />
@@ -148,24 +207,30 @@
             <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="TextSecondaryBrush" />
             <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="TextSecondaryBrush" />
             <StaticResource x:Key="TextControlPlaceholderForegroundDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="BorderControlBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentForegroundBrush" />
+            <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="TextSelectionBrush" />
             <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
             <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="BorderFocusBrush" />
             <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="BorderFocusInnerBrush" />
-            <StaticResource x:Key="ComboBoxBackground" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="InteractionHoverBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="InteractionPressedBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="SurfaceSidebarBrush" />
+            <StaticResource x:Key="ComboBoxBackground" ResourceKey="SurfaceControlBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SurfaceControlPressedBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="SurfaceControlDisabledBrush" />
             <StaticResource x:Key="ComboBoxForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="TextSecondaryBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderControlBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForegroundPointerOver" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForegroundPressed" ResourceKey="InteractionTextBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="TextDisabledBrush" />
             <StaticResource x:Key="ComboBoxItemForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundPointerOver" ResourceKey="InteractionTextBrush" />
@@ -176,8 +241,8 @@
             <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="InteractionSelectedTextBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundSelectedUnfocused" ResourceKey="InteractionSelectedTextBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundSelectedDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="InteractionHoverBrush" />
-            <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="InteractionPressedBrush" />
+            <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="SurfaceControlPressedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="InteractionSelectedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="InteractionSelectedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="InteractionSelectedBrush" />
@@ -199,12 +264,21 @@
             <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="TextDisabledBrush" />
             <!--
-                #269 (ADR-023 §7): an on switch in the accent, so a theme's accent shows there too. Noto's own is WinUI's:
-                the accent, then the same at 0.9 and 0.8 under the pointer and pressed (AccentFillColor*Brush).
+                An on switch in Noto's accent fill (#269, ADR-023 §7; design system v2): the fill, then its hover and pressed
+                steps, with a TextOnAccent knob. A theme that sets accent recolours AccentFill*, so the switch follows it.
             -->
-            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="SelectionIndicatorBrush" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.9" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemAccentColorDark1}" Opacity="0.8" />
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentFillBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnDisabled" ResourceKey="TextDisabledBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="AccentFillBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="AccentFillHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="AccentFillPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnDisabled" ResourceKey="TextDisabledBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="TextOnAccentBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="TextOnAccentBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="TextOnAccentBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnDisabled" ResourceKey="SurfaceControlDisabledBrush" />
 
             <!-- The editor (ADR-017): a link's text, and the surface behind inline and fenced code. -->
             <Color x:Key="TextLinkColor">#0B5CAD</Color>
@@ -277,7 +351,7 @@
             <Color x:Key="TextPrimaryColor">#F2F2F2</Color>
             <Color x:Key="TextSecondaryColor">#A8A8A8</Color>
 
-            <Color x:Key="BorderSubtleColor">#383838</Color>
+            <Color x:Key="BorderSubtleColor">#424242</Color>
             <Color x:Key="BorderFocusColor">#FFFFFF</Color>
             <Color x:Key="BorderFocusInnerColor">#B3000000</Color>
 
@@ -290,38 +364,91 @@
             <Color x:Key="TextDangerColor">#FF99A4</Color>
 
             <Color x:Key="InteractionPressedColor">#333333</Color>
-            <Color x:Key="TextDisabledColor">#767676</Color>
+            <Color x:Key="TextDisabledColor">#7C7C7C</Color>
 
             <StaticResource x:Key="SurfaceCardColor" ResourceKey="SurfaceInputColor" />
             <Color x:Key="SurfaceCardHoverColor">#323232</Color>
             <StaticResource x:Key="SurfaceCardSelectedColor" ResourceKey="SurfaceCardColor" />
             <Color x:Key="SurfaceScrimColor">#CC000000</Color>
 
+            <!--
+                Design system v2, slice V2 (colour.md): the control ladder, floating surface, borders, accent family, danger fill, text on
+                a fill and the selection fill. Noto's own blue is the default accent in Light and Dark (D9); a theme file that sets
+                accent still wins (ADR-023). Each brush carries its colour as a literal, as every Light and Dark brush does.
+            -->
+            <Color x:Key="SurfaceControlColor">#373737</Color>
+            <Color x:Key="SurfaceControlHoverColor">#424242</Color>
+            <Color x:Key="SurfaceControlPressedColor">#4C4C4C</Color>
+            <Color x:Key="SurfaceControlDisabledColor">#272727</Color>
+            <Color x:Key="SurfaceFloatingColor">#2D2D2D</Color>
+            <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
+            <Color x:Key="TextOnAccentHoverColor">#FFFFFF</Color>
+            <Color x:Key="TextOnDangerColor">#FFFFFF</Color>
+            <Color x:Key="TextOnDangerHoverColor">#FFFFFF</Color>
+            <Color x:Key="TextSelectionColor">#592D6EF5</Color>
+            <Color x:Key="BorderControlColor">#828282</Color>
+            <Color x:Key="BorderStrongColor">#A8A8A8</Color>
+            <Color x:Key="BorderElevatedColor">#4D4D4D</Color>
+            <Color x:Key="BorderEdgeColor">#575757</Color>
+            <Color x:Key="AccentFillColor">#2D6EF5</Color>
+            <Color x:Key="AccentFillHoverColor">#2965E1</Color>
+            <Color x:Key="AccentFillPressedColor">#265CCE</Color>
+            <Color x:Key="AccentForegroundColor">#60A5FA</Color>
+            <Color x:Key="SelectionIndicatorColor">#60A5FA</Color>
+            <Color x:Key="DangerFillColor">#D13438</Color>
+            <Color x:Key="DangerFillHoverColor">#C03034</Color>
+            <Color x:Key="DangerFillPressedColor">#B02C2F</Color>
+            <Color x:Key="InteractionSelectedHoverColor">#404040</Color>
+            <Color x:Key="InteractionSelectedPressedColor">#484848</Color>
+
             <SolidColorBrush x:Key="SurfaceWindowBrush" Color="#1C1C1C" />
             <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="#202020" />
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F2" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A8A8A8" />
-            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#383838" />
+            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#424242" />
             <SolidColorBrush x:Key="BorderFocusBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="#B3000000" />
             <SolidColorBrush x:Key="InteractionHoverBrush" Color="#2D2D2D" />
             <SolidColorBrush x:Key="InteractionSelectedBrush" Color="#383838" />
             <SolidColorBrush x:Key="InteractionSelectedTextBrush" Color="#F2F2F2" />
             <SolidColorBrush x:Key="InteractionTextBrush" Color="#F2F2F2" />
-            <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="{ThemeResource SystemAccentColorLight2}" />
             <SolidColorBrush x:Key="SurfaceInputBrush" Color="#2D2D2D" />
             <SolidColorBrush x:Key="TextDangerBrush" Color="#FF99A4" />
             <SolidColorBrush x:Key="InteractionPressedBrush" Color="#333333" />
-            <SolidColorBrush x:Key="TextDisabledBrush" Color="#767676" />
+            <SolidColorBrush x:Key="TextDisabledBrush" Color="#7C7C7C" />
             <SolidColorBrush x:Key="SurfaceCardBrush" Color="#2D2D2D" />
             <SolidColorBrush x:Key="SurfaceCardHoverBrush" Color="#323232" />
             <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="#2D2D2D" />
             <SolidColorBrush x:Key="SurfaceScrimBrush" Color="#CC000000" />
+            <SolidColorBrush x:Key="SurfaceControlBrush" Color="#373737" />
+            <SolidColorBrush x:Key="SurfaceControlHoverBrush" Color="#424242" />
+            <SolidColorBrush x:Key="SurfaceControlPressedBrush" Color="#4C4C4C" />
+            <SolidColorBrush x:Key="SurfaceControlDisabledBrush" Color="#272727" />
+            <SolidColorBrush x:Key="SurfaceFloatingBrush" Color="#2D2D2D" />
+            <SolidColorBrush x:Key="TextOnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnDangerBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="#592D6EF5" />
+            <SolidColorBrush x:Key="BorderControlBrush" Color="#828282" />
+            <SolidColorBrush x:Key="BorderStrongBrush" Color="#A8A8A8" />
+            <SolidColorBrush x:Key="BorderElevatedBrush" Color="#4D4D4D" />
+            <SolidColorBrush x:Key="BorderEdgeBrush" Color="#575757" />
+            <SolidColorBrush x:Key="AccentFillBrush" Color="#2D6EF5" />
+            <SolidColorBrush x:Key="AccentFillHoverBrush" Color="#2965E1" />
+            <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#265CCE" />
+            <SolidColorBrush x:Key="AccentForegroundBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="DangerFillBrush" Color="#D13438" />
+            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="#C03034" />
+            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="#B02C2F" />
+            <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="#404040" />
+            <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="#484848" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="SurfaceSidebarBrush" />
+            <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="SurfaceControlDisabledBrush" />
             <StaticResource x:Key="TextControlForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="TextPrimaryBrush" />
@@ -330,24 +457,30 @@
             <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="TextSecondaryBrush" />
             <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="TextSecondaryBrush" />
             <StaticResource x:Key="TextControlPlaceholderForegroundDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="BorderControlBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentForegroundBrush" />
+            <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="TextSelectionBrush" />
             <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
             <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="BorderFocusBrush" />
             <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="BorderFocusInnerBrush" />
-            <StaticResource x:Key="ComboBoxBackground" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="InteractionHoverBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="InteractionPressedBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="SurfaceSidebarBrush" />
+            <StaticResource x:Key="ComboBoxBackground" ResourceKey="SurfaceControlBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SurfaceControlPressedBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="SurfaceControlDisabledBrush" />
             <StaticResource x:Key="ComboBoxForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="TextSecondaryBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderControlBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForegroundPointerOver" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForegroundPressed" ResourceKey="InteractionTextBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="TextDisabledBrush" />
             <StaticResource x:Key="ComboBoxItemForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundPointerOver" ResourceKey="InteractionTextBrush" />
@@ -358,8 +491,8 @@
             <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="InteractionSelectedTextBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundSelectedUnfocused" ResourceKey="InteractionSelectedTextBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundSelectedDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="InteractionHoverBrush" />
-            <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="InteractionPressedBrush" />
+            <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="SurfaceControlPressedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="InteractionSelectedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="InteractionSelectedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="InteractionSelectedBrush" />
@@ -381,12 +514,21 @@
             <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="TextDisabledBrush" />
             <!--
-                #269 (ADR-023 §7): an on switch in the accent, so a theme's accent shows there too. Noto's own is WinUI's:
-                the accent, then the same at 0.9 and 0.8 under the pointer and pressed (AccentFillColor*Brush).
+                An on switch in Noto's accent fill (#269, ADR-023 §7; design system v2): the fill, then its hover and pressed
+                steps, with a TextOnAccent knob. A theme that sets accent recolours AccentFill*, so the switch follows it.
             -->
-            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="SelectionIndicatorBrush" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.9" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemAccentColorLight2}" Opacity="0.8" />
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentFillBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnDisabled" ResourceKey="TextDisabledBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="AccentFillBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="AccentFillHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="AccentFillPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnDisabled" ResourceKey="TextDisabledBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="TextOnAccentBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="TextOnAccentBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="TextOnAccentBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnDisabled" ResourceKey="SurfaceControlDisabledBrush" />
 
             <!-- The editor (ADR-017): a link's text, and the surface behind inline and fenced code. -->
             <Color x:Key="TextLinkColor">#8CC2FF</Color>
@@ -476,6 +618,36 @@
             <StaticResource x:Key="SurfaceScrimColor" ResourceKey="SystemColorWindowColor" />
             <StaticResource x:Key="TextDisabledColor" ResourceKey="SystemColorGrayTextColor" />
 
+            <!--
+                Design system v2, slice V2 (colour.md): the control ladder, floating surface, borders, accent family, danger fill, text on
+                a fill and the selection fill. Noto's own blue is the default accent in Light and Dark (D9); a theme file that sets
+                accent still wins (ADR-023). In high contrast every one is a system colour, none a literal.
+            -->
+            <StaticResource x:Key="SurfaceControlColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="SurfaceControlHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="SurfaceControlPressedColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="SurfaceControlDisabledColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="SurfaceFloatingColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="TextOnAccentColor" ResourceKey="SystemColorHighlightTextColor" />
+            <StaticResource x:Key="TextOnAccentHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="TextOnDangerColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="TextOnDangerHoverColor" ResourceKey="SystemColorHighlightTextColor" />
+            <StaticResource x:Key="TextSelectionColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="BorderControlColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="BorderStrongColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="BorderElevatedColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="BorderEdgeColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="AccentFillColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="AccentFillHoverColor" ResourceKey="SystemColorHighlightTextColor" />
+            <StaticResource x:Key="AccentFillPressedColor" ResourceKey="SystemColorHighlightTextColor" />
+            <StaticResource x:Key="AccentForegroundColor" ResourceKey="SystemColorHotlightColor" />
+            <StaticResource x:Key="SelectionIndicatorColor" ResourceKey="SystemColorHighlightTextColor" />
+            <StaticResource x:Key="DangerFillColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="DangerFillHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="DangerFillPressedColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="InteractionSelectedHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="InteractionSelectedPressedColor" ResourceKey="SystemColorHighlightColor" />
+
             <SolidColorBrush x:Key="SurfaceWindowBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -496,11 +668,34 @@
             <SolidColorBrush x:Key="SurfaceCardSelectedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="SurfaceScrimBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="TextDisabledBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="SurfaceControlBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="SurfaceControlHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SurfaceControlPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SurfaceControlDisabledBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="SurfaceFloatingBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="TextOnAccentBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TextOnDangerBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="BorderControlBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BorderStrongBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="BorderElevatedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BorderEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="AccentFillBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="AccentFillHoverBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="AccentFillPressedBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="AccentForegroundBrush" Color="{ThemeResource SystemColorHotlightColor}" />
+            <SolidColorBrush x:Key="DangerFillBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="SurfaceInputBrush" />
+            <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="SurfaceControlDisabledBrush" />
             <StaticResource x:Key="TextControlForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="TextPrimaryBrush" />
@@ -509,24 +704,30 @@
             <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="TextSecondaryBrush" />
             <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="TextSecondaryBrush" />
             <StaticResource x:Key="TextControlPlaceholderForegroundDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="BorderFocusBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="BorderControlBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentForegroundBrush" />
+            <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="TextSelectionBrush" />
             <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="TextDisabledBrush" />
             <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="BorderFocusBrush" />
             <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="BorderFocusInnerBrush" />
-            <StaticResource x:Key="ComboBoxBackground" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="SurfaceInputBrush" />
+            <StaticResource x:Key="ComboBoxBackground" ResourceKey="SurfaceControlBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="SurfaceControlPressedBrush" />
+            <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="SurfaceControlDisabledBrush" />
             <StaticResource x:Key="ComboBoxForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="InteractionHoverBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="InteractionHoverBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderControlBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
-            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceInputBrush" />
-            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
+            <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForegroundPointerOver" ResourceKey="InteractionTextBrush" />
+            <StaticResource x:Key="ComboBoxDropDownGlyphForegroundPressed" ResourceKey="InteractionTextBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="TextDisabledBrush" />
             <StaticResource x:Key="ComboBoxItemForeground" ResourceKey="TextPrimaryBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundPointerOver" ResourceKey="InteractionTextBrush" />
@@ -537,8 +738,8 @@
             <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="InteractionSelectedTextBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundSelectedUnfocused" ResourceKey="InteractionSelectedTextBrush" />
             <StaticResource x:Key="ComboBoxItemForegroundSelectedDisabled" ResourceKey="TextDisabledBrush" />
-            <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="InteractionHoverBrush" />
-            <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="InteractionPressedBrush" />
+            <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="SurfaceControlPressedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="InteractionSelectedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="InteractionSelectedBrush" />
             <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="InteractionSelectedBrush" />
@@ -559,10 +760,22 @@
             <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="InteractionHoverBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="InteractionHoverBrush" />
             <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="TextDisabledBrush" />
-            <!-- #269: an on switch as WinUI draws it in high contrast: Highlight, and ButtonFace under the pointer and pressed. -->
+            <!--
+                An on switch in high contrast (#269; design system v2): Highlight, with HighlightText for the knob, on every state
+                (a track is a shape, not a text fill, so it does not invert on hover); GrayText when disabled, with the Window colour for its knob.
+            -->
             <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{ThemeResource SystemColorHighlightColor}" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemColorButtonFaceColor}" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchStrokeOnDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnDisabled" Color="{ThemeResource SystemColorWindowColor}" />
 
             <!-- The editor (ADR-017): a link in the system's hyperlink colour, code with no fill. -->
             <StaticResource x:Key="TextLinkColor" ResourceKey="SystemColorHotlightColor" />

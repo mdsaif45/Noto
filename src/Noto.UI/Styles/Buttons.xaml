@@ -13,10 +13,17 @@
           Normal            the role's rest fill
           PointerOver       hover fill, InteractionText
           Pressed           pressed fill, InteractionText
-          Disabled          disabled text and border
+          Disabled          disabled text (and, on the filled button, SurfaceControlDisabled)
           Checked (toggle)  the selected fill and text, the same "this is on"
                             a selected row shows
           Focused           the two-tone ring, keyboard focus only
+
+        Hover and pressed are a step on a ladder chosen by the surface the button
+        sits on (colour.md section 2): the filled button is on the control ladder
+        (SurfaceControl, Hover, Pressed), a step from rest in Dark as in Light; the
+        subtle button and the icon buttons are transparent on the sidebar, so they
+        keep the Interaction ladder, which is a step from the sidebar. Disabled
+        never sets a border.
 
         Still ONE button role and no primary/secondary hierarchy: nobody has
         decided one, and no surface needs it yet (ADR-011 rule 4). The subtle
@@ -33,7 +40,7 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="FolderPaneButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{ThemeResource SurfaceInputBrush}" />
+        <Setter Property="Background" Value="{ThemeResource SurfaceControlBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
@@ -81,29 +88,29 @@
 
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlHoverBrush}" />
                                         <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
 
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlPressedBrush}" />
                                         <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
 
                                 <!--
-                                    Disabled dims the text only: the fill and the
-                                    border stay as they are at rest, so the
-                                    button keeps its shape (a subtle button
-                                    stays borderless, an outlined one keeps its
-                                    outline) and reads as "unavailable", not
-                                    "missing". A disabled border in the text
-                                    colour made a quiet button look outlined.
+                                    Disabled dims the text and moves the fill one
+                                    step down the control ladder
+                                    (SurfaceControlDisabled), and leaves the border
+                                    as it was: a disabled button keeps its shape
+                                    (the border was TextDisabled, which grew an
+                                    outline on a subtle button).
                                 -->
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
                                         <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
@@ -129,13 +136,87 @@
     </Style>
 
     <!--
-        The subtle button: the same template and states, no rest fill and no
-        border. Its hover and pressed fills still show, so it is visibly a
-        control the moment the pointer reaches it.
+        The subtle button: the same states, no rest fill and no border. Its hover and
+        pressed fills still show, so it is visibly a control the moment the pointer
+        reaches it. It is transparent on the sidebar, so its steps are the
+        Interaction ladder's (a step from the sidebar); the control ladder's
+        SurfaceControlHover is #F1F1F1 on a #F3F3F3 sidebar in Light, no step at all.
+        Disabled dims the text only: there is no fill or border to keep.
     -->
     <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource FolderPaneButtonStyle}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}">
+
+                        <ContentPresenter x:Name="Content"
+                                          Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+                        <!-- Over the content, so it stays visible on the hover
+                             and pressed fills. -->
+                        <Border x:Name="FocusRing"
+                                BorderBrush="{ThemeResource BorderFocusBrush}"
+                                BorderThickness="{StaticResource BorderThicknessFocus}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0">
+                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                                    BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                        </Border>
+
+                        <VisualStateManager.VisualStateGroups>
+
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="FocusRing.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+
+                                <VisualState x:Name="PointerFocused" />
+                            </VisualStateGroup>
+
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!--
@@ -247,15 +328,15 @@
 
                                 <VisualState x:Name="CheckedPointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedBrush}" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedHoverBrush}" />
                                         <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
 
                                 <VisualState x:Name="CheckedPressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedPressedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
 

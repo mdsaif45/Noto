@@ -832,7 +832,8 @@
             <!--
                 F2 (#145): the drawer's own edge, drawn on the drawer so it slides with it: a 1 px border on the inner
                 edge, the top and the bottom, round the inner corners (MainWindow.ShapeDrawer sets the side). The
-                window has no frame of its own, which would show where the drawer is going before it arrives. It is the topmost
+                window has no frame of its own, which would show where the drawer is going before it arrives. Drawn in BorderEdge, its own
+                key (2.2:1 on the sidebar, a stronger edge than BorderSubtle's 1.2 to 1.4), so it holds against a wallpaper. It is the topmost
                 child (Canvas.ZIndex): the surfaces made in code (Search, Recycle Bin, Welcome, the picture stage) are added
                 to this grid after it and would otherwise paint over it below the header.
             -->
@@ -840,7 +841,7 @@
                 x:Name="DrawerEdge"
                 Grid.RowSpan="2"
                 Canvas.ZIndex="100"
-                BorderBrush="{ThemeResource BorderSubtleBrush}"
+                BorderBrush="{ThemeResource BorderEdgeBrush}"
                 IsHitTestVisible="False"
                 AutomationProperties.AccessibilityView="Raw" />
         </Grid>
