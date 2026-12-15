@@ -114,6 +114,12 @@ format or behavior. Breaking changes are always called out explicitly.
 - The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
   section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
   (ADR-024) (#343).
+- Noto's own blue is now the accent, in Light and Dark, instead of the Windows accent: a switch that is on, the selected
+  row's pill and a focused text field's border are blue even when the Windows accent is grey. A theme file that sets
+  `accent` still wins. Text fields and drop-downs have a visible outline, disabled text is easier to read in Light,
+  and buttons and drop-downs show a visible hover and pressed fill in Dark (they were the same grey as at rest). The
+  drawer's edge is drawn in a stronger colour. High Contrast still uses only your Windows colours.
+- A disabled button no longer grows a border (design system v2, colour and state ladder).
 
 ### Fixed
 

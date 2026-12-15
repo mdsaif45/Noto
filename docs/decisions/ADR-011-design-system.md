@@ -432,6 +432,26 @@ value is a token; nothing here adds a literal.
 - The six switch keys WinUI animates as colours stay colour aliases; a theme
   writes their values instead (ADR-023's amendment).
 
+**2026-12-15 — design system v2, slice V2: Noto's own blue is the accent (D9).**
+
+- **Supersedes the 2026-10-19 accent amendment** (*the selection indicator is the user's system accent … No Noto accent colour
+  exists*) and the 2026-11-25 line that an on switch takes the accent through `SelectionIndicator`. Noto's own blue is the default
+  accent in Light and Dark: `AccentFill` (#0F6CBD Light, #2D6EF5 Dark) behind `TextOnAccent`, `AccentForeground` and
+  `SelectionIndicator` as ink (#0F6CBD, #60A5FA). No brush in Light or Dark names a `SystemAccentColor*` shade any more. On the
+  owner's PC the Windows accent is grey, so a switch that was on and a selected row read grey; a fixed accent is measured.
+  A theme file that sets `accent` still wins (ADR-023). Windows' accent as an opt-in setting is later work (#368). In high contrast
+  the accent is Highlight (fill) and Hotlight (ink): the system's colours.
+- **A colour and state ladder.** The control ladder (`SurfaceControl`, `…Hover`, `…Pressed`, `…Disabled`) a button or
+  drop-down is filled with, so hover and pressed are a step from rest in Dark as in Light; `SurfaceFloating`; the border ladder
+  (Subtle, Control 3:1, Strong, Elevated, Edge, Focus); text on a fill (`TextOnAccent`, `TextOnDanger`) and the selection fill
+  (`TextSelection`); a fixed red `DangerFill`. `TextDisabled` and Dark's `BorderSubtle` change value. The Borders row of the
+  token table is Subtle, Control, Strong, Elevated, Edge, Focus; the accent row is the `AccentFill*` and `AccentForeground`
+  family, not four tokens.
+- **A text field's focused border** is `AccentForeground`, and its selection `TextSelection`, through `TextControlBorderBrushFocused`
+  and `TextControlSelectionHighlightColor`; the focus ring on a button stays the neutral two-tone (D-D). The field's accent
+  *underline* in WinUI's own template is unchanged (a gradient brush).
+- The spec is `docs/architecture/design-system-v2/colour.md`; `DesignContrastGuardTests` holds every ratio it states.
+
 ---
 
 ## Alternatives rejected
