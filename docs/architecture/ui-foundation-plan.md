@@ -195,8 +195,9 @@ constructs a literal, opts out of the system; section 7 makes that fail the buil
 - **Semantic roles** are the public vocabulary: surfaces, text (add Tertiary and OnAccent), borders (add Default and
   Strong), interaction overlays (from #332), status (Success, Warning, Danger, Info as text, surface and border), and
   the six-colour note palette.
-- **Accent stays the Windows accent** (the 2026-10-19 amendment); the ADR table row for four accent tokens is updated
-  to say so rather than implying tokens that do not exist. A user accent colour is a separate candidate (#368).
+- **Accent is Noto's own blue** (owner decision 2026-12-15, design system v2 D9; it supersedes the 2026-10-19 amendment
+  that kept the Windows accent): one fixed accent in Light and Dark, measured for contrast. A theme file that sets
+  `accent` still wins (ADR-023). Following the Windows accent as an option is a separate candidate (#368).
 - **Note palette:** keep six keys; align the ADR's `note1` to `note6` wording with the real `NoteNTintBrush` and
   `NoteNMarkerBrush` pair; replace the six near-identical card visual states with one parametrised template if it can
   be done safely.
