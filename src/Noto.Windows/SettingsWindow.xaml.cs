@@ -61,6 +61,11 @@ public sealed partial class SettingsWindow : Window
 
         AppWindow.Closing += OnClosing;
         Activated += OnActivated;
+
+        // The caption is DWM's, drawn from Windows' app mode: it follows the page's theme once the page has resolved it
+        // (the first load and every theme change, a high-contrast switch included).
+        SettingsContent.Loaded += (_, _) => SyncCaption();
+        SettingsContent.ActualThemeChanged += (_, _) => SyncCaption();
     }
 
     /// <summary>The window, for the platform layer: its presence, and the recorder's owner.</summary>
@@ -95,13 +100,29 @@ public sealed partial class SettingsWindow : Window
     internal void Reveal()
     {
         AppWindow.Show();
+        SyncCaption();
         _ = WindowActivation.BringToForeground(Handle);
         Activate();
         FocusPages();
     }
 
     /// <summary>The user's theme, on the page: a solid, token background in it, and the dialogs it opens follow it.</summary>
-    internal void ApplyTheme(ElementTheme theme) => SettingsContent.RequestedTheme = theme;
+    internal void ApplyTheme(ElementTheme theme)
+    {
+        SettingsContent.RequestedTheme = theme;
+        SyncCaption();
+    }
+
+    /// <summary>The caption in the page's own surface, light or dark as the page is; Windows' own colours in high contrast.</summary>
+    private void SyncCaption()
+    {
+        bool highContrast = new global::Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+
+        if (SettingsContent.SurfaceColor is { } surface)
+        {
+            WindowChrome.Apply(Handle, SettingsContent.ActualTheme == ElementTheme.Dark, highContrast, surface);
+        }
+    }
 
     /// <summary>Puts the window where the placement says, at no smaller than the minimum.</summary>
     internal void Place(SettingsWindowPlace place, int minWidthPx, int minHeightPx)

@@ -426,28 +426,6 @@
                                         x:Name="ThemeFileText"
                                         Text="Noto's own colours."
                                         Style="{StaticResource SettingDescriptionStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
-                                        <Button
-                                            x:Name="InstallThemeButton"
-                                            Style="{StaticResource SettingSubtleButtonStyle}"
-                                            Content="Install theme…"
-                                            Click="OnInstallThemeClick"
-                                            AutomationProperties.Name="Install a theme file" />
-                                        <Button
-                                            x:Name="RevealThemeButton"
-                                            Style="{StaticResource SettingSubtleButtonStyle}"
-                                            Content="Show in Explorer"
-                                            IsEnabled="False"
-                                            Click="OnRevealThemeClick"
-                                            AutomationProperties.Name="Show the theme's file in Explorer" />
-                                        <Button
-                                            x:Name="RemoveThemeButton"
-                                            Style="{StaticResource SettingSubtleButtonStyle}"
-                                            Content="Remove"
-                                            IsEnabled="False"
-                                            Click="OnRemoveThemeClick"
-                                            AutomationProperties.Name="Remove the theme to the Windows Recycle Bin" />
-                                    </StackPanel>
                                 </StackPanel>
                                 <ComboBox
                                     x:Name="ThemeFileSetting"
@@ -456,6 +434,70 @@
                                     SelectionChanged="OnThemeFileChanged"
                                     AutomationProperties.Name="Theme"
                                     AutomationProperties.HelpText="Noto's own colours, or a theme file you installed." />
+                            </Grid>
+
+                            <!-- The theme files, one action to a row as every other action is (the buttons were three in the Theme row's label column, cut off
+                                 at a narrow window): install one, show the chosen one in Explorer, remove it. -->
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Install a theme" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Add a theme file to Noto's themes." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="InstallThemeButton"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Content="Install theme…"
+                                    Click="OnInstallThemeClick"
+                                    AutomationProperties.Name="Install a theme file" />
+                            </Grid>
+
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Show the theme file" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Open the chosen theme in Explorer." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="RevealThemeButton"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Content="Show in Explorer"
+                                    IsEnabled="False"
+                                    Click="OnRevealThemeClick"
+                                    AutomationProperties.Name="Show the theme's file in Explorer" />
+                            </Grid>
+
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Remove the theme" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Move the chosen theme to the Windows Recycle Bin." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="RemoveThemeButton"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingButtonStyle}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Content="Remove"
+                                    IsEnabled="False"
+                                    Click="OnRemoveThemeClick"
+                                    AutomationProperties.Name="Remove the theme to the Windows Recycle Bin" />
                             </Grid>
 
                             <!-- #191: how a coloured note shows its colour (F10, J23). -->

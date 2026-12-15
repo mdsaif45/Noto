@@ -150,7 +150,14 @@ public sealed class SettingsSurfaceGuardTests
         // window (#386) gets the same theme on its own solid root, when it is applied and when the window is made.
         Assert.Contains("FrameworkElement drawer = window.Drawer;", theme, StringComparison.Ordinal);
         Assert.Contains("_settingsWindow?.ApplyTheme(element);", theme, StringComparison.Ordinal);
-        Assert.Contains("internal void ApplyTheme(ElementTheme theme) => SettingsContent.RequestedTheme = theme;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.RequestedTheme = theme;", SettingsWindowCode, StringComparison.Ordinal);
+        // The caption is DWM's and follows Windows' app mode, not the page: it is told the page's theme and surface colour when the
+        // theme is applied, when the page loads or changes theme, and when the kept window is shown again.
+        string caption = Body(SettingsWindowCode, "SyncCaption");
+        Assert.Contains("WindowChrome.Apply(Handle, SettingsContent.ActualTheme == ElementTheme.Dark, highContrast, surface);", caption, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.ActualThemeChanged += (_, _) => SyncCaption();", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.Loaded += (_, _) => SyncCaption();", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("SyncCaption();\n        _ = WindowActivation.BringToForeground(Handle);", SettingsWindowCode.Replace("\r\n", "\n"), StringComparison.Ordinal);
         string opening = Body(App, "OpenSettingsWindow");
         Assert.True(Index(opening, "window.ApplyTheme(ThemeFor(_preferences.Theme));") < Index(opening, "window.Activate();"));
         Assert.Contains("internal FrameworkElement Drawer => WorkspaceContent;", Main, StringComparison.Ordinal);
@@ -600,7 +607,7 @@ public sealed class SettingsSurfaceGuardTests
         // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
         // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), the theme
         // file (#269), and the notification-area icon (TR1).
-        Assert.Equal(60, rows.Count);
+        Assert.Equal(63, rows.Count);
 
         foreach (XElement row in rows)
         {

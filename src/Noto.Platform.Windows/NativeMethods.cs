@@ -498,6 +498,12 @@ internal static unsafe partial class NativeMethods
     // A window kept off the screen while it is shown: DWM draws nothing of it (F2, #145).
     internal const int DWMWA_CLOAK = 13;
 
+    // The caption and frame DWM draws round a window with Windows' own title bar (#386): the mode its buttons and text
+    // are drawn in, and the caption's own colour. The colour needs Windows 11; Windows 10 ignores it and keeps the mode.
+    internal const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    internal const int DWMWA_CAPTION_COLOR = 35;
+    internal const int DWMWA_COLOR_DEFAULT = unchecked((int)0xFFFFFFFF);
+
     [LibraryImport("dwmapi.dll")]
     internal static partial int DwmSetWindowAttribute(nint hwnd, int dwAttribute, in int pvAttribute, int cbAttribute);
 

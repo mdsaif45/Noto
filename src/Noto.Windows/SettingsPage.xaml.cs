@@ -596,6 +596,9 @@ public sealed partial class SettingsPage : UserControl
     /// <summary>Whether a recorder is listening: it owns the keyboard, Ctrl+Enter included (#255).</summary>
     internal bool IsRecording => _recording;
 
+    /// <summary>The page's own surface colour in the theme it is in now: the Settings window's caption is drawn in it (WindowChrome).</summary>
+    internal global::Windows.UI.Color? SurfaceColor => (SettingsLayout.Background as Microsoft.UI.Xaml.Media.SolidColorBrush)?.Color;
+
     /// <summary>Stops the recorder if it is listening, as if Escape were pressed: the window lost activation, or Settings closed.</summary>
     internal void CancelRecording()
     {
