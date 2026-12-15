@@ -937,7 +937,8 @@ public sealed class SettingsSurfaceGuardTests
         // ADR-011 rule 1 (#386): the list is the list-row template under a token width, and the titles are the surface
         // title style. The only new token is the list's width.
         Assert.Equal("{StaticResource SettingsNavWidth}", (string?)PageXaml.Descendants().First(e => e.Name.LocalName == "ColumnDefinition").Attribute("Width"));
-        Assert.Contains(XDocument.Load(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")).Descendants(), e => (string?)e.Attribute(X + "Key") == "SettingsNavWidth");
+        // A Grid column width is a GridLength: an x:Double here fails to load SettingsWindow at run time (found by running it).
+        Assert.Contains(XDocument.Load(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")).Descendants(), e => e.Name.LocalName == "GridLength" && (string?)e.Attribute(X + "Key") == "SettingsNavWidth");
 
         foreach (string title in new[] { "General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About" })
         {
