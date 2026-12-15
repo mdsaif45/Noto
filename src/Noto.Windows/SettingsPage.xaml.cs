@@ -193,6 +193,7 @@ public sealed partial class SettingsPage : UserControl
             Select(LineHeightSetting, preferences.LineHeight.ToString());
             Select(ParagraphSpacingSetting, preferences.ParagraphSpacing.ToString());
             HideOnDeactivationSetting.IsOn = preferences.HideOnDeactivation;
+            DockSetting.IsOn = preferences.Dock;
             SingleClickSetting.IsOn = preferences.SingleClickOpen;
             CtrlEnterHidesSetting.IsOn = preferences.CtrlEnterHides;
             HotSideSetting.IsOn = preferences.HotSide;
@@ -427,6 +428,9 @@ public sealed partial class SettingsPage : UserControl
 
     private void OnHideOnDeactivationToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetHideOnDeactivation(HideOnDeactivationSetting.IsOn));
+
+    private void OnDockToggled(object sender, RoutedEventArgs e) =>
+        Write(p => p.SetDock(DockSetting.IsOn));
 
     private void OnCtrlEnterHidesToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetCtrlEnterHides(CtrlEnterHidesSetting.IsOn));

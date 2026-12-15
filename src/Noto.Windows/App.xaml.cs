@@ -1106,7 +1106,14 @@ public partial class App : Application
                 HideOnDeactivation = preferences.HideOnDeactivation,
             };
             _docked.AppActivationChanged += (_, e) => OnAppActivationChanged(e);
+            _docked.ReservationInvalidated += (_, _) => _coordinator?.OnReservationInvalidated();
             _coordinator.Hidden += (_, _) => TrimWhenHidden();
+
+            // #203: Dock reserves the edge while shown. A login start is hidden, so it holds nothing until the first show.
+            if (preferences.Dock)
+            {
+                _coordinator.SetDockMode(true);
+            }
 
             // #185: the edge is read again whenever Noto is hidden, the one state a reveal starts from.
             _coordinator.Hidden += (_, _) => ApplyEdgeReveal(preferences);
@@ -1706,6 +1713,10 @@ public partial class App : Application
         {
             _coordinator.HideOnDeactivation = preferences.HideOnDeactivation;
         }
+        else if (key == SettingKeys.WorkspaceDock && _coordinator is not null)
+        {
+            _coordinator.SetDockMode(preferences.Dock);
+        }
         else if (key == SettingKeys.WorkspaceSingleClickOpen && _main is not null)
         {
             _main.SingleClickOpen = preferences.SingleClickOpen;
@@ -1965,6 +1976,10 @@ public partial class App : Application
         _keepOpenHotkey?.Dispose();
         _edgePointer?.Dispose();
         _openBar?.Dispose();
+
+        // #203: Dock's strip goes back before the process ends, the mutex goes and a successor starts. A crash needs no
+        // code: the shell gives the space back (docs/research/dock-appbar-spike.md).
+        _docked?.ReleaseReservation();
 
         // Every save has run: close the database file before the mutex goes, so a successor never meets this
         // process's handle and the process never ends holding it.

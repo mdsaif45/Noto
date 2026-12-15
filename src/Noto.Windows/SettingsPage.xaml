@@ -252,6 +252,24 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
+                                    <TextBlock Text="Dock Noto to the screen edge" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Other windows resize to sit beside Noto instead of going under it. Off by default." Style="{StaticResource SettingDescriptionStyle}" />
+                                </StackPanel>
+                                <ToggleSwitch
+                                    x:Name="DockSetting"
+                                    Grid.Column="1"
+                                    Style="{StaticResource SettingToggleSwitchStyle}"
+                                    Toggled="OnDockToggled"
+                                    AutomationProperties.Name="Dock Noto to the screen edge"
+                                    AutomationProperties.HelpText="Other windows resize to sit beside Noto instead of going under it. Off by default." />
+                            </Grid>
+
+                            <Grid Style="{StaticResource SettingRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
                                     <TextBlock Text="Escape key" Style="{StaticResource SettingLabelStyle}" />
                                 </StackPanel>
                                 <ComboBox

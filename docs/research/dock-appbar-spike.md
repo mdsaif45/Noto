@@ -40,5 +40,15 @@ holds the process (about 12 s here).
 
 ## What it means for ADR-007
 
-ADR-007 §4 is not amended yet: the two-monitor half comes first, as #153 asks. If it agrees, *Dock* can be offered as a
+ADR-007 §4 was not amended when this was run (it is now: see the follow-up below). The two-monitor half was to come first, as #153 asks; if it agreed, *Dock* could be offered as a
 mode beside *Keep Noto open*, off by default (#203).
+
+## Follow-up (2026-12-15): Noto implements Dock mode
+
+[ADR-007 §4](../decisions/ADR-007-window-presentation.md) is now amended, and Noto itself implements *Dock* as an
+opt-in mode (*Settings > Sidebar > Dock Noto to the screen edge*, off by default; #203). It is built and unit-tested, and
+**not runtime-validated**.
+
+The two-monitor half of this spike is **still not run**: it needs the desktop preflight and a second display. Until it
+is, the one-display result above is all the evidence there is, and the ADR lists what else stays unverified (Windows 10,
+mixed DPI, an auto-hiding taskbar, a real full-screen game, Noto's own exit timing while docked, an update while docked).

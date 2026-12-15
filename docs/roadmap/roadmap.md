@@ -76,7 +76,7 @@ M1  Core Note Engine    implemented: notes, folders, tags, markdown, search, pic
 M2  Workspace           implemented and validated on one display; exclusive
                         full-screen is a documented limit (#186, code in #287, run
                         against a test application only); open: multi-monitor and
-                        mixed DPI (#30), a dock that reserves space (#203)           MOSTLY DONE
+                        mixed DPI (#30), a dock that reserves space (#203, built, not run)  MOSTLY DONE
 M3  Parity              215 of 264 rows [x]; 145 of 147 MUSTs (A8 and A18 partial)   IN PROGRESS
 M4  Hardening           the v0.1 performance and stability campaign is run; open: the
                         hand accessibility check (#161), Windows 10 22H2 (#32), the

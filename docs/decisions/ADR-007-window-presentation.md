@@ -69,7 +69,7 @@ Whole-window ghost mode works and is the feature users actually want. Two rules:
 
 ### 4. Edge docking — a snapped topmost window, not an AppBar
 
-**Do not use `SHAppBarMessage`.**
+**Do not use `SHAppBarMessage`** for the default docking. *(Amended 2026-12-15: Dock mode, below, uses it as an opt-in.)*
 
 The failure mode is severe: if Noto crashes without sending `ABM_REMOVE`, the
 reserved desktop work area **persists until the user logs off**. The user is
@@ -78,6 +78,66 @@ known per-monitor DPI defects.
 
 Instead: a topmost window positioned against the monitor's work area, with
 slide-in and auto-hide implemented by Noto.
+
+#### Dock mode — an opt-in reservation (amended 2026-12-15, #203)
+
+**The default is unchanged: the floating, snapped, topmost window above.** An off-by-default setting, *Settings >
+Sidebar > Dock Noto to the screen edge* (`workspace.dock`), makes Noto reserve its edge as an application desktop
+toolbar (`ABM_NEW`, `ABM_QUERYPOS`, `ABM_SETPOS`, `ABM_REMOVE`), so maximised windows sit beside Noto instead of under
+it. Nothing else in this ADR changes for a user who does not turn it on.
+
+**Why the rejection is lifted for the opt-in.** The risk this section named (a strip that stays until sign-out after a
+crash) was measured in #153 (`docs/research/dock-appbar-spike.md`), on one display, Windows 11 10.0.26300: Windows gave
+the space back by itself within 0.1 to 12.3 s however the process ended (clean `ABM_REMOVE`, killed from outside,
+`FailFast`, exit without `ABM_REMOVE`). That is evidence about the platform on that machine, not a guarantee, which is
+why it is an opt-in and the default is not changed.
+
+**Not yet verified, and not claimed.** Two monitors (a strip on the second display, a display disconnected while
+docked: #153's other half, which needs the desktop preflight and a second display); Windows 10 (#32); mixed DPI (#30);
+a real auto-hiding taskbar; a real full-screen game; the timing of Noto's own `TerminateProcess` exit (`ProcessEnd`)
+while docked; a Velopack update while docked. The slice is implemented and unit-tested, and **not runtime-validated**.
+
+**Decisions.**
+
+1. **A stored setting**, `workspace.dock`, default off, read at launch and applied at once when changed (the path of
+   `workspace.hide-on-deactivation`), not session-only state like Keep Noto open. Settings has no command handler, so
+   it is exempt from the dispatcher rule.
+2. **The row** is *Dock Noto to the screen edge*, described as *Other windows resize to sit beside Noto instead of
+   going under it. Off by default.* The label is the UIA name and the description its help text, with the same strings.
+3. **The strip is held only while the workspace window is shown.** A show, a launch or a re-dock reserves (`ABM_QUERYPOS`,
+   then `ABM_SETPOS`, then the window moves to the rectangle granted, through the same own-move path as any dock). A
+   hide, after the exit animation has completed and the window is actually hidden, sends `ABM_REMOVE`. Every way of
+   hiding (tray Hide, `Ctrl+W`, the hotkey while in front, Escape) therefore keeps working and releases the strip; the
+   next show takes it again. A `--login` start stays hidden (ADR-015), so nothing is reserved until the first show.
+4. **Dock stops hide-on-deactivation hiding the window**: the coordinator treats Dock as it treats Pin and the print
+   hold. Everything else about hiding is unchanged.
+5. **The dock area.** Once Noto holds a strip, the work area shrinks by Noto's own width, and docking against it would
+   shrink or shift Noto on every re-dock. Every placement and width clamp therefore uses the *dock area*: the monitor
+   work area with Noto's own reservation added back on the docked edge (`DockArea`, a pure function). It is used by
+   `DockGeometry.VisibleBounds`, `OuterBounds`, `ResizedOuterBounds`, `DockedWindow.GuardTarget` and so by
+   `WorkspaceWidth.Clamp`; the maximum width (half the area, ceiling 900 DIPs) is half the dock area, not of what is
+   left. It gives the same area whether or not the shell has already shrunk the work area.
+6. **The shell is spoken to in one thin class** (`AppBarReservation`); the rectangles are pure and tested
+   (`AppBarGeometry`): the request is the display's height at the wanted width on its edge, and the grant keeps the
+   width and gives up only the inner side of what `ABM_QUERYPOS` returns. All in per-monitor physical pixels.
+7. **Messages.** The window subclass handles the appbar callback (`ABN_POSCHANGED` re-takes the strip), `WM_DISPLAYCHANGE`
+   and `WM_DPICHANGED` (re-take it when held) and the end of a resize drag; the work is posted to the UI thread and
+   coalesced, never done in the window procedure. `ABN_FULLSCREENAPP` is only logged in this slice. The position guard
+   (`WM_WINDOWPOSCHANGING`) is unchanged: a move by the shell or another process is sent back to the strip, and Noto's
+   own moves pass it through `MoveOwn`.
+8. **Changing the side while docked** (the setting or the change-side chord) gives the old edge's strip back and
+   reserves the new edge.
+9. **Exit.** `ABM_REMOVE` runs on every normal exit through `ReleaseResources`, which every end of the process goes
+   through (the window's Closed, so Alt+F4, the tray's Quit, the session's end and a restart; the startup-failure and
+   failure paths), before the single-instance claim is let go and before a successor starts; it is also sent when the
+   window is destroyed. It is idempotent and does not throw. A crash needs no code: the shell gives the space back
+   (#153). A source guard test holds this.
+10. **Turning the setting off while docked** gives the strip back at once and re-docks to the plain work area; turning it
+    on while shown reserves at once.
+11. **Out of this slice, as follow-ups:** a header button, a tray item, an in-app chord and a global chord for Dock;
+    stepping aside for a full-screen application (`ABN_FULLSCREENAPP`). Hot Side and the Open Bar are unchanged; the
+    Open Bar is shown only while Noto is hidden (`ApplyOpenBar` on every hide and show), which is also when no strip is
+    held, so the two never meet. Nothing new is drawn; the drawer's slide stays inside the window rectangle.
 
 #### The frame inset — measured, not theoretical
 
@@ -1103,6 +1163,8 @@ Revisit if:
 - the ADR-001 validation gate fails and Noto moves to WPF, in which case items
   2 and 3 change substantially — WPF supports both natively
 
-Do **not** reintroduce `SHAppBarMessage` or `SetLayeredWindowAttributes`
-because they look like the standard approach. They were evaluated and rejected
-for specific, recorded reasons.
+Do **not** reintroduce `SetLayeredWindowAttributes` because it looks like the
+standard approach. It was evaluated and rejected for specific, recorded reasons.
+`SHAppBarMessage` is used only for the opt-in Dock mode (§4, amended 2026-12-15);
+do not make it the default or reach for it elsewhere without the evidence listed
+there as not yet verified.

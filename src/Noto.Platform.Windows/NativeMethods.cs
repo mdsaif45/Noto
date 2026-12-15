@@ -900,4 +900,28 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool UnhookWinEvent(nint hWinEventHook);
+
+    // Dock mode (#203, ADR-007 §4): the screen edge reserved as an application desktop toolbar.
+    internal const uint ABM_NEW = 0;
+    internal const uint ABM_REMOVE = 1;
+    internal const uint ABM_QUERYPOS = 2;
+    internal const uint ABM_SETPOS = 3;
+    internal const uint ABE_LEFT = 0;
+    internal const uint ABE_RIGHT = 2;
+    internal const nint ABN_FULLSCREENAPP = 2;
+    internal const nint ABN_POSCHANGED = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct APPBARDATA
+    {
+        public uint cbSize;
+        public nint hWnd;
+        public uint uCallbackMessage;
+        public uint uEdge;
+        public RECT rc;
+        public nint lParam;
+    }
+
+    [LibraryImport("shell32.dll")]
+    internal static partial nuint SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
 }

@@ -12,6 +12,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
+  is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
+  hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
+  turning it off, takes effect at once. Built and tested, not yet run on a second monitor or Windows 10 (#203).
 - Settings › Help › *About Noto* shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
   on the clipboard for a bug report, and *Logs* has *Open logs folder*, which shows the folder in Explorer. Before Noto
   has logged anything there is no folder, and it says so instead of making one (#315).

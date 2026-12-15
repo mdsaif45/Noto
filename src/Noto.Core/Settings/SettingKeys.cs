@@ -345,6 +345,18 @@ public static class SettingKeys
         new("workspace.hide-on-deactivation", true);
 
     /// <summary>
+    /// Whether the shown workspace reserves its screen edge as an application desktop toolbar, so other windows
+    /// resize to sit beside it instead of going under it (Dock mode, #203; ADR-007 §4).
+    /// </summary>
+    /// <remarks>
+    /// Default off: the floating, snapped window stays what Noto is. Unlike Keep Noto open it is stored, so a start
+    /// keeps what the user chose. Taken at once, shown or not; the strip is held only while the window is shown, so
+    /// a hide gives it back and the next show takes it again. Dock also stops hide-on-deactivation hiding the window.
+    /// </remarks>
+    public static readonly SettingKey<bool> WorkspaceDock =
+        new("workspace.dock", false);
+
+    /// <summary>
     /// Whether one click opens a folder or a note (parity J7, C4); otherwise a
     /// double click does.
     /// </summary>
@@ -710,6 +722,7 @@ public static class SettingKeys
         WorkspaceEscape,
         WorkspaceCtrlEnterHides,
         WorkspaceHideOnDeactivation,
+        WorkspaceDock,
         WorkspaceSingleClickOpen,
         WorkspaceOpenLastFolder,
         WorkspaceRecentFolders,

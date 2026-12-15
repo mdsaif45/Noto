@@ -1,0 +1,208 @@
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using Xunit;
+
+namespace Noto.Windows.Tests;
+
+/// <summary>
+/// Dock mode (#203, ADR-007 §4), held in the source: the strip is released on every normal way out of the process and
+/// whenever the window is hidden, only the one platform class talks to the shell about it, and the Open Bar never
+/// shows while Noto is. What the shell does with a real strip is not proved here: the desktop runs need a preflight.
+/// </summary>
+public sealed class DockModeGuardTests
+{
+    private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
+    private static readonly string App = Code(Path.Join(Windows, "App.xaml.cs"));
+    private static readonly string Coordinator = Code(Path.Join(Windows, "WindowCoordinator.cs"));
+    private static readonly string Platform = Path.GetDirectoryName(SourcePath("src", "Noto.Platform.Windows", "DockedWindow.cs"))!;
+
+    // ---------------------------------------------------------------- every exit releases the strip
+
+    [Fact]
+    public void The_strip_is_released_before_the_instance_is_let_go_and_before_a_restart()
+    {
+        string release = Body(App, "ReleaseResources");
+        int strip = release.IndexOf("_docked?.ReleaseReservation();", StringComparison.Ordinal);
+
+        Assert.True(strip >= 0, "ReleaseResources must release the Dock strip.");
+        Assert.True(strip < release.IndexOf("_database?.Release();", StringComparison.Ordinal));
+        Assert.True(strip < release.IndexOf("_ownership?.Dispose();", StringComparison.Ordinal));
+        Assert.True(strip < release.IndexOf("Relaunch.Start(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_way_the_process_ends_goes_through_that_release()
+    {
+        // The window's Closed (Alt+F4, the taskbar, the tray's Quit, the session ending, a restart): release, then end.
+        Assert.Matches(@"_window\.Closed \+= \(_, _\) =>\s*\{\s*ReleaseResources\(\);[\s\S]*?ProcessEnd\.Now\(0\);", App);
+
+        // The failure paths: a startup that stops, and a failure at run time.
+        Assert.Matches(@"ReleaseResources\(\);\s*Environment\.Exit\(StartupFailedExitCode\);", App);
+        Assert.Matches(@"BeginShutdownOnce\(\);\s*ReleaseResources\(\);", Body(App, "ExitAfterFailure"));
+
+        // Quit and the session's end both close the window, which is Closed above; neither ends the process itself.
+        Assert.Contains("WindowClose.Request(_windowHandle);", Body(App, "Quit"), StringComparison.Ordinal);
+        Assert.Contains("WindowClose.Post(_windowHandle);", Body(App, "OnSessionEnded"), StringComparison.Ordinal);
+        Assert.DoesNotContain("ProcessEnd.Now", Body(App, "OnSessionEnded"), StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(App, @"ProcessEnd\.Now\("));
+
+        // The strip is also released when the window is destroyed, whatever ended it.
+        Assert.Contains("_reservation.Remove();", Body(Code(Path.Join(Platform, "DockedWindow.cs")), "OnDestroy"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_hide_gives_the_strip_back_where_the_window_is_hidden_and_nowhere_else_hides_it()
+    {
+        Assert.Matches(@"window\.AppWindow\.Hide\(\);\s*docked\.ReleaseReservation\(\);", Body(Coordinator, "HideWindow"));
+        Assert.Equal(1, Regex.Count(Coordinator, @"AppWindow\.Hide\(\)"));
+        Assert.Equal(2, Regex.Count(Coordinator, @"HideWindow\(\);\s*Hidden\?\.Invoke"));
+    }
+
+    [Fact]
+    public void An_edge_change_gives_the_old_strip_back_and_a_shown_window_takes_the_new_one()
+    {
+        string platform = Code(Path.Join(Platform, "DockedWindow.cs"));
+
+        Assert.Matches(@"_reservation\.Remove\(\);\s*Edge = edge;", Body(platform, "ChangeEdge"));
+        Assert.Matches(@"docked\.ChangeEdge\(edge\);[\s\S]*?Redock\(\);", Body(Coordinator, "ChangeEdge"));
+        Assert.Contains("? docked.ReserveOuterBounds(widthDip)", Body(Coordinator, "Redock"), StringComparison.Ordinal);
+    }
+
+    // ---------------------------------------------------------------- the rules of the mode
+
+    [Fact]
+    public void Dock_stops_a_loss_of_activation_hiding_the_window_and_only_that()
+    {
+        Assert.Contains("HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen && !_dockMode,", Coordinator, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Turning_it_off_gives_the_strip_back_at_once_and_on_takes_it_at_once()
+    {
+        string body = Body(Coordinator, "SetDockMode");
+
+        Assert.Matches(@"if \(!on\)\s*\{\s*docked\.ReleaseReservation\(\);\s*\}\s*bool shown = IsShown\(\);\s*if \(shown\)\s*\{\s*Redock\(\);", body);
+    }
+
+    [Fact]
+    public void A_login_start_holds_nothing_until_it_is_shown()
+    {
+        // Dock is applied after the window exists, and a hidden window is never re-docked by it.
+        Assert.Matches(@"if \(preferences\.Dock\)\s*\{\s*_coordinator\.SetDockMode\(true\);", App);
+        Assert.Contains("private bool IsShown() => WindowActivation.PresenceOf(handle) is WorkspacePresence.Foreground or WorkspacePresence.Background;", Coordinator, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Notifications_from_the_shell_are_posted_to_the_ui_thread_and_coalesced()
+    {
+        Assert.Contains("_docked.ReservationInvalidated += (_, _) => _coordinator?.OnReservationInvalidated();", App, StringComparison.Ordinal);
+
+        string body = Body(Coordinator, "OnReservationInvalidated");
+
+        Assert.Contains("_reservationRefreshQueued", body, StringComparison.Ordinal);
+        Assert.Contains("window.DispatcherQueue.TryEnqueueGuarded(", body, StringComparison.Ordinal);
+
+        // The window procedure answers the shell's callback, a display or DPI change and the end of a resize.
+        string platform = Code(Path.Join(Platform, "DockedWindow.cs"));
+        Assert.Contains("msg == AppBarReservation.CallbackMessage", platform, StringComparison.Ordinal);
+        Assert.Matches(@"case NativeMethods\.WM_DISPLAYCHANGE:\s*case NativeMethods\.WM_DPICHANGED:\s*self\.OnReservationInvalidated\(\);", platform);
+        Assert.Matches(@"ABN_FULLSCREENAPP\)\s*\{\s*Trace\.WriteLine\(", Body(platform, "OnAppBarNotification"));
+    }
+
+    // ---------------------------------------------------------------- the shell is talked to in one place
+
+    [Fact]
+    public void Only_the_reservation_class_calls_the_shell_about_the_strip()
+    {
+        var callers = Directory.EnumerateFiles(Platform, "*.cs")
+            .Concat(Directory.EnumerateFiles(Windows, "*.cs"))
+            .Where(f => File.ReadAllText(f).Contains("SHAppBarMessage(", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .Order()
+            .ToList();
+
+        Assert.Equal(["AppBarReservation.cs", "NativeMethods.cs"], callers);
+        Assert.Contains("hWnd = hwnd,", Code(Path.Join(Platform, "AppBarReservation.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Remove_is_idempotent_and_cannot_throw()
+    {
+        string reservation = Code(Path.Join(Platform, "AppBarReservation.cs"));
+        string remove = Body(reservation, "Remove");
+
+        Assert.Matches(@"if \(!_registered\)\s*\{\s*return;\s*\}\s*_registered = false;", remove);
+        Assert.DoesNotContain("throw", remove, StringComparison.Ordinal);
+    }
+
+    // ---------------------------------------------------------------- the Open Bar and Dock
+
+    [Fact]
+    public void The_open_bar_is_shown_only_while_noto_is_hidden_so_it_never_meets_the_strip()
+    {
+        Assert.Contains(
+            "bool hidden = WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;",
+            Body(App, "ApplyOpenBar"),
+            StringComparison.Ordinal);
+        Assert.Contains("_coordinator.Hidden += (_, _) => ApplyOpenBar(preferences);", App, StringComparison.Ordinal);
+        Assert.Contains("_coordinator.Shown += (_, _) => ApplyOpenBar(preferences);", App, StringComparison.Ordinal);
+    }
+
+    // ---------------------------------------------------------------- the row
+
+    [Fact]
+    public void The_setting_row_says_the_same_thing_as_its_name_and_help_text()
+    {
+        XDocument page = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        XElement toggle = page.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "DockSetting");
+
+        const string label = "Dock Noto to the screen edge";
+        const string description = "Other windows resize to sit beside Noto instead of going under it. Off by default.";
+
+        Assert.Equal(label, (string?)toggle.Attribute("AutomationProperties.Name"));
+        Assert.Equal(description, (string?)toggle.Attribute("AutomationProperties.HelpText"));
+        Assert.Contains(page.Descendants().Where(e => e.Name.LocalName == "TextBlock"), t => (string?)t.Attribute("Text") == label);
+        Assert.Contains(page.Descendants().Where(e => e.Name.LocalName == "TextBlock"), t => (string?)t.Attribute("Text") == description);
+    }
+
+    private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"^\s*//.*$", string.Empty, RegexOptions.Multiline);
+
+    private static string Body(string source, string method)
+    {
+        var declaration = Regex.Match(source, $@"(private|internal|public)( static)? [\w?<>,\s]+ {method}\(");
+        Assert.True(declaration.Success, $"Not found: {method}");
+        int open = source.IndexOf('{', declaration.Index);
+        int depth = 0;
+
+        for (int i = open; i < source.Length; i++)
+        {
+            depth += source[i] == '{' ? 1 : source[i] == '}' ? -1 : 0;
+
+            if (depth == 0)
+            {
+                return source[open..(i + 1)];
+            }
+        }
+
+        throw new InvalidOperationException($"Unbalanced body for {method}");
+    }
+
+    /// <summary>Walks up to the repository root; a guard that silently skips is worse than none.</summary>
+    private static string SourcePath(params string[] parts)
+    {
+        string relative = Path.Join(parts);
+
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            string candidate = Path.Join(directory.FullName, relative);
+
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException($"Could not locate {relative} by walking up from {AppContext.BaseDirectory}");
+    }
+}
