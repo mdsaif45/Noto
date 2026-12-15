@@ -191,7 +191,23 @@
         (Segoe Fluent Icons, Segoe MDL2 Assets on Windows 10), not a token.
     -->
     <x:Double x:Key="IconSize">16</x:Double>
+
+    <!--
+        CONTROL SIZES (design system v2, V3) — ControlHeightCompact is the one standard control height, 32: the name
+        predates the system and is pinned by NoteStackGuardTests, so it stays. ControlHeightSmall is the compact step, 28.
+        A text control sets it as MinHeight, so it grows with the text size; an icon button fixes Width and Height.
+        ButtonPadding is the horizontal room of a labelled button: no vertical padding, the height is the token's.
+    -->
     <x:Double x:Key="ControlHeightCompact">32</x:Double>
+    <x:Double x:Key="ControlHeightSmall">28</x:Double>
+    <Thickness x:Key="ButtonPadding">12,0,12,0</Thickness>
+
+    <!--
+        CONTROL RADII — a control is as round as the group it sits in (RadiusMedium, 8, owner choice #144); a part inside
+        a control, or a control that is itself inside a row (an icon button), steps down to RadiusSmall (4).
+    -->
+    <StaticResource x:Key="RadiusControl" ResourceKey="RadiusMedium" />
+    <StaticResource x:Key="RadiusInner" ResourceKey="RadiusSmall" />
 
     <!--
         SELECTION INDICATOR — the pill on the leading edge of a selected row,
@@ -220,6 +236,14 @@
     <x:String x:Key="MotionSurfaceDuration">ControlFastAnimationDuration</x:String>
     <x:String x:Key="MotionEasing">ControlFastOutSlowInKeySpline</x:String>
     <x:Double x:Key="MotionSurfaceDistance">16</x:Double>
+
+    <!--
+        A state's colour fade (V3): rest, hover and pressed cross-fade over Faster, 83 ms, WinUI's own number
+        (ControlFasterAnimationDuration, the key MotionDrawerExitDuration names). A style cannot see WinUI's key from
+        this dictionary (a reference inside a merged dictionary does not reach a sibling), so the same value is spelled
+        once here and a guard holds the two equal. A colour fade is not movement, so MotionPlan does not gate it.
+    -->
+    <x:String x:Key="MotionStateDuration">0:0:0.083</x:String>
 
     <!-- Inset from the row's edge, inside the focus ring: a selected row that has focus still shows its pill (measured,
          the visual refresh: at the edge, the ring's 2px stroke covered the 3px pill). -->

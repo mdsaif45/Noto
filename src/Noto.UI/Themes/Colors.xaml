@@ -195,6 +195,16 @@
             <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="#D9D9D9" />
             <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="#D5D5D5" />
 
+            <!--
+                Design system v2, slice V3 (buttons): the step a neutral button (Secondary, Subtle, Icon, the icon toggle) takes
+                under the pointer and the press, and the ink of a toggle that is on. Aliases, so a theme file that recolours
+                the brush they name recolours them. Light: the row ladder, because the control ladder's hover (#F1F1F1)
+                is no step from the #F3F3F3 sidebar a subtle button sits on.
+            -->
+            <StaticResource x:Key="ButtonHoverBrush" ResourceKey="InteractionHoverBrush" />
+            <StaticResource x:Key="ButtonPressedBrush" ResourceKey="InteractionPressedBrush" />
+            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="AccentForegroundBrush" />
+
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceInputBrush" />
@@ -445,6 +455,15 @@
             <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="#404040" />
             <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="#484848" />
 
+            <!--
+                Design system v2, slice V3 (buttons): the step a neutral button (Secondary, Subtle, Icon, the icon toggle) takes
+                under the pointer and the press, and the ink of a toggle that is on. Aliases, so a theme file that recolours
+                the brush they name recolours them. Dark: the control ladder, a step up from a control and from the sidebar alike.
+            -->
+            <StaticResource x:Key="ButtonHoverBrush" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ButtonPressedBrush" ResourceKey="SurfaceControlPressedBrush" />
+            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="AccentForegroundBrush" />
+
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceInputBrush" />
@@ -691,6 +710,15 @@
             <SolidColorBrush x:Key="DangerFillPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+            <!--
+                Design system v2, slice V3 (buttons): the step a neutral button (Secondary, Subtle, Icon, the icon toggle) takes
+                under the pointer and the press, and the ink of a toggle that is on. Aliases, so a theme file that recolours
+                the brush they name recolours them. High contrast: Highlight under HighlightText, as every hover is.
+            -->
+            <StaticResource x:Key="ButtonHoverBrush" ResourceKey="SurfaceControlHoverBrush" />
+            <StaticResource x:Key="ButtonPressedBrush" ResourceKey="SurfaceControlPressedBrush" />
+            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="InteractionSelectedTextBrush" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
