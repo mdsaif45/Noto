@@ -24,16 +24,25 @@ public sealed class DesignContrastGuardTests
     private static readonly Row[] Rows =
     [
         // Text, 4.5:1 (WCAG 1.4.3).
-        new("T1", "TextPrimaryBrush", [.. Surfaces, "SurfaceCodeBrush", "SurfaceControlBrush", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "SurfaceFloatingBrush"], 4.5, "1.4.3"),
+        new("T1", "TextPrimaryBrush", [.. Surfaces, "SurfaceCodeBrush", "SurfaceControlBrush", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "ButtonHoverBrush", "ButtonPressedBrush", "SurfaceFloatingBrush"], 4.5, "1.4.3"),
         new("T2", "TextSecondaryBrush", [.. Surfaces, "SurfaceControlBrush", "InteractionHoverBrush", "InteractionPressedBrush", "InteractionSelectedBrush", "SurfaceCardHoverBrush"], 4.5, "1.4.3"),
 
         // Secondary ink on a control's hover and pressed fills is a glyph (the drop-down's chevron before it turns InteractionText),
-        // so 3:1 (1.4.11). As text it would need 4.5, which Dark's #424242 and #4C4C4C do not give: T2c, in Debt.
-        new("T2g", "TextSecondaryBrush", ["SurfaceControlHoverBrush", "SurfaceControlPressedBrush"], 3, "1.4.11"),
-        new("T2c", "TextSecondaryBrush", ["SurfaceControlHoverBrush", "SurfaceControlPressedBrush"], 4.5, "1.4.3"),
+        // so 3:1 (1.4.11). As text it would need 4.5, which Dark's #424242 and #4C4C4C do not give (4.23 and 3.61), and the fills cannot
+        // be lowered to give it: pressed stays 1.08 above hover, and hover above rest. So no control draws secondary text
+        // there. T2c (V3) measures the ink that is drawn: every hover and pressed state of a neutral template sets InteractionText
+        // (held by Hover_and_press_set_the_text_that_belongs_on_their_fill_in_every_template), on the control ladder's fills and
+        // on the button step's.
+        new("T2g", "TextSecondaryBrush", ["SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "ButtonHoverBrush", "ButtonPressedBrush"], 3, "1.4.11"),
+        new("T2c", "InteractionTextBrush", ["SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "ButtonHoverBrush", "ButtonPressedBrush"], 4.5, "1.4.3"),
 
         // Disabled text is exempt from WCAG; the house bar is 3:1 (ADR-023's floor for a theme stays 2:1).
         new("T3", "TextDisabledBrush", [.. Surfaces, "SurfaceControlDisabledBrush"], 3, "house"),
+
+        // A disabled neutral button keeps its rest fill and only its ink dims (V3, BTN-1): Dark's rest fill is #373737, which
+        // TextDisabled (#7C7C7C, pinned by ThemePaletteTests as Noto's own palette) reads on at 2.85, under the house bar. The
+        // floor ADR-023 holds a theme's disabled text to is 2:1; this row holds that, and the report says it is under 3.
+        new("T3r", "TextDisabledBrush", ["SurfaceControlBrush"], 2, "ADR-023 floor"),
         new("T4", "TextDangerBrush", [.. Surfaces, "SurfaceControlBrush"], 4.5, "1.4.3"),
         new("T5", "TextOnAccentBrush", ["AccentFillBrush"], 4.5, "1.4.3"),
         new("T5h", "TextOnAccentHoverBrush", ["AccentFillHoverBrush", "AccentFillPressedBrush"], 4.5, "1.4.3"),
@@ -50,6 +59,9 @@ public sealed class DesignContrastGuardTests
         new("N3", "AccentFillBrush", ["SurfaceCardBrush", "SurfaceSidebarBrush"], 3, "1.4.11"),
         new("N5", "AccentForegroundBrush", [.. Surfaces, "SurfaceControlBrush", "InteractionSelectedBrush"], 3, "1.4.11"),
 
+        // The glyph of an icon toggle that is on (V3, BTN-9): the accent ink on the selected fill and its hover and press steps.
+        new("N6", "ControlSelectedGlyphBrush", ["InteractionSelectedBrush", "InteractionSelectedHoverBrush", "InteractionSelectedPressedBrush"], 3, "1.4.11"),
+
         // The drawer's edge against the sidebar and the window it is drawn on (the desktop side is a harness frame check).
         new("E1", "BorderEdgeBrush", ["SurfaceSidebarBrush", "SurfaceWindowBrush"], 2, "house, 2.2 designed"),
     ];
@@ -57,9 +69,7 @@ public sealed class DesignContrastGuardTests
     /// <summary>Rows that fail today and belong to a later slice. A row in this list that passes fails the build ("remove it"); a failing row not in it fails too.</summary>
     private static readonly (string RowId, string Slice)[] Debt =
     [
-        // V3 (button roles) decides whether TextSecondary ever draws as text on a hover or pressed fill; until then the
-        // 4.5:1 reading stays open rather than the fill being dulled (Dark #424242 and #4C4C4C: 4.2 and 3.6).
-        ("T2c", "V3"),
+        // Empty since V3: T2c moved to the ink a control draws on a hover or pressed fill (above), which passes.
     ];
 
     [Fact]
@@ -94,20 +104,25 @@ public sealed class DesignContrastGuardTests
         // S1 (BTN-3): rest to hover, and hover to pressed, are a visible step on the fill the template draws. Read from the templates,
         // so what a button shows is what is measured. A transparent button's rest is the surface it sits on: the sidebar.
         XElement buttons = Load(Path.Join(DesignSystem, "Styles", "Buttons.xaml")).Root!;
-        XElement filled = buttons.Elements(Xaml + "Style").Single(s => KeyOf(s) == "FolderPaneButtonStyle");
-        XElement subtle = buttons.Elements(Xaml + "Style").Single(s => KeyOf(s) == "SubtleButtonStyle");
-        XElement toggle = buttons.Elements(Xaml + "Style").Single(s => KeyOf(s) == "HeaderToggleButtonStyle");
+        XElement Style(string key) => buttons.Elements(Xaml + "Style").Single(s => KeyOf(s) == key);
+        XElement Template(string key) => buttons.Elements(Xaml + "ControlTemplate").Single(t => KeyOf(t) == key);
+        XElement neutral = Template("ButtonTemplate"), toggle = Template("ToggleButtonTemplate");
+        XElement primary = Template("PrimaryButtonTemplate"), destructive = Template("DestructiveButtonTemplate");
 
         (string Name, string AtRest, string Hover, string Pressed)[] ladders =
         [
-            ("filled button", Brush(Setter(filled, "Background")), Fill(filled, "PointerOver"), Fill(filled, "Pressed")),
-            ("subtle button, on the sidebar", "SurfaceSidebarBrush", Fill(subtle, "PointerOver"), Fill(subtle, "Pressed")),
+            ("secondary button", Brush(Setter(Style("SecondaryButtonStyle"), "Background")), Fill(neutral, "PointerOver"), Fill(neutral, "Pressed")),
+            ("subtle button, on the sidebar", "SurfaceSidebarBrush", Fill(neutral, "PointerOver"), Fill(neutral, "Pressed")),
             ("icon toggle, on the sidebar", "SurfaceSidebarBrush", Fill(toggle, "PointerOver"), Fill(toggle, "Pressed")),
+            ("primary button", Brush(Setter(Style("PrimaryButtonStyle"), "Background")), Fill(primary, "PointerOver"), Fill(primary, "Pressed")),
+            ("destructive button", Brush(Setter(Style("DestructiveButtonStyle"), "Background")), Fill(destructive, "PointerOver"), Fill(destructive, "Pressed")),
             ("combo box face", "ComboBoxBackground", "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed"),
             ("combo box item, in the drop-down", "SurfaceFloatingBrush", "ComboBoxItemBackgroundPointerOver", "ComboBoxItemBackgroundPressed"),
         ];
         Assert.Equal("SurfaceControlBrush", ladders[0].AtRest);
-        Assert.Equal("SurfaceControlHoverBrush", ladders[0].Hover);
+        Assert.Equal("ButtonHoverBrush", ladders[0].Hover);
+        Assert.Equal("AccentFillHoverBrush", ladders[3].Hover);
+        Assert.Equal("DangerFillHoverBrush", ladders[4].Hover);
 
         var failures = new List<string>();
         foreach (string theme in LightAndDark)
@@ -228,12 +243,9 @@ public sealed class DesignContrastGuardTests
     private static string Setter(XElement style, string property) =>
         (string?)style.Elements(Xaml + "Setter").Single(s => (string?)s.Attribute("Property") == property).Attribute("Value") ?? string.Empty;
 
-    /// <summary>The fill a style's template sets on Root in a state.</summary>
-    private static string Fill(XElement style, string state)
-    {
-        XElement template = style.Descendants(Xaml + "ControlTemplate").Single();
-        return Brush(Setters(State(template, state)).Single(s => s.Target == "Root.Background").Value);
-    }
+    /// <summary>The fill a template sets on Root in a state.</summary>
+    private static string Fill(XElement template, string state) =>
+        Brush(Setters(State(template, state)).Single(s => s.Target == "Root.Background").Value);
 
     /// <summary>The key a <c>{ThemeResource X}</c> names, or the text itself.</summary>
     private static string Brush(string? value) => Reference.Match(value ?? string.Empty) is { Success: true } match ? match.Groups[2].Value : value ?? string.Empty;

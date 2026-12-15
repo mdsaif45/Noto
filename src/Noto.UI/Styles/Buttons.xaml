@@ -3,35 +3,36 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        The buttons: ADR-011's Button, its subtle variant, and the icon button
-        and icon toggle in the workspace header.
+        The buttons (design system v2, slice V3). Five roles, each a style, and one icon toggle:
 
-        A stock WinUI Button inside a tokenised surface carries a foreign visual
-        identity, the one thing the design system exists to prevent, so each has
-        a template whose every state is a token, in Light, Dark and High
-        Contrast:
-          Normal            the role's rest fill
-          PointerOver       hover fill, InteractionText
-          Pressed           pressed fill, InteractionText
-          Disabled          disabled text (and, on the filled button, SurfaceControlDisabled)
-          Checked (toggle)  the selected fill and text, the same "this is on"
-                            a selected row shows
-          Focused           the two-tone ring, keyboard focus only
+          PrimaryButtonStyle      the accent fill and TextOnAccent, SemiBold: the one action a surface is for
+          SecondaryButtonStyle    the control fill and a hairline: every other action
+          SubtleButtonStyle       no rest fill and no border: navigation and quiet actions
+          IconButtonStyle         the subtle button as a 32px square with a 16px glyph: the header's buttons
+          DestructiveButtonStyle  the danger fill and TextOnDanger, SemiBold: an action that cannot be taken back
+                                  (the verb stays in the label, so it never rests on the red alone)
+          HeaderToggleButtonStyle the icon button that stays on: the accent glyph and the selected fill while it is on
 
-        Hover and pressed are a step on a ladder chosen by the surface the button
-        sits on (colour.md section 2): the filled button is on the control ladder
-        (SurfaceControl, Hover, Pressed), a step from rest in Dark as in Light; the
-        subtle button and the icon buttons are transparent on the sidebar, so they
-        keep the Interaction ladder, which is a step from the sidebar. Disabled
-        never sets a border.
+        A stock WinUI Button inside a tokenised surface carries a foreign visual identity, the one thing the design
+        system exists to prevent, so each family has a template whose every state is a token, in Light, Dark and High
+        Contrast. A template is written once and the roles that share its states share it:
 
-        Still ONE button role and no primary/secondary hierarchy: nobody has
-        decided one, and no surface needs it yet (ADR-011 rule 4). The subtle
-        variant is the same role with no rest fill or border, for navigation
-        that should not compete with the content it leads to: the Back buttons.
+          ButtonTemplate             Secondary, Subtle, Icon. The roles differ only in what they set at rest (fill, border,
+                                     size), so the states they share are keys of the neutral step (ButtonHover,
+                                     ButtonPressed), which is a step from a control's fill and from the sidebar alike.
+          PrimaryButtonTemplate      Primary: its states are the accent family's (AccentFillHover, AccentFillPressed).
+          DestructiveButtonTemplate  Destructive: the danger family's. A XAML template cannot take its state brushes as
+                                     parameters, so a role whose steps are another family's has its own template;
+                                     One_template_per_control_family holds that no two templates have the same states.
+          ToggleButtonTemplate       the icon toggle: the neutral step, and the selected ladder while it is on.
 
-        Every visual value is a semantic token (ADR-011 rule 1), and the
-        dictionaries consumed are merged here (rule 6).
+        The states of each: Normal, PointerOver, Pressed (a step of the role's ladder, and the ink that belongs on it),
+        Disabled, and for the toggle Checked with its hover, press and disabled, and Focused (the two-tone ring,
+        keyboard focus only; PointerFocused draws nothing, so a click leaves no ring). Disabled keeps the button's shape:
+        a neutral button only dims its ink (BTN-1), and a filled one, whose ink would not read on its fill, takes the
+        disabled fill and hairline of a Secondary button. Rest, hover and pressed cross-fade over MotionStateDuration.
+
+        Every visual value is a semantic token (ADR-011 rule 1), and the dictionaries consumed are merged here (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
@@ -39,205 +40,411 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <Style x:Key="FolderPaneButtonStyle" TargetType="Button">
+    <ControlTemplate x:Key="ButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid.BackgroundTransition>
+                <BrushTransition Duration="{StaticResource MotionStateDuration}" />
+            </Grid.BackgroundTransition>
+
+            <ContentPresenter x:Name="Content"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+            <!-- Over the content, so it stays visible on the hover and pressed fills. -->
+            <Border x:Name="FocusRing"
+                    BorderBrush="{ThemeResource BorderFocusBrush}"
+                    BorderThickness="{StaticResource BorderThicknessFocus}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Opacity="0">
+                <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                        CornerRadius="{TemplateBinding CornerRadius}" />
+            </Border>
+
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource ButtonHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource ButtonPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+
+                    <VisualState x:Name="Focused">
+                        <VisualState.Setters>
+                            <Setter Target="FocusRing.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="PointerFocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="PrimaryButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid.BackgroundTransition>
+                <BrushTransition Duration="{StaticResource MotionStateDuration}" />
+            </Grid.BackgroundTransition>
+
+            <ContentPresenter x:Name="Content"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+            <Border x:Name="FocusRing"
+                    BorderBrush="{ThemeResource BorderFocusBrush}"
+                    BorderThickness="{StaticResource BorderThicknessFocus}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Opacity="0">
+                <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                        CornerRadius="{TemplateBinding CornerRadius}" />
+            </Border>
+
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource AccentFillHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnAccentHoverBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource AccentFillPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnAccentHoverBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
+                            <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+
+                    <VisualState x:Name="Focused">
+                        <VisualState.Setters>
+                            <Setter Target="FocusRing.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="PointerFocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="DestructiveButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid.BackgroundTransition>
+                <BrushTransition Duration="{StaticResource MotionStateDuration}" />
+            </Grid.BackgroundTransition>
+
+            <ContentPresenter x:Name="Content"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+            <Border x:Name="FocusRing"
+                    BorderBrush="{ThemeResource BorderFocusBrush}"
+                    BorderThickness="{StaticResource BorderThicknessFocus}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Opacity="0">
+                <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                        CornerRadius="{TemplateBinding CornerRadius}" />
+            </Border>
+
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource DangerFillHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnDangerHoverBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource DangerFillPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnDangerHoverBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
+                            <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+
+                    <VisualState x:Name="Focused">
+                        <VisualState.Setters>
+                            <Setter Target="FocusRing.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="PointerFocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="ToggleButtonTemplate" TargetType="ToggleButton">
+        <Grid x:Name="Root"
+              Background="{TemplateBinding Background}"
+              CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid.BackgroundTransition>
+                <BrushTransition Duration="{StaticResource MotionStateDuration}" />
+            </Grid.BackgroundTransition>
+
+            <ContentPresenter x:Name="Content"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+            <Border x:Name="FocusRing"
+                    BorderBrush="{ThemeResource BorderFocusBrush}"
+                    BorderThickness="{StaticResource BorderThicknessFocus}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Opacity="0">
+                <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                        CornerRadius="{TemplateBinding CornerRadius}" />
+            </Border>
+
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource ButtonHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource ButtonPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <!--
+                        On is the selected fill and the accent glyph (BTN-9): a fill step alone is 1.02 from the hover in
+                        Light, so the glyph's colour is the cue that does not depend on it. In high contrast the glyph is
+                        HighlightText on the Highlight fill, as a selected row's text is.
+                    -->
+                    <VisualState x:Name="Checked">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource ControlSelectedGlyphBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="CheckedPointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource ControlSelectedGlyphBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="CheckedPressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource ControlSelectedGlyphBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="CheckedDisabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+
+                    <VisualState x:Name="Focused">
+                        <VisualState.Setters>
+                            <Setter Target="FocusRing.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="PointerFocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <!-- SECONDARY: the control fill and a hairline, 32 tall (MinHeight, so it grows with the text), 12px of room each side. -->
+    <Style x:Key="SecondaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{ThemeResource SurfaceControlBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
-        <Setter Property="Padding" Value="{StaticResource InputPadding}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPadding}" />
         <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="False" />
+        <Setter Property="Template" Value="{StaticResource ButtonTemplate}" />
+    </Style>
+
+    <!-- The compact step, 28 tall, inside a row or a toolbar that is itself a control height. -->
+    <Style x:Key="CompactButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusInner}" />
+    </Style>
+
+    <!--
+        SUBTLE: no rest fill and no border. Its hover and pressed fills still show, so it is visibly a control the moment the
+        pointer reaches it, on the sidebar as on a card (the neutral step is chosen for both).
+    -->
+    <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <!-- ICON: a 16px glyph in a 32px square, the subtle button's states, rounded as a part inside a row is. -->
+    <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusInner}" />
+    </Style>
+
+    <!--
+        PRIMARY: the accent fill with the text that reads on it (TextOnAccent follows the accent). One per surface.
+        The border is the fill, so the button is the size of a Secondary one.
+    -->
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource AccentFillBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextOnAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AccentFillBrush}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}" />
+    </Style>
+
+    <!--
+        DESTRUCTIVE: the danger fill. The verb is in the label and the weight is SemiBold, so the meaning never rests on
+        the red alone (WCAG 1.4.1).
+    -->
+    <Style x:Key="DestructiveButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource DangerFillBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextOnDangerBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DangerFillBrush}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="Template" Value="{StaticResource DestructiveButtonTemplate}" />
+    </Style>
+
+    <!--
+        The header's icon toggle: a 16px glyph in a 32px square, subtle at rest, and the selected fill with the accent glyph
+        while it is on, so "Keep Noto open" reads as on without relying on the fill. The glyph inherits the state's foreground.
+    -->
+    <Style x:Key="HeaderToggleButtonStyle" TargetType="ToggleButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusInner}" />
+        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="UseSystemFocusVisuals" Value="False" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid x:Name="Root"
-                          Background="{TemplateBinding Background}"
-                          BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          CornerRadius="{TemplateBinding CornerRadius}">
-
-                        <ContentPresenter x:Name="Content"
-                                          Padding="{TemplateBinding Padding}"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-
-                        <!-- Over the content, so it stays visible on the hover
-                             and pressed fills. -->
-                        <Border x:Name="FocusRing"
-                                BorderBrush="{ThemeResource BorderFocusBrush}"
-                                BorderThickness="{StaticResource BorderThicknessFocus}"
-                                CornerRadius="{TemplateBinding CornerRadius}"
-                                Opacity="0">
-                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
-                                    BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                                    CornerRadius="{TemplateBinding CornerRadius}" />
-                        </Border>
-
-                        <VisualStateManager.VisualStateGroups>
-
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-
-                                <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlHoverBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlPressedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <!--
-                                    Disabled dims the text and moves the fill one
-                                    step down the control ladder
-                                    (SurfaceControlDisabled), and leaves the border
-                                    as it was: a disabled button keeps its shape
-                                    (the border was TextDisabled, which grew an
-                                    outline on a subtle button).
-                                -->
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-
-                            <VisualStateGroup x:Name="FocusStates">
-                                <VisualState x:Name="Unfocused" />
-
-                                <VisualState x:Name="Focused">
-                                    <VisualState.Setters>
-                                        <Setter Target="FocusRing.Opacity" Value="1" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="PointerFocused" />
-                            </VisualStateGroup>
-
-                        </VisualStateManager.VisualStateGroups>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource ToggleButtonTemplate}" />
     </Style>
 
     <!--
-        The subtle button: the same states, no rest fill and no border. Its hover and
-        pressed fills still show, so it is visibly a control the moment the pointer
-        reaches it. It is transparent on the sidebar, so its steps are the
-        Interaction ladder's (a step from the sidebar); the control ladder's
-        SurfaceControlHover is #F1F1F1 on a #F3F3F3 sidebar in Light, no step at all.
-        Disabled dims the text only: there is no fill or border to keep.
+        The names the views used before the roles had names. Each is its role, so a view and the harness that finds it by
+        automation id do not change. To be removed when the Settings page moves to the role names (V7); no view outside
+        Settings names them now.
     -->
-    <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource FolderPaneButtonStyle}">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid x:Name="Root"
-                          Background="{TemplateBinding Background}"
-                          BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          CornerRadius="{TemplateBinding CornerRadius}">
-
-                        <ContentPresenter x:Name="Content"
-                                          Padding="{TemplateBinding Padding}"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-
-                        <!-- Over the content, so it stays visible on the hover
-                             and pressed fills. -->
-                        <Border x:Name="FocusRing"
-                                BorderBrush="{ThemeResource BorderFocusBrush}"
-                                BorderThickness="{StaticResource BorderThicknessFocus}"
-                                CornerRadius="{TemplateBinding CornerRadius}"
-                                Opacity="0">
-                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
-                                    BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                                    CornerRadius="{TemplateBinding CornerRadius}" />
-                        </Border>
-
-                        <VisualStateManager.VisualStateGroups>
-
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-
-                                <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-
-                            <VisualStateGroup x:Name="FocusStates">
-                                <VisualState x:Name="Unfocused" />
-
-                                <VisualState x:Name="Focused">
-                                    <VisualState.Setters>
-                                        <Setter Target="FocusRing.Opacity" Value="1" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="PointerFocused" />
-                            </VisualStateGroup>
-
-                        </VisualStateManager.VisualStateGroups>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <Style x:Key="FolderPaneButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}" />
+    <Style x:Key="HeaderButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}" />
 
     <!--
-        The header's icon button (Settings): a 16px glyph in a 32px square, the
-        same footprint as the toggle beside it, and the subtle button's states.
+        A folded card's "+ N lines" (F6, #149): the Secondary button's rest fill and border on a caption line with round
+        ends, so it reads as something to press. A caption pill is not a 32px control, so it keeps no minimum height.
     -->
-    <Style x:Key="HeaderButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
-        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
-        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
-        <Setter Property="Padding" Value="0" />
-    </Style>
-
-    <!--
-        A folded card's "+ N lines" (F6, #149): the button's rest fill and
-        border on a caption line with round ends, so it reads as something to
-        press, and every state of the button.
-    -->
-    <Style x:Key="FoldPillButtonStyle" TargetType="Button" BasedOn="{StaticResource FolderPaneButtonStyle}">
+    <Style x:Key="FoldPillButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
     </Style>
 
@@ -251,120 +458,6 @@
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
         <Setter Property="Padding" Value="{StaticResource ToolbarPadding}" />
-    </Style>
-
-    <!--
-        The header's icon toggle: a 16px glyph in a 32px square, subtle at
-        rest, and the selected fill while it is on, so "Keep Noto open" reads
-        as on without relying on the glyph. The glyph inherits the state's
-        foreground.
-    -->
-    <Style x:Key="HeaderToggleButtonStyle" TargetType="ToggleButton">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
-        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="MinWidth" Value="0" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="UseSystemFocusVisuals" Value="False" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="Root"
-                          Background="{TemplateBinding Background}"
-                          CornerRadius="{StaticResource RadiusSmall}">
-
-                        <ContentPresenter x:Name="Content"
-                                          Padding="{TemplateBinding Padding}"
-                                          Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-
-                        <Border x:Name="FocusRing"
-                                BorderBrush="{ThemeResource BorderFocusBrush}"
-                                BorderThickness="{StaticResource BorderThicknessFocus}"
-                                CornerRadius="{StaticResource RadiusSmall}"
-                                Opacity="0">
-                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
-                                    BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                                    CornerRadius="{StaticResource RadiusSmall}" />
-                        </Border>
-
-                        <VisualStateManager.VisualStateGroups>
-
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal" />
-
-                                <VisualState x:Name="PointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="Checked">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="CheckedPointerOver">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedHoverBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="CheckedPressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedPressedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="CheckedDisabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionSelectedBrush}" />
-                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-
-                            <VisualStateGroup x:Name="FocusStates">
-                                <VisualState x:Name="Unfocused" />
-
-                                <VisualState x:Name="Focused">
-                                    <VisualState.Setters>
-                                        <Setter Target="FocusRing.Opacity" Value="1" />
-                                    </VisualState.Setters>
-                                </VisualState>
-
-                                <VisualState x:Name="PointerFocused" />
-                            </VisualStateGroup>
-
-                        </VisualStateManager.VisualStateGroups>
-                    </Grid>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
     </Style>
 
 </ResourceDictionary>

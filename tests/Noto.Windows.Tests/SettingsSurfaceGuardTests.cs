@@ -806,13 +806,13 @@ public sealed class SettingsSurfaceGuardTests
         var unrounded = scroll.Descendants()
             .Where(e => e.Name.LocalName is "Button" or "ComboBox")
             .Select(e => (string?)e.Attribute("Style"))
-            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
+            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
             .ToList();
         Assert.True(unrounded.Count == 0, "A control in a settings group without a settings style: " + string.Join(", ", unrounded));
 
         // The shared button template draws the radius it is given, so the style's setter is what the user sees.
         XDocument buttons = XDocument.Load(SourcePath("src", "Noto.UI", "Styles", "Buttons.xaml"));
-        XElement template = buttons.Descendants().Single(e => (string?)e.Attribute(X + "Key") == "FolderPaneButtonStyle");
+        XElement template = buttons.Descendants().Single(e => (string?)e.Attribute(X + "Key") == "ButtonTemplate");
         var radii = template.Descendants().Select(e => (string?)e.Attribute("CornerRadius")).Where(r => r is not null).ToList();
         Assert.Equal(3, radii.Count);
         Assert.All(radii, r => Assert.Equal("{TemplateBinding CornerRadius}", r));

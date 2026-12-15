@@ -956,15 +956,20 @@ public sealed class DesignSystemGuardTests
     {
         // In high contrast the hover and pressed fills are Highlight; text left as WindowText on Highlight is the
         // pairing the OS never makes. Every template sets InteractionText with the fill. The fill is a step of one of the
-        // colour spec's ladders (section 2), hover and pressed from the same one: a row or a subtle button, which is
-        // transparent on the sidebar, takes the Interaction ladder; a filled button takes the control ladder; a card takes its
-        // own (SurfaceCardHover), which high contrast also makes Highlight.
+        // colour spec's ladders (section 2), hover and pressed from the same one, with the ink that belongs on it: a row
+        // takes the Interaction ladder; a neutral button (Secondary, Subtle, Icon, the icon toggle) takes the button step,
+        // which is a step from a control's fill and from the sidebar; Primary takes the accent family and Destructive the
+        // danger family, each with the text that reads on it (V3); a card takes its own (SurfaceCardHover), which high contrast
+        // also makes Highlight.
         var failures = new List<string>();
         var hc = ThemeDictionary("HighContrast");
-        (string Hover, string Pressed)[] ladders =
+        const string InteractionInk = "{ThemeResource InteractionTextBrush}";
+        (string Hover, string Pressed, string Ink)[] ladders =
         [
-            ("{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}"),
-            ("{ThemeResource SurfaceControlHoverBrush}", "{ThemeResource SurfaceControlPressedBrush}"),
+            ("{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}", InteractionInk),
+            ("{ThemeResource ButtonHoverBrush}", "{ThemeResource ButtonPressedBrush}", InteractionInk),
+            ("{ThemeResource AccentFillHoverBrush}", "{ThemeResource AccentFillPressedBrush}", "{ThemeResource TextOnAccentHoverBrush}"),
+            ("{ThemeResource DangerFillHoverBrush}", "{ThemeResource DangerFillPressedBrush}", "{ThemeResource TextOnDangerHoverBrush}"),
         ];
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceCardHoverBrush"));
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlHoverBrush"));
@@ -976,22 +981,25 @@ public sealed class DesignSystemGuardTests
             string name = (string?)template.Attribute(X + "Key") ?? (string?)template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
             var hover = Setters(State(template, "PointerOver"));
             var pressed = Setters(State(template, "Pressed"));
-            bool onOneLadder = ladders.Any(l => Fill(hover) == l.Hover && Fill(pressed) == l.Pressed);
+            var ladder = ladders.FirstOrDefault(l => Fill(hover) == l.Hover && Fill(pressed) == l.Pressed);
+            bool onOneLadder = ladder.Ink is not null;
 
             foreach (var (state, setters) in new[] { ("PointerOver", hover), ("Pressed", pressed) })
             {
                 bool fillOk = card ? Fill(setters) == "{ThemeResource SurfaceCardHoverBrush}" : onOneLadder;
+                string ink = card ? InteractionInk : ladder.Ink ?? InteractionInk;
 
-                if (!fillOk || !setters.Contains(("Content.Foreground", "{ThemeResource InteractionTextBrush}")))
+                if (!fillOk || !setters.Contains(("Content.Foreground", ink)))
                 {
                     failures.Add($"{name} {state}");
                 }
             }
 
-            // Disabled dims the ink and never sets a border (BTN-1: a disabled subtle button grew an outline, and the button
-            // changed shape): a fill is allowed only on the control ladder, one step down it.
+            // Disabled dims the ink and never sets a border to a text colour (BTN-1: a disabled subtle button grew an outline,
+            // and the button changed shape): a fill is allowed only on the control ladder, one step down it, and a border only
+            // as the hairline a Secondary button rests in (a filled button's ink would not read on its fill).
             var disabled = Setters(State(template, "Disabled"));
-            if (disabled.Any(s => s.Target.EndsWith(".BorderBrush", StringComparison.Ordinal)))
+            if (disabled.Any(s => s.Target.EndsWith(".BorderBrush", StringComparison.Ordinal) && s.Value != "{ThemeResource BorderSubtleBrush}"))
             {
                 failures.Add($"{name} Disabled sets a border");
             }

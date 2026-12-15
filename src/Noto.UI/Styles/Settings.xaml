@@ -86,8 +86,8 @@
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
     </Style>
 
-    <!-- A setting's button, rounded as its group is (#144). -->
-    <Style x:Key="SettingButtonStyle" TargetType="Button" BasedOn="{StaticResource FolderPaneButtonStyle}">
+    <!-- A setting's button, rounded as its group is (#144). To be replaced by the role names when the Settings page moves (V7). -->
+    <Style x:Key="SettingButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
     </Style>
 

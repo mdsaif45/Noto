@@ -2263,7 +2263,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetAutomationId(refusal, "MoveNewFolderNotice");
         AutomationProperties.SetLiveSetting(refusal, AutomationLiveSetting.Assertive);
         Accessible.SetAnnounces(refusal, true);
-        var move = new Button { Content = "Move", Style = (Style)resources["FolderPaneButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
+        var move = new Button { Content = "Move", Style = (Style)resources["SecondaryButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
         AutomationProperties.SetName(move, "Create folder and move the note");
         var body = new StackPanel { Spacing = (double)resources["SpaceS"] };
         body.Children.Add(name);
@@ -3223,8 +3223,8 @@ public sealed partial class MainWindow : Window
         }
 
         ResourceDictionary resources = Microsoft.UI.Xaml.Application.Current.Resources;
-        var cancel = new Button { Content = "Cancel", Style = (Style)resources["FolderPaneButtonStyle"] };
-        var delete = new Button { Content = "Delete", Style = (Style)resources["FolderPaneButtonStyle"] };
+        var cancel = new Button { Content = "Cancel", Style = (Style)resources["SecondaryButtonStyle"] };
+        var delete = new Button { Content = "Delete", Style = (Style)resources["SecondaryButtonStyle"] };
         AutomationProperties.SetName(cancel, "Cancel");
         AutomationProperties.SetName(delete, "Delete folder");
         var message = new TextBlock

@@ -112,7 +112,7 @@
                     Spacing="{StaticResource SpaceXS}">
                     <Button
                         x:Name="SearchButton"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         Click="OnSearchClick"
                         ToolTipService.ToolTip="Search (Ctrl+F)"
                         AutomationProperties.Name="Search"
@@ -121,7 +121,7 @@
                     </Button>
                     <Button
                         x:Name="SettingsButton"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         Click="OnSettingsClick"
                         ToolTipService.ToolTip="Settings (Ctrl+,)"
                         AutomationProperties.Name="Settings"
@@ -208,7 +208,7 @@
                     <Button
                         x:Name="CreateButton"
                         Grid.Column="1"
-                        Style="{StaticResource FolderPaneButtonStyle}"
+                        Style="{StaticResource PrimaryButtonStyle}"
                         Content="Create"
                         Click="OnCreateFolderClick"
                         AutomationProperties.Name="Create folder" />
@@ -257,7 +257,7 @@
                     <!-- F9 (#152): files dropped on a folder are one result and one Undo, until anything else is said. -->
                     <Button
                         x:Name="UndoImportButton"
-                        Style="{StaticResource FolderPaneButtonStyle}"
+                        Style="{StaticResource SecondaryButtonStyle}"
                         HorizontalAlignment="Left"
                         Content="Undo"
                         Visibility="Collapsed"
@@ -272,7 +272,7 @@
                     -->
                     <Button
                         x:Name="RetryButton"
-                        Style="{StaticResource FolderPaneButtonStyle}"
+                        Style="{StaticResource SecondaryButtonStyle}"
                         HorizontalAlignment="Left"
                         Content="Retry"
                         Visibility="Collapsed"
@@ -447,7 +447,7 @@
                     </Grid.ColumnDefinitions>
                     <Button
                         x:Name="BackButton"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         Click="OnBackClick"
                         ContextRequested="OnBackContextRequested"
                         ToolTipService.ToolTip="Back to folders"
@@ -457,7 +457,7 @@
                     <Button
                         x:Name="RecentFoldersButton"
                         Grid.Column="1"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         Click="OnRecentFoldersClick"
                         ToolTipService.ToolTip="Recent folders"
                         AutomationProperties.Name="Recent folders">
@@ -498,7 +498,7 @@
                     <!-- F9 (#152): files dropped on the stack, as on a folder. -->
                     <Button
                         x:Name="NoteUndoImportButton"
-                        Style="{StaticResource FolderPaneButtonStyle}"
+                        Style="{StaticResource SecondaryButtonStyle}"
                         HorizontalAlignment="Left"
                         Content="Undo"
                         Visibility="Collapsed"
@@ -507,7 +507,7 @@
 
                     <Button
                         x:Name="NoteRetryButton"
-                        Style="{StaticResource FolderPaneButtonStyle}"
+                        Style="{StaticResource SecondaryButtonStyle}"
                         HorizontalAlignment="Left"
                         Content="Retry"
                         Visibility="Collapsed"
@@ -647,7 +647,7 @@
                                     <!-- Colour (F7, #150): the palette with its keys, as the card's menu has it. -->
                                     <Button
                                         x:Name="CardColorButton"
-                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Style="{StaticResource IconButtonStyle}"
                                         Click="OnCardColorClick"
                                         ToolTipService.ToolTip="Colour (Ctrl+1 to Ctrl+6; Ctrl+0 for none)"
                                         AutomationProperties.Name="Colour">
@@ -655,7 +655,7 @@
                                     </Button>
                                     <Button
                                         x:Name="CardFormatButton"
-                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Style="{StaticResource IconButtonStyle}"
                                         Visibility="{x:Bind FormatVisibility, Mode=OneWay}"
                                         ToolTipService.ToolTip="Format"
                                         AutomationProperties.Name="Format">
@@ -691,7 +691,7 @@
                                     <!-- Fold (F6, #149): the card being edited saves, folds and is left. -->
                                     <Button
                                         x:Name="CardFoldButton"
-                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Style="{StaticResource IconButtonStyle}"
                                         Click="OnFoldCardClick"
                                         ToolTipService.ToolTip="Fold (Ctrl+Alt+Left or Alt+Shift+Left)"
                                         AutomationProperties.Name="Fold"
@@ -699,7 +699,7 @@
                                         <FontIcon Glyph="&#xE70E;" FontSize="{StaticResource IconSize}" />
                                     </Button>
                                     <Button
-                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Style="{StaticResource IconButtonStyle}"
                                         Click="OnDeleteCardClick"
                                         ToolTipService.ToolTip="Move to the Recycle Bin (Ctrl+Alt+Backspace)"
                                         AutomationProperties.Name="Move to the Recycle Bin"
@@ -730,7 +730,7 @@
                     <Button
                         x:Name="NoteListMenuButton"
                         Grid.Column="1"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         Click="OnNoteListMenuClick"
                         ToolTipService.ToolTip="More"
                         AutomationProperties.Name="More">
@@ -740,7 +740,7 @@
                     <Button
                         x:Name="NewNoteButton"
                         Grid.Column="2"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         Click="OnNewNoteClick"
                         ToolTipService.ToolTip="New note (Ctrl+N)"
                         AutomationProperties.Name="New note"
