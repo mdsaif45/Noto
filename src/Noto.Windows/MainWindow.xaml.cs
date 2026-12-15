@@ -201,14 +201,11 @@ public sealed partial class MainWindow : Window
         openSearch.Invoked += OnSearchAccelerator;
         WorkspaceRoot.KeyboardAccelerators.Add(openSearch);
 
-        // The shortcut recorder never listens while Noto is not in front: losing activation cancels it (Slice 1).
         Activated += (_, e) =>
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
-                SettingsSurface?.CancelRecording();
-
-                // Nor does the picture preview stay open over a drawer the user has left (#268).
+                // The picture preview does not stay open over a drawer the user has left (#268).
                 ClosePreview();
             }
         };
@@ -1696,8 +1693,6 @@ public sealed partial class MainWindow : Window
             }
         }
 
-        // Settings, if open, shows a size its shortcut changed.
-        SettingsSurface?.Refresh();
         Trace.WriteLine($"Noto.Settings note-text size={size.ToString(CultureInfo.InvariantCulture)} default-font={font.Length == 0}");
     }
 
@@ -1767,137 +1762,20 @@ public sealed partial class MainWindow : Window
         Motion.ClipToInnerCorners(edge, r);
     }
 
-    /// <summary>What the settings surface may change. Set once by the composition root; without it, Settings does not open.</summary>
-    internal SettingsContext? Settings { get; set; }
-
-    // The surface Settings was opened from, and what had focus there: where leaving Settings goes back to.
-    private UIElement? _settingsReturn;
-    private Control? _settingsReturnFocus;
-
-    // Why each global shortcut is not active, kept so a Settings opened later shows it too.
-    private readonly Dictionary<GlobalAction, string?> _hotkeyMessages = [];
-
     /// <summary>
-    /// The settings surface while it is open; <see langword="null"/> otherwise. Created by <see cref="OpenSettings"/>,
-    /// removed and cleared by <see cref="CloseSettings"/>, so at most one exists and none outlives being left.
+    /// The user asked for Settings: the header button, or <c>Ctrl+,</c> from any surface, the editor included. Settings is
+    /// a window of its own (#386, ADR-007): the application opens it, or focuses it when it is open. The drawer keeps
+    /// its surface, its focus and its editor text untouched.
     /// </summary>
-    private SettingsPage? SettingsSurface { get; set; }
+    internal event EventHandler? SettingsRequested;
 
-    /// <summary>
-    /// Opens Settings from whichever surface is showing (Slice 1): the header button, <c>Ctrl+,</c>, or the tray.
-    /// </summary>
-    /// <remarks>
-    /// The surface it replaces keeps its state (an open note keeps its text, unsaved or not, and hiding still saves
-    /// it), and leaving Settings returns to it with focus where it was. Already open: focus moves into it.
-    /// </remarks>
-    internal void OpenSettings()
-    {
-        if (Settings is null)
-        {
-            return;
-        }
-
-        if (SettingsSurface is { } open)
-        {
-            // Under a welcome opened from it: leaving the welcome is going back to Settings.
-            if (WelcomeSurface is not null && _welcomeReturn == open)
-            {
-                CloseWelcome();
-                return;
-            }
-
-            open.FocusFirst();
-            return;
-        }
-
-        UIElement from = WelcomeSurface is { } welcome ? welcome
-            : RecycleBinSurface is { } bin ? bin
-            : SearchSurface is { } search ? search
-            : NoteRoot.Visibility == Visibility.Visible ? NoteRoot
-            : PaneRoot;
-
-        _settingsReturn = from;
-        _settingsReturnFocus = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
-
-        // Created now, beside the surfaces it replaces, on top of them; removed again in CloseSettings. Deferred
-        // loading (x:Load) cannot do this in a Window (see MainWindow.xaml).
-        var page = new SettingsPage();
-        Grid.SetRow(page, Grid.GetRow(PaneRoot));
-        page.KeyDown += OnSettingsKeyDown;
-        page.BackRequested += OnSettingsBackRequested;
-        ((Panel)PaneRoot.Parent).Children.Add(page);
-        SettingsSurface = page;
-        page.Imported += OnSettingsImported;
-        page.WelcomeRequested += OnSettingsWelcomeRequested;
-
-        page.Show(Settings, _hotkeyMessages);
-        from.Visibility = Visibility.Collapsed;
-        page.Visibility = Visibility.Visible;
-        Motion.EnterSurface(page, forward: true);
-
-        // After layout: an element made visible this frame cannot take focus until it has been measured.
-        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, page.FocusFirst);
-        Trace.WriteLine("Noto.Settings opened");
-    }
-
-    /// <summary>Leaves Settings for the surface it was opened from, with focus back where it was.</summary>
-    private void CloseSettings()
-    {
-        if (SettingsSurface is not { } page)
-        {
-            return;
-        }
-
-        // A recorder still listening gives the chord back before the page goes.
-        page.CancelRecording();
-
-        UIElement back = _settingsReturn ?? PaneRoot;
-        back.Visibility = Visibility.Visible;
-        page.Visibility = Visibility.Collapsed;
-        Motion.EnterSurface(back, forward: false);
-
-        // Released: nothing of the settings tree stays alive while it is not on screen, and nothing refers to it.
-        ((Panel)page.Parent).Children.Remove(page);
-        page.KeyDown -= OnSettingsKeyDown;
-        page.BackRequested -= OnSettingsBackRequested;
-        SettingsSurface = null;
-        page.Imported -= OnSettingsImported;
-        page.WelcomeRequested -= OnSettingsWelcomeRequested;
-
-        Control restore = _settingsReturnFocus is { IsLoaded: true, Visibility: Visibility.Visible } previous
-            ? previous
-            : back == NoteRoot ? NoteList
-            : back is WelcomePage welcome ? welcome.PrimaryButton
-            : FolderList;
-
-        _settingsReturn = null;
-        _settingsReturnFocus = null;
-        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => restore.Focus(FocusState.Programmatic));
-        Trace.WriteLine("Noto.Settings closed");
-    }
-
-    /// <summary>Settings, if open, shows the stored values again: the side its global shortcut changed (#198).</summary>
-    internal void RefreshSettings() => SettingsSurface?.Refresh();
-
-    /// <summary>
-    /// Why a global shortcut is not active, from the hotkey's owner; <see langword="null"/> when it is, or is off by
-    /// choice. Shown in Settings now, if open, and whenever it is opened.
-    /// </summary>
-    internal void ShowHotkeyMessage(GlobalAction action, string? message)
-    {
-        _hotkeyMessages[action] = message;
-        SettingsSurface?.ShowHotkeyMessage(action, message);
-    }
-
-    private void OnSettingsClick(object sender, RoutedEventArgs e) => OpenSettings();
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnSettingsAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        OpenSettings();
+        SettingsRequested?.Invoke(this, EventArgs.Empty);
     }
-
-    private void OnSettingsBackRequested(object? sender, EventArgs e) => CloseSettings();
 
     /// <summary>The header's search button opens Search, as Ctrl+F does (F5, #148).</summary>
     private void OnSearchClick(object sender, RoutedEventArgs e) => OpenSearch();
@@ -1906,15 +1784,6 @@ public sealed partial class MainWindow : Window
     {
         args.Handled = true;
         OpenSearch();
-    }
-
-    /// <summary>Escape in Settings follows the stored behaviour: by default it goes back (Slice 1, ADR-007).</summary>
-    private void OnSettingsKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == VirtualKey.Escape)
-        {
-            e.Handled = OnEscape(WorkspaceSurface.Settings);
-        }
     }
 
     /// <summary>
@@ -1944,8 +1813,8 @@ public sealed partial class MainWindow : Window
     /// <b>The root's PreviewKeyDown, and not an accelerator.</b> It runs on the way down, before any control: the stack
     /// takes Enter on a card to edit it, a list or a button acts on Enter in its own KeyDown, and the edit control keeps
     /// what it consumes from the root's accelerators, so an accelerator would hide from some surfaces and not others.
-    /// The few that own Ctrl+Enter keep it: the editor on a link (ADR-019 §2), Search with a result selected (#197), a
-    /// listening shortcut recorder, and the folder name boxes, where Enter commits. Exactly Ctrl: Ctrl+Alt is AltGr.
+    /// The few that own Ctrl+Enter keep it: the editor on a link (ADR-019 §2), Search with a result selected (#197), and
+    /// the folder name boxes, where Enter commits. The Settings window, a window of its own (#386), is not under this root. Exactly Ctrl: Ctrl+Alt is AltGr.
     /// </remarks>
     private void OnWorkspacePreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -1956,7 +1825,6 @@ public sealed partial class MainWindow : Window
 
         bool owned = _editor?.KeepsCtrlEnter() == true
             || SearchSurface?.KeepsCtrlEnter == true
-            || SettingsSurface?.IsRecording == true
             || ReferenceEquals(e.OriginalSource, FolderNameInput)
             || ReferenceEquals(e.OriginalSource, RenameEditor);
 
@@ -1987,10 +1855,6 @@ public sealed partial class MainWindow : Window
 
             case EscapeAction.Hide:
                 DismissRequested?.Invoke(this, EventArgs.Empty);
-                return true;
-
-            case EscapeAction.LeaveSettings:
-                CloseSettings();
                 return true;
 
             case EscapeAction.LeaveRecycleBin:

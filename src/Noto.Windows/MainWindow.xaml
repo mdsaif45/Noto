@@ -91,8 +91,8 @@
 
             <!--
                 The workspace header, shared by every surface. Search (F5, #148)
-                opens the search surface, as Ctrl+F does. Settings (Slice 1)
-                opens the settings surface, as Ctrl+, and the tray's Settings… do.
+                opens the search surface, as Ctrl+F does. Settings (#386)
+                opens the Settings window, as Ctrl+, and the tray's Settings… do.
                 Pin (parity A9) keeps the workspace open while another application
                 has the keyboard. A toggle reachable by Tab, with no global chord:
                 G6, the global pin shortcut, is unbound by default. Session-only.
@@ -762,9 +762,10 @@
             </Grid>
 
             <!--
-                Settings (Slice 1), the third surface, is not declared here: it is
+                The Recycle Bin, Search and the Welcome, the drawer's other surfaces, are not declared here: each is
                 created in code each time it is opened, beside these surfaces, and
-                removed when it is left (MainWindow.OpenSettings, CloseSettings).
+                removed when it is left (MainWindow.OpenRecycleBin, OpenSearch, OpenWelcome). Settings is not a
+                surface of the drawer: it is a window of its own (SettingsWindow, #386).
                 Deferred loading (x:Load) is not usable in a Window: measured, the
                 framework never realises a static x:Load element under a Window,
                 and the compiler's bound form calls a FindName a Window lacks.

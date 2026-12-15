@@ -85,16 +85,11 @@ public sealed partial class SettingsPage : UserControl
     {
         InitializeComponent();
         ShowAbout();
+        SettingsNav.SelectedIndex = 0;
     }
 
-    /// <summary>The user asked to leave Settings: the Back button.</summary>
-    public event EventHandler? BackRequested;
-
-    /// <summary>The user asked for the welcome tour (ADR-021): Help's Show tour.</summary>
+    /// <summary>The user asked for the welcome tour (ADR-021): About's Show tour.</summary>
     public event EventHandler? WelcomeRequested;
-
-    /// <summary>Help's Show tour: where focus returns when the tour it opened is left.</summary>
-    internal Control HelpButton => ShowWelcomeButton;
 
     /// <summary>Shows every setting as it is stored now.</summary>
     internal void Show(SettingsContext context, IReadOnlyDictionary<GlobalAction, string?> hotkeyMessages)
@@ -113,12 +108,48 @@ public sealed partial class SettingsPage : UserControl
         ShowNotice(folder.Length > 0 && context.Portability.UnavailableBackupFolder == folder ? BackupFolderUnavailable : null);
     }
 
-    /// <summary>Puts keyboard focus on the page's first control, in visual order.</summary>
-    internal void FocusFirst()
+    /// <summary>The page shown: General, Sidebar, Appearance, Editor, Shortcuts, Data or About.</summary>
+    internal string CurrentPage => SettingsNav.SelectedItem is ListViewItem { Tag: string name } ? name : "General";
+
+    /// <summary>Shows a page by its name (<see cref="CurrentPage"/>); General when there is none of that name.</summary>
+    internal void SelectPage(string name) =>
+        SettingsNav.SelectedItem = SettingsNav.Items.OfType<ListViewItem>().FirstOrDefault(i => (string)i.Tag == name) ?? SettingsNav.Items[0];
+
+    // Each page's panel, named for its list item's tag and "Page".
+    private FrameworkElement[] Pages => [GeneralPage, SidebarPage, AppearancePage, EditorPage, ShortcutsPage, DataPage, AboutPage];
+
+    /// <summary>Only the selected page's panel is shown, from its top.</summary>
+    private void OnPageSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (FocusManager.FindFirstFocusableElement(SettingsLayout) is Control first)
+        string shown = CurrentPage + "Page";
+
+        foreach (FrameworkElement panel in Pages)
+        {
+            panel.Visibility = panel.Name == shown ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        _ = SettingsScroll.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
+    // A page chosen with the pointer takes focus to its first control. By the arrow keys it stays in the list, so the
+    // next arrow moves on to the next page; Tab then goes into the page.
+    private void OnNavTapped(object sender, TappedRoutedEventArgs e) =>
+        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusPage);
+
+    private void FocusPage()
+    {
+        if (FocusManager.FindFirstFocusableElement(Pages.First(p => p.Visibility == Visibility.Visible)) is Control first)
         {
             _ = first.Focus(FocusState.Programmatic);
+        }
+    }
+
+    /// <summary>Puts keyboard focus on the page list's selected entry, from which the arrow keys change page and Tab enters it.</summary>
+    internal void FocusFirst()
+    {
+        if (SettingsNav.ContainerFromItem(SettingsNav.SelectedItem) is Control selected)
+        {
+            _ = selected.Focus(FocusState.Programmatic);
         }
     }
 
@@ -758,8 +789,6 @@ public sealed partial class SettingsPage : UserControl
 
     private void OnOpenStartupAppsClick(object sender, RoutedEventArgs e) =>
         ShowNotice(_context is null || _context.OpenStartupApps() ? null : "Windows Settings could not be opened.");
-
-    private void OnBackClick(object sender, RoutedEventArgs e) => BackRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnShowWelcomeClick(object sender, RoutedEventArgs e) => WelcomeRequested?.Invoke(this, EventArgs.Empty);
 }

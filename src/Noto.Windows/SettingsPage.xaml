@@ -7,64 +7,78 @@
     AutomationProperties.Name="Settings">
 
     <!--
-        The settings surface (Slice 1, parity J table): the workspace's fourth
-        surface, inside the drawer, opened from the header, Ctrl+, or the tray.
-        One scrolling page, six sections; no navigation view, no second window.
+        The settings content (Slice 1, parity J table), the whole of the Settings window (#386, ADR-007): a list of
+        pages on the left, and the selected page on the right. Seven pages, each one a panel of the sections it holds:
+        General, Sidebar, Appearance, Editor (the editing rows and Importing), Shortcuts, Data (and Export pictures)
+        and About. Only the selected page is visible. No Back button and no title row: the window's title bar names it.
 
         Every control is WinUI's own (ToggleSwitch, ComboBox, Button), styled by
         the design system, so each has Noto's states in Light, Dark and High
         Contrast and the same focus ring. Every visual value is a token. Tab
-        order is document order, which is the visual order.
+        order is document order within a page, which is the visual order.
 
         Every setting is one row (SettingRowStyle): its name, and what it does,
         on the left; its control at the row's right edge, vertically centred,
         so the controls of every group line up in one column.
 
-        Created only when Settings is first opened, and released when it is
-        left: the tree costs nothing while it is not on screen.
+        Created only when Settings is first opened, and released when its
+        window closes: the tree costs nothing while it is not on screen.
     -->
 
     <Grid x:Name="SettingsLayout"
           Background="{ThemeResource SurfaceSidebarBrush}"
           Padding="{StaticResource PanePadding}"
+          ColumnSpacing="{StaticResource SpaceL}"
           RowSpacing="{StaticResource SpaceS}">
 
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{StaticResource SettingsNavWidth}" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{StaticResource SpaceXS}">
-            <Button
-                x:Name="SettingsBackButton"
-                Style="{StaticResource HeaderButtonStyle}"
-                Click="OnBackClick"
-                ToolTipService.ToolTip="Back"
-                AutomationProperties.Name="Back">
-                <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource IconSize}" />
-            </Button>
-            <TextBlock
-                Text="Settings"
-                Style="{StaticResource SurfaceTitleStyle}"
-                AutomationProperties.HeadingLevel="Level1" />
-        </StackPanel>
+        <!--
+            The pages. A real selection (the row's accent pill and fill, as the folder list's), the arrow keys move
+            between them, and the selected one's panel is the only one shown. The list is the list-row template's, so
+            hover, pressed, selected and the keyboard focus ring are the design system's, in Light, Dark and High
+            Contrast. Each item's tag is its page's panel name.
+        -->
+        <ListView
+            x:Name="SettingsNav"
+            Grid.Column="0"
+            Grid.RowSpan="2"
+            SelectionMode="Single"
+            SelectionChanged="OnPageSelected"
+            Tapped="OnNavTapped"
+            AutomationProperties.Name="Settings pages">
+            <ListViewItem Content="General" Tag="General" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="General" />
+            <ListViewItem Content="Sidebar" Tag="Sidebar" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="Sidebar" />
+            <ListViewItem Content="Appearance" Tag="Appearance" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="Appearance" />
+            <ListViewItem Content="Editor" Tag="Editor" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="Editor" />
+            <ListViewItem Content="Shortcuts" Tag="Shortcuts" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="Shortcuts" />
+            <ListViewItem Content="Data" Tag="Data" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="Data" />
+            <ListViewItem Content="About" Tag="About" Style="{StaticResource FolderRowStyle}" AutomationProperties.Name="About" />
+        </ListView>
 
         <!-- A setting that could not be saved. The text is the name; announced when it appears. -->
         <TextBlock
             x:Name="SettingsNoticeText"
-            Grid.Row="1"
+            Grid.Column="1"
+            Grid.Row="0"
             Style="{StaticResource FolderPaneNoticeStyle}"
             Visibility="Collapsed"
             local:Accessible.Announces="True"
             AutomationProperties.LiveSetting="Assertive" />
 
-        <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="{StaticResource ScrollBarGutter}">
+        <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="{StaticResource ScrollBarGutter}">
             <StackPanel Spacing="{StaticResource SpaceXL}">
 
                 <!-- GENERAL -->
-                <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="General" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                <StackPanel x:Name="GeneralPage" Spacing="{StaticResource SpaceS}">
+                    <TextBlock Text="General" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -222,8 +236,8 @@
                 </StackPanel>
 
                 <!-- SIDEBAR -->
-                <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Sidebar" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                <StackPanel x:Name="SidebarPage" Spacing="{StaticResource SpaceS}" Visibility="Collapsed">
+                    <TextBlock Text="Sidebar" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -368,9 +382,9 @@
                     </Border>
                 </StackPanel>
 
-                <!-- APPEARANCE -->
-                <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Appearance" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                <!-- APPEARANCE: how Noto and the note text look; the editing rows are on the Editor page. -->
+                <StackPanel x:Name="AppearancePage" Spacing="{StaticResource SpaceS}" Visibility="Collapsed">
+                    <TextBlock Text="Appearance" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -617,6 +631,17 @@
                                 </ComboBox>
                             </Grid>
 
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- EDITOR: the editing rows, then what a file dropped into a note becomes. -->
+                <StackPanel x:Name="EditorPage" Spacing="{StaticResource SpaceXL}" Visibility="Collapsed">
+                <StackPanel Spacing="{StaticResource SpaceS}">
+                    <TextBlock Text="Editor" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
+                    <Border Style="{StaticResource SettingsGroupStyle}">
+                        <StackPanel Spacing="{StaticResource SpaceM}">
+
                             <Grid Style="{StaticResource SettingRowStyle}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -724,7 +749,7 @@
 
                 <!-- IMPORTING (#196, J30): what a file dropped into a note becomes. Files dropped on the list are imported as notes either way, and then may go to Windows' Recycle Bin (#267, J29). -->
                 <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Importing" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="Importing" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level3" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -796,10 +821,11 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+                </StackPanel>
 
                 <!-- SHORTCUTS -->
-                <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Shortcuts" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                <StackPanel x:Name="ShortcutsPage" Spacing="{StaticResource SpaceS}" Visibility="Collapsed">
+                    <TextBlock Text="Shortcuts" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -1167,9 +1193,10 @@
                     </Border>
                 </StackPanel>
 
-                <!-- DATA -->
+                <!-- DATA, and Export pictures (#254; I4, J31-J34): how a card's Save as picture and Copy as picture make the next picture. -->
+                <StackPanel x:Name="DataPage" Spacing="{StaticResource SpaceXL}" Visibility="Collapsed">
                 <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Data" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="Data" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -1382,9 +1409,8 @@
                     </Border>
                 </StackPanel>
 
-                <!-- EXPORT PICTURES (#254; I4, J31-J34): how a card's Save as picture and Copy as picture make the next picture. -->
                 <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Export pictures" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="Export pictures" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level3" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
 
@@ -1473,10 +1499,11 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+                </StackPanel>
 
-                <!-- HELP -->
-                <StackPanel Spacing="{StaticResource SpaceS}">
-                    <TextBlock Text="Help" Style="{StaticResource SettingsSectionHeaderStyle}" AutomationProperties.HeadingLevel="Level2" />
+                <!-- ABOUT: the welcome tour, the version and the logs. -->
+                <StackPanel x:Name="AboutPage" Spacing="{StaticResource SpaceS}" Visibility="Collapsed">
+                    <TextBlock Text="About" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level2" />
                     <Border Style="{StaticResource SettingsGroupStyle}">
                         <StackPanel Spacing="{StaticResource SpaceM}">
                             <Grid Style="{StaticResource SettingRowStyle}">

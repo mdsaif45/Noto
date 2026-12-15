@@ -217,11 +217,9 @@ public sealed class MotionGuardTests
         (string Method, string Surface, bool Forward)[] sites =
         [
             ("EnterSelectedFolder", "NoteRoot", true),
-            ("OpenSettings", "page", true),
             ("OpenRecycleBin", "page", true),
             ("LeaveFolder", "PaneRoot", false),
             ("CloseRecycleBin", "PaneRoot", false),
-            ("CloseSettings", "back", false),
         ];
 
         foreach (var (method, surface, forward) in sites)
