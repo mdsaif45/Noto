@@ -39,6 +39,14 @@ public enum WorkspaceAction
     /// show (the hotkey, a launch, activation landing back) while the exit runs, instead of being dropped.
     /// </summary>
     Reverse,
+
+    /// <summary>
+    /// A show was dropped because an exclusive full-screen application is running (ADR-007, #287): nothing was shown,
+    /// and a caller must not do the work that needs the window (open Search, make a note, run a link). Never decided
+    /// by <see cref="WorkspaceToggle.Decide"/>: the coordinator returns it in place of <see cref="None"/>, which also
+    /// means "already in front", where that work still runs.
+    /// </summary>
+    Dropped,
 }
 
 /// <summary>Where an activation request came from, which decides whether it may hide.</summary>

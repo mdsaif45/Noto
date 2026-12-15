@@ -76,7 +76,7 @@ M1  Core Note Engine    implemented: notes, folders, tags, markdown, search, pic
 M2  Workspace           implemented and validated on one display; exclusive
                         full-screen is a documented limit (#186, code in #287, run
                         against a test application only); open: multi-monitor and
-                        mixed DPI (#30), a dock that reserves space (#203)           MOSTLY DONE
+                        mixed DPI (#30), a dock that reserves space (#203, built, not run)  MOSTLY DONE
 M3  Parity              215 of 264 rows [x]; 145 of 147 MUSTs (A8 and A18 partial)   IN PROGRESS
 M4  Hardening           the v0.1 performance and stability campaign is run; open: the
                         hand accessibility check (#161), Windows 10 22H2 (#32), the
@@ -222,7 +222,7 @@ reach every note and folder command; tags still have no UI ([progress.md](../pro
 | Slide-in | validated | #145 (`Invoke-Motion`); none when Windows' animation effects are off |
 | Adjustable width | validated | inner-edge resize, remembered per display (#16 slice 3) |
 | Global shortcut | validated | `Ctrl+Alt+Win+Space`, shows and hides (#16 slices 4–5); five more, off by default, rebindable |
-| **Every activation surface independently disableable** (principle 7) | partially implemented | the shortcuts, the Open Bar, Hot Side and drag to reveal each have a switch in Settings (#185); the tray cannot be turned off |
+| **Every activation surface independently disableable** (principle 7) | implemented | the shortcuts, the Open Bar, Hot Side and drag to reveal each have a switch in Settings (#185), and now the tray icon (TR1: off removes the icon only; the run, `Invoke-Tray.ps1` case 20, is pending) |
 | Note list, folder navigation, selection | validated | M2-1, M2-2 |
 | Note editor | validated | a rendered markdown editor with hidden markup (ADR-017); autosave after a second without a change, and on leave, hide and close |
 | Create, edit, delete | implemented | notes and folders, with the Recycle Bin |

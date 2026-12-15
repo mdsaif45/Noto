@@ -376,7 +376,7 @@ public sealed partial class MainWindow : Window
             // failure precisely so the two can be told apart here.
             _state = PaneState.Error;
             ApplyState();
-            ShowNotice($"Could not read the folders: {ex.Message}");
+            ShowNotice(FailureNotice.Could("read the folders", ex));
         }
     }
 
@@ -578,7 +578,7 @@ public sealed partial class MainWindow : Window
         {
             _state = PaneState.Loaded;
             ApplyState();
-            ShowNotice($"Could not create the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("create the folder", ex));
             FocusInput();
         }
     }
@@ -728,7 +728,7 @@ public sealed partial class MainWindow : Window
         {
             _state = PaneState.Loaded;
             ApplyState();
-            ShowNotice($"Could not rename the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("rename the folder", ex));
             _ = RenameEditor.Focus(FocusState.Programmatic);
         }
     }
@@ -875,7 +875,7 @@ public sealed partial class MainWindow : Window
         {
             _noteState = NoteState.Error;
             ApplyNoteState();
-            ShowNoteNotice($"Could not read the notes: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("read the notes", ex));
         }
     }
 
@@ -1340,7 +1340,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not save the note: {ex.Message}" + noticeSuffix);
+            ShowNoteNotice(FailureNotice.Could("save the note", ex) + noticeSuffix);
             return false;
         }
     }
@@ -1760,6 +1760,8 @@ public sealed partial class MainWindow : Window
         _shapedFor = edge;
         double r = ((CornerRadius)Application.Current.Resources["RadiusMedium"]).TopLeft;
         bool right = edge == DockEdge.Right;
+        // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
+        DockGlyph.Glyph = right ? "\uE90D" : "\uE90C";
         DrawerEdge.BorderThickness = right ? new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1);
         DrawerEdge.CornerRadius = right ? new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0);
         Motion.ClipToInnerCorners(edge, r);
@@ -2022,12 +2024,43 @@ public sealed partial class MainWindow : Window
         PinChanged?.Invoke(this, PinToggle.IsChecked == true);
 
     /// <summary>
-    /// Sets the pin from outside the header — the tray's Keep Noto open (#16
-    /// slice 7). Through the toggle itself, so the change takes the one pin
+    /// Sets the pin from outside the header — the global Keep Noto open shortcut (#198; the tray item that did it
+    /// left the menu, 2026-12-15). Through the toggle itself, so the change takes the one pin
     /// path (<see cref="PinChanged"/>) and the header always shows it. Never
     /// called at launch: every launch starts unpinned.
     /// </summary>
     internal void SetPinned(bool pinned) => PinToggle.IsChecked = pinned;
+
+    /// <summary>The Dock toggle was changed by the user (#203): the new state, to be stored.</summary>
+    public event EventHandler<bool>? DockChanged;
+
+    private bool _settingDock;
+
+    private void OnDockToggled(object sender, RoutedEventArgs e)
+    {
+        if (!_settingDock)
+        {
+            DockChanged?.Invoke(this, DockToggle.IsChecked == true);
+        }
+    }
+
+    /// <summary>
+    /// Shows the stored Dock setting (#203), at launch and whenever it changes. Never raises <see cref="DockChanged"/>,
+    /// so showing a value cannot write it back.
+    /// </summary>
+    internal void SetDock(bool on)
+    {
+        _settingDock = true;
+
+        try
+        {
+            DockToggle.IsChecked = on;
+        }
+        finally
+        {
+            _settingDock = false;
+        }
+    }
 
     /// <summary>
     /// <c>Ctrl+D</c> toggles Keep Noto open from any surface (#146; inside Noto only: the global keep-open shortcut, #198,
@@ -2089,7 +2122,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not create the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("create the note", ex));
         }
     }
 
@@ -2137,7 +2170,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not delete the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("delete the note", ex));
         }
     }
 
@@ -2263,7 +2296,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not duplicate the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("duplicate the note", ex));
         }
     }
 
@@ -2309,7 +2342,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not read the folders: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("read the folders", ex));
             return items;
         }
 
@@ -2397,7 +2430,7 @@ public sealed partial class MainWindow : Window
             }
             catch (StorageException ex)
             {
-                Refuse($"Could not create the folder: {ex.Message}");
+                Refuse(FailureNotice.Could("create the folder", ex));
                 return;
             }
 
@@ -2473,7 +2506,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not move the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("move the note", ex));
         }
     }
 
@@ -2481,7 +2514,7 @@ public sealed partial class MainWindow : Window
     private static string DescribeMove(CommandFailure failure) => failure.Reason switch
     {
         CommandFailureReason.NotFound => "That note or folder no longer exists.",
-        CommandFailureReason.InvalidState => "That note or folder is in the recycle bin.",
+        CommandFailureReason.InvalidState => "That note or folder is in the Recycle Bin.",
         _ => "The note could not be moved.",
     };
 
@@ -2687,7 +2720,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not pin the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("pin the note", ex));
         }
     }
 
@@ -2782,7 +2815,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not change the note's mode: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("change the note's mode", ex));
         }
     }
 
@@ -2860,7 +2893,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not sort the notes: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("sort the notes", ex));
         }
     }
 
@@ -2948,7 +2981,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not colour the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("colour the note", ex));
         }
     }
 
@@ -2988,7 +3021,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not fold the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("fold the note", ex));
         }
     }
 
@@ -3030,7 +3063,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not fold the notes: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("fold the notes", ex));
         }
     }
 
@@ -3078,7 +3111,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNoteNotice($"Could not move the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("move the note", ex));
         }
     }
 
@@ -3164,7 +3197,7 @@ public sealed partial class MainWindow : Window
         catch (StorageException ex)
         {
             ShowCards(_stack.Notes);
-            ShowNoteNotice($"Could not move the note: {ex.Message}");
+            ShowNoteNotice(FailureNotice.Could("move the note", ex));
         }
     }
 
@@ -3227,7 +3260,7 @@ public sealed partial class MainWindow : Window
         catch (StorageException ex)
         {
             Refresh();
-            ShowNotice($"Could not move the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("move the folder", ex));
         }
     }
 
@@ -3264,7 +3297,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not move the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("move the folder", ex));
         }
     }
 
@@ -3321,7 +3354,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not read the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("read the folder", ex));
             return;
         }
 
@@ -3399,7 +3432,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not delete the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("delete the folder", ex));
         }
     }
 
@@ -3515,7 +3548,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not pin the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("pin the folder", ex));
         }
     }
 
@@ -3549,7 +3582,7 @@ public sealed partial class MainWindow : Window
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not duplicate the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("duplicate the folder", ex));
         }
     }
 
@@ -3742,7 +3775,7 @@ public sealed partial class MainWindow : Window
     {
         CommandFailureReason.InvalidInput => "A folder name cannot be empty.",
         CommandFailureReason.NotFound => "That folder no longer exists.",
-        CommandFailureReason.InvalidState => "That folder is in the recycle bin.",
+        CommandFailureReason.InvalidState => "That folder is in the Recycle Bin.",
         _ => "The folder could not be saved.",
     };
 
@@ -3774,7 +3807,7 @@ public sealed partial class MainWindow : Window
     {
         CommandFailureReason.InvalidInput => "That note could not be read.",
         CommandFailureReason.NotFound => "That note no longer exists.",
-        CommandFailureReason.InvalidState => "That note is in the recycle bin.",
+        CommandFailureReason.InvalidState => "That note is in the Recycle Bin.",
         _ => "The note could not be saved.",
     };
 

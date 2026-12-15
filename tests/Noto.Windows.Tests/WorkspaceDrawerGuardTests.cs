@@ -163,12 +163,14 @@ public sealed partial class WorkspaceDrawerGuardTests
     public void Every_hide_saves_first()
     {
         // Slice 1.3: the save is HideTransition's gate (Begin, and Complete for text typed while the content left;
-        // both tested in HideTransitionTests). Every AppWindow.Hide() is in a HideNow branch, which only a save reaches.
+        // both tested in HideTransitionTests). Every hide is in a HideNow branch, which only a save reaches.
         string hide = Body(Coordinator, "Hide");
 
-        Assert.True(Index(hide, "_hide.Begin(saveBeforeHide, motion.Enabled)") < Index(hide, "AppWindow.Hide()"));
+        Assert.True(Index(hide, "_hide.Begin(saveBeforeHide, motion.Enabled)") < Index(hide, "HideWindow()"));
         Assert.Contains("_hide.Complete(generation, saveBeforeHide)", Body(Coordinator, "OnExitCompleted"), StringComparison.Ordinal);
-        Assert.Equal(Regex.Count(Coordinator, @"AppWindow\.Hide\(\)"), Regex.Count(Coordinator, @"case HideStep\.HideNow:\s*window\.AppWindow\.Hide\(\);"));
+        // The one AppWindow.Hide() is in HideWindow(), which every HideNow branch calls (and gives the Dock strip back, #203).
+        Assert.Equal(1, Regex.Count(Coordinator, @"AppWindow\.Hide\(\)"));
+        Assert.Equal(Regex.Count(Coordinator, @"HideWindow\(\);"), Regex.Count(Coordinator, @"case HideStep\.HideNow:\s*HideWindow\(\);"));
     }
 
     [Fact]
@@ -221,6 +223,8 @@ public sealed partial class WorkspaceDrawerGuardTests
         // F5 (#148): a search button beside Settings and Pin, opening Search through the one path Ctrl+F uses.
         int search = Index(MainXaml, "x:Name=\"SearchButton\"");
         Assert.True(search < Index(MainXaml, "x:Name=\"SettingsButton\"") && search < Index(MainXaml, "x:Name=\"PinToggle\""));
+        // #203: Dock follows the pin.
+        Assert.True(Index(MainXaml, "x:Name=\"PinToggle\"") < Index(MainXaml, "x:Name=\"DockToggle\""));
         Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<Button\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
         Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
 

@@ -100,15 +100,18 @@ public sealed class LoginStartupGuardTests
     }
 
     [Fact]
-    public void The_tray_choice_flips_from_the_state_windows_has_now()
+    public void The_settings_choice_flips_from_the_state_windows_has_now_and_the_tray_no_longer_offers_it()
     {
-        string toggle = Code(Body(App, "ToggleLoginStartup"));
+        string toggle = Code(Body(App, "SetLoginStartup"));
 
         Assert.True(Index(toggle, "_login.State()") < Index(toggle, "_login.Enable()"));
-        Assert.Matches(@"LoginStartupState\.Off => _login\.Enable\(\)", toggle);
-        Assert.Matches(@"LoginStartupState\.On => _login\.Disable\(\)", toggle);
+        Assert.Matches(@"\(LoginStartupState\.Off, true\) => _login\.Enable\(\)", toggle);
+        Assert.Matches(@"\(LoginStartupState\.On, false\) => _login\.Disable\(\)", toggle);
         Assert.Matches(@"_ => before", toggle);
-        Assert.Contains("LoginStartupRow.For(_login?.State()", Body(App, "OnTrayMenuRequested"), StringComparison.Ordinal);
+
+        // The tray menu left Start Noto with Windows to Settings (2026-12-15).
+        Assert.DoesNotContain("LoginStartupRow", Body(App, "OnTrayMenuRequested"), StringComparison.Ordinal);
+        Assert.DoesNotContain("ToggleLoginStartup", App, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -24,20 +24,26 @@ namespace Noto;
 /// <param name="LoginState">Start with Windows, read from Windows itself (#94); <see langword="null"/> when unavailable.</param>
 /// <param name="SetLogin">Turns Start with Windows on or off through the same registration the tray uses; returns what Windows has after.</param>
 /// <param name="OpenDataFolder">Opens the data folder in Explorer; whether the shell accepted it.</param>
+/// <param name="LogsExist">Whether Noto's logs folder is there yet; it is made when the log first writes, never by Settings.</param>
+/// <param name="OpenLogsFolder">Opens the logs folder in Explorer; whether the shell accepted it. A folder that is not there is refused, never created.</param>
 /// <param name="OpenStartupApps">Opens Windows Settings' Startup apps page; whether the shell accepted it.</param>
 /// <param name="RebindHotkey">Rebinds a global hotkey through its owner, in the safe order; how it ended and what to announce.</param>
 /// <param name="SuspendHotkey">Has the hotkeys' owner ignore Noto's chords (true) or act on them again (false) while the recorder listens.</param>
 /// <param name="ObserveRecorderKeys">Reports, until disposed, each chord pressed while Noto is in front that another application holds, which never reaches the page; <see langword="null"/> when that is unavailable.</param>
+/// <param name="Themes">The installed theme files (#269): listed, installed, revealed and removed from Appearance's Theme row.</param>
 internal sealed record SettingsContext(
     DataPortability Portability,
     WorkspacePreferences Preferences,
     Func<LoginStartupState?> LoginState,
     Func<bool, LoginStartupState?> SetLogin,
     Func<bool> OpenDataFolder,
+    Func<bool> LogsExist,
+    Func<bool> OpenLogsFolder,
     Func<bool> OpenStartupApps,
     Func<GlobalAction, HotkeyChord, (HotkeyRebindOutcome Outcome, string Message)> RebindHotkey,
     Action<bool> SuspendHotkey,
-    Func<GlobalAction, Action<int, HotkeyModifiers>, IDisposable?> ObserveRecorderKeys);
+    Func<GlobalAction, Action<int, HotkeyModifiers>, IDisposable?> ObserveRecorderKeys,
+    ThemeColors Themes);
 
 /// <summary>
 /// The settings surface (Slice 1): shows each preference as it is stored, and writes a change through its one path.
@@ -78,6 +84,7 @@ public sealed partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        ShowAbout();
     }
 
     /// <summary>The user asked to leave Settings: the Back button.</summary>
@@ -95,6 +102,7 @@ public sealed partial class SettingsPage : UserControl
         _context = context ?? throw new ArgumentNullException(nameof(context));
         ArgumentNullException.ThrowIfNull(hotkeyMessages);
         ShowStored();
+        _ = ShowThemes();
         foreach (GlobalAction action in Enum.GetValues<GlobalAction>())
         {
             ShowHotkeyMessage(action, hotkeyMessages.GetValueOrDefault(action));
@@ -191,6 +199,7 @@ public sealed partial class SettingsPage : UserControl
             DragRevealSetting.IsOn = preferences.DragReveal;
             Select(OpenBarSetting, preferences.OpenBar.ToString());
             OpenBarDropSetting.IsOn = preferences.OpenBarDrop;
+            NotificationIconSetting.IsOn = preferences.NotificationIcon;
             OpenLastFolderSetting.IsOn = preferences.OpenLastFolder;
             AskFolderSetting.IsOn = preferences.AskFolder;
             AutomaticBackupSetting.IsOn = preferences.AutomaticBackups;
@@ -436,6 +445,9 @@ public sealed partial class SettingsPage : UserControl
 
     private void OnOpenBarDropToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetOpenBarDrop(OpenBarDropSetting.IsOn));
+
+    private void OnNotificationIconToggled(object sender, RoutedEventArgs e) =>
+        Write(p => p.SetNotificationIcon(NotificationIconSetting.IsOn));
 
     private void OnOpenLastFolderToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetOpenLastFolder(OpenLastFolderSetting.IsOn));

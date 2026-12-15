@@ -71,7 +71,7 @@ public sealed class PrintGuardTests
 
         // The hold is the coordinator's, beside the pin, and never the user's pin itself.
         Assert.Matches(@"main\.HoldOpenChanged \+= \(_, held\) =>\s*\{\s*if \(_coordinator is not null\)\s*\{\s*_coordinator\.HeldOpen = held;", App);
-        Assert.Contains("HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen,", Coordinator, StringComparison.Ordinal);
+        Assert.Contains("HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen &&", Coordinator, StringComparison.Ordinal);
         Assert.DoesNotContain("SetPinned", Print, StringComparison.Ordinal);
 
         // Focus goes back to the note afterwards.
@@ -134,6 +134,17 @@ public sealed class PrintGuardTests
 
         // The hidden layout is never hit by the pointer.
         Assert.Contains("new() { Opacity = 0, IsHitTestVisible = false }", Printer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_empty_note_prints_as_a_blank_page_never_the_cards_empty_note_label()
+    {
+        // The paper constructor turns the label off before the view renders, so the page is blank (#302).
+        string paper = Regex.Match(ReadView, @"internal MarkdownReadView\(string source, NoteMode mode, Paper paper\)[\s\S]*?\n    \}").Value;
+        Assert.Matches(@"_paper = paper;\s*_showsEmptyLabel = false;", paper);
+        Assert.True(paper.IndexOf("_showsEmptyLabel = false;", StringComparison.Ordinal) < paper.IndexOf("Mode = mode;", StringComparison.Ordinal));
+        Assert.Matches(@"if \(string\.IsNullOrWhiteSpace\(source\)\)\s*\{\s*if \(!ShowsEmptyLabel\)\s*\{\s*return;", ReadView);
+        Assert.DoesNotContain("NoteCard.EmptyLabel", Printer, StringComparison.Ordinal);
     }
 
     [Fact]
