@@ -807,22 +807,24 @@ thread, which owns the counter.
 press (amended 2026-10-19, Slice 1). An inline input (renaming or naming a
 folder) cancels itself first, in every mode. Noto's editor is one level deeper
 than SideNotes': leaving it is the same kind of step as leaving a folder.
-Settings is a level above whichever surface opened it, so the two "leave" modes
-return there.
+Settings was a level above whichever surface opened it, so the two "leave" modes
+returned there. **Amended 2026-12-15 (#386):** Settings is no longer a surface of
+the drawer, so the Settings column is gone; Escape in the Settings window is
+decided by the window, not by this table (see "The Settings window" below).
 
 ```
-                       settings        editor        note list     folder list
-  LeaveFolderOrHide    leave settings  leave editor  leave folder  hide         (default)
-  LeaveFolder          leave settings  leave editor  leave folder  nothing
-  Hide                 hide            hide          hide          hide
-  None                 nothing         nothing       nothing       nothing
+                       editor        note list     folder list
+  LeaveFolderOrHide    leave editor  leave folder  hide         (default)
+  LeaveFolder          leave editor  leave folder  nothing
+  Hide                 hide          hide          hide
+  None                 nothing       nothing       nothing
 ```
 
 **Settings applied as they change** (Slice 1). The edge, Escape, hiding on
 deactivation, single-click opening, the theme and the hotkey's on/off are each
 applied by one owner when the store announces the change: the coordinator
 (edge, deactivation), the window (Escape, single click, the theme on its
-content) and the hotkey. Hiding on deactivation is read at each deactivation,
+content, and the Settings window's own, see below) and the hotkey. Hiding on deactivation is read at each deactivation,
 so a change governs the next one.
 
 **Pin** (A9) is a toggle in the workspace header, reachable by Tab and Space;
@@ -850,6 +852,109 @@ Noto is in front does not take activation from Noto, and Windows does not
 minimize a window that is not minimizable — so it does nothing. The design
 gate had predicted "hidden". The owner accepted the measured behaviour as a
 deviation; there is no workaround.
+
+#### The Settings window
+
+> **Amended 2026-12-15 by #386**, after the owner accepted the plan in
+> `docs/architecture/settings-window-plan.md` (decisions D1 to D8). This is the
+> product's first second window. Built, not runtime-validated.
+
+Settings leaves the drawer. It is a normal window, created by `App`, with a
+list of pages on its left. The drawer's rules above are unchanged for the
+drawer; this section adds what a second window changes.
+
+**Decisions** (the plan's section 8, all accepted as recommended).
+
+```
+  D1  seven pages: General, Sidebar, Appearance, Editor, Shortcuts, Data, About (no Licence)
+  D2  Settings > About > Show tour shows the drawer and opens the tour there; Settings stays open
+  D3  closing destroys the window; created on first open; the last page is remembered for the session only, in memory
+  D4  placed clear of the drawer (the free part of the display); raised while active as the fallback
+  D5  resizable, about 760 x 600 DIP by default, minimum about 640 x 480, size remembered for the session only
+  D6  an open Settings window counts as "Noto shown" for the hidden-memory trim and the Open Bar; Hot Side unchanged
+  D7  native title bar, solid token background: no transparent backdrop, no Mica, none of the drawer's frame or dock code
+  D8  the window stays open when the drawer hides (Escape, the hotkey, deactivation)
+```
+
+**Presence.** "Noto is in front" is the drawer *or* the Settings window being
+the foreground window. It guards the recorder (a press of the show/hide chord
+while a shortcut is being recorded is ignored, the F17 rule, now with Settings
+in front) and decides the hotkey toggle:
+
+```
+  drawer                         Settings in front   Toggle does
+  hidden                         either              show
+  minimized                      either              restore
+  shown, another window front    no                  focus
+  shown, another window front    yes                 hide    (Noto is in front; the window stays, D8)
+  shown, in front                n/a                 hide
+```
+
+`WorkspaceToggle.Decide` stays pure: the fact arrives as one more input
+(`ActivationContext.CompanionInFront`, read once by the coordinator). A launch
+is unchanged. The plan would also have used it for the tray's Show item; it is
+**not** used there. Show stays enabled unless the drawer itself is in front,
+because with Settings in front and the drawer behind, Show still does something
+(it brings the drawer forward).
+
+**Escape.** In the Settings window Escape closes it, except that a listening
+shortcut recorder takes it first and cancels the recording. The stored Escape
+behaviour (`workspace.escape`) is a drawer setting and does not apply. A combo
+box's open list takes Escape for itself, as everywhere. `Ctrl+,` in the
+Settings window does nothing; from the drawer it opens or focuses the window.
+Alt+F4 closes the window and never the application: only the drawer's close
+ends the process (ADR-014).
+
+**Recorder.** `RecorderKeyboard`, which reports only while its owner window is
+in front, is owned by the Settings window; so are `SuspendHotkey` and the
+observation of chords another application holds. Losing activation or closing
+the window cancels a recording first, so a chord is never left suspended.
+
+**Pickers and dialogs.** `DataPortability`'s file and folder pickers and the
+theme file picker take their owner from the Settings window while it is the one
+that asked, so a picker is never owned by a drawer that may be hidden. Dialogs
+use the Settings window's own XAML root and theme.
+
+**Theme.** The window follows the Theme setting (Use Windows setting, Light,
+Dark) and High Contrast on its own root, through `App.ApplyTheme` and the
+system colour change, with a solid background from the tokens. The drawer's
+pinned-Dark rule (F2) exists for its see-through window and is not copied.
+
+**Z-order.** The drawer is always on top while shown, so the Settings window is
+placed on the part of the display the drawer does not cover: the dock area
+(`DockArea`) less the drawer's rectangle when the drawer is shown, centred and
+clamped to the display, by a pure function (`SettingsWindowPlacement`). Where
+the free part is too small for the window (a small display), the window is
+shrunk to it down to its minimum and, below that, placed on the dock area and
+raised above the drawer while it is active: the fallback. It is never docked,
+never an app bar, and in Dock mode (#203) it is placed against the dock area,
+not the work area.
+
+**Lifetime.** Nothing is created at launch. Opening makes the window; opening it
+again focuses it. `ReleaseResources`, a restart and the end of the session close
+it, and its recorder observation is disposed first. Closing it never ends the
+application (only the drawer's `Closed` does); with the tray icon off and the
+drawer hidden, closing Settings leaves the process running exactly as a hidden
+drawer does.
+
+**Hidden drawer.** With the drawer hidden and Settings open, the hidden-memory
+trim and the Open Bar count the open window as Noto shown (D6): the trim does
+not run and the Open Bar is not shown. Hot Side is unchanged (it reveals the
+drawer). Opening Settings over an exclusive full-screen application (#287) is
+ignored, as a show is.
+
+**Deactivation.** `WM_ACTIVATEAPP` is raised for the process, so activation
+moving from the drawer to the Settings window is not a deactivation of the
+drawer, and activation moving to another application hides the drawer (if
+allowed) and leaves Settings open (D8). This is from the documented behaviour
+and Noto's own measurements of popups and the IME.
+
+**Not verified (built from the documentation, not run).** Whether moving focus
+between the drawer and the Settings window raises `WM_ACTIVATEAPP` on the
+drawer; the placement on a real display, including a second display and Dock
+mode; the recorder with Settings in front, including the F17 case; the file and
+folder pickers; High Contrast rendering of the page list; focus after closing.
+The owner's desktop check records them.
 
 ### 5. Screen-capture exclusion
 
