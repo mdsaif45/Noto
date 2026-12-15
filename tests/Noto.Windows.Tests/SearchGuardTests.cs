@@ -63,19 +63,19 @@ public sealed class SearchGuardTests
     }
 
     [Fact]
-    public void Opening_Search_saves_first_and_never_covers_Settings_or_the_bin()
+    public void Opening_Search_saves_first_and_never_covers_the_bin_or_the_welcome()
     {
         string open = Body(Search, "OpenSearch");
-        Assert.Contains("if (Search is null || SettingsSurface is not null || RecycleBinSurface is not null || WelcomeSurface is not null)", open, StringComparison.Ordinal);
+        Assert.Contains("if (Search is null || RecycleBinSurface is not null || WelcomeSurface is not null)", open, StringComparison.Ordinal);
         Assert.True(open.IndexOf("_ = TrySaveCard();", StringComparison.Ordinal) is var save and >= 0 && save < open.IndexOf("new SearchPage()", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Escape_in_Search_follows_the_stored_behaviour_and_Settings_returns_to_it()
+    public void Escape_in_Search_follows_the_stored_behaviour_and_the_welcome_opens_over_it()
     {
         Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.Search);", Body(Search, "OnSearchKeyDown"), StringComparison.Ordinal);
         Assert.Matches(@"case EscapeAction\.LeaveSearch:\s*CloseSearch\(\);\s*return true;", Main);
-        Assert.Contains(": SearchSurface is { } search ? search", Body(Main, "OpenSettings"), StringComparison.Ordinal);
+        Assert.Contains(": SearchSurface is { } search ? search", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -94,15 +94,17 @@
                                 </VisualState>
 
                                 <!--
-                                    Disabled dims the text and the border, not
-                                    the fill: a greyed-out fill against a
-                                    sidebar of similar value reads as "missing"
-                                    rather than "unavailable".
+                                    Disabled dims the text only: the fill and the
+                                    border stay as they are at rest, so the
+                                    button keeps its shape (a subtle button
+                                    stays borderless, an outlined one keeps its
+                                    outline) and reads as "unavailable", not
+                                    "missing". A disabled border in the text
+                                    colour made a quiet button look outlined.
                                 -->
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
                                         <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
-                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource TextDisabledBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>

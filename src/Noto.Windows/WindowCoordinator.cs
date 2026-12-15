@@ -96,6 +96,12 @@ internal sealed class WindowCoordinator(
     public bool HideOnDeactivation { get; set; } = true;
 
     /// <summary>
+    /// Whether the Settings window is in front (#386, ADR-007): Noto is in front though the drawer is behind it, so the
+    /// toggle hides the drawer. Set by the composition root; read once per request, and only here.
+    /// </summary>
+    public Func<bool> CompanionInFront { get; set; } = static () => false;
+
+    /// <summary>
     /// Held open while Windows' print dialog is up (#248): the dialog may take activation out of Noto, and the drawer
     /// must not hide behind the dialog it owns. Losing activation then hides nothing, as when pinned, without touching
     /// the user's pin. Released when the print task completes, however it ends.
@@ -305,7 +311,8 @@ internal sealed class WindowCoordinator(
                 HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen && !_dockMode,
                 GenerationCurrent: generationCurrent,
                 ActivationLanded: activationLanded,
-                Hiding: _hide.Hiding));
+                Hiding: _hide.Hiding,
+                CompanionInFront: CompanionInFront()));
 
         // ADR-007, over an exclusive full-screen application (#287): a show that would take activation is dropped.
         bool dropped = DroppedOverExclusiveFullScreen(request, action);
@@ -408,10 +415,19 @@ internal sealed class WindowCoordinator(
             return false;
         }
 
+        return !MayTakeActivation();
+    }
+
+    /// <summary>
+    /// Whether Noto may take activation now: not while an exclusive Direct3D full-screen application runs (ADR-007, #287).
+    /// The one read of the shell, for a show request and for opening the Settings window alike (#386).
+    /// </summary>
+    internal static bool MayTakeActivation()
+    {
         UserNotificationState? state = UserNotification.Query();
         bool mayShow = ExclusiveFullScreen.MayTakeActivation(state);
         Trace.WriteLine($"Noto.Workspace fullscreen={(mayShow ? "may-show" : "exclusive")} state={(state?.ToString() ?? "failed")}");
-        return !mayShow;
+        return mayShow;
     }
 
     /// <summary>

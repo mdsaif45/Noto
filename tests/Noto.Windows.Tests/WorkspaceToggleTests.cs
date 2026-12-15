@@ -24,6 +24,44 @@ public sealed class WorkspaceToggleTests
     }
 
     [Theory]
+    [InlineData(WorkspacePresence.Hidden, WorkspaceAction.Show)]
+    [InlineData(WorkspacePresence.Minimized, WorkspaceAction.Restore)]
+    [InlineData(WorkspacePresence.Background, WorkspaceAction.Hide)]
+    [InlineData(WorkspacePresence.Foreground, WorkspaceAction.Hide)]
+    public void With_the_Settings_window_in_front_the_toggle_hides_the_drawer_behind_it(WorkspacePresence presence, WorkspaceAction expected)
+    {
+        // #386: Noto is in front when its Settings window is, so a shown drawer behind it is hidden, as from in front.
+        Assert.Equal(expected, WorkspaceToggle.Decide(WorkspaceRequest.Toggle, presence, After(Ready + 500) with { CompanionInFront = true }));
+    }
+
+    [Fact]
+    public void The_Settings_window_in_front_changes_nothing_but_the_toggle_on_a_shown_drawer_behind_it()
+    {
+        ActivationContext companion = After(Ready + 500) with { CompanionInFront = true };
+
+        // A launch still brings the drawer forward and never hides it; a press during startup never hides.
+        Assert.Equal(WorkspaceAction.Focus, WorkspaceToggle.Decide(WorkspaceRequest.Launch, WorkspacePresence.Background, companion));
+        Assert.Equal(WorkspaceAction.Focus, WorkspaceToggle.Decide(WorkspaceRequest.Toggle, WorkspacePresence.Background, After(Ready - 300) with { CompanionInFront = true }));
+
+        // Dismissing hides a shown drawer wherever the foreground is, and a deactivation still needs its own conditions.
+        Assert.Equal(WorkspaceAction.Hide, WorkspaceToggle.Decide(WorkspaceRequest.Dismiss, WorkspacePresence.Background, companion));
+        Assert.Equal(WorkspaceAction.None, WorkspaceToggle.Decide(WorkspaceRequest.Deactivated, WorkspacePresence.Background, companion));
+    }
+
+    [Theory]
+    [InlineData(WorkspacePresence.Hidden, false, false)]
+    [InlineData(WorkspacePresence.Minimized, false, false)]
+    [InlineData(WorkspacePresence.Background, false, false)]
+    [InlineData(WorkspacePresence.Foreground, false, true)]
+    [InlineData(WorkspacePresence.Hidden, true, true)]
+    [InlineData(WorkspacePresence.Background, true, true)]
+    [InlineData(WorkspacePresence.Foreground, true, true)]
+    public void Noto_is_in_front_when_the_drawer_or_the_Settings_window_is(WorkspacePresence drawer, bool settings, bool expected)
+    {
+        Assert.Equal(expected, WorkspaceToggle.NotoInFront(drawer, settings));
+    }
+
+    [Theory]
     [InlineData(WorkspacePresence.Hidden)]
     [InlineData(WorkspacePresence.Minimized)]
     [InlineData(WorkspacePresence.Background)]

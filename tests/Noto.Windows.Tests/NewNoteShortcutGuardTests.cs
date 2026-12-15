@@ -45,7 +45,7 @@ public sealed class NewNoteShortcutGuardTests
         string keep = Regex.Match(pressed, @"if \(action == GlobalAction\.KeepOpen\)[\s\S]*?return;\s*\}").Value;
 
         Assert.Contains("preferences.SetEdge(preferences.Edge == WorkspaceEdge.Left ? WorkspaceEdge.Right : WorkspaceEdge.Left)", side, StringComparison.Ordinal);
-        Assert.Contains("_main?.RefreshSettings();", side, StringComparison.Ordinal);
+        Assert.Contains("_settingsWindow?.Page.Refresh();", side, StringComparison.Ordinal);
         Assert.Contains("_main?.SetPinned(!_coordinator.Pinned);", keep, StringComparison.Ordinal);
 
         foreach (string branch in new[] { side, keep })

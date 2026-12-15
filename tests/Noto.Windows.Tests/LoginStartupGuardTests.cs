@@ -63,7 +63,11 @@ public sealed class LoginStartupGuardTests
 
         // F2 (#145): a start is activated, then kept off the screen until it is drawn; a login start does neither.
         Assert.Matches(@"if \(!login\)\s*\{\s*_window\.Activate\(\);\s*PresentWhenDrawn\(main\);\s*\}", launch);
-        Assert.Equal(1, Regex.Count(Code(App), @"\.Activate\(\)"));
+        Assert.Equal(1, Regex.Count(Code(App), @"\b_window\.Activate\(\)"));
+
+        // The Settings window (#386) is made only when it is opened, never at start: its two activations are the open's.
+        Assert.Equal(2, Regex.Count(Body(App, "OpenSettingsWindow"), @"\.Activate\(\)"));
+        Assert.DoesNotContain("new SettingsWindow(", launch, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -32,11 +32,11 @@ public sealed class RecycleBinGuardTests
     }
 
     [Fact]
-    public void Escape_in_the_bin_follows_the_stored_behaviour_and_settings_returns_to_it()
+    public void Escape_in_the_bin_follows_the_stored_behaviour_and_the_welcome_opens_over_it()
     {
         Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.RecycleBin);", Body(Main, "OnRecycleBinKeyDown"), StringComparison.Ordinal);
         Assert.Matches(@"case EscapeAction\.LeaveRecycleBin:\s*CloseRecycleBin\(\);\s*return true;", Main);
-        Assert.Matches(@"UIElement from = WelcomeSurface is \{ \} welcome \? welcome\s*: RecycleBinSurface is \{ \} bin \? bin\s*:", Body(Main, "OpenSettings"));
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface is", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"));
     }
 
     [Fact]

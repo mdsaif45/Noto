@@ -37,8 +37,8 @@ public sealed partial class MainWindow
     private void OnNewNoteFromClipboardClick(object sender, RoutedEventArgs e) => NewNoteFromShortcut(fromClipboard: true);
 
     /// <summary>
-    /// A new note in the open folder, edited; on the folder list, in the selected folder, else the first. Settings,
-    /// Search and the Recycle Bin are left first; the welcome tour is left alone, being the user's first steps. A
+    /// A new note in the open folder, edited; on the folder list, in the selected folder, else the first. Search
+    /// and the Recycle Bin are left first; the welcome tour is left alone, being the user's first steps. A
     /// <c>noto://</c> link's note (#192) comes this way too, holding <paramref name="content"/>; and the note of a global
     /// shortcut whose folder was asked for (#243), in <paramref name="into"/>, entered first.
     /// </summary>
@@ -51,11 +51,6 @@ public sealed partial class MainWindow
         if (WelcomeSurface is not null)
         {
             return;
-        }
-
-        if (SettingsSurface is not null)
-        {
-            CloseSettings();
         }
 
         if (SearchSurface is not null)

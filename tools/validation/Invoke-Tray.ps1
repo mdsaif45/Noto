@@ -34,7 +34,7 @@
        has exactly one icon
     15 startup: the icon clicked the moment it appears never hides Noto
     16 a killed Noto: what remains in the overflow is recorded (measured, not asserted)
-    18 menu Settings... while hidden (Slice 1) -> shown in front with Settings open; Escape returns to the folder list
+    18 menu Settings... while hidden (Slice 1, #386) -> the Settings window opens in front, the drawer is not shown; Escape closes it
     19 menu New note from clipboard while hidden (F18, #157), the clipboard holding text -> shown in front, a new note
        in the folder holding exactly that text, its editor focused (the clipboard restored after)
     17 (-ExplorerRestart, run last) a real Explorer restart -> the icon comes back once; Noto's pid, presence and pin
@@ -259,13 +259,31 @@ function Noto-Front {
 }
 function Hide-Noto { Noto-Front; Send-ActivationChord -AllowedForeground $noto.Hwnd; if (-not (Is-Hidden (Wait-For { param($e) -not $e.WsVisible }))) { throw 'the hotkey did not hide Noto' } }
 
-function Find-ById([string] $Id, [int] $Seconds = 10) {
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function Element([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open. #>
     $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
+}
+function Close-Settings {
+    <# What the title bar's close button does: WM_CLOSE to the Settings window. #>
+    $h = Settings-Hwnd
+    if ($h -ne [IntPtr]::Zero) { [void][NotoVal.Win32]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+    $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and (Settings-Hwnd) -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 100 }
+    if ((Settings-Hwnd) -ne [IntPtr]::Zero) { throw 'closing did not remove the Settings window' }
+}
+function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
-    while ((Get-Date) -lt $deadline) { $e = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, $cond); if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
+    while ((Get-Date) -lt $deadline) { $e = Element $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
     throw "no visible element '$Id' within ${Seconds}s"
 }
-function Visible-Id([string] $Id) { $e = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)); [bool]($e -and -not $e.Current.IsOffscreen) }
+function Visible-Id([string] $Id) { $e = Element $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
 function First-Item([string] $ListId) {
     $cond = [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
     $list = Find-ById $ListId; $deadline = (Get-Date).AddSeconds(10)
@@ -274,7 +292,7 @@ function First-Item([string] $ListId) {
 }
 function Select-AndFocus($Item) { $Item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $Item.SetFocus(); Start-Sleep -Milliseconds 300 }
 function Send-ToNoto([int[]] $Mods, [int] $Key) {
-    if ((Fg) -ne $noto.Hwnd) { throw 'refusing keys: Noto is not the foreground window' }
+    if ((Fg) -ne $noto.Hwnd -and (Fg) -ne (Settings-Hwnd)) { throw 'refusing keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds 700
@@ -309,8 +327,13 @@ function Start-Fresh([hashtable] $Settings = @{}) {
 
 function Scroll-To([string] $Id) {
     <# A row below the fold is brought into view by the page's own scroll pattern, in steps from the top; never by focus. #>
+    # The notification-area switch is on the Sidebar page (#386); only the selected page is in the tree.
+    if (-not (Visible-Id $Id) -and $Id -eq 'NotificationIconSetting') {
+        $item = (Find-ById 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Sidebar'))
+        $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
+    }
     if (Visible-Id $Id) { return }
-    $scroll = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'SettingsScroll'))
+    $scroll = Element 'SettingsScroll'
     if (-not $scroll) { throw 'the settings page has no scroll area' }
     foreach ($percent in 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100) {
         $scroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, $percent); Start-Sleep -Milliseconds 300
@@ -319,16 +342,16 @@ function Scroll-To([string] $Id) {
     throw "'$Id' could not be scrolled into view"
 }
 function Notification-Icon-Switch($Set = $null) {
-    <# TR1: opens Settings by its header button, reads the notification-area switch, sets it when asked (UI Automation, no key or click), and leaves Settings with Escape. Returns what the switch showed after. #>
+    <# TR1: opens Settings by its header button, reads the notification-area switch, sets it when asked (UI Automation, no key or click), and closes the Settings window (#386). Returns what the switch showed after. #>
     Noto-Front
     if (-not (Visible-Id 'SettingsRoot')) { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot' }
     Scroll-To 'NotificationIconSetting'
     $toggle = (Find-ById 'NotificationIconSetting').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
     if ($null -ne $Set -and (($toggle.Current.ToggleState -eq 'On') -ne [bool]$Set)) { $toggle.Toggle(); Start-Sleep -Milliseconds 800 }
     $on = $toggle.Current.ToggleState -eq 'On'
-    Send-ToNoto @() 0x1B
+    Close-Settings
     $left = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $left) { $left = (Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
-    if (-not $left) { throw 'Escape did not leave Settings' }
+    if (-not $left) { throw 'closing did not leave the drawer on the folder list' }
     $on
 }
 
@@ -584,13 +607,15 @@ try {
             Hide-Noto; Target-Front
             Ctrl '18 settings-hidden before' $noto.Hwnd
             $m = Trace-Mark; $null = Open-Menu; Choose 'E'   # S&ettings...: its access key, S being Show's
-            $e = Wait-For { param($e) $e.IsForeground }
             $open = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $open) { $open = Visible-Id 'SettingsRoot'; Start-Sleep -Milliseconds 100 }
-            Add-Result $run '18 menu Settings... while hidden -> shown in front with Settings open' ((Is-Front $e) -and $open -and (Trace-Since $m) -match 'Noto\.Tray command=Settings' -and (Trace-Since $m) -match 'request=Launch action=Show' -and (Trace-Since $m) -match 'Noto\.Settings opened') "$(Show-State $e); trace: $(Trace-Since $m)"
+            $e = Ev
+            # #386 (ADR-014): the tray's Settings opens the window and nothing else: the drawer stays hidden, and no launch is made.
+            Add-Result $run '18 menu Settings... while hidden -> the Settings window opens in front, the drawer stays hidden' ((Is-Hidden $e) -and $open -and (Fg) -eq (Settings-Hwnd) -and (Trace-Since $m) -match 'Noto\.Tray command=Settings' -and (Trace-Since $m) -notmatch 'request=Launch' -and (Trace-Since $m) -match 'Noto\.Settings opened') "$(Show-State $e); trace: $(Trace-Since $m)"
             Ctrl '18 settings-hidden after' $target.Hwnd
             Send-ToNoto @() 0x1B
-            $back = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $back) { $back = (Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
-            Add-Result $run '18 Escape leaves Settings for the folder list' $back ''
+            $back = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $back) { $back = (Settings-Hwnd) -eq [IntPtr]::Zero -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
+            $windows = @([NotoVal.Win32]::TopWindows([uint32]$noto.Pid) | Where-Object { [NotoVal.Win32]::IsWindowVisible($_) })
+            Add-Result $run '18 Escape closes the Settings window; the drawer is still hidden, and with Settings closed no Noto window is visible' ($back -and (Is-Hidden (Ev)) -and $windows.Count -eq 0) "visible windows=$($windows.Count)"
             Close-Flyout
         }
 

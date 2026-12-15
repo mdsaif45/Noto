@@ -379,6 +379,15 @@ value is a token; nothing here adds a literal.
   - The stack, Settings and the Recycle Bin each have a Back icon button and
     one `SurfaceTitleStyle` title (Heading size, SemiBold, ellipsis). The
     stack's "‹ Folder" text button became that pair.
+  - **Amended 2026-12-15 (#386):** this no longer covers Settings. It is its
+    own window (ADR-007, "The Settings window"): the title bar names it
+    ("Noto Settings"), there is no Back button, and each page has one level-2
+    title in `SurfaceTitleStyle`. Its page list is a `ListView` of
+    `FolderRowStyle` rows, so rest, hover, pressed, selected (the accent pill
+    and the fill) and the focus ring are the shared list-row template's, from
+    the existing selection and interaction tokens; the only new token is the
+    list's width, `SettingsNavWidth`. Rules 1 and 3 hold for it unchanged: no
+    literals, and a visible focus on every interactive element.
   - The header shows the application's name in `AppTitleStyle` (caption,
     secondary), read once as the window title, not again by a screen reader.
 - **Dark is deeper.** The sidebar is `#202020` (was `#272727`), so a `#2D2D2D`
