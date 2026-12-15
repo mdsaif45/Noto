@@ -81,8 +81,8 @@ slide-in and auto-hide implemented by Noto.
 
 #### Dock mode — an opt-in reservation (amended 2026-12-15, #203)
 
-**The default is unchanged: the floating, snapped, topmost window above.** An off-by-default setting, *Settings >
-Sidebar > Dock Noto to the screen edge* (`workspace.dock`), makes Noto reserve its edge as an application desktop
+**The default is unchanged: the floating, snapped, topmost window above.** An off-by-default setting (`workspace.dock`), shown as a toggle in the
+workspace header beside Keep Noto open, *Dock Noto to the screen edge*, makes Noto reserve its edge as an application desktop
 toolbar (`ABM_NEW`, `ABM_QUERYPOS`, `ABM_SETPOS`, `ABM_REMOVE`), so maximised windows sit beside Noto instead of under
 it. Nothing else in this ADR changes for a user who does not turn it on.
 
@@ -102,12 +102,17 @@ while docked; a Velopack update while docked. The slice is implemented and unit-
 1. **A stored setting**, `workspace.dock`, default off, read at launch and applied at once when changed (the path of
    `workspace.hide-on-deactivation`), not session-only state like Keep Noto open. Settings has no command handler, so
    it is exempt from the dispatcher rule.
-2. **The row** is *Dock Noto to the screen edge*, described as *Other windows resize to sit beside Noto instead of
-   going under it. Off by default.* The label is the UIA name and the description its help text, with the same strings.
+2. **The surface is a header toggle, not a Settings row** (the owner's decision, 2026-12-15): *Dock Noto to the screen
+   edge*, after the pin in the workspace header, in the same style, filled when on. It is the UIA name and the
+   tooltip; its help text is *Other windows resize to sit beside Noto instead of going under it.* It has no chord. It
+   shows and writes the stored setting (set from code at launch and whenever the setting changes, never declared
+   checked in XAML, with the handler muted while it is set), so it is not session-only like the pin beside it. The
+   glyph is Segoe Fluent Icons *DockRight* (U+E90D), *DockLeft* (U+E90C) when Noto is on the left, both also in
+   Segoe MDL2 Assets. Settings has no row for it.
 3. **The strip is held only while the workspace window is shown.** A show, a launch or a re-dock reserves (`ABM_QUERYPOS`,
    then `ABM_SETPOS`, then the window moves to the rectangle granted, through the same own-move path as any dock). A
    hide, after the exit animation has completed and the window is actually hidden, sends `ABM_REMOVE`. Every way of
-   hiding (tray Hide, `Ctrl+W`, the hotkey while in front, Escape) therefore keeps working and releases the strip; the
+   hiding (`Ctrl+W`, the hotkey while in front, Escape) therefore keeps working and releases the strip; the
    next show takes it again. A `--login` start stays hidden (ADR-015), so nothing is reserved until the first show.
 4. **Dock stops hide-on-deactivation hiding the window**: the coordinator treats Dock as it treats Pin and the print
    hold. Everything else about hiding is unchanged.
@@ -134,8 +139,8 @@ while docked; a Velopack update while docked. The slice is implemented and unit-
    (#153). A source guard test holds this.
 10. **Turning the setting off while docked** gives the strip back at once and re-docks to the plain work area; turning it
     on while shown reserves at once.
-11. **Out of this slice, as follow-ups:** a header button, a tray item, an in-app chord and a global chord for Dock;
-    stepping aside for a full-screen application (`ABN_FULLSCREENAPP`). Hot Side and the Open Bar are unchanged; the
+11. **Out of this slice, as follow-ups:** a tray item, an in-app chord and a global chord for Dock (the header toggle
+    is the surface); stepping aside for a full-screen application (`ABN_FULLSCREENAPP`). Hot Side and the Open Bar are unchanged; the
     Open Bar is shown only while Noto is hidden (`ApplyOpenBar` on every hide and show), which is also when no strip is
     held, so the two never meet. Nothing new is drawn; the drawer's slide stays inside the window rectangle.
 
@@ -524,7 +529,7 @@ window never moves; only its content does, inside the docked rectangle.
   hidden when it has. While it leaves the window is still shown, and the hide
   is **Hiding**: the hotkey, a launch, or activation landing back on Noto
   **reverses** it (the content returns, the window was never hidden), never
-  dropped; Escape, `Ctrl+W`, the tray's Hide and deactivation do nothing, the
+  dropped; Escape, `Ctrl+W` and deactivation do nothing, the
   hide being already under way. A window minimized meanwhile is restored by a
   reversal.
 - The exit's completion hides the window only if it is still the current hide:

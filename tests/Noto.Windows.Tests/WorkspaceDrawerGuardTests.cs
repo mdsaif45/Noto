@@ -223,6 +223,8 @@ public sealed partial class WorkspaceDrawerGuardTests
         // F5 (#148): a search button beside Settings and Pin, opening Search through the one path Ctrl+F uses.
         int search = Index(MainXaml, "x:Name=\"SearchButton\"");
         Assert.True(search < Index(MainXaml, "x:Name=\"SettingsButton\"") && search < Index(MainXaml, "x:Name=\"PinToggle\""));
+        // #203: Dock follows the pin.
+        Assert.True(Index(MainXaml, "x:Name=\"PinToggle\"") < Index(MainXaml, "x:Name=\"DockToggle\""));
         Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<Button\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
         Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
 

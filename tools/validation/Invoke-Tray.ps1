@@ -20,12 +20,11 @@
        click then shows it again: the icon never hides Noto
     6  a double click while hidden -> shown once; a second selection, if Windows delivers one, finds it in front
        and does nothing
-    7  the menu's rows in each state: hidden, minimized, behind; pinned is checked; by right click and by Shift+F10
+    7  the menu's rows in each state: hidden, minimized, behind; the retired rows (Hide, Keep Noto open, Start with
+       Windows) are absent; by right click and by Shift+F10
     8  the menu dismissed by Escape and by a click on another app -> nothing changes; no Noto window left in front
-    9  menu Show while hidden, minimized and behind; menu Hide while behind, with unsaved text saved first, and with a
-       failed save kept shown with its notice
-    10 menu Keep Noto open: the header follows, losing activation no longer hides, a second choice unpins, and a
-       relaunch starts unpinned
+    9  menu Show while hidden and minimized
+    10 (retired 2026-12-15: the tray no longer has Keep Noto open; the header's pin is Invoke-Drawer's)
     11 menu Quit: clean exit with the icon, mutex and pipe gone; unsaved text saved; a failed save keeps Noto open and
        shows it (restored from minimized) with its notice; Quit again discards and exits
     12 TaskbarCreated sent to the icon's window -> re-added once, nothing else changes
@@ -71,12 +70,13 @@ public static class Tray {
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
     /// Whether the shell knows an icon for this window and id.
     public static bool IconExists(IntPtr hwnd) { var n = new NII(); n.cbSize = (uint)Marshal.SizeOf(n); n.hWnd = hwnd; n.uID = 1; RECT r; return Shell_NotifyIconGetRect(ref n, out r) == 0; }
-    /// The open menu's four rows: "Show=E Hide=D KeepOpen=EC Quit=E" (E enabled, D disabled, C checked, - absent).
+    /// The open menu's rows by command id: "Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-"
+    /// (E enabled, D disabled, C checked, - absent). The last three were retired from the menu on 2026-12-15; ids unchanged.
     public static string MenuRows(IntPtr menuWindow) {
         IntPtr h = SendMessage(menuWindow, 0x01E1, IntPtr.Zero, IntPtr.Zero);   // MN_GETHMENU
         if (h == IntPtr.Zero) return "no-menu";
-        string[] names = { "Show", "Hide", "KeepOpen", "Quit" }; var sb = new StringBuilder();
-        for (uint id = 1; id <= 4; id++) {
+        string[] names = { "Show", "Hide", "KeepOpen", "Quit", "StartWithWindows", "Settings", "NoteFromClipboard" }; uint[] order = { 1, 7, 6, 4, 2, 3, 5 }; var sb = new StringBuilder();
+        foreach (uint id in order) {
             uint s = GetMenuState(h, id, 0);
             string v = s == 0xFFFFFFFF ? "-" : (((s & 3) != 0) ? "D" : "E") + (((s & 8) != 0) ? "C" : "");
             sb.Append(names[id - 1]).Append('=').Append(v).Append(' ');
@@ -235,7 +235,7 @@ function Menu-Over-Hidden([string] $Label, [switch] $Mouse) {
     Add-Result $run $Label ([bool]$rows -and (Is-Hidden $e)) "rows=$rows error='$err' $(Show-State $e); trace: $(Trace-Since $m)"
     $rows
 }
-function Choose([string] $Letter) { Keys-ToNotoMenu ([int][char]$Letter.ToUpperInvariant()) }   # the rows' access keys: S, H, K, Q
+function Choose([string] $Letter) { Keys-ToNotoMenu ([int][char]$Letter.ToUpperInvariant()) }   # the rows' access keys: S, C, E, Q
 
 function Ctrl([string] $Label, [IntPtr] $Away) {
     $neg = Test-NegativeControl $run $Away
@@ -427,19 +427,16 @@ try {
             Close-Flyout
             Hide-Noto; Target-Front
             $rows = Open-Menu -Mouse; Keys-ToNotoMenu 0x1B
-            Add-Result $run '7  menu, hidden (right click): Show, Keep open, Quit; not Hide' ($rows -eq 'Show=E Hide=D KeepOpen=E Quit=E') $rows
+            Add-Result $run '7  menu, hidden (right click): Show, New note from clipboard, Settings, Quit; no Hide, Keep open or Start with Windows' ($rows -eq 'Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-') $rows
             Close-Flyout
             Noto-Front; $null = Invoke-Minimize $noto; Target-Front
             $rows = Open-Menu; Keys-ToNotoMenu 0x1B
-            Add-Result $run '7  menu, minimized (Shift+F10): Show, Keep open, Quit; not Hide' ($rows -eq 'Show=E Hide=D KeepOpen=E Quit=E') $rows
+            Add-Result $run '7  menu, minimized (Shift+F10): the same four rows' ($rows -eq 'Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-') $rows
             Close-Flyout
-            Noto-Front
-            (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 300
-            Target-Front
+            Noto-Front; Target-Front
             $rows = Open-Menu; Keys-ToNotoMenu 0x1B
-            Add-Result $run '7  menu, behind and pinned: all four; Keep open checked' ($rows -eq 'Show=E Hide=E KeepOpen=EC Quit=E') $rows
+            Add-Result $run '7  menu, behind: Show enabled, the same four rows' ($rows -eq 'Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-') $rows
             Close-Flyout
-            Noto-Front; (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 300
         }
 
         if (Want 8) {
@@ -482,47 +479,9 @@ try {
             $e = Wait-For { param($e) $e.IsForeground }
             Add-Result $run '9  menu Show while minimized -> restored, in front' ((Is-Front $e) -and (Trace-Since $m) -match 'request=Launch action=Restore') "$(Show-State $e); trace: $(Trace-Since $m)"
 
-            Start-Fresh @{ 'workspace.hide-on-deactivation' = 'False' }
-            Open-Editor
-            $text = "hidden from the tray $([guid]::NewGuid().ToString('N').Substring(0, 6))"; Set-Editor $text
-            Target-Front
-            $m = Trace-Mark; $null = Open-Menu; Choose 'H'
-            $e = Wait-For { param($e) -not $e.WsVisible }
-            Add-Result $run '9  menu Hide while behind with unsaved text -> saved, then hidden (a dismissal)' ((Is-Hidden $e) -and (Row 'Content') -eq $text -and (Trace-Since $m) -match 'request=Dismiss action=Hide') "content saved=$((Row 'Content') -eq $text); trace: $(Trace-Since $m)"
-            Never-Hidden-Active '9  after menu Hide'
-            # Hide leaves the shell in front with the overflow still open; a click elsewhere may only dismiss it.
-            Close-Flyout
-
-            Noto-Front; Bin-Note; Set-Editor "cannot be saved $([guid]::NewGuid().ToString('N').Substring(0, 6))"
-            Target-Front
-            $m = Trace-Mark; $null = Open-Menu; Choose 'H'
-            Start-Sleep -Milliseconds 800
-            $e = Ev
-            Add-Result $run '9  menu Hide with a failed save -> kept shown, with the notice' ($e.WsVisible -and (Notice) -match 'recycle bin') "$(Show-State $e) notice='$(Notice)'; trace: $(Trace-Since $m)"
-            Add-Result $run '9  ... and the icon window is not left in front' ((Fg) -ne $noto.Tray) "fg pid $(FgPid)"
-            Restore-Note
+            # Menu Hide and Keep Noto open left the menu on 2026-12-15 (the owner's decision); case 10 is retired with them.
             Close-Flyout
             Start-Fresh
-        }
-
-        if (Want 10) {
-            Close-Flyout
-            Noto-Front; Target-Front
-            $m = Trace-Mark; $null = Open-Menu; Choose 'K'
-            Close-Flyout
-            Noto-Front
-            Add-Result $run '10 Keep Noto open from the tray -> the header shows it pinned' ((Pin-State) -eq 'On' -and (Trace-Since $m) -match 'Noto\.Workspace pinned=True') "pin=$(Pin-State); trace: $(Trace-Since $m)"
-            Target-Front
-            $e = Wait-For { param($e) -not $e.WsVisible } 2
-            Add-Result $run '10 pinned from the tray, losing activation no longer hides' ($e.WsVisible) "$(Show-State $e)"
-            $rows = Open-Menu; Choose 'K'
-            Close-Flyout
-            Noto-Front
-            Add-Result $run '10 a second choice unpins; the menu showed it checked' ((Pin-State) -eq 'Off' -and $rows -match 'KeepOpen=EC') "pin=$(Pin-State) rows=$rows"
-            Noto-Front; $null = Open-Menu; Choose 'K'; Close-Flyout
-            Start-Fresh
-            Noto-Front
-            Add-Result $run '10 pinned at exit, a relaunch starts unpinned' ((Pin-State) -eq 'Off') "pin=$(Pin-State)"
         }
 
         if (Want 11) {

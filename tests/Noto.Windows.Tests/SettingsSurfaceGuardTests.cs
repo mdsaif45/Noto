@@ -125,7 +125,7 @@ public sealed class SettingsSurfaceGuardTests
 
         var used = forbidden.Where(f => Page.Contains(f, StringComparison.Ordinal)).ToList();
         Assert.True(used.Count == 0, "Settings page bypasses the typed preferences: " + string.Join(", ", used));
-        Assert.Equal(45, Regex.Count(Page, @"Write\(p => [^;]*p\.Set\w+\("));
+        Assert.Equal(44, Regex.Count(Page, @"Write\(p => [^;]*p\.Set\w+\("));
         Assert.Contains("_context.SetLogin(requested)", Page, StringComparison.Ordinal);
     }
 
@@ -384,7 +384,7 @@ public sealed class SettingsSurfaceGuardTests
     {
         string[] ids =
         [
-            "SettingsBackButton", "LaunchAtLoginSetting", "HideOnDeactivationSetting", "SingleClickSetting", "OpenLastFolderSetting", "NewNotePlacementSetting", "NewNoteModeSetting", "AskFolderSetting", "SideSetting", "DockSetting",
+            "SettingsBackButton", "LaunchAtLoginSetting", "HideOnDeactivationSetting", "SingleClickSetting", "OpenLastFolderSetting", "NewNotePlacementSetting", "NewNoteModeSetting", "AskFolderSetting", "SideSetting",
             "EscapeSetting", "HotSideSetting", "DragRevealSetting", "OpenBarSetting", "OpenBarDropSetting", "NotificationIconSetting", "ThemeSetting", "NoteColorStyleSetting", "NewNoteColorSetting", "ColorChipsSetting", "HotkeyEnabledSetting", "HotkeyMessage", "CtrlEnterHidesSetting", "RevealDataFolderButton", "PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting", "ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton",
         ];
         var names = PageXaml.Descendants().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>().ToHashSet();
@@ -438,8 +438,8 @@ public sealed class SettingsSurfaceGuardTests
         // imported files to the Windows Recycle Bin (#267), asking which folder for a note from a shortcut (#243),
         // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
         // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), the theme
-        // file (#269), the notification-area icon (TR1), and Dock (#203).
-        Assert.Equal(61, rows.Count);
+        // file (#269), and the notification-area icon (TR1).
+        Assert.Equal(60, rows.Count);
 
         foreach (XElement row in rows)
         {

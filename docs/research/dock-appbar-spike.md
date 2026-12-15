@@ -46,7 +46,7 @@ mode beside *Keep Noto open*, off by default (#203).
 ## Follow-up (2026-12-15): Noto implements Dock mode
 
 [ADR-007 §4](../decisions/ADR-007-window-presentation.md) is now amended, and Noto itself implements *Dock* as an
-opt-in mode (*Settings > Sidebar > Dock Noto to the screen edge*, off by default; #203). It is built and unit-tested, and
+opt-in mode (a header toggle, *Dock Noto to the screen edge*, off by default; #203). It is built and unit-tested, and
 **not runtime-validated**.
 
 The two-monitor half of this spike is **still not run**: it needs the desktop preflight and a second display. Until it

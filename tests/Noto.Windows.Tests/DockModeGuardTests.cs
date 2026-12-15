@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using Xunit;
 
 namespace Noto.Windows.Tests;
@@ -148,22 +147,51 @@ public sealed class DockModeGuardTests
         Assert.Contains("_coordinator.Shown += (_, _) => ApplyOpenBar(preferences);", App, StringComparison.Ordinal);
     }
 
-    // ---------------------------------------------------------------- the row
+    // ---------------------------------------------------------------- the header toggle
 
     [Fact]
-    public void The_setting_row_says_the_same_thing_as_its_name_and_help_text()
+    public void The_dock_toggle_sits_after_the_pin_with_the_agreed_name_tooltip_and_help_text()
     {
-        XDocument page = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        XElement toggle = page.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "DockSetting");
+        string xaml = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml"));
+        string toggle = Regex.Match(xaml, @"<ToggleButton\s[^>]*x:Name=""DockToggle""[^>]*>").Value;
 
-        const string label = "Dock Noto to the screen edge";
-        const string description = "Other windows resize to sit beside Noto instead of going under it. Off by default.";
+        Assert.False(string.IsNullOrEmpty(toggle), "The dock toggle was not found.");
+        Assert.True(xaml.IndexOf("x:Name=\"PinToggle\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"DockToggle\"", StringComparison.Ordinal));
+        Assert.Contains("Style=\"{StaticResource HeaderToggleButtonStyle}\"", toggle, StringComparison.Ordinal);
+        Assert.Contains("ToolTipService.ToolTip=\"Dock Noto to the screen edge\"", toggle, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"Dock Noto to the screen edge\"", toggle, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.HelpText=\"Other windows resize to sit beside Noto instead of going under it.\"", toggle, StringComparison.Ordinal);
 
-        Assert.Equal(label, (string?)toggle.Attribute("AutomationProperties.Name"));
-        Assert.Equal(description, (string?)toggle.Attribute("AutomationProperties.HelpText"));
-        Assert.Contains(page.Descendants().Where(e => e.Name.LocalName == "TextBlock"), t => (string?)t.Attribute("Text") == label);
-        Assert.Contains(page.Descendants().Where(e => e.Name.LocalName == "TextBlock"), t => (string?)t.Attribute("Text") == description);
+        // No chord is invented for it.
+        Assert.DoesNotContain("AcceleratorKey", toggle, StringComparison.Ordinal);
+
+        // The stored setting is what it shows: never declared checked, and Settings has no row for it.
+        Assert.DoesNotContain("IsChecked", toggle, StringComparison.Ordinal);
+        Assert.DoesNotContain("DockSetting", File.ReadAllText(Path.Join(Windows, "SettingsPage.xaml")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_dock_toggle_shows_and_writes_the_stored_setting_without_a_feedback_loop()
+    {
+        string main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+        string setDock = Body(main, "SetDock");
+
+        // Only SetDock checks it from code, and it does so with the handler muted.
+        Assert.Matches(@"_settingDock = true;\s*try\s*\{\s*DockToggle\.IsChecked = on;\s*\}\s*finally\s*\{\s*_settingDock = false;", setDock);
+        Assert.Matches(@"if \(!_settingDock\)\s*\{\s*DockChanged\?\.Invoke\(this, DockToggle\.IsChecked == true\);", Body(main, "OnDockToggled"));
+        Assert.DoesNotMatch(@"DockToggle\.IsChecked\s*=(?!=)", main.Replace(setDock, string.Empty, StringComparison.Ordinal));
+
+        // Written through the typed preferences, shown at launch and on every change of the setting.
+        Assert.Contains("preferences.SetDock(on)", App, StringComparison.Ordinal);
+        Assert.Contains("main.SetDock(preferences.Dock);", App, StringComparison.Ordinal);
+        Assert.Contains("_main?.SetDock(preferences.Dock);", Body(App, "OnSettingChanged"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_dock_glyph_is_dock_right_or_dock_left_by_the_edge()
+    {
+        // Segoe Fluent Icons DockRight U+E90D and DockLeft U+E90C, both also in Segoe MDL2 Assets.
+        Assert.Contains("DockGlyph.Glyph = right ? \"\\uE90D\" : \"\\uE90C\";", Code(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
     }
 
     private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"^\s*//.*$", string.Empty, RegexOptions.Multiline);

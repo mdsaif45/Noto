@@ -101,6 +101,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- The icon's menu in the notification area is now Show Noto, New note from clipboard, Settings and Quit. Hide Noto,
+  Keep Noto open and Start Noto with Windows left it: Escape, the shortcut, a click on the icon or a click away already
+  hide Noto, Keep Noto open is the header's pin (Ctrl+D), and Start Noto with Windows is in Settings âº General.
 - The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
   section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
   (ADR-024) (#343).

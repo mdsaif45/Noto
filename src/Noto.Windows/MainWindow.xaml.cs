@@ -1760,6 +1760,8 @@ public sealed partial class MainWindow : Window
         _shapedFor = edge;
         double r = ((CornerRadius)Application.Current.Resources["RadiusMedium"]).TopLeft;
         bool right = edge == DockEdge.Right;
+        // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
+        DockGlyph.Glyph = right ? "\uE90D" : "\uE90C";
         DrawerEdge.BorderThickness = right ? new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1);
         DrawerEdge.CornerRadius = right ? new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0);
         Motion.ClipToInnerCorners(edge, r);
@@ -2022,12 +2024,43 @@ public sealed partial class MainWindow : Window
         PinChanged?.Invoke(this, PinToggle.IsChecked == true);
 
     /// <summary>
-    /// Sets the pin from outside the header — the tray's Keep Noto open (#16
-    /// slice 7). Through the toggle itself, so the change takes the one pin
+    /// Sets the pin from outside the header — the global Keep Noto open shortcut (#198; the tray item that did it
+    /// left the menu, 2026-12-15). Through the toggle itself, so the change takes the one pin
     /// path (<see cref="PinChanged"/>) and the header always shows it. Never
     /// called at launch: every launch starts unpinned.
     /// </summary>
     internal void SetPinned(bool pinned) => PinToggle.IsChecked = pinned;
+
+    /// <summary>The Dock toggle was changed by the user (#203): the new state, to be stored.</summary>
+    public event EventHandler<bool>? DockChanged;
+
+    private bool _settingDock;
+
+    private void OnDockToggled(object sender, RoutedEventArgs e)
+    {
+        if (!_settingDock)
+        {
+            DockChanged?.Invoke(this, DockToggle.IsChecked == true);
+        }
+    }
+
+    /// <summary>
+    /// Shows the stored Dock setting (#203), at launch and whenever it changes. Never raises <see cref="DockChanged"/>,
+    /// so showing a value cannot write it back.
+    /// </summary>
+    internal void SetDock(bool on)
+    {
+        _settingDock = true;
+
+        try
+        {
+            DockToggle.IsChecked = on;
+        }
+        finally
+        {
+            _settingDock = false;
+        }
+    }
 
     /// <summary>
     /// <c>Ctrl+D</c> toggles Keep Noto open from any surface (#146; inside Noto only: the global keep-open shortcut, #198,

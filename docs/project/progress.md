@@ -97,7 +97,7 @@ a global shortcut, rebindable                                 Settings › Short
 five more global shortcuts, off by default                    new note, note from clipboard,
                                                               Search, change side, keep open
 topmost; put away by Ctrl+W, Escape (four modes), deactivation
-keep open (header, tray, Ctrl+D)                              #146
+keep open (header, Ctrl+D)                                     #146
 tray icon and menu                                            ADR-014
 one Noto per data root; a second launch hands off             ADR-013
 start at sign-in, hidden                                      #94
