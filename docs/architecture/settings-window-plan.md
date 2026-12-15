@@ -1,6 +1,6 @@
 # Settings in its own window: plan
 
-**Status:** Proposed — design only, no code. Needs the owner's answers in section 8 before the ADR amendment and the build.
+**Status:** Accepted 2026-12-15: the owner accepted every recommendation in section 8 (D1 to D8). Built as one slice (S1 to S5); built, not runtime-validated. The ADR amendments are in ADR-007 ("The Settings window"), ADR-011, ADR-014 and ADR-021. Section 10 lists where the build differs from this plan.
 **Date:** 2026-12-15
 **Issue:** [#386](https://github.com/mdsaif45/Noto/issues/386).
 **Amends (when accepted):** ADR-007 (the drawer, Escape, deactivation), ADR-014 (tray), ADR-011 (surface headings), ADR-021 (Welcome).
@@ -253,3 +253,18 @@ Recycle Bin, Welcome) into windows; the icon registry and design-system work in 
 - [ ] closing Settings never ends the app, and shutdown closes it
 - [ ] no Settings surface code is left in `MainWindow`; the guards and validation scripts describe the new structure
 - [ ] ADR-007, ADR-014, ADR-011 and ADR-021 amended; the owner's desktop check recorded
+
+---
+
+## 10. As built: where it differs from this plan
+
+- **Tray Show item.** Not widened (3.5 item 2): with Settings in front and the drawer behind, Show still does something, so it stays
+  enabled unless the drawer itself is in front. "Noto in front" (the drawer or the Settings window) guards the recorder and decides the
+  hotkey toggle (`ActivationContext.CompanionInFront`, `WorkspaceToggle.NotoInFront`).
+- **Focus on a page change.** By the arrow keys focus stays in the page list (moving it would end the arrowing); by the pointer it goes to
+  the page's first control; opening the window focuses the list's selected entry.
+- **Picker owner.** The Settings window while it is the foreground window, else the drawer (the window cannot say which asked).
+- **Page list styles.** No new nav-item or page-title style: the list is `FolderRowStyle` rows and the titles `SurfaceTitleStyle`; the
+  only new token is `SettingsNavWidth`.
+- **Escape.** In the Settings window it closes the window in every Escape mode, so `EscapeAction.LeaveSettings` and
+  `WorkspaceSurface.Settings` were removed, not left dead.
