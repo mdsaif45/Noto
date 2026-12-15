@@ -76,6 +76,7 @@ public sealed class VisualRefreshGuardTests
         XElement back = window.Descendants(Xaml + "Button").Single(b => (string?)b.Attribute(X + "Name") == "BackButton");
         Assert.Equal("{StaticResource HeaderButtonStyle}", (string?)back.Attribute("Style"));
         Assert.Equal("Back to folders", (string?)back.Attribute("AutomationProperties.Name"));
+        Assert.Equal("Back to folders", (string?)back.Attribute("ToolTipService.ToolTip")); // not "(Esc)": Settings > Escape may hide Noto or do nothing
         Assert.Equal("", (string?)back.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
         Assert.Contains("NoteFolderTitle.Text = item.Name;", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
 

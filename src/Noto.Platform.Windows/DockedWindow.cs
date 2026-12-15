@@ -97,11 +97,13 @@ public sealed unsafe class DockedWindow
     private int _sizingSteps;
     private double? _rememberedWidthDip;
     private FrameInset? _placedInset;
+    private readonly AppBarReservation _reservation;
 
     private DockedWindow(WindowHandle window, DockEdge edge)
     {
         _window = window;
         _hwnd = window.Hwnd;
+        _reservation = new AppBarReservation(_hwnd);
         Edge = edge;
     }
 
@@ -151,8 +153,55 @@ public sealed unsafe class DockedWindow
             throw new ArgumentOutOfRangeException(nameof(edge), edge, "Not a dock edge.");
         }
 
+        // The old edge's strip goes back now; the re-dock that follows takes the new one.
+        _reservation.Remove();
         Edge = edge;
     }
+
+    /// <summary>
+    /// The strip of screen Noto holds in Dock mode (#203), or <see langword="null"/> when it holds none.
+    /// </summary>
+    /// <remarks>
+    /// Read wherever the dock is placed or sized: the work area has this strip taken out of it, and
+    /// <see cref="DockArea"/> gives it back, so Noto never docks against its own reservation.
+    /// </remarks>
+    public PixelRect? Reserved => _reservation.Current;
+
+    /// <summary>
+    /// The shell's strip changed under Noto (<c>ABN_POSCHANGED</c>), a display changed (<c>WM_DISPLAYCHANGE</c>,
+    /// <c>WM_DPICHANGED</c>) or the user finished resizing: the strip is to be taken again.
+    /// </summary>
+    /// <remarks>
+    /// Raised only while a strip is held, from inside the window procedure: a handler posts its work and does not
+    /// re-reserve here. A handler that throws is contained.
+    /// </remarks>
+    public event EventHandler? ReservationInvalidated;
+
+    /// <summary>
+    /// Reserves the strip for the window's edge on the display it is on, at <paramref name="requestedWidthDip"/>
+    /// (clamped against the <see cref="DockArea"/>), or moves the one held.
+    /// </summary>
+    /// <returns>
+    /// The outer bounds to move the window to, with <see cref="MoveOwn"/>: the strip the shell granted, or the plain
+    /// docked bounds when the shell refused it.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">Windows reported no display for the window.</exception>
+    /// <exception cref="Win32Exception">The window rectangle could not be read.</exception>
+    /// <exception cref="COMException">DWM did not report the frame bounds.</exception>
+    public PixelRect ReserveOuterBounds(double requestedWidthDip)
+    {
+        DisplayMonitor monitor = DisplayMonitors.ForWindow(_window);
+        FrameInset inset = WindowFrame.MeasureInset(_window);
+        PixelRect visible = DockGeometry.VisibleBounds(monitor, Edge, requestedWidthDip, Reserved).Bounds;
+        PixelRect granted = _reservation.Reserve(Edge, visible.Width, monitor.Bounds) ?? visible;
+
+        return inset.ToOuter(granted);
+    }
+
+    /// <summary>
+    /// Gives the strip back. Safe from any path, any number of times, and never throws.
+    /// </summary>
+    public void ReleaseReservation() => _reservation.Remove();
 
     /// <summary>Whether the subclass is still installed. Cleared on <c>WM_NCDESTROY</c>.</summary>
     internal bool IsAttached { get; private set; }
@@ -392,6 +441,18 @@ public sealed unsafe class DockedWindow
         CapturePlacedInset();
 
         Resized?.Invoke(this, new DockResizedEventArgs(display.Id, widthDip));
+
+        // The strip is the width the window had when it was taken; the new width is to be reserved.
+        OnReservationInvalidated();
+    }
+
+    /// <summary>Tells the owner the strip is to be taken again; nothing when none is held.</summary>
+    internal void OnReservationInvalidated()
+    {
+        if (_reservation.IsRegistered)
+        {
+            ReservationInvalidated?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>
@@ -415,7 +476,7 @@ public sealed unsafe class DockedWindow
         _sizingSteps++;
 
         return DockGeometry.ResizedOuterBounds(
-            DisplayMonitors.ForWindow(_window), Edge, proposedOuter, WindowFrame.MeasureInset(_window));
+            DisplayMonitors.ForWindow(_window), Edge, proposedOuter, WindowFrame.MeasureInset(_window), Reserved);
     }
 
     /// <summary>
@@ -473,7 +534,7 @@ public sealed unsafe class DockedWindow
             inset = _placedInset;
         }
 
-        return GuardTarget(displays, Edge, outer.ToPixelRect(), proposedOuter, visibleWidth, _rememberedWidthDip, inset);
+        return GuardTarget(displays, Edge, outer.ToPixelRect(), proposedOuter, visibleWidth, _rememberedWidthDip, inset, Reserved);
     }
 
     /// <summary>Whether a proposed reposition passes the guard unchanged.</summary>
@@ -498,6 +559,7 @@ public sealed unsafe class DockedWindow
     /// The window's frame inset while placed — measured now, or for a restore
     /// the last placed measurement; <see langword="null"/> when unknown.
     /// </param>
+    /// <param name="ownReservation">The strip Noto holds in Dock mode (<see cref="Reserved"/>), or <see langword="null"/>.</param>
     /// <remarks>
     /// <para>
     /// <b>The display.</b> The one under the window when the window is on a
@@ -523,7 +585,8 @@ public sealed unsafe class DockedWindow
         PixelRect proposedOuter,
         int currentVisibleWidthPx,
         double? rememberedWidthDip,
-        FrameInset? inset)
+        FrameInset? inset,
+        PixelRect? ownReservation = null)
     {
         ArgumentNullException.ThrowIfNull(displays);
 
@@ -554,9 +617,9 @@ public sealed unsafe class DockedWindow
         }
 
         double? widthDip = rememberedWidthDip
-            ?? (currentIsPlaced && currentVisibleWidthPx > 0 ? display.WorkAreaPlacement.PixelsToDip(currentVisibleWidthPx) : null);
+            ?? (currentIsPlaced && currentVisibleWidthPx > 0 ? display.DockAreaPlacement(edge, ownReservation).PixelsToDip(currentVisibleWidthPx) : null);
 
-        return widthDip is double width ? DockGeometry.OuterBounds(display, edge, width, measuredInset) : null;
+        return widthDip is double width ? DockGeometry.OuterBounds(display, edge, width, measuredInset, ownReservation) : null;
     }
 
     /// <summary>Whether a rectangle overlaps any display's bounds.</summary>
@@ -588,8 +651,26 @@ public sealed unsafe class DockedWindow
         return new PixelRect(left, top, left + width, top + height);
     }
 
+    /// <summary>
+    /// What the shell tells a toolbar (<c>wParam</c> of the callback message): another toolbar or the taskbar changed
+    /// (<c>ABN_POSCHANGED</c>), so the strip is taken again. A full-screen application (<c>ABN_FULLSCREENAPP</c>)
+    /// is only logged for now; Noto does not yet step aside for it.
+    /// </summary>
+    internal void OnAppBarNotification(nint notification)
+    {
+        if (notification == NativeMethods.ABN_POSCHANGED)
+        {
+            OnReservationInvalidated();
+        }
+        else if (notification == NativeMethods.ABN_FULLSCREENAPP)
+        {
+            Trace.WriteLine("Noto.Dock notification=FullScreenApp");
+        }
+    }
+
     private void OnDestroy()
     {
+        _reservation.Remove();
         _ = NativeMethods.RemoveWindowSubclass(_hwnd, &Proc, SubclassId);
         IsAttached = false;
         _self.Free();
@@ -640,6 +721,12 @@ public sealed unsafe class DockedWindow
 
         try
         {
+            if (msg == AppBarReservation.CallbackMessage)
+            {
+                self.OnAppBarNotification(wParam);
+                return 0;
+            }
+
             switch (msg)
             {
                 case NativeMethods.WM_NCHITTEST:
@@ -686,6 +773,11 @@ public sealed unsafe class DockedWindow
                 case NativeMethods.WM_ACTIVATEAPP:
                     // The foreground is read here, at the message, and nowhere later.
                     self.OnActivateApp(wParam != 0, NativeMethods.GetForegroundWindow() == hwnd);
+                    break;
+
+                case NativeMethods.WM_DISPLAYCHANGE:
+                case NativeMethods.WM_DPICHANGED:
+                    self.OnReservationInvalidated();
                     break;
 
                 case NativeMethods.WM_NCDESTROY:

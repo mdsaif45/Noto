@@ -159,7 +159,7 @@ public sealed partial class MainWindow
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not create the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("create the folder", ex));
         }
     }
 
