@@ -929,9 +929,8 @@ public sealed class SettingsSurfaceGuardTests
         {
             XElement panel = Named(PageXaml, page + "Page");
 
-            foreach (string name in names)
+            foreach (XElement control in names.Select(name => Named(PageXaml, name)))
             {
-                XElement control = Named(PageXaml, name);
                 Assert.Equal(1, control.Ancestors().Count(a => host.Elements().Contains(a)));
                 Assert.Same(panel, control.Ancestors().Single(a => host.Elements().Contains(a)));
             }
