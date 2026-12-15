@@ -95,6 +95,9 @@ public sealed class MotionGuardTests
         XElement edge = Named(MainXaml, "DrawerEdge");
         Assert.Equal("WorkspaceContent", (string?)edge.Parent!.Attribute(X + "Name"));
         Assert.Equal("False", (string?)edge.Attribute("IsHitTestVisible"));
+        // The edge is the topmost child: Search, the Recycle Bin, the welcome and the picture stage are added to this grid in
+        // code after it, and painted over it below the header (the owner saw the left border half gone in Search).
+        Assert.Equal("100", (string?)edge.Attribute("Canvas.ZIndex"));
         string shape = Body(Main, "ShapeDrawer");
         Assert.Contains("new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1)", shape, StringComparison.Ordinal);
         Assert.Contains("new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0)", shape, StringComparison.Ordinal);
