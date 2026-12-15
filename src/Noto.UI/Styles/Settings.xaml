@@ -3,8 +3,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        The settings surface's text and groups (Slice 1). One scrolling page:
-        a title, then sections, each a heading over a group of settings.
+        The settings text and groups (Slice 1). In the Settings window (#386) each page
+        scrolls: a title, then sections, each a heading over a group of settings. The
+        page list on the left is the list-row template's (FolderRowStyle); the page
+        titles are SurfaceTitleStyle.
 
         The controls inside are WinUI's own ToggleSwitch, ComboBox and Button,
         styled through the lightweight keys in Colors.xaml and Buttons.xaml, so
@@ -20,8 +22,6 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
     </ResourceDictionary.MergedDictionaries>
-
-    <!-- The page title: Heading type. Announced as a level-1 heading by the page. -->
 
     <!-- A section heading: body size at the emphasis weight (BodyStrong). -->
     <Style x:Key="SettingsSectionHeaderStyle" TargetType="TextBlock">

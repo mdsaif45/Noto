@@ -872,6 +872,12 @@ roadmap's M4 already lists "backup and restore verified" as a hardening item.
 free — each is a branch in behavior and a test-matrix entry — so this table is
 also the list of every configuration surface M3 is allowed to ship.
 
+**Where the settings are (2026-12-15, #386; wording only, no status changes).** Settings is a window of its own now, with a
+list of seven pages: General, Sidebar, Appearance, Editor, Shortcuts, Data and About. The Notes below name a setting as
+"Settings › <its row>"; where they name an older section (Settings › Importing, › Help, › Side), the row is on the page
+that holds it now (Importing is on Editor, Help is About, Side is on Sidebar). The tray's Settings… opens that window and
+no longer shows the drawer (ADR-014). Built, not runtime-validated.
+
 | Status | ID | Pane → Setting | SideNotes options | Noto requirement | Level | Issue | Notes |
 | :----: | -- | -------------- | ----------------- | ---------------- | :---: | :---: | ----- |
 | `[x]` | J1 | General → Show or Hide Notes | Open Bar / Hot Side / Menubar Icon | Edge handle / Hover / Tray — **independently toggled** | ADAPT | — | Not exclusive modes; see A3/A4 and §12 **v0.3 score (2026-11-16):** The edge handle (A3), hover (A4), drag (A15) and the tray are each toggled on their own; the Open Bar's Off needs no other surface (#185). **Correction (2026-12-01):** that claim was wrong for the tray: its icon could not be turned off. TR1 built the switch, Settings › Sidebar › *Show the Noto icon in the notification area* (`activation.tray-icon.enabled`, on by default; off removes the icon only, and Noto stays reachable by its shortcut and by starting it again). Built and unit and guard tested; **runtime PENDING** (`Invoke-Tray.ps1` case 20), and the tray part of this row is not scored until that run passes. |

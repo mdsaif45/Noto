@@ -46,7 +46,7 @@ internal sealed record SettingsContext(
     ThemeColors Themes);
 
 /// <summary>
-/// The settings surface (Slice 1): shows each preference as it is stored, and writes a change through its one path.
+/// The settings content (Slice 1), the page of the Settings window (#386): shows each preference as it is stored, and writes a change through its one path.
 /// </summary>
 /// <remarks>
 /// <para>

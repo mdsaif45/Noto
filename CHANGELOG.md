@@ -101,6 +101,12 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- Settings opens in its own window, with a list of pages on the left (General, Sidebar, Appearance, Editor, Shortcuts, Data and
+  About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
+  closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
+  and the tray's Settings… no longer shows the drawer. Escape closes it, or cancels a shortcut being recorded first.
+  Settings › About › Show tour now shows the drawer and opens the tour there. Built and tested, not yet run on a real
+  desktop (#386).
 - The icon's menu in the notification area is now Show Noto, New note from clipboard, Settings and Quit. Hide Noto,
   Keep Noto open and Start Noto with Windows left it: Escape, the shortcut, a click on the icon or a click away already
   hide Noto, Keep Noto open is the header's pin (Ctrl+D), and Start Noto with Windows is in Settings âº General.

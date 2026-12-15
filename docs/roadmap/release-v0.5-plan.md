@@ -244,7 +244,7 @@ The standing rule: no desktop-visible change merges without its harness, on a fr
 | 13 | An Editor case per toolbar position; Visual and Settings cases for #282's follow-ups |
 | 14 | None in `tools/validation`; the Release workflow's own run |
 
-Every new setting also changes the settings guard counts (the Write count and `rows.Count` in `SettingsSurfaceGuardTests`, the key list in `SettingsStoreTests`, and `Invoke-Settings.ps1`'s declared lists and Tab order). They must be recounted at every rebase; the history of earlier batches shows they merge silently to a wrong number (memory, *v0.3 plan*, rebase lessons).
+Every new setting also changes the settings guard counts (the Write count and `rows.Count` in `SettingsSurfaceGuardTests`, the key list in `SettingsStoreTests`, and `Invoke-Settings.ps1`'s declared lists and its per-page Tab order, now one list for each of the seven pages of the Settings window, #386; its page table and the guard's table of controls per page, `SettingsSurfaceGuardTests`, must both name a new control). They must be recounted at every rebase; the history of earlier batches shows they merge silently to a wrong number (memory, *v0.3 plan*, rebase lessons).
 
 ### 7.3 The pre-tag campaign
 

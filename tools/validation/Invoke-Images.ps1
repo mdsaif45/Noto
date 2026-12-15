@@ -110,10 +110,29 @@ function Sql($Data, [string] $Text, [hashtable] $Parameters = @{}, [switch] $Sca
     }
     finally { $c.Close(); [Microsoft.Data.Sqlite.SqliteConnection]::ClearAllPools() }
 }
-function By-Id([string] $Id) { $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function By-Id([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open. #>
+    $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
+}
+function Select-EditorPage {
+    <# Every setting this script changes is on the Settings window's Editor page (#386), and only the selected page is in the tree: chosen through UI Automation, the list's items being named for their page. #>
+    $nav = By-Id 'SettingsNav'
+    if ($nav) {
+        $item = $nav.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Editor'))
+        if ($item) { $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400 }
+    }
+}
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
-    while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
+    while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; if (-not $e) { Select-EditorPage }; Start-Sleep -Milliseconds 200 }
     # A Settings control that is there but scrolled out of view is brought into it by the page's own scroll pattern, in
     # steps from the top, as a person would scroll (never by focus): each new row pushes the lower sections down.
     $scroll = By-Id 'SettingsScroll'
@@ -130,7 +149,8 @@ function Editor-Value { (Editor).GetCurrentPattern([System.Windows.Automation.Va
 function Range-Of([string] $Needle) { (Editor).GetCurrentPattern($TP::Pattern).DocumentRange.FindText($Needle, $false, $false) }
 function Notice { $n = By-Id 'NoteNoticeText'; if ($n -and -not $n.Current.IsOffscreen) { $n.Current.Name } else { '' } }
 function Send-ToNoto([int[]] $Mods, [int] $Key, [int] $Wait = 500) {
-    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
+    $front = [NotoVal.Win32]::GetForegroundWindow()
+    if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds $Wait

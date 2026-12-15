@@ -91,7 +91,28 @@ function Sql($Data, [string] $Text, [hashtable] $Parameters = @{}) {
     try { $cmd = $c.CreateCommand(); $cmd.CommandText = $Text; foreach ($k in $Parameters.Keys) { [void]$cmd.Parameters.AddWithValue($k, $Parameters[$k]) }; [void]$cmd.ExecuteNonQuery() }
     finally { $c.Close(); [Microsoft.Data.Sqlite.SqliteConnection]::ClearAllPools() }
 }
-function By-Id([string] $Id) { $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function By-Id([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open. #>
+    $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
+}
+# The Settings controls this script uses, and their pages (#386): only the selected page is in the tree.
+$VisualPageOf = @{ ThemeSetting = 'Appearance'; ThemeFileSetting = 'Appearance'; NoteColorStyleSetting = 'Appearance'; NewNoteColorSetting = 'Appearance'; ColorChipsSetting = 'Appearance'; LineHeightSetting = 'Appearance'; SideSetting = 'Sidebar' }
+function Select-SettingsPage([string] $Page) {
+    <# Chosen through UI Automation, the page list's items being named for their page. #>
+    $nav = By-Id 'SettingsNav'
+    if ($nav) {
+        $item = $nav.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Page))
+        if ($item) { $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400 }
+    }
+}
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     <#
       Visible, or brought into view: a Settings control that is there but scrolled out of view (each new Settings row
@@ -102,6 +123,7 @@ function Find-ById([string] $Id, [int] $Seconds = 10) {
     while ((Get-Date) -lt $deadline) {
         $e = By-Id $Id
         if ($e -and -not $e.Current.IsOffscreen) { return $e }
+        if (-not $e -and $VisualPageOf.ContainsKey($Id)) { Select-SettingsPage $VisualPageOf[$Id] }
         $scroll = if ($e) { By-Id 'SettingsScroll' }
         if ($scroll) {
             foreach ($percent in 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100) {
@@ -117,7 +139,8 @@ function Find-ById([string] $Id, [int] $Seconds = 10) {
 }
 function Items($List) { @($List.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem)) | Where-Object { -not $_.Current.IsOffscreen }) }
 function Send-ToNoto([int[]] $Mods, [int] $Key, [int] $Wait = 600) {
-    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
+    $front = [NotoVal.Win32]::GetForegroundWindow()
+    if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds $Wait
@@ -136,15 +159,16 @@ function Bring-Forward {
     Send-ActivationChord -AllowedForeground $script:target.Hwnd
     if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'the hotkey did not bring Noto forward' }
 }
-function Capture-Window {
-    $r = New-Object NotoVal.Capture+RECT; [void][NotoVal.Capture]::GetWindowRect($script:noto.Hwnd, [ref]$r)
+function Capture-Window([IntPtr] $Hwnd = [IntPtr]::Zero) {
+    if ($Hwnd -eq [IntPtr]::Zero) { $Hwnd = $script:noto.Hwnd }
+    $r = New-Object NotoVal.Capture+RECT; [void][NotoVal.Capture]::GetWindowRect($Hwnd, [ref]$r)
     $bmp = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
     $g = [System.Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc()
-    try { [void][NotoVal.Capture]::PrintWindow($script:noto.Hwnd, $dc, 2) } finally { $g.ReleaseHdc($dc); $g.Dispose() }
+    try { [void][NotoVal.Capture]::PrintWindow($Hwnd, $dc, 2) } finally { $g.ReleaseHdc($dc); $g.Dispose() }
     [pscustomobject]@{ Bitmap = $bmp; Left = $r.L; Top = $r.T }
 }
-function Shot([string] $Name) {
-    $c = Capture-Window
+function Shot([string] $Name, [IntPtr] $Hwnd = [IntPtr]::Zero) {
+    $c = Capture-Window $Hwnd
     try { $c.Bitmap.Save((Join-Path $run.Root "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png) } finally { $c.Bitmap.Dispose() }
     "$Name.png"
 }
@@ -466,26 +490,34 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         # 6 - Settings: one right edge
         Send-ToNoto @(0x11) 0xBC 1400
         $settings = Find-ById 'SettingsRoot'
-        $controls = @($settings.FindAll($Scope::Descendants, [System.Windows.Automation.OrCondition]::new(
-                    [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
-                    [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
-                Where-Object { -not $_.Current.IsOffscreen -and $_.Current.AutomationId -ne 'SettingsBackButton' -and $_.Current.BoundingRectangle.Width -gt 0 })
-        $rows = @($controls | Where-Object { $_.Current.Name -ne 'Change' })   # the shortcut row's Change sits inside its own box
-        $rights = @($rows | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
-        $side = Find-ById 'SideSetting'
-        $side.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 600
-        $listFill = Popup-Fill 'ComboBoxItem' -Right
-        try { $side.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
-        Start-Sleep -Milliseconds 400
+        # #386: the controls are on seven pages and only the selected page is in the tree: each page is chosen in turn and measured.
+        $rights = @(); $tracks = @(); $listFill = $null
+        foreach ($page in 'General', 'Sidebar', 'Appearance', 'Editor', 'Shortcuts', 'Data', 'About') {
+            Select-SettingsPage $page
+            $controls = @($settings.FindAll($Scope::Descendants, [System.Windows.Automation.OrCondition]::new(
+                        [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
+                        [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
+                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 })
+            $rows = @($controls | Where-Object { $_.Current.Name -ne 'Change' })   # the shortcut row's Change sits inside its own box
+            $rights += @($rows | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
+            if ($page -eq 'Sidebar') {
+                $side = Find-ById 'SideSetting'
+                $side.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 600
+                $listFill = Popup-Fill 'ComboBoxItem' -Right
+                try { $side.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
+                Start-Sleep -Milliseconds 400
+            }
+            # ... and, as drawn, an "on" switch is whole (both rounded ends) and its track ends at that edge: the element's
+            # box alone measured flush while the template clipped the track's end (the visual refresh's review).
+            $on = @($rows | Where-Object { try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' } catch { $false } })
+            $tracks += @($on | ForEach-Object { Switch-Track $_ })
+        }
         $spread = if ($rights.Count) { ($rights | Measure-Object -Maximum).Maximum - ($rights | Measure-Object -Minimum).Minimum } else { -1 }
-        # ... and, as drawn, an "on" switch is whole (both rounded ends) and its track ends at that edge: the element's
-        # box alone measured flush while the template clipped the track's end (the visual refresh's review).
-        $on = @($rows | Where-Object { try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' } catch { $false } })
-        $tracks = @($on | ForEach-Object { Switch-Track $_ })
         $whole = $tracks.Count -ge 1 -and @($tracks | Where-Object { $null -eq $_ -or [Math]::Abs($_.TopLeftInset - $_.TopRightInset) -gt 1 -or $_.FromEdge -gt 2 }).Count -eq 0
         $drawn = ($tracks | ForEach-Object { if ($_) { "w$($_.Width) ends $($_.TopLeftInset)/$($_.TopRightInset) edge+$($_.FromEdge)" } else { 'none' } }) -join '; '
         Add-Result $run "$($base + 6)  ${theme}: every Settings control ends at the same right edge; a switch is drawn whole, flush with it" ($rights.Count -ge 6 -and $spread -le 1 -and $whole) "controls=$($rights.Count) right edges=$(($rights | Sort-Object -Unique) -join ',') spread=$spread; on switches: $drawn"
-        $shots += Shot "$t-settings"
+        Select-SettingsPage 'General'
+        $shots += Shot "$t-settings" (Settings-Hwnd)
         Add-Result $run "14 ${theme}: a Settings drop-down list is drawn in $theme" (In-Theme $theme $listFill) "fill=$(if ($listFill) { $listFill.Name } else { 'no list' })"
         Send-ToNoto @() 0x1B 900
 

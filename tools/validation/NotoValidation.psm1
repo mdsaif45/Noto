@@ -390,6 +390,19 @@ function Get-WindowEvidence {
     }
 }
 
+function Get-NotoSettingsHwnd {
+    <#
+      The Settings window (#386), found by its own title, "Noto Settings", among the process's visible top-level
+      windows. The drawer is found by the exact title "Noto" (Start-Noto), which this never equals, so neither is taken
+      for the other. Zero when Settings is not open. Its evidence (foreground, focus, geometry) is Get-WindowEvidence's,
+      given an object with this as its Hwnd: [pscustomobject]@{ Hwnd = (Get-NotoSettingsHwnd $Noto) }. UI Automation
+      elements of Settings are found under this window, not under the drawer's.
+    #>
+    param([Parameter(Mandatory)] $Noto)
+    $h = [NotoVal.Win32]::TopWindows([uint32]$Noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+
 function Invoke-Minimize {
     <# What the taskbar's Minimize does: WM_SYSCOMMAND SC_MINIMIZE. No foreground rights involved. #>
     param([Parameter(Mandatory)] $Noto)

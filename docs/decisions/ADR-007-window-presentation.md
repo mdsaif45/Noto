@@ -905,14 +905,24 @@ Settings window does nothing; from the drawer it opens or focuses the window.
 Alt+F4 closes the window and never the application: only the drawer's close
 ends the process (ADR-014).
 
+**Pages and focus.** The page list has a real selection; the arrow keys move
+between pages and the selected page's panel is the only one shown. Opening the
+window puts focus on the list's selected entry, and a page chosen with the
+pointer takes focus to its first control. A page chosen by the arrow keys does
+not take focus from the list (it would end the arrowing); Tab then goes into the
+page. This differs from the plan's "focus goes to the first control when the page
+changes", for that reason. Each control keeps its name and help text.
+
 **Recorder.** `RecorderKeyboard`, which reports only while its owner window is
 in front, is owned by the Settings window; so are `SuspendHotkey` and the
 observation of chords another application holds. Losing activation or closing
 the window cancels a recording first, so a chord is never left suspended.
 
 **Pickers and dialogs.** `DataPortability`'s file and folder pickers and the
-theme file picker take their owner from the Settings window while it is the one
-that asked, so a picker is never owned by a drawer that may be hidden. Dialogs
+theme file picker take their owner from one function: the Settings window while it
+is the foreground window (the button that asked is in it), else the drawer, so a
+picker is not owned by a drawer that may be hidden. The foreground test is the
+built choice; the window cannot say which of them asked. Dialogs
 use the Settings window's own XAML root and theme.
 
 **Theme.** The window follows the Theme setting (Use Windows setting, Light,
