@@ -12,6 +12,11 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings looks like Windows 11 Settings: every setting is its own card instead of one big box, grouped under short captions
+  (for example Startup, Opening notes and New notes on General), with larger page titles. Each switch says On or Off beside
+  it, and long descriptions wrap before they reach the control. The page list and the cards line up.
+- A selected row in the Settings page list and in the folder list shows one small blue marker on its left edge, the same
+  size everywhere, flush with the edge of the row; it stays visible when the row has keyboard focus.
 - Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
   is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
   hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
