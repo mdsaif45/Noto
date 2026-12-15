@@ -51,6 +51,8 @@ Each slice is one vertical, user-visible pull request with the same gates: build
 
 Product behaviour is not in these slices. The toast and confirm sheet are built in V8; making delete show a toast with Undo is a product change with its own issue.
 
+**Revised order (after the reference study, 2026-12-16):** V0, V1-lite (drawer edge and caption only), V3 buttons, V6 icons, V5 type, V4 inputs and focus, V3b drawer header and empty state, V7 Settings surface, V8 elevation and overlays, V9 floating card, V10, V11. Reason: the biggest visible gain per risk first; the floating card is the riskiest and goes last. See [reference-study.md](reference-study.md) section 4.
+
 ## 4. Scoring: how a score is given
 
 The owner rates out of 10 and asks for 9.7. A score here is evidence, not a feeling. [delivery-guards-scoring.md](delivery-guards-scoring.md) section 5 holds the rubric: ten weighted categories (chrome 10, colour 12, type 10, controls 14, focus 10, motion 8, elevation 8, consistency 12, theme parity 8, accessibility 8), with exact criteria for 5, 8 and 9.7. The 9.7 gate needs the overall score at or above 9.7, every category at or above 9.0, measured values listed for each category at 9.7, and no debt. Items only the owner can check (real High Contrast, Narrator, 225% text) cap their category at 9.0 until signed. An open blocker caps the overall score at 7.0.
@@ -66,6 +68,7 @@ Baseline (estimate until V0 measures it): 5.3. Planned: V1 6.0, V2 6.9, V3 7.6, 
 | [shape-elevation-motion.md](shape-elevation-motion.md) | Spacing, control heights, radii, strokes, elevation, motion durations, z-order, window chrome. |
 | [controls.md](controls.md) | Button roles, toggle, combo, segmented control, text field, search box, list and nav rows, key caps, menus, tooltip, scrollbar. |
 | [components-icons.md](components-icons.md) | Icon registry, `SettingRow`, `SurfaceHeader`, `EmptyState`, `ConfirmSheet`, `Toast`, two-line list row. |
+| [reference-study.md](reference-study.md) | Pixel measurements of the Windows 11 Settings and LedgeNotes reference screenshots, the amendments they cause to every spec, the pending list, the revised slice order and decisions D13 to D20. Wins over the other specs until they are edited. |
 | [delivery-guards-scoring.md](delivery-guards-scoring.md) | Slice acceptance criteria, guard tests, the gallery and measurement harness, the edits this plan makes to the foundation plan, the scoring rubric. |
 
 The specs were written in parallel; where they cross a boundary the critics listed the assumptions and the first slice that touches a boundary reconciles it (key names for colour and elevation, role names for buttons, style names for type). Counts in the specs (for example 63 or 64 setting rows) were measured on 2026-12-15 and must be re-measured when a slice starts.
