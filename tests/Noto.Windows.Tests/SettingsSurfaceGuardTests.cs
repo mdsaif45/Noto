@@ -559,11 +559,13 @@ public sealed class SettingsSurfaceGuardTests
 
         var headings = PageXaml.Descendants().Where(e => e.Attribute("AutomationProperties.HeadingLevel") is not null).ToList();
         // No title row and no Back button (#386): the window's title bar names it, and each page has one level-2 title; the
-        // sections a page holds besides its first are level-3 headings.
+        // groups a page holds are level-3 captions (each page: a caption over every group of cards).
         Assert.DoesNotContain(headings, h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level1");
         Assert.DoesNotContain("SettingsBackButton", names);
         Assert.Equal(["General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2").Select(h => (string?)h.Attribute("Text")));
-        Assert.Equal(["Importing", "Export pictures"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level3").Select(h => (string?)h.Attribute("Text")));
+        Assert.Equal(
+            ["Startup", "Opening notes", "New notes", "Position and keys", "Screen edge", "Open Bar", "Notification area", "Colours and theme", "Note colours", "Note text", "Editing", "Importing", "Show and hide Noto", "Notes and search", "The window", "Your notes", "Automatic backup", "Restore, export and import", "Export pictures", "Getting started", "Version and logs"],
+            headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level3").Select(h => (string?)h.Attribute("Text")));
 
         // Messages announce themselves; the text is the name.
         foreach (string message in new[] { "HotkeyMessage", "SettingsNoticeText" })
@@ -584,17 +586,21 @@ public sealed class SettingsSurfaceGuardTests
             .Where(e => e.Name.LocalName == "Style" && e.Attribute(X + "Key") is not null)
             .ToDictionary(e => (string)e.Attribute(X + "Key")!);
         XElement scroll = Named(PageXaml, "SettingsScroll");
-        var groups = scroll.Descendants().Where(e => (string?)e.Attribute("Style") == "{StaticResource SettingsGroupStyle}").ToList();
+        var groups = scroll.Descendants().Where(e => (string?)e.Attribute("Style") == "{StaticResource SettingsCardGroupStyle}").ToList();
         var rows = scroll.Descendants().Where(e => e.Name.LocalName == "Grid").ToList();
         var failures = new List<string>();
 
-        Assert.Equal(9, groups.Count);
-
-        foreach (XElement panel in groups.Select(group => Assert.Single(group.Elements())))
+        // 21 groups of cards, each a plain stack of rows and nothing else; the stack's gap is the card gap (GapCard) and
+        // it has no fill, border or padding of its own: the cards are the rows.
+        Assert.Equal(21, groups.Count);
+        Assert.All(groups, panel =>
         {
-            Assert.Equal("{StaticResource SpaceM}", (string?)panel.Attribute("Spacing"));
+            Assert.Equal("StackPanel", panel.Name.LocalName);
             Assert.All(panel.Elements(), e => Assert.Equal("Grid", e.Name.LocalName));
-        }
+            Assert.Equal(["Style"], panel.Attributes().Where(a => !a.IsNamespaceDeclaration).Select(a => a.Name.LocalName));
+        });
+        Assert.Equal(["Spacing"], styles["SettingsCardGroupStyle"].Elements().Select(s => (string?)s.Attribute("Property")));
+        Assert.Equal("{StaticResource GapCard}", (string?)styles["SettingsCardGroupStyle"].Elements().Single().Attribute("Value"));
 
         // The settings (the note colour style, #191; the note font and text size, F13, and its line height and
         // paragraph spacing, #234; automatic backups, F15, and how often, #199; the formatting toolbar, F8; pasting
@@ -637,12 +643,19 @@ public sealed class SettingsSurfaceGuardTests
             .Where(e => e.Parent?.Name.LocalName != "Grid" || (string?)e.Attribute("Grid.Column") != "1")
             .Select(e => $"{(string?)e.Attribute(X + "Name")} is outside a row's control column"));
 
-        // A switch shows no On/Off text, so its track is what sits at the edge; its name is the setting's.
-        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "OnContent" && (string?)s.Attribute("Value") == string.Empty);
-        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "OffContent" && (string?)s.Attribute("Value") == string.Empty);
-
-        // As wide as its track: measured, a switch that sized itself stopped 86px short of the right edge.
-        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "Width" && (string?)s.Attribute("Value") == "{StaticResource SettingSwitchWidth}");
+        // A switch shows its state in words, On or Off (D15), through the one shared style; its name is still the setting's,
+        // set on each switch, so the words are not read as a second name.
+        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "OnContent" && (string?)s.Attribute("Value") == "On");
+        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "OffContent" && (string?)s.Attribute("Value") == "Off");
+        Assert.All(
+            PageXaml.Descendants().Where(e => e.Name.LocalName == "ToggleSwitch"),
+            t =>
+            {
+                Assert.Equal("{StaticResource SettingToggleSwitchStyle}", (string?)t.Attribute("Style"));
+                Assert.Null(t.Attribute("OnContent"));
+                Assert.Null(t.Attribute("OffContent"));
+                Assert.False(string.IsNullOrWhiteSpace((string?)t.Attribute("AutomationProperties.Name")));
+            });
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
 
@@ -752,7 +765,7 @@ public sealed class SettingsSurfaceGuardTests
         // for what it sets; shown as stored and written through its one setter. The owner hands all four to the window,
         // which reads them when it makes the next picture (the owners test above).
         XElement heading = PageXaml.Descendants().Single(e => (string?)e.Attribute("Text") == "Export pictures" && e.Attribute("AutomationProperties.HeadingLevel") is not null);
-        var settings = heading.Parent!.Descendants().Where(e => e.Name.LocalName is "ComboBox" or "ToggleSwitch").Select(e => (string?)e.Attribute(X + "Name")).ToList();
+        var settings = heading.ElementsAfterSelf().First().Descendants().Where(e => e.Name.LocalName is "ComboBox" or "ToggleSwitch").Select(e => (string?)e.Attribute(X + "Name")).ToList();
         Assert.Equal(["PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting"], settings);
 
         (string Box, string[] Tags, string[] Shown, string Name, Type Members)[] choices =
@@ -795,7 +808,9 @@ public sealed class SettingsSurfaceGuardTests
             (string)styles[style].Elements().Single(s => (string?)s.Attribute("Property") == property).Attribute("Value")!;
         XElement scroll = Named(PageXaml, "SettingsScroll");
 
-        Assert.Equal("{StaticResource ScrollBarGutter}", (string?)scroll.Attribute("Padding"));
+        // The gutter that kept every card 16 short of the bar is gone: the cards reach almost to it, a small inset left.
+        Assert.Equal("{StaticResource SettingsScrollInset}", (string?)scroll.Attribute("Padding"));
+        Assert.DoesNotContain("ScrollBarGutter", File.ReadAllText(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")), StringComparison.Ordinal);
         Assert.Equal("{StaticResource SettingChoiceMinWidth}", Setter("SettingComboBoxStyle", "MinWidth"));
 
         foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingSubtleButtonStyle" })
@@ -874,7 +889,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(pages, nav.Elements().Select(i => (string?)i.Attribute("Content")));
         Assert.All(nav.Elements(), i =>
         {
-            Assert.Equal("{StaticResource FolderRowStyle}", (string?)i.Attribute("Style"));
+            Assert.Equal("{StaticResource SettingsNavRowStyle}", (string?)i.Attribute("Style"));
             Assert.Equal((string?)i.Attribute("Content"), (string?)i.Attribute("AutomationProperties.Name"));
         });
 
@@ -949,7 +964,7 @@ public sealed class SettingsSurfaceGuardTests
         foreach (string title in new[] { "General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About" })
         {
             XElement heading = PageXaml.Descendants().Single(e => (string?)e.Attribute("Text") == title && (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2");
-            Assert.Equal("{StaticResource SurfaceTitleStyle}", (string?)heading.Attribute("Style"));
+            Assert.Equal("{StaticResource SettingsPageTitleStyle}", (string?)heading.Attribute("Style"));
         }
     }
 
