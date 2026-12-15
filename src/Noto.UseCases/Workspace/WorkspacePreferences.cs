@@ -61,6 +61,9 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// </summary>
     public bool HideOnDeactivation => _settings.Read(SettingKeys.WorkspaceHideOnDeactivation);
 
+    /// <summary>Whether the shown workspace reserves its screen edge so other windows sit beside it: Dock (#203).</summary>
+    public bool Dock => _settings.Read(SettingKeys.WorkspaceDock);
+
     /// <summary>Whether one click opens a folder or a note (parity J7, C4).</summary>
     public bool SingleClickOpen => _settings.Read(SettingKeys.WorkspaceSingleClickOpen);
 
@@ -246,6 +249,10 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Sets whether the workspace hides when another application is activated.</summary>
     /// <returns>Whether it was kept.</returns>
     public bool SetHideOnDeactivation(bool hide) => TryWrite(SettingKeys.WorkspaceHideOnDeactivation, hide);
+
+    /// <summary>Sets whether the shown workspace reserves its screen edge (Dock, #203).</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetDock(bool on) => TryWrite(SettingKeys.WorkspaceDock, on);
 
     /// <summary>Sets whether one click opens a folder or a note.</summary>
     /// <returns>Whether it was kept.</returns>

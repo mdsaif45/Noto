@@ -44,8 +44,8 @@ public sealed class TrayLifetimeGuardTests
         string command = Body(App, "OnTrayCommand");
 
         Assert.Matches(@"case TrayCommand\.Show:\s*ActivateFromTray\(", command);
-        Assert.Matches(@"case TrayCommand\.Hide:\s*OnDismissRequested\(\);", command);
-        Assert.Contains("_main?.SetPinned(!_coordinator.Pinned)", command, StringComparison.Ordinal);
+        // Hide and Keep Noto open left the menu (2026-12-15); the dismissal and the pin have other owners.
+        Assert.DoesNotContain("SetPinned", command, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"Pinned\s*=(?!=)", command);
         Assert.Matches(@"case TrayCommand\.Quit:\s*Quit\(\);", command);
         Assert.DoesNotContain("WindowActivation", command, StringComparison.Ordinal);
@@ -230,8 +230,30 @@ public sealed class TrayLifetimeGuardTests
         Assert.DoesNotContain("IsAdded", Code(Body(Tray, "OnEndSession")), StringComparison.Ordinal);
         Assert.DoesNotContain("IsAdded", proc, StringComparison.Ordinal);
 
-        // The menu rows are unchanged by the switch: TrayMenu.For still takes presence, pin and coordinator only.
-        Assert.Matches(@"TrayMenuState state = TrayMenu\.For\(WindowActivation\.PresenceOf\(_windowHandle\), _coordinator\?\.Pinned \?\? false, _coordinator is not null\);", Body(App, "OnTrayMenuRequested"));
+        // The menu rows are unchanged by the switch: TrayMenu.For takes the presence only.
+        Assert.Matches(@"TrayMenuState state = TrayMenu\.For\(WindowActivation\.PresenceOf\(_windowHandle\)\);", Body(App, "OnTrayMenuRequested"));
+    }
+
+    [Fact]
+    public void The_menu_is_show_clipboard_note_settings_and_quit_and_nothing_retired_is_handled()
+    {
+        // The owner's decision (2026-12-15): Hide, Keep Noto open and Start Noto with Windows left the menu. Hiding is
+        // Escape, the shortcut and a click away; Keep Noto open is the header's pin (Ctrl+D); Start with Windows is Settings'.
+        string menu = Body(App, "OnTrayMenuRequested");
+        var offered = Regex.Matches(menu, @"new\(TrayCommand\.(\w+),").Select(m => m.Groups[1].Value).ToList();
+
+        Assert.Equal(["Show", "NoteFromClipboard", "Settings", "Quit"], offered);
+
+        string handler = Body(App, "OnTrayCommand");
+
+        foreach (string retired in new[] { "Hide", "KeepOpen", "StartWithWindows" })
+        {
+            Assert.DoesNotContain($"TrayCommand.{retired}", handler, StringComparison.Ordinal);
+        }
+
+        // The ids are the harness's and append-only: the retired members stay, marked as retired.
+
+        Assert.Equal(3, Regex.Count(Tray, @"Retired \(2026-12-15"));
     }
 
     [Fact]
