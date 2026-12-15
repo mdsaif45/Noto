@@ -68,8 +68,10 @@ it; closing it keeps it in the window list.
 - **Theme:** follows the Theme setting (System, Light, Dark) and High Contrast, applied by `App.ApplyTheme` to the Settings
   root as well, and updated on `ColorValuesChanged`. The drawer's pinned-Dark trick (F2) is for its see-through window and does
   not apply here.
-- **Lifetime:** created on first open, destroyed on close (decision D3). Closing it never ends the app: only the main window's
-  `Closed` does. `ReleaseResources` closes it on shutdown, and on session end.
+- **Lifetime:** created lazily on the first open and kept (decision D3, changed after the first build: the plan recommended destroying it on
+  close, and the owner saw it rebuilt on every open). Closing it hides it; opening shows it again, re-placed and re-themed.
+  Closing it never ends the app: only the main window's `Closed` does. `ReleaseResources` really closes it on shutdown, session
+  end, restart and Quit. A hidden window does not count as Noto shown (D6).
 
 ### 3.2 Navigation and pages
 
@@ -231,7 +233,7 @@ Recycle Bin, Welcome) into windows; the icon registry and design-system work in 
 | -- | -------- | -------------- |
 | D1 | Seven pages as in 3.2 (General, Sidebar, Appearance, Editor, Shortcuts, Data, About), or LedgeNotes' split (Edge Handle and Panel apart, Licence)? | Seven pages as proposed |
 | D2 | Settings > Help > Show tour: show the drawer and open the tour there, with Settings staying open? | Yes |
-| D3 | Close destroys the window, or hides it and keeps it alive like LedgeNotes? | Destroy on close: it costs nothing while closed and matches today's behaviour; remember the last page for the session only |
+| D3 | Close destroys the window, or hides it and keeps it alive like LedgeNotes? | **Changed after the first build (2026-12-15, the owner):** hide on close and keep the one window, created lazily on the first open. Recommended destroy-on-close, which rebuilt it on every open |
 | D4 | If the Settings window would sit under the topmost drawer on a small display: raise it while active, or always place it clear of the drawer? | Place it clear of the drawer, and raise it while active as the fallback |
 | D5 | Fixed size, or resizable with a remembered size? | Resizable, with a default and a minimum, remembered per session only |
 | D6 | Does an open Settings window count as "Noto shown" for the memory trim, Hot Side and the Open Bar? | Yes for the trim and the Open Bar; Hot Side unchanged |
@@ -268,3 +270,5 @@ Recycle Bin, Welcome) into windows; the icon registry and design-system work in 
   only new token is `SettingsNavWidth`.
 - **Escape.** In the Settings window it closes the window in every Escape mode, so `EscapeAction.LeaveSettings` and
   `WorkspaceSurface.Settings` were removed, not left dead.
+- **D3 changed after the first build.** Close hides the one window instead of destroying it (ADR-007, "The Settings window"); Section 3.1 and
+  the D3 row say so. The accepted cost is the window kept in memory after the first open; `Invoke-Performance` is to be run with Settings opened once.

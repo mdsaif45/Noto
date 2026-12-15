@@ -868,10 +868,11 @@ drawer; this section adds what a second window changes.
 ```
   D1  seven pages: General, Sidebar, Appearance, Editor, Shortcuts, Data, About (no Licence)
   D2  Settings > About > Show tour shows the drawer and opens the tour there; Settings stays open
-  D3  closing destroys the window; created on first open; the last page is remembered for the session only, in memory
+  D3  created on first open and once (nothing at launch); closing it HIDES it, the instance, page and size are kept
+      (changed 2026-12-15 by the owner: the first build destroyed it and rebuilt it on every open)
   D4  placed clear of the drawer (the free part of the display); raised while active as the fallback
   D5  resizable, about 760 x 600 DIP by default, minimum about 640 x 480, size remembered for the session only
-  D6  an open Settings window counts as "Noto shown" for the hidden-memory trim and the Open Bar; Hot Side unchanged
+  D6  a SHOWN Settings window counts as "Noto shown" for the hidden-memory trim and the Open Bar (a hidden one does not); Hot Side unchanged
   D7  native title bar, solid token background: no transparent backdrop, no Mica, none of the drawer's frame or dock code
   D8  the window stays open when the drawer hides (Escape, the hotkey, deactivation)
 ```
@@ -940,14 +941,22 @@ raised above the drawer while it is active: the fallback. It is never docked,
 never an app bar, and in Dock mode (#203) it is placed against the dock area,
 not the work area.
 
-**Lifetime.** Nothing is created at launch. Opening makes the window; opening it
-again focuses it. `ReleaseResources`, a restart and the end of the session close
-it, and its recorder observation is disposed first. Closing it never ends the
-application (only the drawer's `Closed` does); with the tray icon off and the
-drawer hidden, closing Settings leaves the process running exactly as a hidden
-drawer does.
+**Lifetime (D3, as changed).** Nothing is created at launch, so a `--login` start and an ordinary start pay
+nothing. The first open makes the window, once. Its close (the X, Escape) is cancelled and the window is hidden:
+`AppWindow.Closing` runs, a listening recorder gives its chord back, the size is kept, and `Hidden` tells the application,
+which stops counting it. Opening again shows the same window, in front, on the page the user left and at the size kept:
+each show re-themes it, re-runs its placement (the display and the drawer may have moved) and has the page show the stored
+values again (its own show path: in-memory reads and the theme list), the cheapest refresh that cannot go stale for the
+side, Dock, a theme file, Start with Windows or a backup's state, however they changed while it was hidden. Only the
+shutdown paths really close it: `BeginShutdownOnce` marks it ending, so its `Closing` is no longer cancelled, and
+`ReleaseResources` (shutdown, session end, restart, Quit) ends it, recorder first. Closing it never ends the application
+(only the drawer's `Closed` does); with the tray icon off and the drawer hidden, hiding Settings leaves the process
+running exactly as a hidden drawer does. A hidden window is not in the taskbar, not in front and not shown: presence reads
+the window as Windows has it (`IsWindowVisible`), so it never counts. A minimized one still restores. **Accepted cost:** the
+window, its page and its theme list stay in memory after the first open; nothing here measures it, and `Invoke-Performance`
+is to be run with Settings opened once.
 
-**Hidden drawer.** With the drawer hidden and Settings open, the hidden-memory
+**Hidden drawer.** With the drawer hidden and Settings shown, the hidden-memory
 trim and the Open Bar count the open window as Noto shown (D6): the trim does
 not run and the Open Bar is not shown. Hot Side is unchanged (it reveals the
 drawer). Opening Settings over an exclusive full-screen application (#287) is

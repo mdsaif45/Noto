@@ -140,7 +140,7 @@ public sealed class DockModeGuardTests
     public void The_open_bar_is_shown_only_while_noto_is_hidden_so_it_never_meets_the_strip()
     {
         Assert.Contains(
-            "bool hidden = _settingsWindow is null && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;",
+            "bool hidden = _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;",
             Body(App, "ApplyOpenBar"),
             StringComparison.Ordinal);
         Assert.Contains("_coordinator.Hidden += (_, _) => ApplyOpenBar(preferences);", App, StringComparison.Ordinal);

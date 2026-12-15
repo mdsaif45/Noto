@@ -20,7 +20,7 @@
        (Ctrl+, from inside the editor's text opens it once, and the editor's typing, selection and Ctrl+W are
        unchanged); through each entry, twice, UI Automation has one SettingsRoot named Settings in the Settings
        window, each page holding its own controls once and none of another page's, and after each close none of it,
-       the held element offscreen, the next open a new element; the page list names the seven pages, and the last
+       the held element offscreen, the next open the same window again (it is hidden by its close, never rebuilt); the page list names the seven pages, and the last
        page is shown when it is opened again
     2  keyboard only, page by page: on each of the seven pages Tab visits every control in visual order and the next
        Tab returns to the page list; Down in the list moves to the next page and stays in it; Space toggles; Alt+Down,
@@ -1125,19 +1125,20 @@ try {
             Add-Result $run '1  closing it by its title bar leaves the drawer shown on the folder list' ((Visible-Id 'FolderList') -and (Ev).WsVisible -and -not (Visible-Id 'SettingsRoot')) ''
 
             # The page itself is the element UI Automation and a screen reader find (measured: an id on its inner grid
-            # never reached the tree). Each open builds a new window and each close removes all of it.
+            # never reached the tree). The window is made once (D3) and its close hides it: the same window every time, none of it in the tree while hidden.
             $previous = $null
             foreach ($entry in 'Ctrl+,', 'header', 'Ctrl+,', 'header') {
                 if ($entry -eq 'header') { Open-Settings-ByButton } else { Open-Settings-ByKeys }
                 $root = Element 'SettingsRoot'
                 $wrong = Settings-Wrong
-                $fresh = $null -eq $previous -or -not [System.Windows.Automation.Automation]::Compare($root, $previous)
+                $win = Settings-Hwnd
+                $fresh = $null -eq $previous -or (Settings-Hwnd) -eq $previous   # the same window each time
                 Select-Page 'General'
-                Add-Result $run "1  $entry opens one SettingsRoot named Settings in the Settings window, each control once on its own page, a new element" (-not $wrong -and $fresh) "wrong=[$wrong] fresh=$fresh"
+                Add-Result $run "1  $entry opens one SettingsRoot named Settings in the Settings window, each control once on its own page, always the same window (kept, not rebuilt)" (-not $wrong -and $fresh) "wrong=[$wrong] fresh=$fresh"
                 Close-Settings
                 $gone = Until { -not (Settings-Left) }
-                Add-Result $run '1  closing removes the page and every control from UI Automation; the held element is offscreen' ($gone -and $root.Current.IsOffscreen -and (Visible-Id 'FolderList')) "left=[$(Settings-Left)]"
-                $previous = $root
+                Add-Result $run '1  closing hides the window: no control of it is in UI Automation''s tree (the window stays in the process list, hidden), the held element offscreen' ($gone -and $root.Current.IsOffscreen -and (Visible-Id 'FolderList')) "left=[$(Settings-Left)]"
+                $previous = $win
             }
 
             # The page list: seven pages, a real selection, one level-2 title each, the last page kept for the session.

@@ -281,8 +281,12 @@ public sealed class SettingsSurfaceGuardTests
 
         // Nothing at launch: the only construction is in the open, and the open reuses the window it has.
         Assert.Equal(1, Regex.Count(App, @"new SettingsWindow\("));
-        Assert.Matches(@"if \(_settingsWindow is \{ \} open\)\s*\{[^}]*BringToForeground\(open\.Handle\);\s*open\.Activate\(\);\s*open\.FocusPages\(\);\s*return;\s*\}", open);
-        Assert.True(Index(open, "if (_settingsWindow is { } open)") < Index(open, "new SettingsWindow("));
+        Assert.Matches(@"if \(_settingsWindow is \{ IsShown: true \} open\)\s*\{[^}]*BringToForeground\(open\.Handle\);\s*open\.Activate\(\);\s*open\.FocusPages\(\);\s*return;\s*\}", open);
+
+        // D3 (changed after the first build): a window hidden by its close is shown again, not made again, with the theme, the
+        // stored values and the placement refreshed first.
+        Assert.Matches(@"if \(_settingsWindow is \{ \} kept\)\s*\{[^}]*kept\.ApplyTheme\(ThemeFor\(_preferences\.Theme\)\);\s*kept\.Page\.Show\(_settings, _hotkeyMessages\);\s*PlaceSettingsWindow\(kept\);\s*kept\.Reveal\(\);", open);
+        Assert.True(Index(open, "if (_settingsWindow is { } kept)") < Index(open, "new SettingsWindow("));
 
         // Remembered before it is shown, so a re-entrant open finds it; handed the page's events, once.
         Assert.True(Index(open, "_settingsWindow = window;") < Index(open, "window.Activate();"));
@@ -292,34 +296,44 @@ public sealed class SettingsSurfaceGuardTests
         // Ignored while closing, and over an exclusive full-screen application, as a show is (ADR-007, #287).
         Assert.Contains("if (_closing || _settings is null || _window is null || _preferences is null)", open, StringComparison.Ordinal);
         Assert.Contains("WindowCoordinator.MayTakeActivation()", open, StringComparison.Ordinal);
-        Assert.True(Index(open, "WindowCoordinator.MayTakeActivation()") < Index(open, "if (_settingsWindow is { } open)"));
+        Assert.True(Index(open, "WindowCoordinator.MayTakeActivation()") < Index(open, "if (_settingsWindow is { IsShown: true } open)"));
     }
 
     [Fact]
-    public void Closing_destroys_the_window_never_ends_the_application_and_shutdown_closes_it()
+    public void Closing_hides_the_window_never_ends_the_application_and_shutdown_really_closes_it()
     {
-        // Only the drawer's Closed ends the process (ADR-014); closing Settings clears the reference and nothing more.
-        string closed = Body(App, "OnSettingsWindowClosed");
-        Assert.Matches(@"if \(ReferenceEquals\(_settingsWindow, window\)\)\s*\{\s*_settingsWindow = null;\s*\}", closed);
+        // D3 (changed by the owner after the first build, which rebuilt the window on every open): the close is cancelled and
+        // the window hidden, the instance kept. Only the shutdown paths really close it. Only the drawer's Closed ends the
+        // process (ADR-014); hiding Settings changes what counts as shown and nothing more.
+        string hidden = Body(App, "OnSettingsWindowHidden");
+        Assert.Contains("TrimWhenHidden();", hidden, StringComparison.Ordinal);
 
         foreach (string ends in new[] { "ProcessEnd", "Exit(", "Quit(", "ReleaseResources" })
         {
-            Assert.DoesNotContain(ends, closed + SettingsWindowCode, StringComparison.Ordinal);
+            Assert.DoesNotContain(ends, hidden + SettingsWindowCode, StringComparison.Ordinal);
         }
 
         Assert.Equal(1, Regex.Count(App, @"ProcessEnd\.Now\("));
         Assert.True(Index(App, "_window.Closed += (_, _) =>") < Index(App, "ProcessEnd.Now(0);"));
+        Assert.DoesNotContain("OnSettingsWindowClosed", App, StringComparison.Ordinal);
 
-        // The reference is set by the open, the close, and the shutdown that closes the window; nowhere else.
-        Assert.Equal(3, Regex.Count(App, @"_settingsWindow = "));
+        // The reference is set by the first open and by the shutdown that really closes the window; nowhere else.
+        Assert.Equal(2, Regex.Count(App, @"_settingsWindow = "));
         string release = Body(App, "ReleaseResources");
-        Assert.Matches(@"if \(_settingsWindow is \{ \} settings && settings\.DispatcherQueue\.HasThreadAccess\)\s*\{\s*_settingsWindow = null;\s*try\s*\{\s*settings\.Close\(\);", release);
-        Assert.True(Index(release, "settings.Close();") < Index(release, "_tray?.Dispose();"));
+        Assert.Matches(@"if \(_settingsWindow is \{ \} settings && settings\.DispatcherQueue\.HasThreadAccess\)\s*\{\s*_settingsWindow = null;\s*try\s*\{\s*settings\.End\(\);", release);
+        Assert.True(Index(release, "settings.End();") < Index(release, "_tray?.Dispose();"));
+        Assert.Contains("_settingsWindow?.MarkEnding();", Body(App, "BeginShutdownOnce"), StringComparison.Ordinal);
 
-        // A recorder still listening gives its chord back as the window goes, and the page and size are the session's only.
+        // The close is cancelled unless the application is ending; a recorder still listening gives its chord back first;
+        // the window is hidden, and the size kept for the next show.
         string closing = Body(SettingsWindowCode, "OnClosing");
-        Assert.True(Index(closing, "SettingsContent.CancelRecording();") < Index(closing, "_lastPage = SettingsContent.CurrentPage;"));
-        Assert.Contains("private static string _lastPage", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.True(Index(closing, "SettingsContent.CancelRecording();") < Index(closing, "if (_ending)"));
+        Assert.Matches(@"if \(_ending\)\s*\{\s*return;\s*\}\s*(//[^\n]*\n\s*)*e\.Cancel = true;", closing);
+        Assert.True(Index(closing, "e.Cancel = true;") < Index(closing, "AppWindow.Hide();"));
+        Assert.Contains("Hidden?.Invoke(this, EventArgs.Empty);", closing, StringComparison.Ordinal);
+        Assert.Contains("private (double Width, double Height)? _size;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("internal void MarkEnding() => _ending = true;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("AppWindow.Show();", Body(SettingsWindowCode, "Reveal"), StringComparison.Ordinal);
         Assert.DoesNotContain("Write(", SettingsWindowCode, StringComparison.Ordinal);
         Assert.DoesNotContain("SettingKey", SettingsWindowCode, StringComparison.Ordinal);
     }
@@ -380,16 +394,18 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Contains("CompanionInFront = SettingsInFront,", App, StringComparison.Ordinal);
         Assert.Contains("CompanionInFront: CompanionInFront()", Coordinator, StringComparison.Ordinal);
 
-        // D6: an open Settings window is Noto shown for the memory trim and the Open Bar; Hot Side reads neither.
-        Assert.Contains("_settingsWindow is null && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden", App, StringComparison.Ordinal);
-        Assert.Contains("bool hidden = _settingsWindow is null && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;", App, StringComparison.Ordinal);
+        // D6: a SHOWN Settings window is Noto shown for the memory trim and the Open Bar (a hidden one is not); Hot Side reads neither.
+        Assert.Contains("_settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden", App, StringComparison.Ordinal);
+        Assert.Contains("internal bool IsShown => AppWindow.IsVisible;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("bool hidden = _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;", App, StringComparison.Ordinal);
         Assert.DoesNotContain("_settingsWindow", Body(App, "ApplyEdgeReveal"), StringComparison.Ordinal);
 
-        // Closing it gives the trim and the bar back; opening takes the bar away.
-        string closed = Body(App, "OnSettingsWindowClosed");
+        // Hiding it gives the trim and the bar back; showing it takes the bar away.
+        string closed = Body(App, "OnSettingsWindowHidden");
         Assert.Contains("TrimWhenHidden();", closed, StringComparison.Ordinal);
         Assert.Contains("ApplyOpenBar(_preferences);", closed, StringComparison.Ordinal);
         Assert.Contains("ApplyOpenBar(_preferences);", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
+        Assert.Contains("window.Hidden += (_, _) => OnSettingsWindowHidden();", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -14,7 +14,7 @@ namespace Noto;
 
 /// <summary>
 /// Settings in its own window (#386, ADR-007 "The Settings window"): a normal, resizable window around
-/// <see cref="SettingsPage"/>, created by <c>App</c> when Settings is first opened and destroyed when it is closed.
+/// <see cref="SettingsPage"/>, created by <c>App</c> when Settings is first opened, once, and hidden (not destroyed) when it is closed.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -22,8 +22,10 @@ namespace Noto;
 /// drawer's frame code applies. The title is not exactly "Noto" (the harness picks the drawer by that title).
 /// </para>
 /// <para>
-/// <b>Closing it never ends the application</b>: only the drawer's <c>Closed</c> does (ADR-014). A recorder still
-/// listening gives its chord back first, and the page and the size are remembered for this session only.
+/// <b>Closing it hides it</b> (D3, changed by the owner after the first build, which rebuilt it on every open): the X and
+/// Escape cancel the close, give a listening recorder its chord back, and hide the window, so the instance, its page and
+/// its size are kept. Only <see cref="End"/>, at shutdown, session end, restart and Quit, really closes it. Closing it never
+/// ends the application: only the drawer's <c>Closed</c> does (ADR-014).
 /// </para>
 /// </remarks>
 public sealed partial class SettingsWindow : Window
@@ -32,9 +34,11 @@ public sealed partial class SettingsWindow : Window
     private const double DefaultWidthDip = 760;
     private const double DefaultHeightDip = 600;
 
-    // The last page and size, for the session only (D3, D5): in memory, never stored, gone when Noto ends.
-    private static string _lastPage = "General";
-    private static (double Width, double Height)? _lastSize;
+    // The size the user left it at, kept with the instance (D5): in memory, never stored, gone when Noto ends.
+    private (double Width, double Height)? _size;
+
+    // The application is ending: the next close is a real one, not a hide.
+    private volatile bool _ending;
 
     // The drawer is topmost while shown; where this window cannot be placed clear of it, it is raised while active (D4).
     private bool _raiseWhileActive;
@@ -44,7 +48,6 @@ public sealed partial class SettingsWindow : Window
         InitializeComponent();
 
         Handle = WindowHandle.FromHwnd(WindowNative.GetWindowHandle(this));
-        SettingsContent.SelectPage(_lastPage);
         SettingsContent.Show(context, hotkeyMessages);
         SettingsContent.KeyDown += OnKeyDown;
 
@@ -69,8 +72,33 @@ public sealed partial class SettingsWindow : Window
     /// <summary>The window's smallest size, in DIP.</summary>
     internal static (double Width, double Height) MinimumDip => (640, 480);
 
-    /// <summary>The size the window is wanted at, in DIP: the one the user left it at this session, else the default.</summary>
-    internal static (double Width, double Height) WantedDip => _lastSize ?? (DefaultWidthDip, DefaultHeightDip);
+    /// <summary>The size the window is wanted at, in DIP: the one the user left it at, else the default.</summary>
+    internal (double Width, double Height) WantedDip => _size ?? (DefaultWidthDip, DefaultHeightDip);
+
+    /// <summary>Whether the window is on screen. A hidden one is not Noto shown, in front, or anything else to the application (D6).</summary>
+    internal bool IsShown => AppWindow.IsVisible;
+
+    /// <summary>The user closed the window and it was hidden, not destroyed; the application stops counting it as shown.</summary>
+    internal event EventHandler? Hidden;
+
+    /// <summary>The application is ending: from now the window really closes. Safe from any thread.</summary>
+    internal void MarkEnding() => _ending = true;
+
+    /// <summary>Really closes the window, at shutdown, session end, restart and Quit. UI thread only.</summary>
+    internal void End()
+    {
+        _ending = true;
+        Close();
+    }
+
+    /// <summary>Shows the hidden (or minimized) window in front, on the page it was left on, and focuses the page list.</summary>
+    internal void Reveal()
+    {
+        AppWindow.Show();
+        _ = WindowActivation.BringToForeground(Handle);
+        Activate();
+        FocusPages();
+    }
 
     /// <summary>The user's theme, on the page: a solid, token background in it, and the dialogs it opens follow it.</summary>
     internal void ApplyTheme(ElementTheme theme) => SettingsContent.RequestedTheme = theme;
@@ -131,21 +159,35 @@ public sealed partial class SettingsWindow : Window
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
     {
-        // A recorder still listening gives the chord back before the page goes.
+        // A recorder still listening gives the chord back before the window goes or is hidden.
         SettingsContent.CancelRecording();
-        _lastPage = SettingsContent.CurrentPage;
+
+        if (_ending)
+        {
+            return;
+        }
+
+        // Hidden, not destroyed (D3): the instance, its page and its size stay. Remembered now, since it may be moved or sized.
+        e.Cancel = true;
 
         try
         {
             double scale = DisplayMonitors.ForWindow(Handle).Dpi / 96.0;
-            _lastSize = (AppWindow.Size.Width / scale, AppWindow.Size.Height / scale);
+            _size = (AppWindow.Size.Width / scale, AppWindow.Size.Height / scale);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or COMException)
         {
-            // The size is not remembered; the next one is the default.
+            // The size is not remembered; the next show uses the one before.
             Debug.WriteLine($"Settings size not remembered: {ex.GetType().Name}");
         }
 
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.IsAlwaysOnTop = false;
+        }
+
+        AppWindow.Hide();
         Trace.WriteLine("Noto.Settings closed");
+        Hidden?.Invoke(this, EventArgs.Empty);
     }
 }

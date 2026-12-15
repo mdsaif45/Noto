@@ -455,8 +455,10 @@ public partial class App : Application
 
     /// <summary>
     /// Opens Settings, or focuses it when it is open (#386): the header button, <c>Ctrl+,</c> and the tray's Settings…
-    /// all come here. It is a window of its own, so the drawer is neither shown nor touched. Ignored while the
-    /// application is closing, and over an exclusive full-screen application, as a show is (ADR-007, #287).
+    /// all come here. It is a window of its own, so the drawer is neither shown nor touched. Made on the first open and
+    /// only then; closing it hides it (D3), and the next open shows the same window again, re-placed, re-themed and with
+    /// the stored values shown again. Ignored while the application is closing, and over an exclusive full-screen
+    /// application, as a show is (ADR-007, #287).
     /// </summary>
     private void OpenSettingsWindow()
     {
@@ -471,24 +473,37 @@ public partial class App : Application
             return;
         }
 
-        if (_settingsWindow is { } open)
+        if (_settingsWindow is { IsShown: true } open)
         {
-            // A minimized one is restored, then brought forward and given the keyboard.
+            // Shown already (a minimized one is restored): brought forward and given the keyboard.
             _ = WindowActivation.BringToForeground(open.Handle);
             open.Activate();
             open.FocusPages();
             return;
         }
 
-        var window = new SettingsWindow(_settings, _hotkeyMessages);
-        _settingsWindow = window;
-        window.Page.Imported += (_, _) => _main?.RefreshAfterImport();
-        window.Page.WelcomeRequested += (_, _) => ShowWelcomeInDrawer();
-        window.Closed += (_, _) => OnSettingsWindowClosed(window);
-        window.ApplyTheme(ThemeFor(_preferences.Theme));
-        PlaceSettingsWindow(window);
-        window.Activate();
-        window.FocusPages();
+        if (_settingsWindow is { } kept)
+        {
+            // Hidden by its close: the same window, shown again. The display and the drawer may have moved, the theme may have
+            // changed, and so may what it shows (the side by its chord, Dock, a theme file, Start with Windows, a backup's
+            // state): the page shows the stored values again, which is its own show path, memory reads and the theme list.
+            kept.ApplyTheme(ThemeFor(_preferences.Theme));
+            kept.Page.Show(_settings, _hotkeyMessages);
+            PlaceSettingsWindow(kept);
+            kept.Reveal();
+        }
+        else
+        {
+            var window = new SettingsWindow(_settings, _hotkeyMessages);
+            _settingsWindow = window;
+            window.Page.Imported += (_, _) => _main?.RefreshAfterImport();
+            window.Page.WelcomeRequested += (_, _) => ShowWelcomeInDrawer();
+            window.Hidden += (_, _) => OnSettingsWindowHidden();
+            window.ApplyTheme(ThemeFor(_preferences.Theme));
+            PlaceSettingsWindow(window);
+            window.Activate();
+            window.FocusPages();
+        }
 
         // Noto is shown now as far as the Open Bar and the memory trim go (D6).
         ApplyOpenBar(_preferences);
@@ -514,7 +529,7 @@ public partial class App : Application
                 ? WindowFrame.VisibleFrame(WindowNative.GetWindowHandle(_window))
                 : null;
 
-            (double wantedWidth, double wantedHeight) = SettingsWindow.WantedDip;
+            (double wantedWidth, double wantedHeight) = window.WantedDip;
             (double minWidth, double minHeight) = SettingsWindow.MinimumDip;
             int minWidthPx = area.DipToPixels(minWidth);
             int minHeightPx = area.DipToPixels(minHeight);
@@ -531,19 +546,14 @@ public partial class App : Application
         }
     }
 
-    private void OnSettingsWindowClosed(SettingsWindow window)
+    private void OnSettingsWindowHidden()
     {
-        if (ReferenceEquals(_settingsWindow, window))
-        {
-            _settingsWindow = null;
-        }
-
         if (_closing)
         {
             return;
         }
 
-        // Settings no longer counts as Noto shown: a hidden Noto is trimmed again, and has its Open Bar back (D6).
+        // A hidden Settings window is not Noto shown (D6): a hidden Noto is trimmed again, and has its Open Bar back.
         TrimWhenHidden();
 
         if (_preferences is not null)
@@ -1955,8 +1965,8 @@ public partial class App : Application
             }
         }
 
-        // An open Settings window counts as Noto shown (#386, D6): the bar is not there while it is open.
-        bool hidden = _settingsWindow is null && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;
+        // A shown Settings window counts as Noto shown (#386, D6): the bar is not there while it is on screen; a hidden one does not count.
+        bool hidden = _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;
         _openBar.Configure(mode, preferences.OpenBarDrop, _docked.Edge, hidden);
     }
 
@@ -2063,6 +2073,7 @@ public partial class App : Application
         }
 
         _closing = true;
+        _settingsWindow?.MarkEnding();
         _activationPipe?.BeginShutdown();
         _coordinator?.BeginShutdown();
         Trace.WriteLine($"Noto.Instance shutting-down key={_instanceKey?.PathHash}");
@@ -2086,15 +2097,15 @@ public partial class App : Application
     /// </summary>
     private void ReleaseResources()
     {
-        // Settings goes first (#386): a recorder still listening gives its chord back. On the UI thread only; a failure path
-        // that runs elsewhere ends the process, which ends the window.
+        // Settings goes first (#386): really closed, not hidden, and a recorder still listening gives its chord back. On the UI
+        // thread only; a failure path that runs elsewhere ends the process, which ends the window.
         if (_settingsWindow is { } settings && settings.DispatcherQueue.HasThreadAccess)
         {
             _settingsWindow = null;
 
             try
             {
-                settings.Close();
+                settings.End();
             }
             catch (Exception ex) when (ex is COMException or InvalidOperationException)
             {
@@ -2620,7 +2631,7 @@ public partial class App : Application
             _trimTimer.Interval = TrimDelay;
             _trimTimer.Tick += (_, _) =>
             {
-                if (!_closing && _windowHandle is not null && _settingsWindow is null && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden)
+                if (!_closing && _windowHandle is not null && _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden)
                 {
                     Trace.WriteLine($"Noto.Memory trimmed accepted={ProcessMemory.Trim()}");
                 }

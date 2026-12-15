@@ -105,6 +105,7 @@ format or behavior. Breaking changes are always called out explicitly.
   About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
   closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
   and the tray's Settings… no longer shows the drawer. Escape closes it, or cancels a shortcut being recorded first.
+  Closing it hides it and the next open shows the same window again, on the page you left; nothing is made at launch.
   Settings › About › Show tour now shows the drawer and opens the tour there. Built and tested, not yet run on a real
   desktop (#386).
 - The icon's menu in the notification area is now Show Noto, New note from clipboard, Settings and Quit. Hide Noto,
