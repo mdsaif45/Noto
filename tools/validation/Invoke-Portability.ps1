@@ -37,23 +37,6 @@ Import-Module (Join-Path $PSScriptRoot 'NotoValidation.psm1') -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 if (-not ('NotoVal.Instance' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'helpers/single-instance.cs') }
-if (-not ('NotoVal.DialogText' -as [type])) {
-    Add-Type -TypeDefinition @'
-using System; using System.Runtime.InteropServices;
-namespace NotoVal {
-    // The file dialog Windows hosts for Noto, in a process of its own whose controls offer UI Automation no patterns:
-    // its name box is given its text, and its button its click, by the controls' own messages.
-    public static class DialogText {
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
-        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
-        public static void Set(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }          // WM_SETTEXT
-        // Posted, never sent: a sent click runs the dialog's Save inside the sender's call, where its own COM call is
-        // refused ("an outgoing call cannot be made ... dispatching an input-synchronous call", measured).
-        public static void Click(IntPtr button) { PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }           // BM_CLICK
-    }
-}
-'@
-}
 $NotoExe = (Resolve-Path $NotoExe).Path
 
 $run = New-ValidationRun 'portability'
@@ -108,41 +91,8 @@ function Open-Settings {
 }
 
 function Answer-Dialog([string] $Path, [int] $Seconds = 15) {
-    <#
-      Windows' file dialog, opened by Noto and owned by its window: the path given to its name box and its own default
-      button clicked, by the controls' messages. No keys.
-    #>
-    $deadline = (Get-Date).AddSeconds($Seconds); $dialog = $null
-    while (-not $dialog -and (Get-Date) -lt $deadline) {
-        # Windows hosts the picker in a process of its own (measured): the dialog is Noto's by ownership, its root owner
-        # being Noto's window, never by being any dialog on screen.
-        $dialog = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')) |
-                Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $script:noto.Hwnd })[0]
-        if (-not $dialog) { Start-Sleep -Milliseconds 200 }
-    }
-    if (-not $dialog) {
-        $seen = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.Name)[$($_.Current.ClassName)/pid $($_.Current.ProcessId)]" }) -join '; '
-        throw "no file dialog opened (Noto pid $($script:noto.Pid); notice='$(Text-Of 'SettingsNoticeText')'; windows: $seen)"
-    }
-    # The name box: inside the dialog's file name host (Save, Open), or the folder box (Select Folder). Never the
-    # address bar, which has the same id; another process's controls report as panes, so by id and value pattern.
-    $host_ = $dialog.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'FileNameControlHost'))
-    $scope_ = if ($host_) { $host_ } else { $dialog }
-    $box = @($scope_.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-            Where-Object { $_.Current.AutomationId -in '1001', '1148', '1152' -and $_.Current.Name -notlike 'Address*' })[0]
-    if (-not $box) {
-        $edits = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.AutomationId -match 'FileName|^1[0-9]{3}$|^1$' -or $_.Current.Name -match 'File name|Folder' } | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName)/'$($_.Current.AutomationId)'/'$($_.Current.Name)'" }) -join '; '
-        throw "the dialog '$($dialog.Current.Name)' has no name box (edits: $edits)"
-    }
-    [NotoVal.DialogText]::Set([IntPtr]$box.Current.NativeWindowHandle, $Path); Start-Sleep -Milliseconds 300
-
-    # The dialog's own default button: id 1, named for what it does. A file in the list can have id 1 too, so never by id alone.
-    $button = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, '1')) |
-            Where-Object { $_.Current.ControlType -in $CT::Button, $CT::Pane -and $_.Current.Name -in 'Save', 'Open', 'Select Folder' })[0]
-    if (-not $button) { throw "the dialog '$($dialog.Current.Name)' has no Save, Open or Select Folder button" }
-    $name = $dialog.Current.Name
-    [NotoVal.DialogText]::Click([IntPtr]$button.Current.NativeWindowHandle)
-    $name
+    <# Noto's file dialog, answered by NotoValidation's Answer-Dialog (the one every harness shares): found by ownership by Noto's current window. #>
+    NotoValidation\Answer-Dialog $Path -Seconds $Seconds -OwnerHwnd $script:noto.Hwnd -NotoPid $script:noto.Pid -Context { "notice='$(Text-Of 'SettingsNoticeText')'" }
 }
 function Wait-Result([int] $Seconds = 180) {
     <#

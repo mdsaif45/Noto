@@ -442,7 +442,8 @@ function Set-ForegroundByKeyboard {
     Start-Sleep -Milliseconds 200
     $x = [int](($r.Left + $r.Right) / 2); $y = [int]($r.Top + 80)
     $pt = New-Object NotoVal.Win32+POINT; $pt.X = $x; $pt.Y = $y
-    if ([NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2) -ne $Target.Hwnd) { throw "refusing to click at ($x,$y): it is not the target window" }
+    $top = [NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2)
+    if ($top -ne $Target.Hwnd) { throw "refusing to click at ($x,$y): it is not the target window (in front there: '$([NotoVal.Win32]::Text($top))', hwnd $([int64]$top))" }
     [void][NotoVal.Win32]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 150
     [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 500
@@ -656,6 +657,134 @@ function Invoke-IsolatedRun {
     Add-Result $Run 'hygiene: real data unchanged (harness view)' ($before.HarnessView -eq $after.HarnessView) $after.HarnessView
     Add-Result $Run 'hygiene: real data unchanged (shell view)' (($before.ShellView -eq $after.ShellView) -and [bool]$after.ShellView) $after.ShellView
     Complete-ValidationRun $Run $Title
+}
+
+# ------------------------------------------------------------------ dialogs and evidence
+
+if (-not ('NotoVal.DialogText' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+namespace NotoVal {
+    // The file dialog Windows hosts for Noto, in a process of its own whose controls offer UI Automation no patterns:
+    // its name box is given its text, and its button its click, by the controls' own messages.
+    public static class DialogText {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+        public static void Set(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }          // WM_SETTEXT
+        // Posted, never sent: a sent click runs the dialog's Save inside the sender's call, where its own COM call is
+        // refused ("an outgoing call cannot be made ... dispatching an input-synchronous call", measured).
+        public static void Click(IntPtr button) { PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }           // BM_CLICK
+    }
+}
+'@
+}
+
+function Answer-Dialog {
+    <#
+      (This module runs under Set-StrictMode -Version Latest, where an empty @(...)[0] throws "Index was outside the bounds of
+      the array": every first-match lookup below is Select-Object -First 1, which is $null when nothing matches.)
+      A Windows file dialog: the path given to its name box and its own default button clicked, by the controls'
+      messages. No keys. Found by ownership (-OwnerHwnd: its root owner is Noto's window, as for the dialogs Noto opens)
+      or, for one the print system opens (Save Print Output As), by its exact title (-Title). Returns the dialog's name.
+      -Context is a scriptblock whose text is added to the failure message when no dialog appears.
+    #>
+    param(
+        [Parameter(Mandatory)] [string] $Path, [int] $Seconds = 15,
+        [IntPtr] $OwnerHwnd = [IntPtr]::Zero, [string] $Title = '', [int] $NotoPid = 0, [scriptblock] $Context = $null)
+    if ($OwnerHwnd -eq [IntPtr]::Zero -and -not $Title) { throw 'Answer-Dialog needs -OwnerHwnd or -Title to know which dialog is meant' }
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $AE = [System.Windows.Automation.AutomationElement]
+    $Scope = [System.Windows.Automation.TreeScope]
+    $CT = [System.Windows.Automation.ControlType]
+    $deadline = (Get-Date).AddSeconds($Seconds); $dialog = $null
+    while (-not $dialog -and (Get-Date) -lt $deadline) {
+        # Windows hosts the picker in a process of its own (measured): the dialog is Noto's by ownership, its root owner
+        # being Noto's window, never by being any dialog on screen.
+        $found = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')))
+        $dialog = if ($Title) { $found | Where-Object { $_.Current.Name -eq $Title } | Select-Object -First 1 }
+                  else { $found | Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $OwnerHwnd } | Select-Object -First 1 }
+        if (-not $dialog) { Start-Sleep -Milliseconds 200 }
+    }
+    if (-not $dialog) {
+        $seen = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.Name)[$($_.Current.ClassName)/pid $($_.Current.ProcessId)]" }) -join '; '
+        $extra = if ($Context) { try { & $Context } catch { "context failed: $($_.Exception.Message)" } } else { '' }
+        $which = if ($Title) { "titled '$Title'" } else { "owned by Noto (pid $NotoPid)" }
+        throw "no file dialog $which opened ($extra; windows: $seen)"
+    }
+    # The name box: inside the dialog's file name host (Save, Open), or the folder box (Select Folder). Never the
+    # address bar, which has the same id; another process's controls report as panes, so by id and value pattern.
+    $host_ = $dialog.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'FileNameControlHost'))
+    $scope_ = if ($host_) { $host_ } else { $dialog }
+    $box = $scope_.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+            Where-Object { $_.Current.AutomationId -in '1001', '1148', '1152' -and $_.Current.Name -notlike 'Address*' } | Select-Object -First 1
+    if (-not $box) {
+        $edits = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.AutomationId -match 'FileName|^1[0-9]{3}$|^1$' -or $_.Current.Name -match 'File name|Folder' } | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName)/'$($_.Current.AutomationId)'/'$($_.Current.Name)'" }) -join '; '
+        throw "the dialog '$($dialog.Current.Name)' has no name box (edits: $edits)"
+    }
+    [NotoVal.DialogText]::Set([IntPtr]$box.Current.NativeWindowHandle, $Path); Start-Sleep -Milliseconds 300
+
+    # The dialog's own default button: id 1, named for what it does. A file in the list can have id 1 too, so never by id alone.
+    $button = $dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, '1')) |
+            Where-Object { $_.Current.ControlType -in $CT::Button, $CT::Pane -and $_.Current.Name -in 'Save', 'Open', 'Select Folder' } | Select-Object -First 1
+    if (-not $button) { throw "the dialog '$($dialog.Current.Name)' has no Save, Open or Select Folder button" }
+    $name = $dialog.Current.Name
+    [NotoVal.DialogText]::Click([IntPtr]$button.Current.NativeWindowHandle)
+    $name
+}
+
+function Get-ForegroundInfo {
+    <# The foreground window as the desktop sees it: handle, title, class, owning process. Never throws. #>
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $h = [NotoVal.Win32]::GetForegroundWindow(); $p = 0; [void][NotoVal.Win32]::GetWindowThreadProcessId($h, [ref]$p)
+    $class = try { [System.Windows.Automation.AutomationElement]::FromHandle($h).Current.ClassName } catch { '?' }
+    [pscustomobject]@{ Hwnd = [int64]$h; Title = [NotoVal.Win32]::Text($h); Class = $class; ProcessId = [int]$p; Process = (Get-Process -Id $p -ErrorAction SilentlyContinue).ProcessName }
+}
+
+function Write-UiaTree {
+    <#
+      Dumps the raw UI Automation tree below $Root (an element) into $Name under the run: one line per element with its
+      control type, name, automation id, class, supported patterns, bounding rectangle, enabled and offscreen state,
+      process and window handle. -Header lines go first. Bounded in depth and size; an element that cannot be read is
+      shown as such, never fatal. Returns the file's path.
+    #>
+    param([Parameter(Mandatory)] $Run, [Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $Name, [string[]] $Header = @(), [int] $MaxDepth = 14, [int] $MaxNodes = 4000)
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $path = Join-Path $Run.Root $Name; Assert-UnderRun $Run $path
+    $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($h in $Header) { $lines.Add($h) }
+    $visit = $null
+    $visit = {
+        param($e, [int] $depth)
+        if ($lines.Count -ge $MaxNodes) { return }
+        try {
+            $c = $e.Current
+            $patterns = try { (@($e.GetSupportedPatterns()) | ForEach-Object { $_.ProgrammaticName -replace 'Identifiers\.Pattern$|Pattern$', '' }) -join ',' } catch { '?' }
+            $r = $c.BoundingRectangle
+            $rect = if ($r.IsEmpty) { 'empty' } else { "$([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)" }
+            $label = ($c.Name -replace '\s+', ' ').Trim()
+            $lines.Add(('{0}{1} name=''{2}'' id=''{3}'' class=''{4}'' patterns=[{5}] rect={6} enabled={7} offscreen={8} pid={9} hwnd={10}' -f ('  ' * $depth), ($c.ControlType.ProgrammaticName -replace '^ControlType\.', ''), $label, $c.AutomationId, $c.ClassName, $patterns, $rect, $c.IsEnabled, $c.IsOffscreen, $c.ProcessId, $c.NativeWindowHandle))
+        }
+        catch { $lines.Add(('{0}<unreadable: {1}>' -f ('  ' * $depth), $_.Exception.Message)); return }
+        if ($depth -ge $MaxDepth) { return }
+        for ($child = $walker.GetFirstChild($e); $child; $child = $walker.GetNextSibling($child)) { & $visit $child ($depth + 1) }
+    }
+    & $visit $Root 0
+    if ($lines.Count -ge $MaxNodes) { $lines.Add("<stopped at $MaxNodes lines>") }
+    Set-Content -LiteralPath $path -Value $lines -Encoding UTF8
+    $path
+}
+
+function Save-ScreenShot {
+    <# The screen (or, with -Rect, the rectangle: a UI Automation bounding rectangle) as it is now, as a PNG under the run. #>
+    param([Parameter(Mandatory)] $Run, [Parameter(Mandatory)] [string] $Name, $Rect = $null)
+    Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+    $path = Join-Path $Run.Root $Name; Assert-UnderRun $Run $path
+    $b = if ($Rect -and -not $Rect.IsEmpty) { [System.Drawing.Rectangle]::new([int]$Rect.X, [int]$Rect.Y, [Math]::Max(1, [int]$Rect.Width), [Math]::Max(1, [int]$Rect.Height)) } else { [System.Windows.Forms.SystemInformation]::VirtualScreen }
+    $bmp = [System.Drawing.Bitmap]::new($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png) }
+    finally { $g.Dispose(); $bmp.Dispose() }
+    $path
 }
 
 Export-ModuleMember -Function * -Variable VK

@@ -41,8 +41,13 @@
         caret on plain text types a space: the stored text gains it, and no preview opens
     19  #254 (I4): Shift+F10 on the Red card offers Copy as picture, which puts a picture of the note on the clipboard (its
         red picture drawn in it, so pictures are decoded before rendering) and says "Picture copied."; read back by
-        Windows PowerShell's Get-Clipboard -Format Image. Save as picture… is offered beside it; its dialog is not
-        driven (NotePictureGuardTests holds its wiring)
+        Windows PowerShell's Get-Clipboard -Format Image. Save as picture… is offered beside it
+    20  #254 (I4), PR #263: Save as picture… on the Red card's menu opens Windows' Save dialog (owned by Noto's window,
+        answered through Answer-Dialog in NotoValidation.psm1: path to the name box, the button clicked by message, no
+        keys) with a path under the run; then: the PNG is there and starts with the PNG signature, is the size Copy as
+        picture's was in case 19, holds the red picture's pixels, its length is what Noto.Picture saved traced, no
+        .partial file is left, the status says "Saved <name>.", and the drawer is still shown. Negative controls: the
+        same checks refuse a white PNG and a file that is not a PNG
     21  #302: Copy as picture of an empty note puts a blank picture on the clipboard: every sampled pixel is the corner's
         colour, so the card's "Empty note" label is not drawn in it (the text is the same on paper, which the harness
         cannot reach; PrintGuardTests holds that)
@@ -163,6 +168,24 @@ function Png-Size([string] $Path) {
     $bytes = [System.IO.File]::ReadAllBytes($Path)
     $signature = [BitConverter]::ToString($bytes, 0, 8) -eq '89-50-4E-47-0D-0A-1A-0A'
     $img = [System.Drawing.Image]::FromFile($Path); try { "$signature $($img.Width)x$($img.Height)" } finally { $img.Dispose() }
+}
+
+function Inspect-Png([string] $Path) {
+    <# The PNG signature, its size and its red pixels (sampled every 2 px, as case 19's clipboard read), from the file's own bytes. Never throws: a file that is not a picture says so. #>
+    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $signature = $bytes.Length -ge 8 -and [BitConverter]::ToString($bytes, 0, 8) -eq '89-50-4E-47-0D-0A-1A-0A'
+    $stream = [System.IO.MemoryStream]::new($bytes)
+    try {
+        $bmp = [System.Drawing.Bitmap]::new($stream)
+        try {
+            $red = 0
+            for ($y = 0; $y -lt $bmp.Height; $y += 2) { for ($x = 0; $x -lt $bmp.Width; $x += 2) { $c = $bmp.GetPixel($x, $y); if ($c.R -gt 220 -and $c.G -lt 40 -and $c.B -lt 40) { $red++ } } }
+            [pscustomobject]@{ Length = $bytes.Length; Signature = $signature; Size = "$($bmp.Width)x$($bmp.Height)"; Red = $red }
+        }
+        finally { $bmp.Dispose() }
+    }
+    catch { [pscustomobject]@{ Length = $bytes.Length; Signature = $signature; Size = 'unreadable'; Red = 0 } }
+    finally { $stream.Dispose() }
 }
 
 function Scale { [NotoVal.ImageCapture]::GetDpiForWindow($script:noto.Hwnd) / 96.0 }
@@ -632,10 +655,52 @@ exit (Invoke-IsolatedRun $run -Title 'Images (ADR-019)' -Body {
         $rendered = @($since | Where-Object { $_ -match 'Noto\.Picture rendered' })
         $size = [string]@($copied | Where-Object { $_ -like 'image=*' })[0]
         $redPixels = [int](@($copied | Where-Object { $_ -match '^red=(\d+)$' } | ForEach-Object { $Matches[1] })[0])
+        $copiedSize19 = $size -replace '^image=', ''   # case 20's picture is this size
         Shot 'picture-copied'
         Add-Result $run '19 Copy as picture from the card menu puts the note on the clipboard as a picture, its own picture drawn, and says so' ($saveOffered -and $null -ne $item -and $size -match '^image=[1-9]' -and $redPixels -gt 0 -and $said -eq 'Picture copied.' -and $rendered.Count -eq 1) "save offered=$saveOffered copy offered=$($null -ne $item) clipboard='$($copied -join ' | ')' status='$said' trace='$($since -join ' | ')'"
     }
     finally { if ($null -ne $savedClip) { Set-Clipboard -Value $savedClip } else { Set-Clipboard -Value $null } }
+
+    # 20 - #254 (I4), PR #263: Save as picture… from the card's menu, through Windows' Save dialog
+    # The checks first meet two files that must not pass: a white PNG and a text file. If either passes, the case proves nothing.
+    $white = Join-Path $run.Root 'control-white.png'; Assert-UnderRun $run $white
+    $bmp = New-Object System.Drawing.Bitmap 40, 20
+    try { $g = [System.Drawing.Graphics]::FromImage($bmp); try { $g.Clear([System.Drawing.Color]::White) } finally { $g.Dispose() }; $bmp.Save($white, [System.Drawing.Imaging.ImageFormat]::Png) } finally { $bmp.Dispose() }
+    $notPng = Join-Path $run.Root 'control-text.png'; Assert-UnderRun $run $notPng; Set-Content $notPng 'not a picture at all'
+    $whiteCheck = Inspect-Png $white; $textCheck = Inspect-Png $notPng
+    $refusedWhite = $whiteCheck.Signature -and $whiteCheck.Red -eq 0
+    $refusedText = -not $textCheck.Signature -and $textCheck.Size -eq 'unreadable'
+    $run.Controls.Add([pscustomobject]@{ Label = 'case 20: a white PNG has no red'; Refused = $refusedWhite; Detail = "signature=$($whiteCheck.Signature) red=$($whiteCheck.Red)" })
+    $run.Controls.Add([pscustomobject]@{ Label = 'case 20: a text file is no PNG'; Refused = $refusedText; Detail = "signature=$($textCheck.Signature) size=$($textCheck.Size)" })
+    if (-not ($refusedWhite -and $refusedText)) { Add-Invalid $run "case 20's picture checks pass a file they must refuse (white: $refusedWhite, text: $refusedText)" }
+
+    $saved20 = Join-Path $run.Root 'saved-picture.png'; Assert-UnderRun $run $saved20
+    $card = Card 'Red'
+    $card.SetFocus(); Start-Sleep -Milliseconds 300
+    $mark = @(Traces 'Noto\.Picture').Count
+    Send-ToNoto @(0x10) 0x79 900       # Shift+F10: the card's menu
+    $item = Offered 'Save as picture…'
+    if ($item) { $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } else { Send-ToNoto @() 0x1B 600 }
+    $answered = ''
+    if ($item) {
+        # The picture is rendered first, then the dialog opens: allow for both.
+        $answered = Answer-Dialog $saved20 -Seconds 30 -OwnerHwnd $script:noto.Hwnd -NotoPid $script:noto.Pid -Context { "traces='$(@(Traces 'Noto\.Picture') -join ' | ')'" }
+    }
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $deadline -and -not @(Traces 'Noto\.Picture' | Select-Object -Skip $mark | Where-Object { $_ -match 'Noto\.Picture (saved|save failed|failed)' }).Count) { Start-Sleep -Milliseconds 200 }
+    Start-Sleep -Milliseconds 800
+    $since20 = @(Traces 'Noto\.Picture' | Select-Object -Skip $mark)
+    $savedTrace = @($since20 | Where-Object { $_ -match 'Noto\.Picture saved bytes=\d+' })
+    $tracedBytes = if ($savedTrace.Count -eq 1 -and $savedTrace[0] -match 'saved bytes=(\d+)') { [int]$Matches[1] } else { -1 }
+    $exists = Test-Path $saved20
+    $png = if ($exists) { Inspect-Png $saved20 } else { [pscustomobject]@{ Length = 0; Signature = $false; Size = 'none'; Red = 0 } }
+    $partials = @(Get-ChildItem $run.Root -Filter '*.partial' -Recurse -Force -ErrorAction SilentlyContinue)
+    $status = By-Id 'NoteStatusText'; $said = if ($status -and -not $status.Current.IsOffscreen) { $status.Current.Name } else { '' }
+    $evidence = Get-WindowEvidence $script:noto
+    $stillShown = $evidence.WsVisible -and -not $evidence.Minimized -and $evidence.Cloaked -eq 0
+    Shot 'picture-saved'
+    $sameSize = [bool]$copiedSize19 -and $png.Size -eq $copiedSize19
+    Add-Result $run '20 Save as picture… from the card menu writes a PNG of the note, the size Copy as picture made, its red picture in it, no .partial left, drawer still shown' ($null -ne $item -and [bool]$answered -and $exists -and $png.Signature -and $sameSize -and $png.Red -gt 0 -and $tracedBytes -eq $png.Length -and $partials.Count -eq 0 -and $said -eq 'Saved saved-picture.png.' -and $stillShown) "offered=$($null -ne $item) dialog='$answered' exists=$exists signature=$($png.Signature) size=$($png.Size) (case 19: $copiedSize19) red=$($png.Red) bytes=$($png.Length) traced=$tracedBytes partial=$($partials.Count) status='$said' shown=$stillShown traces='$($since20 -join ' | ')'"
 
     if (-not (Stop-Noto $script:noto)) { throw 'Noto did not exit cleanly' }
 
