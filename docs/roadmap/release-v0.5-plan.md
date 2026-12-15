@@ -189,7 +189,7 @@ Not in this batch, with the reason: A21 (touchpad gesture, provisional, "if avai
 
 | Item | Issue | Why not, and what would change that |
 |---|---|---|
-| Dock mode | #203 | Blocked by #153's two-monitor half and an ADR-007 §4 amendment; [release-v0.2.md](release-v0.2.md) records the dock spike (#153) as the owner's lowest. Batch 10's item 45 removes the first block |
+| Dock mode | #203 | Built in v0.4 as an opt-in (ADR-007 §4 amended 2026-12-15) and not runtime-validated: #153's two-monitor half is still not run, and batch 10's item 45 is the run |
 | Search by tag | #227 | Blocked by a tag interface that does not exist; parity says tags in the interface are not planned. A decision on tags is decision 6 |
 | Screenshot with its source | #163 | M5; waits for the M4 gate |
 | Notes that return with a site or document, app binding, the hands-on checks | #164, #18, #12, #4 | M6; ADR-005 and ADR-006 must be re-validated first ([roadmap.md](roadmap.md) M6) |
