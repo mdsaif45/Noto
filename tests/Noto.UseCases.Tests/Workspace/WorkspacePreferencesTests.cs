@@ -85,6 +85,24 @@ public sealed class WorkspacePreferencesTests
     }
 
     [Fact]
+    public void With_nothing_stored_noto_is_not_docked()
+    {
+        // #203: Dock is opt-in; the floating, snapped window is what Noto is.
+        Assert.False(new WorkspacePreferences(new FakeSettings()).Dock);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Dock_is_the_stored_choice(bool dock)
+    {
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.WorkspaceDock.Name, dock);
+
+        Assert.Equal(dock, new WorkspacePreferences(store).Dock);
+    }
+
+    [Fact]
     public void With_nothing_stored_the_workspace_hides_on_deactivation()
     {
         // The slice 6 design gate: on by default.
@@ -304,6 +322,7 @@ public sealed class WorkspacePreferencesTests
         Assert.False(preferences.OpenLastFolder);
         Assert.Empty(preferences.RecentOpenedFolders);
         Assert.True(preferences.HideOnDeactivation);
+        Assert.False(preferences.Dock);
         Assert.True(preferences.HotkeyEnabled);
         Assert.Equal("Ctrl+Alt+Win+Space", preferences.HotkeyBinding);
         Assert.Equal(WorkspaceEdge.Right, preferences.Edge);
@@ -360,6 +379,7 @@ public sealed class WorkspacePreferencesTests
         { "SetEscape", SettingKeys.WorkspaceEscape.Name, EscapeBehavior.None },
         { "SetCtrlEnterHides", SettingKeys.WorkspaceCtrlEnterHides.Name, true },
         { "SetHideOnDeactivation", SettingKeys.WorkspaceHideOnDeactivation.Name, false },
+        { "SetDock", SettingKeys.WorkspaceDock.Name, true },
         { "SetSingleClickOpen", SettingKeys.WorkspaceSingleClickOpen.Name, true },
         { "SetHotSide", SettingKeys.HotSideEnabled.Name, true },
         { "SetDragReveal", SettingKeys.DragRevealEnabled.Name, true },
@@ -561,6 +581,7 @@ public sealed class WorkspacePreferencesTests
         "SetEscape" => preferences.SetEscape((EscapeBehavior)value),
         "SetCtrlEnterHides" => preferences.SetCtrlEnterHides((bool)value),
         "SetHideOnDeactivation" => preferences.SetHideOnDeactivation((bool)value),
+        "SetDock" => preferences.SetDock((bool)value),
         "SetSingleClickOpen" => preferences.SetSingleClickOpen((bool)value),
         "SetHotSide" => preferences.SetHotSide((bool)value),
         "SetDragReveal" => preferences.SetDragReveal((bool)value),
@@ -592,6 +613,7 @@ public sealed class WorkspacePreferencesTests
         "SetEscape" => preferences.Escape,
         "SetCtrlEnterHides" => preferences.CtrlEnterHides,
         "SetHideOnDeactivation" => preferences.HideOnDeactivation,
+        "SetDock" => preferences.Dock,
         "SetSingleClickOpen" => preferences.SingleClickOpen,
         "SetHotSide" => preferences.HotSide,
         "SetDragReveal" => preferences.DragReveal,

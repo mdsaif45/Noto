@@ -138,6 +138,21 @@
                         AutomationProperties.AcceleratorKey="Control+D">
                         <FontIcon Glyph="&#xE718;" FontSize="{StaticResource IconSize}" />
                     </ToggleButton>
+                    <!--
+                        Dock (#203): the stored setting, so it is shown and written from code (SetDock), never declared
+                        checked here. The glyph is the literal DockRight (Segoe Fluent Icons U+E90D, also in Segoe MDL2
+                        Assets) and DockLeft (U+E90C) on a left edge, set in ShapeDrawer; an icon registry is #378.
+                    -->
+                    <ToggleButton
+                        x:Name="DockToggle"
+                        Style="{StaticResource HeaderToggleButtonStyle}"
+                        Checked="OnDockToggled"
+                        Unchecked="OnDockToggled"
+                        ToolTipService.ToolTip="Dock Noto to the screen edge"
+                        AutomationProperties.Name="Dock Noto to the screen edge"
+                        AutomationProperties.HelpText="Other windows resize to sit beside Noto instead of going under it.">
+                        <FontIcon x:Name="DockGlyph" Glyph="&#xE90D;" FontSize="{StaticResource IconSize}" />
+                    </ToggleButton>
                 </StackPanel>
             </Grid>
 

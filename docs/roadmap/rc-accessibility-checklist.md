@@ -24,7 +24,7 @@ Turn on with `Win+Ctrl+Enter`. Scan mode off unless a row says otherwise.
 | N12 | Recycle Bin | open, arrow, restore, delete permanently | each entry with its state; the confirmation's buttons, Cancel first |
 | N13 | Welcome | a new workspace; Next, Back, Skip, Get started | "Step N of 4. Title. Summary." once per step; the buttons' names |
 | N14 | Notices | a failed save, a restore that rolled back | the notice, assertively, once |
-| N15 | Tray | the tray icon and its menu | "Noto"; each menu item; Keep Noto open's state |
+| N15 | Tray | the tray icon and its menu | "Noto"; each menu item (Show, New note from clipboard, Settings, Quit) |
 | N16 | Card stack | with a card focused, Alt+P (#286); on the folder list, with a folder focused, Alt+P | "Pinned" or "Unpinned", once; the chord reaches Noto with Narrator on (Narrator keeps Ctrl+Alt+arrows, not Alt+letter) |
 | N17 | Card stack | Move up and Move down in a card's menu and a folder's menu (#285), at the top and at the bottom of the pinned or unpinned group | "Moved up" or "Moved down" once; a menu item that cannot move is read as unavailable. This is the keyboard way to move one place with Narrator on, since it keeps Ctrl+Alt+Shift+Up and Down |
 | N18 | Pictures | Space on a card whose note has pictures; Right and Left; Escape or Space | the preview opens with the picture's caption as its name and "Picture 1 of N"; Right and Left say "Picture 2 of N" and so on, and stop at the ends; closing returns focus to the card, which Narrator reads; a picture whose file is gone says "This picture can't be shown" |

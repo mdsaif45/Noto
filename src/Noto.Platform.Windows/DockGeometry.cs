@@ -182,16 +182,20 @@ public static class DockGeometry
     /// <param name="requestedWidthDip">
     /// The width asked for, in DIPs; clamped with <see cref="WorkspaceWidth.Clamp"/>.
     /// </param>
+    /// <param name="ownReservation">
+    /// The strip Noto itself reserves in Dock mode, or <see langword="null"/>. The placement and the width limit are
+    /// taken from the <see cref="DockArea"/>, which gives it back to the work area; every overload here passes it on.
+    /// </param>
     /// <returns>
     /// A placement on <paramref name="monitor"/>, at its DPI, whose bounds
     /// span the work area's full height and sit flush with the chosen edge.
     /// </returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="edge"/> is not a defined edge.</exception>
-    public static WindowPlacement VisibleBounds(DisplayMonitor monitor, DockEdge edge, double requestedWidthDip)
+    public static WindowPlacement VisibleBounds(DisplayMonitor monitor, DockEdge edge, double requestedWidthDip, PixelRect? ownReservation = null)
     {
         ArgumentNullException.ThrowIfNull(monitor);
 
-        WindowPlacement work = monitor.WorkAreaPlacement;
+        WindowPlacement work = monitor.DockAreaPlacement(edge, ownReservation);
         PixelRect area = work.Bounds;
 
         double widthDip = WorkspaceWidth.Clamp(requestedWidthDip, work.PixelsToDip(area.Width));
@@ -228,8 +232,8 @@ public static class DockGeometry
     /// frame does not.
     /// </returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="edge"/> is not a defined edge.</exception>
-    public static PixelRect OuterBounds(DisplayMonitor monitor, DockEdge edge, double requestedWidthDip, FrameInset inset) =>
-        inset.ToOuter(VisibleBounds(monitor, edge, requestedWidthDip).Bounds);
+    public static PixelRect OuterBounds(DisplayMonitor monitor, DockEdge edge, double requestedWidthDip, FrameInset inset, PixelRect? ownReservation = null) =>
+        inset.ToOuter(VisibleBounds(monitor, edge, requestedWidthDip, ownReservation).Bounds);
 
     /// <summary>
     /// Where a docked window settles while its inner edge is being dragged.
@@ -254,13 +258,13 @@ public static class DockGeometry
     /// display.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="edge"/> is not a defined edge.</exception>
-    public static PixelRect ResizedOuterBounds(DisplayMonitor monitor, DockEdge edge, PixelRect proposedOuter, FrameInset inset)
+    public static PixelRect ResizedOuterBounds(DisplayMonitor monitor, DockEdge edge, PixelRect proposedOuter, FrameInset inset, PixelRect? ownReservation = null)
     {
         ArgumentNullException.ThrowIfNull(monitor);
 
         int visiblePx = proposedOuter.Width - inset.Left - inset.Right;
 
-        return OuterBounds(monitor, edge, monitor.WorkAreaPlacement.PixelsToDip(visiblePx), inset);
+        return OuterBounds(monitor, edge, monitor.DockAreaPlacement(edge, ownReservation).PixelsToDip(visiblePx), inset, ownReservation);
     }
 
     /// <summary>How wide the inner edge's resize grip is, in DIPs (F2, #145).</summary>

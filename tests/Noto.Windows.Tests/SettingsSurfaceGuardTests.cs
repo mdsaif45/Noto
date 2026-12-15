@@ -60,6 +60,7 @@ public sealed class SettingsSurfaceGuardTests
             ("WorkspaceEdge", @"_coordinator\?\.ChangeEdge\(DockEdges\.From\(preferences\.Edge\)\)"),
             ("WorkspaceEscape", @"_main\.Escape = preferences\.Escape"),
             ("WorkspaceHideOnDeactivation", @"_coordinator\.HideOnDeactivation = preferences\.HideOnDeactivation"),
+            ("WorkspaceDock", @"_coordinator\.SetDockMode\(preferences\.Dock\)"),
             ("WorkspaceSingleClickOpen", @"_main\.SingleClickOpen = preferences\.SingleClickOpen"),
             ("WorkspaceCtrlEnterHides", @"_main\.CtrlEnterHides = preferences\.CtrlEnterHides"),
             ("HotSideEnabled", @"ApplyEdgeReveal\(preferences\)"),
