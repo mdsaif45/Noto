@@ -9,8 +9,9 @@ namespace Noto.Core.Themes;
 /// </summary>
 /// <remarks>
 /// A palette is keyed by <see cref="ThemeFile.ColourKeys"/> plus the derived states (<see cref="Hover"/>,
-/// <see cref="Pressed"/>, <see cref="Selected"/>, <see cref="CardHover"/>) and the fixed focus ring's two tones
-/// (<see cref="Focus"/>, <see cref="FocusInner"/>), which no theme sets.
+/// <see cref="Pressed"/>, <see cref="Selected"/>, <see cref="CardHover"/>), the control, border and accent states
+/// derived from them (§2, design system v2), and the fixed focus ring's two tones (<see cref="Focus"/>,
+/// <see cref="FocusInner"/>), which no theme sets.
 /// </remarks>
 public static class ThemePalette
 {
@@ -32,8 +33,55 @@ public static class ThemePalette
     /// <summary>The focus ring's inner tone: fixed, never a theme's.</summary>
     public const string FocusInner = "focusInner";
 
+    /// <summary>A selected icon toggle under the pointer: the background 12 % (light) or 15 % (dark) of the way to the text.</summary>
+    public const string SelectedHover = "selectedHover";
+
+    /// <summary>A selected icon toggle pressed: the background 14 % (light) or 19 % (dark) of the way to the text.</summary>
+    public const string SelectedPressed = "selectedPressed";
+
+    /// <summary>A button's or drop-down's face: the card in light, the card 5 % toward the text in dark.</summary>
+    public const string Control = "control";
+
+    /// <summary>A control under the pointer: the control 6 % toward the text.</summary>
+    public const string ControlHover = "controlHover";
+
+    /// <summary>A control pressed: the control 11 % toward the text.</summary>
+    public const string ControlPressed = "controlPressed";
+
+    /// <summary>A disabled control: the background halfway to the card.</summary>
+    public const string ControlDisabled = "controlDisabled";
+
+    /// <summary>A text field's or drop-down's outline: the card's least mix toward the text that reads 3:1 on the card, the background and a control.</summary>
+    public const string BorderControl = "borderControl";
+
+    /// <summary>A floating surface's hairline: the card 16 % toward the text.</summary>
+    public const string BorderElevated = "borderElevated";
+
+    /// <summary>The drawer's edge: the background's least mix toward the text that reads 2.2:1 on the background.</summary>
+    public const string Edge = "edge";
+
+    /// <summary>What a primary action is filled with: the accent, when a theme sets one.</summary>
+    public const string AccentFill = "accentFill";
+
+    /// <summary>The accent fill under the pointer: 8 % toward the colour opposite <see cref="OnAccent"/>.</summary>
+    public const string AccentHover = "accentHover";
+
+    /// <summary>The accent fill pressed: 16 % toward the colour opposite <see cref="OnAccent"/>.</summary>
+    public const string AccentPressed = "accentPressed";
+
+    /// <summary>The text on the accent fill: white or black, whichever reads better (white on a tie), so at least 4.58:1.</summary>
+    public const string OnAccent = "onAccent";
+
+    /// <summary>The selected text's fill: the accent fill at 35 % alpha.</summary>
+    public const string Selection = "selection";
+
     /// <summary>Every key a palette of Noto's own must hold.</summary>
-    public static IReadOnlyList<string> Keys { get; } = [.. ThemeFile.ColourKeys, Hover, Pressed, Selected, CardHover, Focus, FocusInner];
+    public static IReadOnlyList<string> Keys { get; } =
+    [
+        .. ThemeFile.ColourKeys, Hover, Pressed, Selected, CardHover, Focus, FocusInner,
+        SelectedHover, SelectedPressed, Control, ControlHover, ControlPressed, ControlDisabled, BorderControl, BorderElevated, Edge,
+        AccentFill, AccentHover, AccentPressed, OnAccent, Selection,
+    ];
 
     private static readonly Pair[] Pairs = [.. Table()];
 
@@ -68,6 +116,12 @@ public static class ThemePalette
             palette[Selected] = palette["background"].Toward(text, 0.08);
             palette[Pressed] = palette["background"].Toward(text, 0.10);
             palette[CardHover] = palette["card"].Toward(text, 0.025);
+            DeriveNeutrals(palette);
+        }
+
+        if (set.TryGetValue("accent", out ThemeColor accent))
+        {
+            DeriveAccent(palette, accent);
         }
 
         return palette;
@@ -143,13 +197,63 @@ public static class ThemePalette
         return Measure(palette, mode, set.ContainsKey("accent")).Where(f => f.Properties.Any(set.ContainsKey));
     }
 
+    /// <summary>The control, border and selected-toggle states, from the background, card and text (§2): a theme that sets one of them stays coherent.</summary>
+    private static void DeriveNeutrals(Dictionary<string, ThemeColor> palette)
+    {
+        ThemeColor background = palette["background"], card = palette["card"], text = palette["text"];
+        bool light = background.Luminance > text.Luminance;
+
+        palette[SelectedHover] = background.Toward(text, light ? 0.12 : 0.15);
+        palette[SelectedPressed] = background.Toward(text, light ? 0.14 : 0.19);
+
+        ThemeColor control = light ? card : card.Toward(text, 0.05);
+        palette[Control] = control;
+        palette[ControlHover] = control.Toward(text, 0.06);
+        palette[ControlPressed] = control.Toward(text, 0.11);
+        palette[ControlDisabled] = background.Toward(card, 0.5);
+        palette[BorderElevated] = card.Toward(text, 0.16);
+        palette[BorderControl] = LeastMix(card, text, 3.05, card, background, control);
+        palette[Edge] = LeastMix(background, text, 2.2, background);
+    }
+
+    /// <summary>The accent fill and its states and text, from the accent a theme sets (§5): the accent is the fill, and white or black is the text on it.</summary>
+    private static void DeriveAccent(Dictionary<string, ThemeColor> palette, ThemeColor accent)
+    {
+        ThemeColor white = new(255, 255, 255), black = new(0, 0, 0);
+        ThemeColor on = ThemeColor.Contrast(white, accent) >= ThemeColor.Contrast(black, accent) ? white : black;
+        ThemeColor opposite = on == white ? black : white;
+
+        palette[AccentFill] = accent.Opaque;
+        palette[AccentHover] = accent.Opaque.Toward(opposite, 0.08);
+        palette[AccentPressed] = accent.Opaque.Toward(opposite, 0.16);
+        palette[OnAccent] = on;
+        palette[Selection] = accent.Opaque with { A = 0x59 };
+    }
+
+    /// <summary>The least mix of <paramref name="from"/> toward <paramref name="toward"/>, in whole percents, that reads <paramref name="minimum"/>:1 on each of <paramref name="backs"/>.</summary>
+    private static ThemeColor LeastMix(ThemeColor from, ThemeColor toward, double minimum, params ThemeColor[] backs)
+    {
+        for (int percent = 0; percent <= 100; percent++)
+        {
+            ThemeColor mix = from.Toward(toward, percent / 100.0);
+            if (backs.All(b => ThemeColor.Contrast(mix, b) >= minimum))
+            {
+                return mix;
+            }
+        }
+
+        return toward;
+    }
+
     private static string Of(ThemeMode mode) => mode == ThemeMode.Light ? "light" : "dark";
 
     /// <summary>The theme's properties a palette key is made from: a derived state from the background, card and text.</summary>
     private static string[] DependsOn(string? key) => key switch
     {
         null or Focus => [],
-        Hover or Pressed or Selected or CardHover => ["text", "background", "card"],
+        Hover or Pressed or Selected or CardHover or SelectedHover or SelectedPressed or Control or ControlHover or ControlPressed
+            or ControlDisabled or BorderControl or BorderElevated or Edge => ["text", "background", "card"],
+        AccentFill or AccentHover or AccentPressed or OnAccent or Selection => ["accent"],
         "code" or "highlight" => [key, "card"],
         _ => [key],
     };
