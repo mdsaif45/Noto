@@ -17,6 +17,8 @@ public sealed class DesignReuseGuardTests
     [
         "PrimaryButtonStyle", "SecondaryButtonStyle", "SubtleButtonStyle", "DestructiveButtonStyle", "IconButtonStyle", "HeaderToggleButtonStyle",
         "CompactButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle",
+        // The landing's search field (D10): a Secondary button laid out as a field, FolderPane.xaml.
+        "SearchFieldButtonStyle",
     ];
 
     /// <summary>A button a view declares without a role style, and why. Empty: none does.</summary>
@@ -75,7 +77,12 @@ public sealed class DesignReuseGuardTests
         foreach (string file in Views)
         {
             var buttons = Load(file).Descendants(Xaml + "Button").ToList();
-            Assert.True(buttons.Count(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}") <= 1, $"{Path.GetFileName(file)} has more than one Primary button");
+
+            // The folder list has two, never shown together (D10): Create while the name box is open, and the empty state's
+            // New folder while it is not (UpdateCreateRow: the empty state is shown only when the box is closed).
+            string[] together = Path.GetFileName(file) == "MainWindow.xaml" ? ["CreateButton", "EmptyNewFolderButton"] : [];
+            var primaries = buttons.Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}" && !together.Contains((string?)b.Attribute(X + "Name"))).ToList();
+            Assert.True(primaries.Count <= 1, $"{Path.GetFileName(file)} has more than one Primary button");
 
             foreach (XElement destructive in buttons.Where(b => (string?)b.Attribute("Style") == "{StaticResource DestructiveButtonStyle}"))
             {
@@ -85,7 +92,11 @@ public sealed class DesignReuseGuardTests
 
         var primary = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}");
         var destroys = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource DestructiveButtonStyle}");
-        Assert.Equal(["CreateButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
+        Assert.Equal(["CreateButton", "EmptyNewFolderButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).Order().ToArray());
+
+        // ... and they are never on screen together: the empty state gives way to the name box.
+        string main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
+        Assert.Contains("EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;", main, StringComparison.Ordinal);
         Assert.Equal(["BinPurgeButton", "EmptyBinButton", "RemoveThemeButton"], destroys.Select(b => (string)b.Attribute(X + "Name")!).Order().ToArray());
     }
 }

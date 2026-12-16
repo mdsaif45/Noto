@@ -606,6 +606,8 @@ public sealed class DesignSystemGuardTests
         ["BorderFocusColor"] = "the two-tone focus ring is fixed (ADR-023 §3), so it shows on every fill",
         ["BorderFocusInnerColor"] = "the two-tone focus ring is fixed (ADR-023 §3), so it shows on every fill",
         ["SurfaceScrimColor"] = "the scrim is translucent black over the drawer: a theme's colour would not make the picture stand out",
+        ["BorderRimColor"] = "the floating drawer's rim is a fixed translucent ring (white in Dark, black in Light), so it reads on any wallpaper; a theme's opaque colour would not (D10)",
+        ["ElevationShadowColor"] = "the floating drawer's shadow is fixed translucent black; a theme's colour would not read as depth (D10)",
         ["SearchMatchColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
         ["SearchMatchTextColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
         ["DangerFillColor"] = "a destructive fill is red in every theme; a theme could not make it read as destructive (colour.md section 6.2)",
@@ -1055,7 +1057,14 @@ public sealed class DesignSystemGuardTests
             .ToHashSet();
 
         Assert.True(contract.All(names.Contains), "Missing: " + string.Join(", ", contract.Where(id => !names.Contains(id))));
-        Assert.True(lookedUp.All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !names.Contains(id))));
+        // The two bottom + buttons moved into the header as NewItemButton (D10). The scripts still look the old ids up
+        // (Invoke-Drawer.ps1, Invoke-NoteStack.ps1) and move in a change of their own; until then these two are tolerated.
+        // A retired id is gone from the window, and is no longer tolerated once no script looks it up.
+        string[] retired = ["NewFolderButton", "NewNoteButton"];
+        Assert.All(retired, id => Assert.DoesNotContain(id, names));
+        Assert.All(retired, id => Assert.True(lookedUp.Contains(id), $"{id} is no longer looked up by the harness: remove it from the retired list."));
+        Assert.Contains("NewItemButton", names);
+        Assert.True(lookedUp.Where(id => !retired.Contains(id)).All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !retired.Contains(id) && !names.Contains(id))));
         Assert.True(contract.All(id => scripts.Contains($"'{id}'", StringComparison.Ordinal)), "A contract id is no longer used by the harness; update the list.");
     }
 
@@ -1071,7 +1080,8 @@ public sealed class DesignSystemGuardTests
             .Where(t => t.Tip is not null && chordTip.IsMatch(t.Tip) && !exempt.Contains(t.Tip)))
             .ToList();
 
-        Assert.True(tipped.Count >= 15, "The rule found too few tooltips with a chord; the pattern no longer matches the XAML.");
+        // 14 since the two bottom + buttons became one header New button (D10), whose tooltip is set in code from its first.
+        Assert.True(tipped.Count >= 14, "The rule found too few tooltips with a chord; the pattern no longer matches the XAML.");
         var missing = tipped.Where(t => string.IsNullOrWhiteSpace((string?)t.Element.Attribute("AutomationProperties.AcceleratorKey"))).Select(t => $"{t.File}: {t.Tip}").ToList();
         Assert.True(missing.Count == 0, "No AcceleratorKey: " + string.Join("; ", missing));
         Assert.Contains(Views.SelectMany(f => Load(f).Descendants()), e => (string?)e.Attribute("ToolTipService.ToolTip") == exempt[0]);

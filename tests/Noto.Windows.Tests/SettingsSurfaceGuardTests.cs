@@ -852,9 +852,10 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(["MainWindow", "SettingsWindow"], Regex.Matches(code, @"partial class (\w+) : Window\b").Select(m => m.Groups[1].Value).Order());
         Assert.DoesNotContain("Storyboard", views, StringComparison.Ordinal);
 
-        // Motion (Slice 1.3) runs on the compositor in one place, never through storyboards or anywhere else.
-        var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).ToList();
-        Assert.Equal(["ContentMotion.cs"], composing);
+        // Motion (Slice 1.3) runs on the compositor in one place, never through storyboards or anywhere else; the floating
+        // drawer's shadow (D10) is the one other composition visual, in its own file.
+        var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).Order().ToList();
+        Assert.Equal(["ContentMotion.cs", "DrawerShadow.cs"], composing);
     }
 
     [Fact]

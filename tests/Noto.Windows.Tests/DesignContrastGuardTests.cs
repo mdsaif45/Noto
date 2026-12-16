@@ -181,11 +181,13 @@ public sealed class DesignContrastGuardTests
     }
 
     [Fact]
-    public void The_drawer_edge_is_drawn_in_the_edge_colour_and_a_field_in_the_control_border()
+    public void The_drawer_rim_is_drawn_in_the_rim_colour_and_a_field_in_the_control_border()
     {
         // The rows above measure the keys; this holds that the controls are wired to them (a row cannot know).
+        // The floating drawer's rim is BorderRim, a translucent ring (D10); BorderEdge, the opaque 2.2:1 edge of the flush drawer
+        // (row E1), is no longer drawn on the drawer, which has no border while docked.
         XElement edge = Load(MainWindowPath).Descendants(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "DrawerEdge");
-        Assert.Equal("BorderEdgeBrush", Brush((string?)edge.Attribute("BorderBrush")));
+        Assert.Equal("BorderRimBrush", Brush((string?)edge.Attribute("BorderBrush")));
 
         // A button's disabled text is the disabled ink, and nothing else draws a field's border but the ladder.
         foreach (string theme in LightAndDark)
