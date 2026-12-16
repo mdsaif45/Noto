@@ -347,6 +347,12 @@
             <SolidColorBrush x:Key="Note5MarkerBrush" Color="#C2387F" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="#408B949E" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="#6E7781" />
+
+            <!-- Drawer, 2026-12-16: the floating card's rim (a translucent ring, so it holds on any wallpaper) and its shadow. -->
+            <Color x:Key="BorderRimColor">#29000000</Color>
+            <Color x:Key="ElevationShadowColor">#33000000</Color>
+            <SolidColorBrush x:Key="BorderRimBrush" Color="#29000000" />
+            <SolidColorBrush x:Key="ElevationShadowBrush" Color="#33000000" />
         </ResourceDictionary>
 
         <!--
@@ -604,6 +610,12 @@
             <SolidColorBrush x:Key="Note5MarkerBrush" Color="#EC6CB0" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="#1F8B949E" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="#8B949E" />
+
+            <!-- Drawer, 2026-12-16: the floating card's rim (a translucent ring, so it holds on any wallpaper) and its shadow. -->
+            <Color x:Key="BorderRimColor">#2BFFFFFF</Color>
+            <Color x:Key="ElevationShadowColor">#66000000</Color>
+            <SolidColorBrush x:Key="BorderRimBrush" Color="#2BFFFFFF" />
+            <SolidColorBrush x:Key="ElevationShadowBrush" Color="#66000000" />
         </ResourceDictionary>
 
         <!--
@@ -858,6 +870,12 @@
             <StaticResource x:Key="Note6MarkerColor" ResourceKey="SystemColorWindowTextColor" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
+            <!-- Drawer, 2026-12-16: the floating card's rim is WindowText, 1px; the shadow is never drawn in high contrast. -->
+            <StaticResource x:Key="BorderRimColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="ElevationShadowColor" ResourceKey="SystemColorWindowColor" />
+            <SolidColorBrush x:Key="BorderRimBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ElevationShadowBrush" Color="{ThemeResource SystemColorWindowColor}" />
         </ResourceDictionary>
 
     </ResourceDictionary.ThemeDictionaries>
