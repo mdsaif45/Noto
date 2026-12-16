@@ -2466,15 +2466,23 @@ public partial class App : Application
         {
             window.ShapeDrawer(docked.Edge);
             SizeInt32 size = window.AppWindow.Size;
-            PixelRect grip = DockGeometry.ResizeGrip(docked.Edge, size.Width, size.Height, window.Content?.XamlRoot?.RasterizationScale ?? 1.0);
+            double scale = window.Content?.XamlRoot?.RasterizationScale ?? 1.0;
+            PixelRect grip = DockGeometry.ResizeGrip(docked.Edge, size.Width, size.Height, scale);
+
+            // A floating card (D10) is inset from the window on every side, so the grip is on the card, not in the
+            // transparent room around it: moved in by the inset, and shortened by it at the top and the bottom.
+            // Docked, the inset is nothing and the grip is where it was.
+            int inset = (int)Math.Round(window.DrawerInset * scale);
+            int across = docked.Edge == DockEdge.Right ? inset : -inset;
             source.ClearRegionRects(NonClientRegionKind.LeftBorder);
             source.ClearRegionRects(NonClientRegionKind.RightBorder);
             source.SetRegionRects(
                 docked.Edge == DockEdge.Right ? NonClientRegionKind.LeftBorder : NonClientRegionKind.RightBorder,
-                [new RectInt32(grip.Left, grip.Top, grip.Width, grip.Height)]);
+                [new RectInt32(grip.Left + across, grip.Top + inset, grip.Width, grip.Height - (2 * inset))]);
         }
 
         Place();
+        window.DrawerShapeChanged += (_, _) => Place();
         window.AppWindow.Changed += (_, e) =>
         {
             if (e.DidSizeChange || e.DidPositionChange)
