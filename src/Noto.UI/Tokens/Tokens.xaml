@@ -102,6 +102,12 @@
     <x:Double x:Key="ReadingWidth">440</x:Double>
 
     <!--
+        The width of the Settings window's page list (#386): the longest page name, "Appearance", at Body size with the
+        row's padding and the accent pill, and room. Not a step of the scale: the width of a list of words.
+    -->
+    <GridLength x:Key="SettingsNavWidth">168</GridLength>
+
+    <!--
         The gap between an icon and its label, everywhere one leads a label: a folder row, the Recycle Bin button. One
         value, so every icon-and-label pair in the pane lines up the same way.
     -->

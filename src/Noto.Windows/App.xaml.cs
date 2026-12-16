@@ -223,12 +223,13 @@ public partial class App : Application
     /// <returns>The observation, to dispose when recording ends; <see langword="null"/> when there is none.</returns>
     private RecorderKeyboard? ObserveRecorderKeys(GlobalAction action, Action<int, HotkeyModifiers> pressed, WorkspacePreferences preferences)
     {
-        if (_windowHandle is null)
+        // The recorder is the Settings window's (#386): it reports only while that window is in front.
+        if (_settingsWindow is not { } settings)
         {
             return null;
         }
 
-        return RecorderKeyboard.Start(_windowHandle, (key, held) =>
+        return RecorderKeyboard.Start(settings.Handle, (key, held) =>
         {
             if (HotkeyRecording.Read(key, held) is not (RecordedKind.Chord, HotkeyChord chord))
             {
@@ -300,7 +301,7 @@ public partial class App : Application
         // A chord now registered clears "the shortcut is not working"; a refusal leaves whatever was true before.
         if (result.Active is not null)
         {
-            _main?.ShowHotkeyMessage(action, null);
+            ShowHotkeyMessage(action, null);
         }
 
         // The chords, never anything typed into a note: evidence for the settings harness.
@@ -325,9 +326,9 @@ public partial class App : Application
     /// </remarks>
     private void OnHotkeyPressed(GlobalAction action, int messageTime)
     {
-        // Only while Noto is in front: a hidden or background Noto is never left without its shortcut, whatever
-        // state the recorder is in.
-        if ((_hotkeySuspended || messageTime - _hotkeyResumedAt <= 0) && _windowHandle is not null && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Foreground)
+        // Only while Noto is in front, the drawer or the Settings window: a hidden or background Noto is never left
+        // without its shortcut, whatever state the recorder is in.
+        if ((_hotkeySuspended || messageTime - _hotkeyResumedAt <= 0) && NotoInFront())
         {
             Trace.WriteLine("Noto.Hotkey pressed ignored=recording");
             return;
@@ -342,7 +343,7 @@ public partial class App : Application
             if (_preferences is { } preferences)
             {
                 bool kept = preferences.SetEdge(preferences.Edge == WorkspaceEdge.Left ? WorkspaceEdge.Right : WorkspaceEdge.Left);
-                _main?.RefreshSettings();
+                _settingsWindow?.Page.Refresh();
                 Trace.WriteLine($"Noto.Hotkey pressed action={action} edge={preferences.Edge} kept={kept}");
             }
 
@@ -419,6 +420,158 @@ public partial class App : Application
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Whether Noto is in front: the drawer or the Settings window is the foreground window (#386, ADR-007). Read now,
+    /// never remembered.
+    /// </summary>
+    private bool NotoInFront() =>
+        _windowHandle is not null && WorkspaceToggle.NotoInFront(WindowActivation.PresenceOf(_windowHandle), SettingsInFront());
+
+    /// <summary>Whether the Settings window is the foreground window; also the coordinator's "Noto is in front" input.</summary>
+    private bool SettingsInFront() =>
+        _settingsWindow is { } settings && WindowActivation.PresenceOf(settings.Handle) == WorkspacePresence.Foreground;
+
+    /// <summary>
+    /// The window a picker or a dialog belongs to (ADR-007, "The Settings window"): the Settings window while it is the
+    /// one in front, which is where a button that asked for it was, else the drawer, so a picker is never owned by a
+    /// drawer that may be hidden.
+    /// </summary>
+    private nint OwnerWindow() =>
+        _settingsWindow is { } settings && SettingsInFront() ? WindowNative.GetWindowHandle(settings)
+        : _window is null ? 0
+        : WindowNative.GetWindowHandle(_window);
+
+    /// <summary>
+    /// Why a global shortcut is not active, from the hotkey's owner; <see langword="null"/> when it is, or is off by
+    /// choice. Shown in Settings now, if open, and whenever it is opened.
+    /// </summary>
+    private void ShowHotkeyMessage(GlobalAction action, string? message)
+    {
+        _hotkeyMessages[action] = message;
+        _settingsWindow?.Page.ShowHotkeyMessage(action, message);
+    }
+
+    /// <summary>
+    /// Opens Settings, or focuses it when it is open (#386): the header button, <c>Ctrl+,</c> and the tray's Settings…
+    /// all come here. It is a window of its own, so the drawer is neither shown nor touched. Made on the first open and
+    /// only then; closing it hides it (D3), and the next open shows the same window again, re-placed, re-themed and with
+    /// the stored values shown again. Ignored while the application is closing, and over an exclusive full-screen
+    /// application, as a show is (ADR-007, #287).
+    /// </summary>
+    private void OpenSettingsWindow()
+    {
+        if (_closing || _settings is null || _window is null || _preferences is null)
+        {
+            return;
+        }
+
+        if (!WindowCoordinator.MayTakeActivation())
+        {
+            Trace.WriteLine("Noto.Settings open dropped=fullscreen");
+            return;
+        }
+
+        if (_settingsWindow is { IsShown: true } open)
+        {
+            // Shown already (a minimized one is restored): brought forward and given the keyboard.
+            _ = WindowActivation.BringToForeground(open.Handle);
+            open.Activate();
+            open.FocusPages();
+            return;
+        }
+
+        if (_settingsWindow is { } kept)
+        {
+            // Hidden by its close: the same window, shown again. The display and the drawer may have moved, the theme may have
+            // changed, and so may what it shows (the side by its chord, Dock, a theme file, Start with Windows, a backup's
+            // state): the page shows the stored values again, which is its own show path, memory reads and the theme list.
+            kept.ApplyTheme(ThemeFor(_preferences.Theme));
+            kept.Page.Show(_settings, _hotkeyMessages);
+            PlaceSettingsWindow(kept);
+            kept.Reveal();
+        }
+        else
+        {
+            var window = new SettingsWindow(_settings, _hotkeyMessages);
+            _settingsWindow = window;
+            window.Page.Imported += (_, _) => _main?.RefreshAfterImport();
+            window.Page.WelcomeRequested += (_, _) => ShowWelcomeInDrawer();
+            window.Hidden += (_, _) => OnSettingsWindowHidden();
+            window.ApplyTheme(ThemeFor(_preferences.Theme));
+            PlaceSettingsWindow(window);
+            window.Activate();
+            window.FocusPages();
+        }
+
+        // Noto is shown now as far as the Open Bar and the memory trim go (D6).
+        ApplyOpenBar(_preferences);
+        Trace.WriteLine("Noto.Settings opened");
+    }
+
+    /// <summary>
+    /// Puts the window on the free part of the display the drawer is on (ADR-007, D4): the dock area less the drawer's
+    /// rectangle when it is shown, by <see cref="SettingsWindowPlacement"/>. Unplaced, it stays where Windows opened it.
+    /// </summary>
+    private void PlaceSettingsWindow(SettingsWindow window)
+    {
+        if (_windowHandle is null || _window is null)
+        {
+            return;
+        }
+
+        try
+        {
+            DisplayMonitor monitor = DisplayMonitors.ForWindow(_windowHandle);
+            WindowPlacement area = _docked is { } docked ? monitor.DockAreaPlacement(docked.Edge, docked.Reserved) : monitor.WorkAreaPlacement;
+            PixelRect? drawer = WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Foreground or WorkspacePresence.Background
+                ? WindowFrame.VisibleFrame(WindowNative.GetWindowHandle(_window))
+                : null;
+
+            (double wantedWidth, double wantedHeight) = window.WantedDip;
+            (double minWidth, double minHeight) = SettingsWindow.MinimumDip;
+            int minWidthPx = area.DipToPixels(minWidth);
+            int minHeightPx = area.DipToPixels(minHeight);
+
+            SettingsWindowPlace place = SettingsWindowPlacement.Place(
+                area.Bounds, drawer, area.DipToPixels(wantedWidth), area.DipToPixels(wantedHeight), minWidthPx, minHeightPx);
+            window.Place(place, minWidthPx, minHeightPx);
+            Trace.WriteLine($"Noto.Settings placed raise={place.RaiseWhileActive} drawer={drawer.HasValue}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or COMException)
+        {
+            // Left where Windows put it: shown, only not placed clear of the drawer.
+            Debug.WriteLine($"Placing the Settings window failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    private void OnSettingsWindowHidden()
+    {
+        if (_closing)
+        {
+            return;
+        }
+
+        // A hidden Settings window is not Noto shown (D6): a hidden Noto is trimmed again, and has its Open Bar back.
+        TrimWhenHidden();
+
+        if (_preferences is not null)
+        {
+            ApplyOpenBar(_preferences);
+        }
+    }
+
+    /// <summary>
+    /// Settings > About > Show tour (ADR-021, #386): the tour is a surface of the drawer, so the drawer is shown, as a
+    /// launch shows it, and the tour is opened there. Settings stays open; the tour does not return to it.
+    /// </summary>
+    private void ShowWelcomeInDrawer()
+    {
+        if (ActivateFromTray(Environment.TickCount, "welcome") != WorkspaceAction.Dropped)
+        {
+            _main?.OpenWelcome();
+        }
     }
 
     private Window? _window;
@@ -565,6 +718,18 @@ public partial class App : Application
 
     /// <summary>The workspace window, for the session's end to save its unsaved text.</summary>
     private MainWindow? _main;
+
+    /// <summary>What Settings may change (#386); set once at launch. Without it, Settings does not open.</summary>
+    private SettingsContext? _settings;
+
+    /// <summary>
+    /// The Settings window while it is open; <see langword="null"/> otherwise (ADR-007, "The Settings window"). Made when
+    /// Settings is first opened and gone when it is closed, so nothing of it exists at launch or after.
+    /// </summary>
+    private SettingsWindow? _settingsWindow;
+
+    // Why each global shortcut is not active, kept so a Settings window opened later shows it too.
+    private readonly Dictionary<GlobalAction, string?> _hotkeyMessages = [];
 
     /// <summary>Theme files' colours on the design system's brushes (#269), applied when the chosen one changes.</summary>
     private ThemeColors? _themes;
@@ -893,13 +1058,28 @@ public partial class App : Application
             paths,
             database,
             images,
-            () => _window is null ? 0 : WindowNative.GetWindowHandle(_window),
+            OwnerWindow,
             () => _main?.SaveBeforeHide(),
             Restart);
 
         // Theme files (#269, ADR-023 §6): Noto's own colours recorded before any theme, so Default can be set back.
-        var themes = new ThemeColors(new ThemeStore(paths.ThemesDirectory), () => _window is null ? 0 : WindowNative.GetWindowHandle(_window));
+        var themes = new ThemeColors(new ThemeStore(paths.ThemesDirectory), OwnerWindow);
         _themes = themes;
+
+        // What Settings may change (#386): the Settings window, created when it is first opened, is handed this.
+        _settings = new SettingsContext(
+            portability,
+            preferences,
+            () => _login?.State(),
+            SetLoginStartup,
+            () => ShellLaunch.OpenFolder(paths.Root),
+            () => Directory.Exists(paths.LogsDirectory),
+            () => ShellLaunch.OpenFolder(paths.LogsDirectory),
+            ShellLaunch.OpenStartupAppsSettings,
+            (action, chord) => RebindHotkey(action, chord, preferences),
+            SuspendHotkey,
+            (action, pressed) => ObserveRecorderKeys(action, pressed, preferences),
+            themes);
 
         var main = new MainWindow(
             listFolders,
@@ -928,19 +1108,6 @@ public partial class App : Application
                 listFolders,
                 new ListNotesInFolderQuery(notes),
                 dispatcher),
-            Settings = new SettingsContext(
-                portability,
-                preferences,
-                () => _login?.State(),
-                SetLoginStartup,
-                () => ShellLaunch.OpenFolder(paths.Root),
-                () => Directory.Exists(paths.LogsDirectory),
-                () => ShellLaunch.OpenFolder(paths.LogsDirectory),
-                ShellLaunch.OpenStartupAppsSettings,
-                (action, chord) => RebindHotkey(action, chord, preferences),
-                SuspendHotkey,
-                (action, pressed) => ObserveRecorderKeys(action, pressed, preferences),
-                themes),
         };
 
         main.Portability = portability;
@@ -1004,17 +1171,18 @@ public partial class App : Application
         SystemColors.ColorValuesChanged += (_, _) => _ = main.DispatcherQueue.TryEnqueueGuarded(() => ApplyTheme(main, preferences.Theme));
 
         // A chord refused at launch is reported where the user can act on it: in Settings (ADR-007).
-        main.ShowHotkeyMessage(GlobalAction.ShowHide, hotkeyRefusal);
-        main.ShowHotkeyMessage(GlobalAction.NewNote, newNoteRefusal);
-        main.ShowHotkeyMessage(GlobalAction.NoteFromClipboard, clipboardNoteRefusal);
-        main.ShowHotkeyMessage(GlobalAction.Search, searchRefusal);
-        main.ShowHotkeyMessage(GlobalAction.ChangeSide, changeSideRefusal);
-        main.ShowHotkeyMessage(GlobalAction.KeepOpen, keepOpenRefusal);
+        ShowHotkeyMessage(GlobalAction.ShowHide, hotkeyRefusal);
+        ShowHotkeyMessage(GlobalAction.NewNote, newNoteRefusal);
+        ShowHotkeyMessage(GlobalAction.NoteFromClipboard, clipboardNoteRefusal);
+        ShowHotkeyMessage(GlobalAction.Search, searchRefusal);
+        ShowHotkeyMessage(GlobalAction.ChangeSide, changeSideRefusal);
+        ShowHotkeyMessage(GlobalAction.KeepOpen, keepOpenRefusal);
 
         // #16 slice 6: the window's own ways of putting itself away go to the
         // coordinator, like every other request; the window never hides
         // itself. Pin changes only the coordinator's session state.
         main.DismissRequested += (_, _) => OnDismissRequested();
+        main.SettingsRequested += (_, _) => OpenSettingsWindow();
         main.PinChanged += (_, pinned) =>
         {
             if (_coordinator is not null)
@@ -1114,6 +1282,7 @@ public partial class App : Application
             _coordinator = new WindowCoordinator(_window, _windowHandle, _docked, preferences, main.SaveBeforeHide, main.Motion)
             {
                 HideOnDeactivation = preferences.HideOnDeactivation,
+                CompanionInFront = SettingsInFront,
             };
             _docked.AppActivationChanged += (_, e) => OnAppActivationChanged(e);
             _docked.ReservationInvalidated += (_, _) => _coordinator?.OnReservationInvalidated();
@@ -1514,12 +1683,8 @@ public partial class App : Application
                 break;
 
             case TrayCommand.Settings:
-                // Shown as a launch would (never hidden), then Settings opened in it.
-                if (ActivateFromTray(Environment.TickCount, "settings") != WorkspaceAction.Dropped)
-                {
-                    _main?.OpenSettings();
-                }
-
+                // Settings is a window of its own (#386): opened, or focused, and the drawer is not shown.
+                OpenSettingsWindow();
                 break;
 
             case TrayCommand.Quit:
@@ -1624,6 +1789,9 @@ public partial class App : Application
         else if ((key == SettingKeys.AppearanceNoteFont || key == SettingKeys.AppearanceNoteSize) && _main is not null)
         {
             _main.ApplyNoteText(preferences.NoteFont, preferences.NoteSize);
+
+            // Settings, if open, shows a size its shortcut changed.
+            _settingsWindow?.Page.Refresh();
         }
         else if (key == SettingKeys.AppearanceLineHeight || key == SettingKeys.AppearanceParagraphSpacing)
         {
@@ -1797,7 +1965,8 @@ public partial class App : Application
             }
         }
 
-        bool hidden = WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;
+        // A shown Settings window counts as Noto shown (#386, D6): the bar is not there while it is on screen; a hidden one does not count.
+        bool hidden = _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;
         _openBar.Configure(mode, preferences.OpenBarDrop, _docked.Edge, hidden);
     }
 
@@ -1830,22 +1999,29 @@ public partial class App : Application
     /// The window's content is pinned Dark under a see-through window (F2), so "System" cannot be inherited: it is
     /// Windows' own app mode, read here and followed live (<see cref="SystemColors"/>).
     /// </remarks>
-    private static void ApplyTheme(MainWindow window, WorkspaceTheme theme)
+    private void ApplyTheme(MainWindow window, WorkspaceTheme theme)
     {
         FrameworkElement drawer = window.Drawer;
+        ElementTheme element = ThemeFor(theme);
 
-        drawer.RequestedTheme = theme switch
-        {
-            WorkspaceTheme.Light => ElementTheme.Light,
-            WorkspaceTheme.Dark => ElementTheme.Dark,
-            _ => SystemIsDark() ? ElementTheme.Dark : ElementTheme.Light,
-        };
+        drawer.RequestedTheme = element;
+
+        // The Settings window (#386) follows the same theme, on its own solid root; the see-through trick is the drawer's.
+        _settingsWindow?.ApplyTheme(element);
 
         // A theme's note colour names are its light or dark ones, as the drawer is (#269).
         NotePalette.Dark = drawer.ActualTheme == ElementTheme.Dark;
 
         Trace.WriteLine($"Noto.Settings theme={theme} actual={drawer.ActualTheme}");
     }
+
+    /// <summary>The element theme a stored theme means: "System" is Windows' own app mode, read now.</summary>
+    private static ElementTheme ThemeFor(WorkspaceTheme theme) => theme switch
+    {
+        WorkspaceTheme.Light => ElementTheme.Light,
+        WorkspaceTheme.Dark => ElementTheme.Dark,
+        _ => SystemIsDark() ? ElementTheme.Dark : ElementTheme.Light,
+    };
 
     /// <summary>Windows' app mode, as Windows documents reading it: a black background colour is dark mode.</summary>
     private static bool SystemIsDark() => SystemColors.GetColorValue(UIColorType.Background) is { R: 0, G: 0, B: 0 };
@@ -1868,7 +2044,7 @@ public partial class App : Application
             SetHotkeyOf(action, StartHotkey(settings, action, out refusal));
         }
 
-        _main?.ShowHotkeyMessage(action, refusal);
+        ShowHotkeyMessage(action, refusal);
         Trace.WriteLine($"Noto.Hotkey enabled={enabled} registered={HotkeyOf(action)?.IsRegistered ?? false} action={action}");
     }
 
@@ -1897,6 +2073,7 @@ public partial class App : Application
         }
 
         _closing = true;
+        _settingsWindow?.MarkEnding();
         _activationPipe?.BeginShutdown();
         _coordinator?.BeginShutdown();
         Trace.WriteLine($"Noto.Instance shutting-down key={_instanceKey?.PathHash}");
@@ -1920,6 +2097,22 @@ public partial class App : Application
     /// </summary>
     private void ReleaseResources()
     {
+        // Settings goes first (#386): really closed, not hidden, and a recorder still listening gives its chord back. On the UI
+        // thread only; a failure path that runs elsewhere ends the process, which ends the window.
+        if (_settingsWindow is { } settings && settings.DispatcherQueue.HasThreadAccess)
+        {
+            _settingsWindow = null;
+
+            try
+            {
+                settings.End();
+            }
+            catch (Exception ex) when (ex is COMException or InvalidOperationException)
+            {
+                Debug.WriteLine($"Closing the Settings window failed: {ex.GetType().Name}");
+            }
+        }
+
         // The icon first: before the mutex is released, so a successor's
         // icon never appears beside this one.
         _tray?.Dispose();
@@ -2438,7 +2631,7 @@ public partial class App : Application
             _trimTimer.Interval = TrimDelay;
             _trimTimer.Tick += (_, _) =>
             {
-                if (!_closing && _windowHandle is not null && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden)
+                if (!_closing && _windowHandle is not null && _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden)
                 {
                     Trace.WriteLine($"Noto.Memory trimmed accepted={ProcessMemory.Trim()}");
                 }

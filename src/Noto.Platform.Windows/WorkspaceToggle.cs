@@ -117,6 +117,10 @@ public enum WorkspaceRequest
 /// Noto was the foreground window when <c>WM_ACTIVATEAPP(TRUE)</c> was
 /// delivered — observed then, carried with the request, never read later.
 /// </param>
+/// <param name="CompanionInFront">
+/// The Settings window, which is Noto too, is the foreground window (#386, ADR-007): the drawer is shown but behind it,
+/// and the toggle hides it, as it would from in front. Read once per request by the coordinator, never in the decision.
+/// </param>
 public readonly record struct ActivationContext(
     bool ShuttingDown,
     bool Resizing,
@@ -127,7 +131,8 @@ public readonly record struct ActivationContext(
     bool HideOnDeactivation = false,
     bool GenerationCurrent = false,
     bool ActivationLanded = false,
-    bool Hiding = false);
+    bool Hiding = false,
+    bool CompanionInFront = false);
 
 /// <summary>
 /// The workspace's activation generation (#16 slice 6, ADR-007 §4 "The
@@ -178,7 +183,9 @@ public sealed class ActivationGeneration
 /// <remarks>
 /// <para>
 /// <b>The toggle:</b> hidden → show; minimized → restore; shown behind
-/// another window → bring forward; shown in front → hide. Every path that
+/// another window → bring forward, unless that window is Noto's Settings window
+/// (<see cref="ActivationContext.CompanionInFront"/>, #386), which is Noto being in
+/// front → hide; shown in front → hide. Every path that
 /// ends visible ends normal, docked and focused.
 /// </para>
 /// <para>
@@ -271,12 +278,22 @@ public static class WorkspaceToggle
             {
                 WorkspacePresence.Hidden => WorkspaceAction.Show,
                 WorkspacePresence.Minimized => WorkspaceAction.Restore,
-                WorkspacePresence.Background => WorkspaceAction.Focus,
+                WorkspacePresence.Background => request == WorkspaceRequest.Toggle && context.CompanionInFront && !duringStartup
+                    ? WorkspaceAction.Hide
+                    : WorkspaceAction.Focus,
                 WorkspacePresence.Foreground => request == WorkspaceRequest.Launch || duringStartup ? WorkspaceAction.None : WorkspaceAction.Hide,
                 _ => WorkspaceAction.None,
             },
         };
     }
+
+    /// <summary>
+    /// Whether Noto is in front (#386): the drawer is the foreground window, or the Settings window is. The one meaning
+    /// of "in front" for the recorder guard, where a press of the show/hide chord must be ignored while a shortcut is
+    /// being recorded, whichever of Noto's windows the user is recording in.
+    /// </summary>
+    public static bool NotoInFront(WorkspacePresence drawer, bool companionInFront) =>
+        drawer == WorkspacePresence.Foreground || companionInFront;
 
     /// <summary>
     /// Whether carrying out <paramref name="action"/> brings the workspace

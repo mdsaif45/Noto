@@ -114,7 +114,7 @@ repeated across events seconds apart. The receive time is read with
   Start Noto with Windows   ✓ when registered                              -> ADR-015
   ───────
   New note from clipboard   always                                         -> a launch, then a note (F18)
-  Settings…                 always                                         -> a launch, with Settings open
+  Settings…                 always                                         -> opens or focuses the Settings window (the drawer is not shown)
   ───────
   Quit Noto          always                                                -> the close path
 ```
@@ -122,6 +122,11 @@ repeated across events seconds apart. The receive time is read with
 > **Dated note (2026-11-30).** The menu when this was written was Show, Hide, Keep Noto open and Quit. The
 > diagram above is the menu on `main`: Run at login (ADR-015), **New note from clipboard** (#157) and
 > **Settings…** were added later.
+>
+> **Dated note (2026-12-15, #386).** Settings is its own window now (ADR-007, "The Settings window"), so
+> **Settings…** no longer shows the drawer: it opens the window, or focuses it, and nothing else. Over an exclusive
+> full-screen application it is ignored, as a show is (ADR-007, #287). Closing the Settings window never ends the
+> application: only the drawer's close does (below).
 
 - **Opened by** a right-click, Shift+F10 or the menu key (`WM_CONTEXTMENU`).
   Enter and Space on the icon arrive as `NIN_SELECT`.

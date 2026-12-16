@@ -32,7 +32,12 @@ public sealed class ThemeGuardTests
         XElement theme = Named("ThemeFileSetting");
         Assert.Equal("Theme", (string?)theme.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnThemeFileChanged", (string?)theme.Attribute("SelectionChanged"));
-        Assert.Same(theme.Parent, Named("InstallThemeButton").Ancestors(Xaml + "Grid").First());
+        // Each of the three theme-file buttons is a row of its own, in the same column as the Theme row's drop-down (not under its label).
+        foreach (string id in new[] { "InstallThemeButton", "RevealThemeButton", "RemoveThemeButton" })
+        {
+            Assert.NotSame(theme.Parent, Named(id).Ancestors(Xaml + "Grid").First());
+            Assert.Equal("1", (string?)Named(id).Attribute("Grid.Column"));
+        }
 
         foreach ((string button, string click) in new[] { ("InstallThemeButton", "OnInstallThemeClick"), ("RevealThemeButton", "OnRevealThemeClick"), ("RemoveThemeButton", "OnRemoveThemeClick") })
         {

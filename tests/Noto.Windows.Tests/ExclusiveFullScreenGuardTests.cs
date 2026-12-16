@@ -64,7 +64,11 @@ public sealed class ExclusiveFullScreenGuardTests
 
         string command = Body(App, "OnTrayCommand");
         Assert.Matches(@"if \(ActivateFromTray\(Environment\.TickCount, ""clipboard note""\) != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.NewNoteFromGlobalShortcut\(fromClipboard: true\);", command);
-        Assert.Matches(@"if \(ActivateFromTray\(Environment\.TickCount, ""settings""\) != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.OpenSettings\(\);", command);
+
+        // Settings is a window of its own (#386): the tray opens it, and the open itself is dropped over an exclusive
+        // full-screen application, through the coordinator's one read of the shell.
+        Assert.Matches(@"case TrayCommand\.Settings:\s*[^\n]*\n\s*OpenSettingsWindow\(\);", command);
+        Assert.Matches(@"if \(!WindowCoordinator\.MayTakeActivation\(\)\)\s*\{\s*Trace\.WriteLine\([^\n]*dropped=fullscreen[^\n]*\s*return;", Body(App, "OpenSettingsWindow"));
     }
 
     [Fact]
@@ -84,7 +88,7 @@ public sealed class ExclusiveFullScreenGuardTests
         Assert.Equal(2, Regex.Count(App, Regex.Escape("_main?.NewNoteFromGlobalShortcut(")));
         Assert.Equal(1, Regex.Count(App, Regex.Escape("_main?.RunAutomation(automation);")));
         Assert.Equal(1, Regex.Count(App, Regex.Escape("_main?.ImportDroppedOnBar(files);")));
-        Assert.Equal(1, Regex.Count(App, Regex.Escape("_main?.OpenSettings();")));
+        Assert.Equal(0, Regex.Count(App, Regex.Escape("_main?.OpenSettings(")));
     }
 
     [Fact]

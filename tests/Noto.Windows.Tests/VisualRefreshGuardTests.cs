@@ -70,7 +70,7 @@ public sealed class VisualRefreshGuardTests
     }
 
     [Fact]
-    public void Every_surface_is_headed_by_Back_and_one_title_style()
+    public void Every_drawer_surface_is_headed_by_Back_and_one_title_style()
     {
         XDocument window = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
         XElement back = window.Descendants(Xaml + "Button").Single(b => (string?)b.Attribute(X + "Name") == "BackButton");
@@ -80,7 +80,11 @@ public sealed class VisualRefreshGuardTests
         Assert.Equal("", (string?)back.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
         Assert.Contains("NoteFolderTitle.Text = item.Name;", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
 
-        foreach (string view in new[] { "MainWindow.xaml", "SettingsPage.xaml", "RecycleBinPage.xaml" })
+        // Settings is a window of its own (#386, ADR-011): no Back button and no level-1 title row; its pages' titles are level 2.
+        Assert.DoesNotContain(XDocument.Load(Path.Join(Windows, "SettingsPage.xaml")).Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1");
+        Assert.DoesNotContain(XDocument.Load(Path.Join(Windows, "SettingsPage.xaml")).Descendants(Xaml + "Button"), b => (string?)b.Attribute("AutomationProperties.Name") == "Back");
+
+        foreach (string view in new[] { "MainWindow.xaml", "RecycleBinPage.xaml" })
         {
             var titles = XDocument.Load(Path.Join(Windows, view)).Descendants(Xaml + "TextBlock")
                 .Where(t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1").ToList();

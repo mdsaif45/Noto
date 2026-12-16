@@ -23,6 +23,8 @@ public sealed class SettingsSurfaceGuardTests
     private static readonly string Preferences = Code(SourcePath("src", "Noto.UseCases", "Workspace", "WorkspacePreferences.cs"));
     private static readonly XDocument PageXaml = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
+    private static readonly string SettingsWindowCode = Code(Path.Join(Windows, "SettingsWindow.xaml.cs"));
+    private static readonly XDocument SettingsWindowXaml = XDocument.Load(Path.Join(Windows, "SettingsWindow.xaml"));
 
     // ---------------------------------------------------------------- one write path, one owner each
 
@@ -144,18 +146,33 @@ public sealed class SettingsSurfaceGuardTests
     {
         string theme = Body(App, "ApplyTheme");
 
-        // On the drawer, not the window's content, which is pinned Dark under a see-through window (F2).
+        // On the drawer, not the window's content, which is pinned Dark under a see-through window (F2). The Settings
+        // window (#386) gets the same theme on its own solid root, when it is applied and when the window is made.
         Assert.Contains("FrameworkElement drawer = window.Drawer;", theme, StringComparison.Ordinal);
+        Assert.Contains("_settingsWindow?.ApplyTheme(element);", theme, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.RequestedTheme = theme;", SettingsWindowCode, StringComparison.Ordinal);
+        // The caption is DWM's and follows Windows' app mode, not the page: it is told the page's theme and surface colour when the
+        // theme is applied, when the page loads or changes theme, and when the kept window is shown again.
+        string caption = Body(SettingsWindowCode, "SyncCaption");
+        Assert.Contains("WindowChrome.Apply(Handle, SettingsContent.ActualTheme == ElementTheme.Dark, highContrast, surface);", caption, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.ActualThemeChanged += (_, _) => SyncCaption();", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("SettingsContent.Loaded += (_, _) => SyncCaption();", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("SyncCaption();\n        _ = WindowActivation.BringToForeground(Handle);", SettingsWindowCode.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        string opening = Body(App, "OpenSettingsWindow");
+        Assert.True(Index(opening, "window.ApplyTheme(ThemeFor(_preferences.Theme));") < Index(opening, "window.Activate();"));
         Assert.Contains("internal FrameworkElement Drawer => WorkspaceContent;", Main, StringComparison.Ordinal);
         Assert.True(App.IndexOf("ApplyTheme(main, preferences.Theme);", StringComparison.Ordinal) < App.IndexOf("_window.Activate();", StringComparison.Ordinal));
 
         // "System" is the Windows app mode, read when applied, never inherited from the pinned root; and followed live.
-        Assert.Matches(@"WorkspaceTheme\.Light => ElementTheme\.Light,\s*WorkspaceTheme\.Dark => ElementTheme\.Dark,\s*_ => SystemIsDark\(\) \? ElementTheme\.Dark : ElementTheme\.Light,", theme);
+        Assert.Matches(@"WorkspaceTheme\.Light => ElementTheme\.Light,\s*WorkspaceTheme\.Dark => ElementTheme\.Dark,\s*_ => SystemIsDark\(\) \? ElementTheme\.Dark : ElementTheme\.Light,", Body(App, "ThemeFor"));
         Assert.DoesNotContain("ElementTheme.Default", App, StringComparison.Ordinal);
         Assert.Contains("SystemColors.ColorValuesChanged += (_, _) => _ = main.DispatcherQueue.TryEnqueueGuarded(() => ApplyTheme(main, preferences.Theme));", App, StringComparison.Ordinal);
 
         // A dialog themes from the window's content, so it is given the drawer's theme.
         Assert.Contains("RequestedTheme = Drawer.ActualTheme,", Code(Path.Join(Windows, "MainWindow.Links.cs")), StringComparison.Ordinal);
+
+        // And the Settings window's own dialogs are given the theme of the page that opens them.
+        Assert.Equal(2, Directory.EnumerateFiles(Windows, "SettingsPage*.cs").Sum(f => Regex.Count(Code(f), "RequestedTheme = ActualTheme,")));
     }
 
     [Fact]
@@ -173,35 +190,36 @@ public sealed class SettingsSurfaceGuardTests
 
         Assert.Matches(@"if \(!enabled\)\s*\{\s*HotkeyOf\(action\)\?\.Dispose\(\);\s*SetHotkeyOf\(action, null\);", apply);
         Assert.Matches(@"else if \(HotkeyOf\(action\) is null\)\s*\{\s*SetHotkeyOf\(action, StartHotkey\(settings, action, out refusal\)\);", apply);
-        Assert.Contains("_main?.ShowHotkeyMessage(action, refusal);", apply, StringComparison.Ordinal);
+        Assert.Contains("ShowHotkeyMessage(action, refusal);", apply, StringComparison.Ordinal);
 
         // A chord refused at launch is reported in Settings too, not only when it is turned on there: for each action.
         Assert.Contains("_hotkey = StartHotkey(settings, GlobalAction.ShowHide, out string? hotkeyRefusal);", App, StringComparison.Ordinal);
         Assert.Contains("_newNoteHotkey = StartHotkey(settings, GlobalAction.NewNote, out string? newNoteRefusal);", App, StringComparison.Ordinal);
-        Assert.Contains("main.ShowHotkeyMessage(GlobalAction.ShowHide, hotkeyRefusal);", App, StringComparison.Ordinal);
-        Assert.Contains("main.ShowHotkeyMessage(GlobalAction.NewNote, newNoteRefusal);", App, StringComparison.Ordinal);
+        Assert.Contains("ShowHotkeyMessage(GlobalAction.ShowHide, hotkeyRefusal);", App, StringComparison.Ordinal);
+        Assert.Contains("ShowHotkeyMessage(GlobalAction.NewNote, newNoteRefusal);", App, StringComparison.Ordinal);
         Assert.Contains("_changeSideHotkey = StartHotkey(settings, GlobalAction.ChangeSide, out string? changeSideRefusal);", App, StringComparison.Ordinal);
         Assert.Contains("_keepOpenHotkey = StartHotkey(settings, GlobalAction.KeepOpen, out string? keepOpenRefusal);", App, StringComparison.Ordinal);
-        Assert.Contains("main.ShowHotkeyMessage(GlobalAction.ChangeSide, changeSideRefusal);", App, StringComparison.Ordinal);
-        Assert.Contains("main.ShowHotkeyMessage(GlobalAction.KeepOpen, keepOpenRefusal);", App, StringComparison.Ordinal);
+        Assert.Contains("ShowHotkeyMessage(GlobalAction.ChangeSide, changeSideRefusal);", App, StringComparison.Ordinal);
+        Assert.Contains("ShowHotkeyMessage(GlobalAction.KeepOpen, keepOpenRefusal);", App, StringComparison.Ordinal);
     }
 
-    // ---------------------------------------------------------------- navigation and focus
+    // ---------------------------------------------------------------- the window, its lifetime and how it is reached
 
     [Fact]
-    public void Settings_returns_to_the_surface_it_was_opened_from_with_focus_restored_and_is_released()
+    public void Nothing_of_settings_is_left_in_the_drawer()
     {
-        string open = Body(Main, "OpenSettings");
-        string close = Body(Main, "CloseSettings");
+        // #386 (ADR-007, "The Settings window"): Settings is a window of its own, not the drawer's fourth surface. No
+        // surface, no return state, no open or close of it, no Escape row for it, and no cross-surface closing of it.
+        string drawer = string.Join('\n', Directory.EnumerateFiles(Windows, "MainWindow*.cs").Select(Code));
 
-        Assert.Contains("_settingsReturn = from;", open, StringComparison.Ordinal);
-        Assert.Contains("FocusManager.GetFocusedElement(root) as Control", open, StringComparison.Ordinal);
-        Assert.Contains("from.Visibility = Visibility.Collapsed;", open, StringComparison.Ordinal);
+        foreach (string gone in new[] { "SettingsSurface", "_settingsReturn", "OpenSettings(", "CloseSettings(", "SettingsPage", "LeaveSettings", "WorkspaceSurface.Settings", "_hotkeyMessages", "OnSettingsBackRequested", "OnSettingsKeyDown" })
+        {
+            Assert.DoesNotContain(gone, drawer, StringComparison.Ordinal);
+        }
 
-        Assert.Contains("UIElement back = _settingsReturn ?? PaneRoot;", close, StringComparison.Ordinal);
-        Assert.Contains("back.Visibility = Visibility.Visible;", close, StringComparison.Ordinal);
-        Assert.Matches(@"_settingsReturnFocus is \{ IsLoaded: true, Visibility: Visibility\.Visible \} previous\s*\? previous", close);
-        Assert.Contains("restore.Focus(FocusState.Programmatic)", close, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settings", Enum.GetNames<Noto.Platform.Windows.WorkspaceSurface>());
+        Assert.DoesNotContain("LeaveSettings", Enum.GetNames<Noto.Platform.Windows.EscapeAction>());
+        Assert.DoesNotContain(MainXaml.Descendants(), e => e.Name.LocalName == "SettingsPage");
     }
 
     [Fact]
@@ -213,25 +231,48 @@ public sealed class SettingsSurfaceGuardTests
 
         Assert.Equal("OnSettingsClick", (string?)Named(MainXaml, "SettingsButton").Attribute("Click"));
 
+        // The tray's Settings opens the window and nothing else: the drawer is not shown (ADR-014).
         Assert.Contains("new(TrayCommand.Settings, ", App, StringComparison.Ordinal);
-        Assert.Matches(@"case TrayCommand\.Settings:\s*[^\n]*\n\s*if \(ActivateFromTray\(Environment\.TickCount, ""settings""\) != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.OpenSettings\(\);", App);
+        Assert.Matches(@"case TrayCommand\.Settings:\s*[^\n]*\n\s*OpenSettingsWindow\(\);\s*break;", App);
     }
 
     [Fact]
-    public void Escape_in_settings_follows_the_stored_behaviour()
+    public void Every_opener_goes_through_one_open_in_the_application()
     {
-        Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.Settings);", Body(Main, "OnSettingsKeyDown"), StringComparison.Ordinal);
-        Assert.Matches(@"case EscapeAction\.LeaveSettings:\s*CloseSettings\(\);\s*return true;", Main);
+        Assert.Contains("internal event EventHandler? SettingsRequested;", Main, StringComparison.Ordinal);
+        Assert.Contains("private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);", Main, StringComparison.Ordinal);
+        Assert.Matches(@"OnSettingsAccelerator\([^)]*\)\s*\{\s*args\.Handled = true;\s*SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\);", Main);
+        Assert.Contains("main.SettingsRequested += (_, _) => OpenSettingsWindow();", App, StringComparison.Ordinal);
+
+        // The header and Ctrl+, reach it by the event; the tray by the call. Nothing else calls it, and nothing else makes the window.
+        Assert.Equal(2, Regex.Count(App, @"\bOpenSettingsWindow\(\);"));
+        Assert.Equal(1, Regex.Count(App, @"private void OpenSettingsWindow\(\)"));
+        Assert.Equal(1, Regex.Count(string.Join('\n', Directory.EnumerateFiles(Windows, "*.cs").Select(Code)), @"new SettingsWindow\("));
+    }
+
+    [Fact]
+    public void Escape_in_the_settings_window_closes_it_unless_a_recording_takes_it_first()
+    {
+        string keys = Body(SettingsWindowCode, "OnKeyDown");
+
+        Assert.Contains("if (e.Key != VirtualKey.Escape)", keys, StringComparison.Ordinal);
+        Assert.Matches(@"e\.Handled = true;\s*if \(SettingsContent\.IsRecording\)\s*\{\s*SettingsContent\.CancelRecording\(\);\s*return;\s*\}\s*Close\(\);", keys);
+        Assert.Contains("SettingsContent.KeyDown += OnKeyDown;", SettingsWindowCode, StringComparison.Ordinal);
+
+        // The stored Escape behaviour is the drawer's: it is never read here.
+        Assert.DoesNotContain("Escape", Body(SettingsWindowCode, "OnKeyDown").Replace("VirtualKey.Escape", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Settings_is_built_only_while_it_is_open_and_never_through_deferred_loading()
     {
         // Shown memory is already above its provisional budget (quality-gates.md): nothing of Settings exists until it
-        // is opened, and it is released when it is left. It is created in code: measured on the frozen Release build,
-        // a static x:Load element under a Window is never realised (FindName returned null), and the compiler's bound
-        // x:Load form calls a FindName a Window does not have. Neither may come back. Inside a DataTemplate the bound
-        // form calls FindName on the template's own root (the note card's editor, ADR-016 §4), which is allowed.
+        // is opened, and it is released when its window is closed. The window is created lazily, in code, by the
+        // application; the drawer never holds it. And no deferred loading (x:Load) under a Window: measured on the
+        // frozen Release build, a static x:Load element under a Window is never realised (FindName returned null), and
+        // the compiler's bound x:Load form calls a FindName a Window does not have. Neither may come back. Inside a
+        // DataTemplate the bound form calls FindName on the template's own root (the note card's editor, ADR-016 §4),
+        // which is allowed.
         Assert.DoesNotContain(MainXaml.Descendants(), e => e.Name.LocalName == "SettingsPage");
         Assert.DoesNotContain(
             MainXaml.Descendants().Where(e => !e.Ancestors().Any(a => a.Name.LocalName == "DataTemplate")).SelectMany(e => e.Attributes()),
@@ -241,40 +282,163 @@ public sealed class SettingsSurfaceGuardTests
     }
 
     [Fact]
-    public void Opening_creates_exactly_one_surface_and_a_second_open_reuses_it()
+    public void The_window_is_created_once_lazily_and_a_second_open_focuses_it()
     {
-        string open = Body(Main, "OpenSettings");
+        string open = Body(App, "OpenSettingsWindow");
 
-        // Already open: focus moves into it, no second surface; unless a welcome opened from it is in front, which is
-        // then left (ADR-021).
-        Assert.Matches(@"if \(SettingsSurface is \{ \} open\)\s*\{\s*if \(WelcomeSurface is not null && _welcomeReturn == open\)\s*\{\s*CloseWelcome\(\);\s*return;\s*\}\s*open\.FocusFirst\(\);\s*return;", open);
-        Assert.True(Index(open, "if (SettingsSurface is { } open)") < Index(open, "new SettingsPage()"));
+        // Nothing at launch: the only construction is in the open, and the open reuses the window it has.
+        Assert.Equal(1, Regex.Count(App, @"new SettingsWindow\("));
+        Assert.Matches(@"if \(_settingsWindow is \{ IsShown: true \} open\)\s*\{[^}]*BringToForeground\(open\.Handle\);\s*open\.Activate\(\);\s*open\.FocusPages\(\);\s*return;\s*\}", open);
 
-        // Created once per open, beside the surfaces, wired, and remembered before it is shown.
-        Assert.Equal(1, Regex.Count(string.Join('\n', Directory.EnumerateFiles(Windows, "*.cs").Select(Code)), @"new SettingsPage\(\)"));
-        Assert.Matches(@"var page = new SettingsPage\(\);\s*Grid\.SetRow\(page, Grid\.GetRow\(PaneRoot\)\);\s*page\.KeyDown \+= OnSettingsKeyDown;\s*page\.BackRequested \+= OnSettingsBackRequested;\s*\(\(Panel\)PaneRoot\.Parent\)\.Children\.Add\(page\);\s*SettingsSurface = page;", open);
-        Assert.True(Index(open, "SettingsSurface = page;") < Index(open, "page.Show(Settings, _hotkeyMessages);"));
+        // D3 (changed after the first build): a window hidden by its close is shown again, not made again, with the theme, the
+        // stored values and the placement refreshed first.
+        Assert.Matches(@"if \(_settingsWindow is \{ \} kept\)\s*\{[^}]*kept\.ApplyTheme\(ThemeFor\(_preferences\.Theme\)\);\s*kept\.Page\.Show\(_settings, _hotkeyMessages\);\s*PlaceSettingsWindow\(kept\);\s*kept\.Reveal\(\);", open);
+        Assert.True(Index(open, "if (_settingsWindow is { } kept)") < Index(open, "new SettingsWindow("));
+
+        // Remembered before it is shown, so a re-entrant open finds it; handed the page's events, once.
+        Assert.True(Index(open, "_settingsWindow = window;") < Index(open, "window.Activate();"));
+        Assert.Equal(1, Regex.Count(open, @"window\.Page\.Imported \+="));
+        Assert.Equal(1, Regex.Count(open, @"window\.Page\.WelcomeRequested \+="));
+
+        // Ignored while closing, and over an exclusive full-screen application, as a show is (ADR-007, #287).
+        Assert.Contains("if (_closing || _settings is null || _window is null || _preferences is null)", open, StringComparison.Ordinal);
+        Assert.Contains("WindowCoordinator.MayTakeActivation()", open, StringComparison.Ordinal);
+        Assert.True(Index(open, "WindowCoordinator.MayTakeActivation()") < Index(open, "if (_settingsWindow is { IsShown: true } open)"));
     }
 
     [Fact]
-    public void Closing_removes_the_surface_and_leaves_no_reference_so_the_next_open_starts_fresh()
+    public void Closing_hides_the_window_never_ends_the_application_and_shutdown_really_closes_it()
     {
-        string close = Body(Main, "CloseSettings");
+        // D3 (changed by the owner after the first build, which rebuilt the window on every open): the close is cancelled and
+        // the window hidden, the instance kept. Only the shutdown paths really close it. Only the drawer's Closed ends the
+        // process (ADR-014); hiding Settings changes what counts as shown and nothing more.
+        string hidden = Body(App, "OnSettingsWindowHidden");
+        Assert.Contains("TrimWhenHidden();", hidden, StringComparison.Ordinal);
 
-        Assert.Matches(@"if \(SettingsSurface is not \{ \} page\)\s*\{\s*return;", close);
-        Assert.Matches(@"\(\(Panel\)page\.Parent\)\.Children\.Remove\(page\);\s*page\.KeyDown -= OnSettingsKeyDown;\s*page\.BackRequested -= OnSettingsBackRequested;\s*SettingsSurface = null;", close);
+        foreach (string ends in new[] { "ProcessEnd", "Exit(", "Quit(", "ReleaseResources" })
+        {
+            Assert.DoesNotContain(ends, hidden + SettingsWindowCode, StringComparison.Ordinal);
+        }
 
-        // Nothing but OpenSettings and CloseSettings sets the reference.
-        Assert.Equal(2, Regex.Count(Main, @"SettingsSurface = "));
+        Assert.Equal(1, Regex.Count(App, @"ProcessEnd\.Now\("));
+        Assert.True(Index(App, "_window.Closed += (_, _) =>") < Index(App, "ProcessEnd.Now(0);"));
+        Assert.DoesNotContain("OnSettingsWindowClosed", App, StringComparison.Ordinal);
+
+        // The reference is set by the first open and by the shutdown that really closes the window; nowhere else.
+        Assert.Equal(2, Regex.Count(App, @"_settingsWindow = "));
+        string release = Body(App, "ReleaseResources");
+        Assert.Matches(@"if \(_settingsWindow is \{ \} settings && settings\.DispatcherQueue\.HasThreadAccess\)\s*\{\s*_settingsWindow = null;\s*try\s*\{\s*settings\.End\(\);", release);
+        Assert.True(Index(release, "settings.End();") < Index(release, "_tray?.Dispose();"));
+        Assert.Contains("_settingsWindow?.MarkEnding();", Body(App, "BeginShutdownOnce"), StringComparison.Ordinal);
+
+        // The close is cancelled unless the application is ending; a recorder still listening gives its chord back first;
+        // the window is hidden, and the size kept for the next show.
+        string closing = Body(SettingsWindowCode, "OnClosing");
+        Assert.True(Index(closing, "SettingsContent.CancelRecording();") < Index(closing, "if (_ending)"));
+        Assert.Matches(@"if \(_ending\)\s*\{\s*return;\s*\}\s*(//[^\n]*\n\s*)*e\.Cancel = true;", closing);
+        Assert.True(Index(closing, "e.Cancel = true;") < Index(closing, "AppWindow.Hide();"));
+        Assert.Contains("Hidden?.Invoke(this, EventArgs.Empty);", closing, StringComparison.Ordinal);
+        Assert.Contains("private (double Width, double Height)? _size;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("internal void MarkEnding() => _ending = true;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("AppWindow.Show();", Body(SettingsWindowCode, "Reveal"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Write(", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("SettingKey", SettingsWindowCode, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_header_button_ctrl_comma_and_the_tray_converge_on_one_open()
+    public void The_window_is_a_normal_one_with_a_title_that_is_not_the_drawers()
     {
-        Assert.Contains("private void OnSettingsClick(object sender, RoutedEventArgs e) => OpenSettings();", Main, StringComparison.Ordinal);
-        Assert.Matches(@"OnSettingsAccelerator\([^)]*\)\s*\{\s*args\.Handled = true;\s*OpenSettings\(\);", Main);
-        Assert.Contains("_main?.OpenSettings();", App, StringComparison.Ordinal);
-        Assert.Equal(1, Regex.Count(Main, @"internal void OpenSettings\(\)"));
+        // D7: Windows' own title bar and a solid background. None of the drawer's frame, backdrop or dock code.
+        foreach (string drawerOnly in new[] { "TransparentBackdrop", "SystemBackdrop", "ExtendsContentIntoTitleBar", "SetBorderAndTitleBar", "IsTitleBarVisible", "DockedWindow", "WindowDocking", "IsAlwaysOnTop = true", "Maximizable", "Minimizable", "IsResizable", "SetPresenter", "FullScreen", "Compact" })
+        {
+            Assert.DoesNotContain(drawerOnly, SettingsWindowCode, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain(SettingsWindowXaml.Descendants(), e => e.Name.LocalName.Contains("Backdrop", StringComparison.Ordinal));
+        Assert.DoesNotContain(SettingsWindowXaml.Root!.Attributes(), a => a.Name.LocalName.Contains("Backdrop", StringComparison.Ordinal));
+
+        // The harness picks the drawer by the exact title "Noto"; this window's must differ, and say what it is.
+        string title = (string)SettingsWindowXaml.Root!.Attribute("Title")!;
+        Assert.Equal("Noto Settings", title);
+        Assert.NotEqual((string)MainXaml.Root!.Attribute("Title")!, title);
+
+        // The page is its only content, its background a token (ADR-011 rule 1), and it takes the Noto icon.
+        XElement content = Assert.Single(SettingsWindowXaml.Root!.Elements());
+        Assert.Equal("SettingsPage", content.Name.LocalName);
+        Assert.Equal("{ThemeResource SurfaceSidebarBrush}", (string?)Named(PageXaml, "SettingsLayout").Attribute("Background"));
+        Assert.Contains("AppWindow.SetIcon(icon);", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("\"Noto.ico\"", SettingsWindowCode, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_recorders_owner_is_the_settings_window()
+    {
+        // RecorderKeyboard reports only while its owner is the foreground window (F17): the Settings window is it now.
+        string observe = Body(App, "ObserveRecorderKeys");
+        Assert.Matches(@"if \(_settingsWindow is not \{ \} settings\)\s*\{\s*return null;\s*\}\s*return RecorderKeyboard\.Start\(settings\.Handle,", observe);
+        Assert.DoesNotContain("_windowHandle", observe, StringComparison.Ordinal);
+
+        // Losing activation or closing the window cancels it, so a chord is never left suspended.
+        Assert.Matches(@"if \(!active\)\s*\{\s*SettingsContent\.CancelRecording\(\);", Body(SettingsWindowCode, "OnActivated"));
+    }
+
+    [Fact]
+    public void Pickers_and_dialogs_are_owned_by_the_settings_window_while_it_is_the_one_in_front()
+    {
+        // The portability pickers and the theme file picker take their owner from one function (#386), which is the
+        // Settings window while it is in front, else the drawer.
+        Assert.Equal(2, Regex.Count(App, @"\bOwnerWindow,|, OwnerWindow\)"));
+        Assert.Matches(@"_settingsWindow is \{ \} settings && SettingsInFront\(\) \? WindowNative\.GetWindowHandle\(settings\)\s*: _window is null \? 0\s*: WindowNative\.GetWindowHandle\(_window\)", App);
+    }
+
+    [Fact]
+    public void Noto_in_front_is_the_drawer_or_the_settings_window_and_an_open_settings_counts_as_shown()
+    {
+        // The recorder guard and the toggle read the one meaning of "in front" (F17: a press of the show/hide chord
+        // while recording must not hide the drawer, whichever of Noto's windows is being recorded in).
+        Assert.Contains("_windowHandle is not null && WorkspaceToggle.NotoInFront(WindowActivation.PresenceOf(_windowHandle), SettingsInFront());", App, StringComparison.Ordinal);
+        Assert.Contains("(_hotkeySuspended || messageTime - _hotkeyResumedAt <= 0) && NotoInFront()", Body(App, "OnHotkeyPressed"), StringComparison.Ordinal);
+        Assert.Contains("CompanionInFront = SettingsInFront,", App, StringComparison.Ordinal);
+        Assert.Contains("CompanionInFront: CompanionInFront()", Coordinator, StringComparison.Ordinal);
+
+        // D6: a SHOWN Settings window is Noto shown for the memory trim and the Open Bar (a hidden one is not); Hot Side reads neither.
+        Assert.Contains("_settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) == WorkspacePresence.Hidden", App, StringComparison.Ordinal);
+        Assert.Contains("internal bool IsShown => AppWindow.IsVisible;", SettingsWindowCode, StringComparison.Ordinal);
+        Assert.Contains("bool hidden = _settingsWindow is not { IsShown: true } && WindowActivation.PresenceOf(_windowHandle) is WorkspacePresence.Hidden or WorkspacePresence.Minimized;", App, StringComparison.Ordinal);
+        Assert.DoesNotContain("_settingsWindow", Body(App, "ApplyEdgeReveal"), StringComparison.Ordinal);
+
+        // Hiding it gives the trim and the bar back; showing it takes the bar away.
+        string closed = Body(App, "OnSettingsWindowHidden");
+        Assert.Contains("TrimWhenHidden();", closed, StringComparison.Ordinal);
+        Assert.Contains("ApplyOpenBar(_preferences);", closed, StringComparison.Ordinal);
+        Assert.Contains("ApplyOpenBar(_preferences);", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
+        Assert.Contains("window.Hidden += (_, _) => OnSettingsWindowHidden();", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_tour_opens_in_the_drawer_and_settings_stays_open()
+    {
+        string tour = Body(App, "ShowWelcomeInDrawer");
+
+        Assert.Matches(@"if \(ActivateFromTray\(Environment\.TickCount, ""welcome""\) != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.OpenWelcome\(\);", tour);
+        Assert.DoesNotContain("_settingsWindow", tour, StringComparison.Ordinal);
+        Assert.Contains("window.Page.WelcomeRequested += (_, _) => ShowWelcomeInDrawer();", App, StringComparison.Ordinal);
+        Assert.Contains("window.Page.Imported += (_, _) => _main?.RefreshAfterImport();", App, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_window_is_placed_clear_of_the_drawer_by_the_pure_function_and_raised_only_as_the_fallback()
+    {
+        string place = Body(App, "PlaceSettingsWindow");
+
+        Assert.Contains("SettingsWindowPlacement.Place(", place, StringComparison.Ordinal);
+        Assert.Contains("monitor.DockAreaPlacement(docked.Edge, docked.Reserved)", place, StringComparison.Ordinal);
+        Assert.Contains("DisplayMonitors.ForWindow(_windowHandle)", place, StringComparison.Ordinal);
+
+        // Raised above the topmost drawer only while active, and only where the placement says it cannot be kept clear.
+        string activated = Body(SettingsWindowCode, "OnActivated");
+        Assert.Matches(@"if \(_raiseWhileActive && AppWindow\.Presenter is OverlappedPresenter presenter\)\s*\{\s*presenter\.IsAlwaysOnTop = active;", activated);
+        Assert.Contains("_raiseWhileActive = place.RaiseWhileActive;", SettingsWindowCode, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -308,8 +472,8 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(1, Regex.Count(code, @"\.ProcessKeyboardAccelerators \+="));
         Assert.Equal(1, Regex.Count(code, @"TryInvokeKeyboardAccelerator\("));
 
-        // Still one way in: the header button's click and the root accelerator's handler; the tray calls it from App.
-        Assert.Equal(2, Regex.Count(Main, @"\bOpenSettings\(\);"));
+        // Still one way in: the header button's click and the root accelerator's handler raise one event, which App opens the window for.
+        Assert.Equal(2, Regex.Count(Main, @"SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\);"));
     }
 
     private static int Index(string text, string value)
@@ -380,11 +544,11 @@ public sealed class SettingsSurfaceGuardTests
     // ---------------------------------------------------------------- structure and accessibility
 
     [Fact]
-    public void The_page_has_the_approved_ids_one_title_and_the_eight_sections_in_order()
+    public void The_page_has_the_approved_ids_its_titles_and_its_sections_in_order()
     {
         string[] ids =
         [
-            "SettingsBackButton", "LaunchAtLoginSetting", "HideOnDeactivationSetting", "SingleClickSetting", "OpenLastFolderSetting", "NewNotePlacementSetting", "NewNoteModeSetting", "AskFolderSetting", "SideSetting",
+            "SettingsNav", "LaunchAtLoginSetting", "HideOnDeactivationSetting", "SingleClickSetting", "OpenLastFolderSetting", "NewNotePlacementSetting", "NewNoteModeSetting", "AskFolderSetting", "SideSetting",
             "EscapeSetting", "HotSideSetting", "DragRevealSetting", "OpenBarSetting", "OpenBarDropSetting", "NotificationIconSetting", "ThemeSetting", "NoteColorStyleSetting", "NewNoteColorSetting", "ColorChipsSetting", "HotkeyEnabledSetting", "HotkeyMessage", "CtrlEnterHidesSetting", "RevealDataFolderButton", "PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting", "ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton",
         ];
         var names = PageXaml.Descendants().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>().ToHashSet();
@@ -394,8 +558,12 @@ public sealed class SettingsSurfaceGuardTests
         Assert.NotNull(Named(MainXaml, "SettingsButton"));
 
         var headings = PageXaml.Descendants().Where(e => e.Attribute("AutomationProperties.HeadingLevel") is not null).ToList();
-        Assert.Equal(["Settings"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level1").Select(h => (string?)h.Attribute("Text")));
-        Assert.Equal(["General", "Sidebar", "Appearance", "Importing", "Shortcuts", "Data", "Export pictures", "Help"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2").Select(h => (string?)h.Attribute("Text")));
+        // No title row and no Back button (#386): the window's title bar names it, and each page has one level-2 title; the
+        // sections a page holds besides its first are level-3 headings.
+        Assert.DoesNotContain(headings, h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level1");
+        Assert.DoesNotContain("SettingsBackButton", names);
+        Assert.Equal(["General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2").Select(h => (string?)h.Attribute("Text")));
+        Assert.Equal(["Importing", "Export pictures"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level3").Select(h => (string?)h.Attribute("Text")));
 
         // Messages announce themselves; the text is the name.
         foreach (string message in new[] { "HotkeyMessage", "SettingsNoticeText" })
@@ -420,7 +588,7 @@ public sealed class SettingsSurfaceGuardTests
         var rows = scroll.Descendants().Where(e => e.Name.LocalName == "Grid").ToList();
         var failures = new List<string>();
 
-        Assert.Equal(8, groups.Count);
+        Assert.Equal(9, groups.Count);
 
         foreach (XElement panel in groups.Select(group => Assert.Single(group.Elements())))
         {
@@ -439,7 +607,7 @@ public sealed class SettingsSurfaceGuardTests
         // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
         // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), the theme
         // file (#269), and the notification-area icon (TR1).
-        Assert.Equal(60, rows.Count);
+        Assert.Equal(63, rows.Count);
 
         foreach (XElement row in rows)
         {
@@ -676,17 +844,113 @@ public sealed class SettingsSurfaceGuardTests
     [Fact]
     public void Nothing_beyond_the_approved_scope_is_built()
     {
-        // No navigation view, no second window, no new activation surface.
+        // No navigation view (the page list is a ListView), no window but the drawer and Settings, no new activation surface.
         string views = string.Join('\n', Directory.EnumerateFiles(Windows, "*.xaml").Select(File.ReadAllText));
         string code = string.Join('\n', Directory.EnumerateFiles(Windows, "*.cs").Select(Code));
 
         Assert.DoesNotContain("NavigationView", views, StringComparison.Ordinal);
-        Assert.Equal(1, Regex.Count(code, @"partial class \w+ : Window\b"));
+        Assert.Equal(["MainWindow", "SettingsWindow"], Regex.Matches(code, @"partial class (\w+) : Window\b").Select(m => m.Groups[1].Value).Order());
         Assert.DoesNotContain("Storyboard", views, StringComparison.Ordinal);
 
         // Motion (Slice 1.3) runs on the compositor in one place, never through storyboards or anywhere else.
         var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).ToList();
         Assert.Equal(["ContentMotion.cs"], composing);
+    }
+
+    [Fact]
+    public void The_page_list_has_seven_pages_each_one_panel_and_only_the_first_is_shown()
+    {
+        // D1 (#386): General, Sidebar, Appearance, Editor, Shortcuts, Data and About; no Licence. A real selection, the
+        // list-row style's states (so hover, pressed, selected and the focus ring are the design system's), and a page
+        // changed by the list alone.
+        XElement nav = Named(PageXaml, "SettingsNav");
+        string[] pages = ["General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About"];
+
+        Assert.Equal("ListView", nav.Name.LocalName);
+        Assert.Equal("Single", (string?)nav.Attribute("SelectionMode"));
+        Assert.Equal("OnPageSelected", (string?)nav.Attribute("SelectionChanged"));
+        Assert.Equal("Settings pages", (string?)nav.Attribute("AutomationProperties.Name"));
+        Assert.Equal(pages, nav.Elements().Select(i => (string?)i.Attribute("Tag")));
+        Assert.Equal(pages, nav.Elements().Select(i => (string?)i.Attribute("Content")));
+        Assert.All(nav.Elements(), i =>
+        {
+            Assert.Equal("{StaticResource FolderRowStyle}", (string?)i.Attribute("Style"));
+            Assert.Equal((string?)i.Attribute("Content"), (string?)i.Attribute("AutomationProperties.Name"));
+        });
+
+        // Each page is a panel under the one scroll viewer, named for its item's tag; the first is visible, the rest collapsed.
+        XElement scroll = Named(PageXaml, "SettingsScroll");
+        XElement host = Assert.Single(scroll.Elements());
+        Assert.Equal(pages.Select(p => p + "Page"), host.Elements().Select(e => (string?)e.Attribute(X + "Name")));
+        Assert.Equal(["General"], host.Elements().Where(e => (string?)e.Attribute("Visibility") != "Collapsed").Select(e => ((string)e.Attribute(X + "Name")!)[..^4]));
+
+        // One level-2 title each, and none of them are outside a page.
+        foreach (XElement panel in host.Elements())
+        {
+            Assert.Single(panel.Descendants(), e => (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2");
+        }
+
+        Assert.Equal(7, PageXaml.Descendants().Count(e => (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2"));
+
+        // Selecting shows the one panel and hides the rest; the list's entry takes the keyboard when the window opens, and a
+        // page chosen by the pointer takes focus to its first control (by the arrow keys it stays, so the next arrow works).
+        Assert.Contains("private FrameworkElement[] Pages => [GeneralPage, SidebarPage, AppearancePage, EditorPage, ShortcutsPage, DataPage, AboutPage];", Page, StringComparison.Ordinal);
+        Assert.Contains("panel.Visibility = panel.Name == shown ? Visibility.Visible : Visibility.Collapsed;", Body(Page, "OnPageSelected"), StringComparison.Ordinal);
+        Assert.Equal("OnNavTapped", (string?)nav.Attribute("Tapped"));
+        Assert.Contains("FocusManager.FindFirstFocusableElement(Pages.First(p => p.Visibility == Visibility.Visible))", Body(Page, "FocusPage"), StringComparison.Ordinal);
+        Assert.Matches(@"InitializeComponent\(\);\s*ShowAbout\(\);\s*SettingsNav\.SelectedIndex = 0;", Page);
+    }
+
+    [Fact]
+    public void Every_setting_control_is_on_exactly_one_page_and_a_new_one_must_be_placed()
+    {
+        // The regrouping (#386, D1): every named switch, choice and button is under one page's panel, and each is on the
+        // page the plan puts it on. A control that is in no table row fails here until it is given a page.
+        var pageOf = new Dictionary<string, string[]>
+        {
+            ["General"] = ["LaunchAtLoginSetting", "OpenStartupAppsButton", "HideOnDeactivationSetting", "SingleClickSetting", "OpenLastFolderSetting", "NewNotePlacementSetting", "NewNoteModeSetting", "AskFolderSetting"],
+            ["Sidebar"] = ["SideSetting", "EscapeSetting", "HotSideSetting", "DragRevealSetting", "OpenBarSetting", "OpenBarDropSetting", "NotificationIconSetting"],
+            ["Appearance"] = ["ThemeSetting", "InstallThemeButton", "RevealThemeButton", "RemoveThemeButton", "ThemeFileSetting", "NoteColorStyleSetting", "NewNoteColorSetting", "ColorChipsSetting", "NoteFontSetting", "NoteSizeSetting", "LineHeightSetting", "ParagraphSpacingSetting"],
+            ["Editor"] = ["FormatToolbarSetting", "FileLinksSetting", "ColorCopyFormatSetting", "PasteCodeBlockSetting", "CheckedTasksToBottomSetting", "PictureDropSetting", "TextFileDropSetting", "RecycleImportedFilesSetting"],
+            ["Shortcuts"] = ["HotkeyEnabledSetting", "HotkeyRecorder", "NewNoteHotkeySetting", "NewNoteHotkeyRecorder", "ClipboardNoteHotkeySetting", "ClipboardNoteHotkeyRecorder", "SearchHotkeySetting", "SearchHotkeyRecorder", "ChangeSideHotkeySetting", "ChangeSideHotkeyRecorder", "KeepOpenHotkeySetting", "KeepOpenHotkeyRecorder", "CtrlEnterHidesSetting"],
+            ["Data"] = ["RevealDataFolderButton", "BackupButton", "AutomaticBackupSetting", "BackupFrequencySetting", "DefaultBackupFolderButton", "BackupFolderButton", "RestoreButton", "ExportButton", "ImportButton", "DataCancelButton", "PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting"],
+            ["About"] = ["ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton"],
+        };
+
+        XElement host = Named(PageXaml, "SettingsScroll").Elements().Single();
+        var controls = host.Descendants()
+            .Where(e => e.Name.LocalName is "ToggleSwitch" or "ComboBox" or "Button" && e.Attribute(X + "Name") is not null)
+            .Select(e => (string)e.Attribute(X + "Name")!)
+            .ToList();
+
+        Assert.Equal(pageOf.Values.SelectMany(v => v).Order(), controls.Order());
+
+        foreach ((string page, string[] names) in pageOf)
+        {
+            XElement panel = Named(PageXaml, page + "Page");
+
+            foreach (XElement control in names.Select(name => Named(PageXaml, name)))
+            {
+                Assert.Equal(1, control.Ancestors().Count(a => host.Elements().Contains(a)));
+                Assert.Same(panel, control.Ancestors().Single(a => host.Elements().Contains(a)));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_pages_styles_are_the_design_systems_and_hold_no_literal()
+    {
+        // ADR-011 rule 1 (#386): the list is the list-row template under a token width, and the titles are the surface
+        // title style. The only new token is the list's width.
+        Assert.Equal("{StaticResource SettingsNavWidth}", (string?)PageXaml.Descendants().First(e => e.Name.LocalName == "ColumnDefinition").Attribute("Width"));
+        // A Grid column width is a GridLength: an x:Double here fails to load SettingsWindow at run time (found by running it).
+        Assert.Contains(XDocument.Load(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")).Descendants(), e => e.Name.LocalName == "GridLength" && (string?)e.Attribute(X + "Key") == "SettingsNavWidth");
+
+        foreach (string title in new[] { "General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About" })
+        {
+            XElement heading = PageXaml.Descendants().Single(e => (string?)e.Attribute("Text") == title && (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2");
+            Assert.Equal("{StaticResource SurfaceTitleStyle}", (string?)heading.Attribute("Style"));
+        }
     }
 
     // ---------------------------------------------------------------- helpers

@@ -19,8 +19,8 @@ Turn on with `Win+Ctrl+Enter`. Scan mode off unless a row says otherwise.
 | N7 | Editor | format (Ctrl+B, Ctrl+K), lists (Ctrl+L), tasks (Ctrl+T, Ctrl+.) | the changed text; a task's state where it is read |
 | N8 | Pictures | a note with pictures | the caption (the source text), never the picture twice |
 | N9 | Search | Ctrl+F, type, arrow through results | the count as it changes ("N results"), each result's title and folder; "No notes match" |
-| N10 | Settings | Ctrl+, then Tab through every control | every control's name, state and help text; section headings at level 2; a refused shortcut announced |
-| N11 | Settings > Data | back up, export, import, a refused restore | the progress line politely; the result; a failure assertively |
+| N10 | Settings (its own window, #386) | Ctrl+, then the arrow keys through the seven pages, and Tab through each page's controls | the window's title, "Noto Settings"; the page list's selected page; every control's name, state and help text; each page's title at heading level 2; a refused shortcut announced; focus lands on the page list when the window opens |
+| N11 | Settings > Data (the Settings window) | back up, export, import, a refused restore | the progress line politely; the result; a failure assertively; the file or folder picker and the restore question belong to the Settings window |
 | N12 | Recycle Bin | open, arrow, restore, delete permanently | each entry with its state; the confirmation's buttons, Cancel first |
 | N13 | Welcome | a new workspace; Next, Back, Skip, Get started | "Step N of 4. Title. Summary." once per step; the buttons' names |
 | N14 | Notices | a failed save, a restore that rolled back | the notice, assertively, once |
@@ -38,7 +38,7 @@ Settings > Accessibility > Contrast themes. Each of **Aquatic, Desert, Dusk, Nig
 
 | # | Check | Pass when |
 |---|---|---|
-| H1 | Every surface: folders, stack, editor, search, settings, recycle bin, welcome, menus | every text, border, focus ring and icon is drawn in the theme's own colours; nothing in Noto's palette remains |
+| H1 | Every surface: folders, stack, editor, search, the Settings window and each of its pages and its page list, recycle bin, welcome, menus | every text, border, focus ring and icon is drawn in the theme's own colours; nothing in Noto's palette remains; the Settings window is solid in High Contrast |
 | H2 | Selection and focus | a selected row and the focused control are told apart by the theme's highlight, not by colour alone |
 | H3 | Editor | markup, links, code and task checkboxes in theme colours; the caret visible |
 | H4 | Pictures | drawn as pictures; their captions readable |
@@ -79,7 +79,7 @@ Settings > System > Display > Scale. Restart nothing between changes unless Wind
 | K3 | Japanese IME (Microsoft) | composition in the editor: no restyle mid-composition, one undo step after it ends; candidates window placed at the caret |
 | K4 | Chinese Pinyin, Korean | same as K3 |
 | K5 | Emoji panel (`Win+.`) and clipboard history (`Win+V`) | insert into the editor and the name box |
-| K6 | The global shortcut under each layout | Ctrl+Alt+Win+Space shows and hides Noto; a chord that collides is refused and announced in Settings |
+| K6 | The global shortcut under each layout | Ctrl+Alt+Win+Space shows and hides Noto; a chord that collides is refused and announced in Settings; recorded in the Settings window, the chord does not hide the drawer |
 | K7 | Dictation (`Win+H`) | text arrives in the editor as typed text (UI Automation's SetValue makes only the change) |
 
 ## 6. Focus and restoration
@@ -87,7 +87,7 @@ Settings > System > Display > Scale. Restart nothing between changes unless Wind
 | # | Flow | Pass when |
 |---|---|---|
 | F1 | Hide (hotkey, Ctrl+W, click elsewhere) and show again | focus returns to where it was: the editor at its caret, a card, a folder |
-| F2 | Settings, Search, Recycle Bin, Welcome: open and leave | focus returns to the control it was opened from |
+| F2 | Search, Recycle Bin, Welcome: open and leave. The Settings window: open it from the header, Ctrl+, and the tray, then close it with Escape | focus returns to the control it was opened from; closing Settings leaves the drawer and its focus as they were |
 | F3 | Delete a folder or a card | focus moves to the next row, never lost |
 | F4 | A dialog (restore confirmation, delete permanently) | opens with Cancel focused; Escape cancels; focus returns |
 | F5 | Tab through every surface | visual order; no trap; a visible focus ring everywhere (keyboard only) |

@@ -25,6 +25,7 @@ In review:          #282, theme files, waiting for its harness run (section 10)
 > **Open:** the owner's checks (#161 by hand, #30, #32, and a real game over
 > exclusive full-screen, #186), the dock (#153 for two monitors; #203 is implemented, not runtime-validated), theme
 > files (#282, waiting for its harness run) and the window opacity setting (#293).
+> Settings is now a window of its own (#386): built, not runtime-validated; its ADR amendments are in ADR-007, 011, 014 and 021.
 
 ```
 engine command exists  ≠  a user can reach it  ≠  the parity row is met
@@ -158,7 +159,7 @@ hand: A18, B4, H14 (drags from apps other than Explorer) and D1 (heading levels
 | Typography | implemented | heading steps scaled to the chosen note text size (F13) |
 | Components | implemented | rows, cards, menus, flyouts, settings controls, toolbar, all from tokens |
 | Themes | implemented | System, Light, Dark in Settings; High Contrast follows Windows; screenshots of Light and Dark per release (`Invoke-Visual`). Theme files are decided (ADR-023), not built: the open PR #282 |
-| Surfaces | implemented | folder list, note stack, editor, search, Recycle Bin, settings, welcome tour |
+| Surfaces | implemented | folder list, note stack, editor, search, Recycle Bin, welcome tour (surfaces of the drawer), and the Settings window (#386, its own window with seven pages: built, not runtime-validated) |
 | Motion | implemented | drawer slide (F2), surface transitions; off with Windows' animation effects |
 | Accessibility | implemented; **hand check open** | UI Automation names and help text throughout, Narrator's own phrases read by `Invoke-Narrator`; the hand check is #161 ([the checklist](../roadmap/rc-accessibility-checklist.md)) |
 

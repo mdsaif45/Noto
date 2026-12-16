@@ -113,6 +113,7 @@ public sealed partial class SettingsPage
             var confirm = new ContentDialog
             {
                 XamlRoot = XamlRoot,
+                RequestedTheme = ActualTheme,
                 Title = $"A theme named {check.Theme!.Name} is installed. Replace it?",
                 PrimaryButtonText = "Replace",
                 CloseButtonText = "Cancel",

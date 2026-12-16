@@ -43,8 +43,8 @@ public sealed partial class MainWindow
         ShowNotice(message);
     }
 
-    /// <summary>After an import from Settings: the folder list again, so the new folders are there when Settings closes.</summary>
-    private void OnSettingsImported(object? sender, EventArgs e) => Refresh();
+    /// <summary>After an import from Settings, a window of its own (#386): the folder list again, so the new folders are there when the drawer is next seen.</summary>
+    internal void RefreshAfterImport() => Refresh();
 
     /// <summary>A quiet result on the folder list: announced politely, never in the error colour.</summary>
     private void ShowStatus(string message)

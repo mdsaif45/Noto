@@ -1,6 +1,6 @@
 # Settings in its own window: plan
 
-**Status:** Proposed — design only, no code. Needs the owner's answers in section 8 before the ADR amendment and the build.
+**Status:** Accepted 2026-12-15: the owner accepted every recommendation in section 8 (D1 to D8). Built as one slice (S1 to S5); built, not runtime-validated. The ADR amendments are in ADR-007 ("The Settings window"), ADR-011, ADR-014 and ADR-021. Section 10 lists where the build differs from this plan.
 **Date:** 2026-12-15
 **Issue:** [#386](https://github.com/mdsaif45/Noto/issues/386).
 **Amends (when accepted):** ADR-007 (the drawer, Escape, deactivation), ADR-014 (tray), ADR-011 (surface headings), ADR-021 (Welcome).
@@ -68,8 +68,10 @@ it; closing it keeps it in the window list.
 - **Theme:** follows the Theme setting (System, Light, Dark) and High Contrast, applied by `App.ApplyTheme` to the Settings
   root as well, and updated on `ColorValuesChanged`. The drawer's pinned-Dark trick (F2) is for its see-through window and does
   not apply here.
-- **Lifetime:** created on first open, destroyed on close (decision D3). Closing it never ends the app: only the main window's
-  `Closed` does. `ReleaseResources` closes it on shutdown, and on session end.
+- **Lifetime:** created lazily on the first open and kept (decision D3, changed after the first build: the plan recommended destroying it on
+  close, and the owner saw it rebuilt on every open). Closing it hides it; opening shows it again, re-placed and re-themed.
+  Closing it never ends the app: only the main window's `Closed` does. `ReleaseResources` really closes it on shutdown, session
+  end, restart and Quit. A hidden window does not count as Noto shown (D6).
 
 ### 3.2 Navigation and pages
 
@@ -231,7 +233,7 @@ Recycle Bin, Welcome) into windows; the icon registry and design-system work in 
 | -- | -------- | -------------- |
 | D1 | Seven pages as in 3.2 (General, Sidebar, Appearance, Editor, Shortcuts, Data, About), or LedgeNotes' split (Edge Handle and Panel apart, Licence)? | Seven pages as proposed |
 | D2 | Settings > Help > Show tour: show the drawer and open the tour there, with Settings staying open? | Yes |
-| D3 | Close destroys the window, or hides it and keeps it alive like LedgeNotes? | Destroy on close: it costs nothing while closed and matches today's behaviour; remember the last page for the session only |
+| D3 | Close destroys the window, or hides it and keeps it alive like LedgeNotes? | **Changed after the first build (2026-12-15, the owner):** hide on close and keep the one window, created lazily on the first open. Recommended destroy-on-close, which rebuilt it on every open |
 | D4 | If the Settings window would sit under the topmost drawer on a small display: raise it while active, or always place it clear of the drawer? | Place it clear of the drawer, and raise it while active as the fallback |
 | D5 | Fixed size, or resizable with a remembered size? | Resizable, with a default and a minimum, remembered per session only |
 | D6 | Does an open Settings window count as "Noto shown" for the memory trim, Hot Side and the Open Bar? | Yes for the trim and the Open Bar; Hot Side unchanged |
@@ -253,3 +255,20 @@ Recycle Bin, Welcome) into windows; the icon registry and design-system work in 
 - [ ] closing Settings never ends the app, and shutdown closes it
 - [ ] no Settings surface code is left in `MainWindow`; the guards and validation scripts describe the new structure
 - [ ] ADR-007, ADR-014, ADR-011 and ADR-021 amended; the owner's desktop check recorded
+
+---
+
+## 10. As built: where it differs from this plan
+
+- **Tray Show item.** Not widened (3.5 item 2): with Settings in front and the drawer behind, Show still does something, so it stays
+  enabled unless the drawer itself is in front. "Noto in front" (the drawer or the Settings window) guards the recorder and decides the
+  hotkey toggle (`ActivationContext.CompanionInFront`, `WorkspaceToggle.NotoInFront`).
+- **Focus on a page change.** By the arrow keys focus stays in the page list (moving it would end the arrowing); by the pointer it goes to
+  the page's first control; opening the window focuses the list's selected entry.
+- **Picker owner.** The Settings window while it is the foreground window, else the drawer (the window cannot say which asked).
+- **Page list styles.** No new nav-item or page-title style: the list is `FolderRowStyle` rows and the titles `SurfaceTitleStyle`; the
+  only new token is `SettingsNavWidth`.
+- **Escape.** In the Settings window it closes the window in every Escape mode, so `EscapeAction.LeaveSettings` and
+  `WorkspaceSurface.Settings` were removed, not left dead.
+- **D3 changed after the first build.** Close hides the one window instead of destroying it (ADR-007, "The Settings window"); Section 3.1 and
+  the D3 row say so. The accepted cost is the window kept in memory after the first open; `Invoke-Performance` is to be run with Settings opened once.

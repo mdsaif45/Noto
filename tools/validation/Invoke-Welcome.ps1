@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   The welcome (ADR-021) on a running build: shown only for a new workspace, walked by keyboard alone, finished,
-  skipped, put away with Escape, opened again from Settings > Help, and never shown again once it has ended; kept
+  skipped, put away with Escape, opened again from Settings > About, and never shown again once it has ended; kept
   owed across a start that crashed; never shown for an existing workspace; captured in Light and Dark.
 
 .DESCRIPTION
@@ -18,7 +18,7 @@
      4  Tab leaves the welcome and comes back: no keyboard trap; Skip, Back and Next in reading order
      5  Get started closes it to the folder list, focus on the name box; recorded Completed
      6  a completed welcome is not shown at the next start
-     7  Settings > Help > Show tour opens it at step 1; Escape goes back to Settings, focus on Show tour
+     7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends it
      8  Skip (a second new workspace) closes it; recorded Skipped; two more starts never show it
      9  Escape (a third new workspace) closes it; recorded Skipped
     10  a start killed with the welcome open (a fourth new workspace): the next start shows it again, still owed
@@ -59,7 +59,18 @@ $Invoke = [System.Windows.Automation.InvokePattern]::Pattern
 $VK_TAB = 0x09; $VK_ENTER = 0x0D; $VK_ESC = 0x1B; $VK_SHIFT = 0x10; $VK_CTRL = 0x11; $VK_COMMA = 0xBC
 $Titles = 'Welcome to Noto', 'Organize', 'Write', 'Your data'
 
-function By-Id([string] $Id) { $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function By-Id([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open. #>
+    $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
+}
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
@@ -74,7 +85,8 @@ function Gone([string] $Id, [int] $Seconds = 5) {
 function Text-Of([string] $Id) { $e = By-Id $Id; if ($e) { $e.Current.Name } else { '' } }
 function Focused { $f = $AE::FocusedElement; if ($f) { $f.Current.AutomationId } else { '' } }
 function Send-ToNoto([int[]] $Mods, [int] $Key, [int] $Wait = 700) {
-    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
+    $front = [NotoVal.Win32]::GetForegroundWindow()
+    if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds $Wait
@@ -98,11 +110,12 @@ function State([string] $Data) { [string](Get-NotoScalar $run -Exe $NotoExe -Dat
 function New-Root([string] $Name) { $d = Join-Path $run.Root $Name; New-Item -ItemType Directory $d | Out-Null; $d }
 function Start-On([string] $Data, [switch] $Keep) { $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $Data -KeepWelcome:$Keep; $script:noto }
 function Stop-Clean { if (Stop-Noto $script:noto) { $script:clean++ } else { $script:unclean++ } }
-function Shot([string] $Name) {
-    $r = New-Object NotoVal.Capture+RECT; [void][NotoVal.Capture]::GetWindowRect($script:noto.Hwnd, [ref]$r)
+function Shot([string] $Name, [IntPtr] $Hwnd = [IntPtr]::Zero) {
+    if ($Hwnd -eq [IntPtr]::Zero) { $Hwnd = $script:noto.Hwnd }
+    $r = New-Object NotoVal.Capture+RECT; [void][NotoVal.Capture]::GetWindowRect($Hwnd, [ref]$r)
     $bmp = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
     $g = [System.Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc()
-    try { [void][NotoVal.Capture]::PrintWindow($script:noto.Hwnd, $dc, 2) } finally { $g.ReleaseHdc($dc); $g.Dispose() }
+    try { [void][NotoVal.Capture]::PrintWindow($Hwnd, $dc, 2) } finally { $g.ReleaseHdc($dc); $g.Dispose() }
     try { $bmp.Save((Join-Path $run.Root "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png) } finally { $bmp.Dispose() }
     "$Name.png"
 }
@@ -167,19 +180,23 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     Bring-Forward
     Add-Result $run '6  a completed welcome is not shown at the next start' (-not (Shown 'WelcomeRoot') -and (State $a) -eq 'Completed') "welcome=$(Shown 'WelcomeRoot') state='$(State $a)'"
 
-    # 7 - from Settings > Help, and Escape back to Settings
+    # 7 - from Settings > About, the tour opens in the drawer and Settings stays open (#386, ADR-021)
     Send-ToNoto @($VK_CTRL) $VK_COMMA 1400
     $null = Find-ById 'SettingsRoot'
-    # Help is the page's last group: scrolled to, so its row is on screen.
-    (Find-ById 'SettingsScroll').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, 100); Start-Sleep -Milliseconds 600
+    # About is the last page: chosen through UI Automation, its items being named for their page.
+    $about = (Find-ById 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'About'))
+    $about.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 600
+    $shotSettings = Shot 'settings-about' (Settings-Hwnd)
     (Find-ById 'ShowWelcomeButton').SetFocus(); Start-Sleep -Milliseconds 300
-    Send-ToNoto @() $VK_ENTER 1200
+    Send-ToNoto @() $VK_ENTER 1500
     $s = Step; $focusIn = Focused
+    $front = [NotoVal.Win32]::GetForegroundWindow() -eq $script:noto.Hwnd
+    $settingsOpen = Shown 'SettingsRoot'
     Send-ToNoto @() $VK_ESC 1200
     $focusBack = Focused
-    Add-Result $run '7  Settings > Help > Show tour opens it at step 1; Escape goes back to Settings, focus on Show tour' ($s.Progress -eq 'Step 1 of 4' -and $s.Title -eq $Titles[0] -and $focusIn -eq 'WelcomeNextButton' -and (Gone 'WelcomeRoot') -and (Shown 'SettingsRoot') -and $focusBack -eq 'ShowWelcomeButton') "opened at '$($s.Progress)' focus '$focusIn'; after Escape settings=$(Shown 'SettingsRoot') focus '$focusBack'"
-    $shotSettings = Shot 'settings-help'
-    Send-ToNoto @() $VK_ESC 900
+    Add-Result $run '7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends the tour, and Settings is still open' ($s.Progress -eq 'Step 1 of 4' -and $s.Title -eq $Titles[0] -and $focusIn -eq 'WelcomeNextButton' -and $front -and $settingsOpen -and (Gone 'WelcomeRoot') -and (Shown 'SettingsRoot') -and (Settings-Hwnd) -ne [IntPtr]::Zero) "opened at '$($s.Progress)' focus '$focusIn' drawer in front=$front settings open then=$settingsOpen; after Escape settings=$(Shown 'SettingsRoot') focus '$focusBack'"
+    # The Settings window is closed by its title bar's close (WM_CLOSE), as a person would.
+    $h = Settings-Hwnd; if ($h -ne [IntPtr]::Zero) { [void][NotoVal.Win32]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 900 }
     Stop-Clean
 
     # 8 - Skip, pressed as a pointer would

@@ -78,6 +78,7 @@ Moving is bounded by the tour: Back on the first step and Next on the last do no
 - **Keys:** Enter is the primary action unless a focused button takes it (Enter on Back goes back); Escape skips; Tab follows reading order (Skip, Back, Next) and moves on to the header's buttons, so there is no trap; focus opens on the primary action and returns to it when Back disappears.
 - **Screen readers:** the page is one element, `WelcomeRoot`, "Welcome to Noto"; every control is named; a step change is announced once ("Step 2 of 4. Organize. Folders hold your notes.") while focus stays on the button that moved.
 - **Reopening:** Settings > Help > Show tour opens it over Settings; leaving it goes back to Settings with focus on Show tour. Opened from Settings, Settings can be opened from it and left again without nesting.
+  - **Amended 2026-12-15 (#386):** Settings is its own window now (ADR-007, "The Settings window"), so there is nothing to open the tour over. Settings > About > Show tour shows the drawer and opens the tour there; the Settings window stays open, and leaving the tour does not return to Settings. A tour already open is brought forward.
 - No motion beyond the existing surface transition.
 
 ## Rationale
