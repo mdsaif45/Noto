@@ -74,19 +74,10 @@
     <Thickness x:Key="GroupPadding">12</Thickness>
 
     <!--
-        Room for a scroll bar beside scrolled content, so the bar is never drawn over it. WinUI's scroll bar overlays
-        its viewer's content and widens to ScrollBarSize (16) when the pointer reaches it.
+        A small right inset beside the Settings pages: the cards reach almost to the scroll bar, which WinUI draws over
+        its viewer's content (thin at rest). It replaces the 16 DIP gutter that kept every card well short of it.
     -->
-    <Thickness x:Key="ScrollBarGutter">0,0,16,0</Thickness>
-
-    <!--
-        A settings switch as wide as its track as drawn. WinUI's switch template lays the track out from its left and
-        keeps the On/Off text's column after it: measured (UI Automation, Settings page), a switch that sized itself
-        stopped 86px short of the row's right edge. As wide as the track, it is flush with the other controls. The track
-        is drawn 44 wide (measured in pixels, Invoke-Visual.ps1 case 6): at 40, the element's box was flush but the
-        template clipped the track's rounded end. Not a step of the scale: the template's.
-    -->
-    <x:Double x:Key="SettingSwitchWidth">44</x:Double>
+    <Thickness x:Key="SettingsScrollInset">0,0,4,0</Thickness>
 
     <!--
         The narrowest a setting's choice (a ComboBox) is: its longest item today, "Use Windows setting", measured 174
@@ -245,9 +236,9 @@
     -->
     <x:String x:Key="MotionStateDuration">0:0:0.083</x:String>
 
-    <!-- Inset from the row's edge, inside the focus ring: a selected row that has focus still shows its pill (measured,
-         the visual refresh: at the edge, the ring's 2px stroke covered the 3px pill). -->
-    <Thickness x:Key="SelectionIndicatorMargin">4,0,0,0</Thickness>
+    <!-- Flush to the row's left edge, as Windows draws it (design system v2, D18): no inset. The template draws the pill
+         after the focus ring, so a selected row that has keyboard focus still shows it. -->
+    <Thickness x:Key="SelectionIndicatorMargin">0</Thickness>
     <x:Double x:Key="SelectionIndicatorWidth">3</x:Double>
     <x:Double x:Key="SelectionIndicatorHeight">16</x:Double>
     <CornerRadius x:Key="RadiusIndicator">1.5</CornerRadius>
@@ -279,5 +270,22 @@
     <x:Int32 x:Key="ZIndexDrawerEdge">100</x:Int32>
     <x:Double x:Key="FontSizeTitle">22</x:Double>
     <x:Double x:Key="LineHeightTitle">28</x:Double>
+        SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20): every setting is its own card on the page,
+        in a group with a caption, as Windows 11 Settings draws it.
+          GapCard                  the gap between the cards of one group (4: Windows 3, kept on the 4 px grid).
+          SettingCardPadding       inside a setting's card: 16 either side, 12 above and below.
+          SettingsGroupCaptionMargin  24 above a group's caption (the previous group's end), 12 below it (its first card).
+          SettingTextMaxWidth      the widest a setting's name or description grows, so it never runs under its control:
+                                   the reading width (about 60 characters).
+          FontSizePageTitle        a Settings page's title, 28/36 semibold (Windows); the drawer's own title is Heading.
+          SettingsNavRowMargin     4 under every page in the Settings list (pitch 36 + 4).
+    -->
+    <x:Double x:Key="GapCard">4</x:Double>
+    <Thickness x:Key="SettingCardPadding">16,12,16,12</Thickness>
+    <Thickness x:Key="SettingsGroupCaptionMargin">0,24,0,12</Thickness>
+    <StaticResource x:Key="SettingTextMaxWidth" ResourceKey="ReadingWidth" />
+    <x:Double x:Key="FontSizePageTitle">28</x:Double>
+    <x:Double x:Key="LineHeightPageTitle">36</x:Double>
+    <Thickness x:Key="SettingsNavRowMargin">0,0,0,4</Thickness>
 
 </ResourceDictionary>

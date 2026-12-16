@@ -47,8 +47,8 @@ public sealed class VisualRefreshGuardTests
         string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(Styles)!, "Themes", "Colors.xaml"));
         Assert.Contains("<SolidColorBrush x:Key=\"SurfaceCardBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" />", colours, StringComparison.Ordinal);
 
-        // A group of settings is a card too: one surface for every raised container.
-        Assert.Equal("{ThemeResource SurfaceCardBrush}", Setter(Style("Settings.xaml", "SettingsGroupStyle"), "Background"));
+        // A setting is a card too (each row its own, D16): one surface for every raised container.
+        Assert.Equal("{ThemeResource SurfaceCardBrush}", Setter(Style("Settings.xaml", "SettingRowStyle"), "Background"));
 
         XElement style = Style("NoteRow.xaml", "NoteCardStyle");
         Assert.Equal("{StaticResource CardPadding}", Setter(style, "Padding"));
@@ -57,11 +57,12 @@ public sealed class VisualRefreshGuardTests
     }
 
     [Fact]
-    public void Selection_is_shown_by_shape_inside_the_focus_ring_and_never_by_weight()
+    public void Selection_is_shown_by_a_flush_shape_drawn_over_the_focus_ring_and_never_by_weight()
     {
         XElement row = XDocument.Load(Path.Join(Styles, "ListRow.xaml")).Descendants(Xaml + "ControlTemplate").Single();
         XElement pill = row.Descendants(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "SelectionIndicator");
         Assert.Equal("{StaticResource SelectionIndicatorMargin}", (string?)pill.Attribute("Margin"));
+        Assert.Equal("0", File.ReadAllText(Path.Join(Path.GetDirectoryName(Styles)!, "Tokens", "Tokens.xaml")).Split("x:Key=\"SelectionIndicatorMargin\">")[1].Split("</Thickness>")[0]); // flush: no inset (D18)
 
         // Weight changed the row's width as it moved (reflow); the pill and the fill are the cue in every template.
         Assert.DoesNotContain(
