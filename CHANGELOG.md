@@ -12,6 +12,12 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- The drawer looks different. Not docked, it floats as a rounded card with a little room around it, a thin light rim
+  and a soft shadow; docked, it sits flush against the screen edge with square corners, no border and no shadow, and
+  switching Dock changes the look at once. New is now the first icon in the header (a new folder on the folder list, a
+  new note inside a folder, same Ctrl+N), and the + at the bottom is gone. The folder list has a large *Folders*
+  title, a Search field under it that opens Search, and, with no folders yet, a centred *No folders yet* with a
+  *New folder* button. The name box appears only when you ask for a new folder (D10).
 - Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
   is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
   hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
