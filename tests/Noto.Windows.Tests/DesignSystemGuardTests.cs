@@ -668,9 +668,8 @@ public sealed class DesignSystemGuardTests
     {
         // colour.md section 4: a field's outline is BorderControl (3:1), under the pointer BorderStrong, a disabled one the
         // quiet BorderSubtle (high contrast keeps its GrayText); the drop-down's hairline is BorderElevated, on SurfaceFloating.
-        foreach (string theme in Themes)
+        foreach (XElement dictionary in Themes.Select(ThemeDictionary))
         {
-            XElement dictionary = ThemeDictionary(theme);
             Assert.Equal("BorderControlBrush", Target(dictionary, "TextControlBorderBrush"));
             Assert.Equal("BorderStrongBrush", Target(dictionary, "TextControlBorderBrushPointerOver"));
             Assert.Equal("AccentForegroundBrush", Target(dictionary, "TextControlBorderBrushFocused"));
@@ -980,7 +979,7 @@ public sealed class DesignSystemGuardTests
         foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
-            string name = (string?)template.Attribute(X + "Key") ?? (string?)template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
+            string name = (string?)template.Attribute(X + "Key") ?? template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
             var hover = Setters(State(template, "PointerOver"));
             var pressed = Setters(State(template, "Pressed"));
             var ladder = ladders.FirstOrDefault(l => Fill(hover) == l.Hover && Fill(pressed) == l.Pressed);

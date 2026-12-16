@@ -38,6 +38,7 @@ internal sealed class DrawerShadow
     private DropShadow? _shadow;
     private bool _wired;
 
+    /// <summary>The drawer card's drop shadow, a composition shadow on a visual behind the card.</summary>
     /// <param name="host">What carries the shadow's visual: as large as the card, in its place.</param>
     /// <param name="caster">A rectangle in <paramref name="host"/>, the size of the card: the shadow's shape.</param>
     /// <param name="colour">An element on the card whose background is the theme's shadow brush.</param>

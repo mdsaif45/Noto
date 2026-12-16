@@ -37,6 +37,7 @@ internal sealed class ContentMotion
     private readonly UISettings _system = new();
     private readonly Motion? _motion;
 
+    /// <summary>Slides the drawer in and out, and clips its card to the card's corners (the shadow is not clipped).</summary>
     /// <param name="drawer">
     /// What slides: the whole drawer, the card and its shadow, as wide as the window. Not clipped, so the shadow is not.
     /// </param>
