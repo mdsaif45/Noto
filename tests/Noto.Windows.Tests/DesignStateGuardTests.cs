@@ -285,10 +285,10 @@ public sealed class DesignStateGuardTests
 
         foreach (string file in Directory.EnumerateFiles(Path.Join(DesignSystem, "Styles"), "*.xaml"))
         {
-            foreach (XElement template in Load(file).Descendants(Xaml + "ControlTemplate").Where(t => (string?)t.Attribute("TargetType") is "Button" or "ToggleButton").Where(t => Path.GetFileName(file) != "Buttons.xaml" || KeyOf(t) is null))
-            {
-                failures.Add($"{Path.GetFileName(file)}: a button template that is inline or outside Buttons.xaml");
-            }
+            failures.AddRange(Load(file).Descendants(Xaml + "ControlTemplate")
+                .Where(t => (string?)t.Attribute("TargetType") is "Button" or "ToggleButton")
+                .Where(t => Path.GetFileName(file) != "Buttons.xaml" || KeyOf(t) is null)
+                .Select(_ => $"{Path.GetFileName(file)}: a button template that is inline or outside Buttons.xaml"));
         }
 
         foreach (IGrouping<string?, XElement> family in Templates.GroupBy(t => (string?)t.Attribute("TargetType")))
