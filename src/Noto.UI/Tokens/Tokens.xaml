@@ -270,6 +270,7 @@
     <x:Int32 x:Key="ZIndexDrawerEdge">100</x:Int32>
     <x:Double x:Key="FontSizeTitle">22</x:Double>
     <x:Double x:Key="LineHeightTitle">28</x:Double>
+    <!--
         SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20): every setting is its own card on the page,
         in a group with a caption, as Windows 11 Settings draws it.
           GapCard                  the gap between the cards of one group (4: Windows 3, kept on the 4 px grid).
