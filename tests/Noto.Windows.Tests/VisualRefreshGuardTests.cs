@@ -47,8 +47,8 @@ public sealed class VisualRefreshGuardTests
         string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(Styles)!, "Themes", "Colors.xaml"));
         Assert.Contains("<SolidColorBrush x:Key=\"SurfaceCardBrush\" Color=\"{ThemeResource SystemColorWindowColor}\" />", colours, StringComparison.Ordinal);
 
-        // A group of settings is a card too: one surface for every raised container.
-        Assert.Equal("{ThemeResource SurfaceCardBrush}", Setter(Style("Settings.xaml", "SettingsGroupStyle"), "Background"));
+        // A setting is a card too (each row its own, D16): one surface for every raised container.
+        Assert.Equal("{ThemeResource SurfaceCardBrush}", Setter(Style("Settings.xaml", "SettingRowStyle"), "Background"));
 
         XElement style = Style("NoteRow.xaml", "NoteCardStyle");
         Assert.Equal("{StaticResource CardPadding}", Setter(style, "Padding"));
@@ -57,11 +57,12 @@ public sealed class VisualRefreshGuardTests
     }
 
     [Fact]
-    public void Selection_is_shown_by_shape_inside_the_focus_ring_and_never_by_weight()
+    public void Selection_is_shown_by_a_flush_shape_drawn_over_the_focus_ring_and_never_by_weight()
     {
         XElement row = XDocument.Load(Path.Join(Styles, "ListRow.xaml")).Descendants(Xaml + "ControlTemplate").Single();
         XElement pill = row.Descendants(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "SelectionIndicator");
         Assert.Equal("{StaticResource SelectionIndicatorMargin}", (string?)pill.Attribute("Margin"));
+        Assert.Equal("0", File.ReadAllText(Path.Join(Path.GetDirectoryName(Styles)!, "Tokens", "Tokens.xaml")).Split("x:Key=\"SelectionIndicatorMargin\">")[1].Split("</Thickness>")[0]); // flush: no inset (D18)
 
         // Weight changed the row's width as it moved (reflow); the pill and the fill are the cue in every template.
         Assert.DoesNotContain(
@@ -74,7 +75,7 @@ public sealed class VisualRefreshGuardTests
     {
         XDocument window = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
         XElement back = window.Descendants(Xaml + "Button").Single(b => (string?)b.Attribute(X + "Name") == "BackButton");
-        Assert.Equal("{StaticResource HeaderButtonStyle}", (string?)back.Attribute("Style"));
+        Assert.Equal("{StaticResource IconButtonStyle}", (string?)back.Attribute("Style"));
         Assert.Equal("Back to folders", (string?)back.Attribute("AutomationProperties.Name"));
         Assert.Equal("Back to folders", (string?)back.Attribute("ToolTipService.ToolTip")); // not "(Esc)": Settings > Escape may hide Noto or do nothing
         Assert.Equal("", (string?)back.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
@@ -84,13 +85,17 @@ public sealed class VisualRefreshGuardTests
         Assert.DoesNotContain(XDocument.Load(Path.Join(Windows, "SettingsPage.xaml")).Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1");
         Assert.DoesNotContain(XDocument.Load(Path.Join(Windows, "SettingsPage.xaml")).Descendants(Xaml + "Button"), b => (string?)b.Attribute("AutomationProperties.Name") == "Back");
 
-        foreach (string view in new[] { "MainWindow.xaml", "RecycleBinPage.xaml" })
-        {
-            var titles = XDocument.Load(Path.Join(Windows, view)).Descendants(Xaml + "TextBlock")
-                .Where(t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1").ToList();
-            XElement title = Assert.Single(titles);
-            Assert.Equal("{StaticResource SurfaceTitleStyle}", (string?)title.Attribute("Style"));
-        }
+        // Inside a folder and on the Recycle Bin the title style stays. The folder list is the landing (D10), with a title of its
+        // own, larger (LandingTitleStyle): one heading per surface, the landing's and the folder's never shown together.
+        var titles = XDocument.Load(Path.Join(Windows, "MainWindow.xaml")).Descendants(Xaml + "TextBlock")
+            .Where(t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1")
+            .ToDictionary(t => (string)t.Attribute(X + "Name")!, t => (string?)t.Attribute("Style"));
+        Assert.Equal(new Dictionary<string, string?> { ["LandingTitle"] = "{StaticResource LandingTitleStyle}", ["NoteFolderTitle"] = "{StaticResource SurfaceTitleStyle}" }, titles);
+
+        XElement binTitle = Assert.Single(
+            XDocument.Load(Path.Join(Windows, "RecycleBinPage.xaml")).Descendants(Xaml + "TextBlock"),
+            t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1");
+        Assert.Equal("{StaticResource SurfaceTitleStyle}", (string?)binTitle.Attribute("Style"));
 
         XElement surfaceTitle = Style("FolderPane.xaml", "SurfaceTitleStyle");
         Assert.Equal("{StaticResource FontSizeHeading}", Setter(surfaceTitle, "FontSize"));
@@ -114,14 +119,15 @@ public sealed class VisualRefreshGuardTests
     [Fact]
     public void Decoration_is_not_read_aloud()
     {
-        // The folder glyph, the pin and fold markers and the application's name repeat what the row's name, its help
-        // text and the window title already say: a screen reader skips them.
+        // The folder glyph and the pin and fold markers repeat what the row's name and its help text already say: a screen
+        // reader skips them. (The application's name is no longer a label: it is the header's accessible name, D10.)
         XDocument window = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
         var decoration = window.Descendants(Xaml + "FontIcon").Where(g => !g.Ancestors(Xaml + "Button").Any() && !g.Ancestors(Xaml + "ToggleButton").Any())
-            .Concat(window.Descendants(Xaml + "TextBlock").Where(t => (string?)t.Attribute("Style") == "{StaticResource AppTitleStyle}"))
             .ToList();
 
-        Assert.True(decoration.Count >= 5, $"decoration found: {decoration.Count}");
+        Assert.True(decoration.Count >= 4, $"decoration found: {decoration.Count}");
+        Assert.Equal("Noto", (string?)window.Descendants(Xaml + "Grid").Single(g => (string?)g.Attribute(X + "Name") == "WorkspaceHeader").Attribute("AutomationProperties.Name"));
+        Assert.DoesNotContain("AppTitleStyle", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")), StringComparison.Ordinal);
         Assert.All(decoration, d => Assert.Equal("Raw", (string?)d.Attribute("AutomationProperties.AccessibilityView")));
     }
 

@@ -28,7 +28,7 @@
             </Grid.ColumnDefinitions>
             <Button
                 x:Name="SearchBackButton"
-                Style="{StaticResource HeaderButtonStyle}"
+                Style="{StaticResource IconButtonStyle}"
                 Click="OnBackClick"
                 ToolTipService.ToolTip="Close search"
                 AutomationProperties.Name="Close search">

@@ -91,7 +91,7 @@ This is the whole list, in every section. The schema (`docs/themes/noto-theme.sc
 | `quote` | `TextQuote` (new, §7) | opaque |
 | `checkmark` | `TaskMark` (new, §7) | opaque |
 | `danger` | `TextDanger` | opaque |
-| `accent` | `SelectionIndicator` (the selected row's pill, the edited card's edge) and the native accent keys Noto maps (§7) | opaque |
+| `accent` | `AccentForeground` and `SelectionIndicator` (the selected row's pill, the edited card's edge, a focused field's border) and, through the fill it derives (`AccentFill`, its hover and pressed, `TextOnAccent`, `TextSelection`), the on switch (§7; amended 2026-12-15, end of this ADR) | opaque |
 | `border` | `BorderSubtle` | kept |
 | `highlight` | `Mark` | flattened over `card` |
 | `highlightText` | `MarkText` | opaque |
@@ -163,7 +163,7 @@ What #269 must also do, because they read colours outside bindings:
 ### 7. Two new tokens and the accent
 
 - **`TextQuote`** and **`TaskMark`** join ADR-011's text group, in all three dictionaries. Light and Dark: the same values as `TextSecondary`, so Noto's own look does not change. High contrast: `SystemColorGrayTextColor`, as `TextSecondary`. The read view's quotes and task boxes, and the editor's quotes and checkbox overlay, use them instead of the markup brush. ADR-011 rule 4 is met: a surface (a theme's quote and checkmark colours) needs them.
-- **`accent`**, when a theme sets it, replaces the Windows accent in `SelectionIndicatorBrush`, and #269 maps the native accent keys Noto's surfaces show (a toggle that is on, a focused input's underline) to that brush in Light and Dark, so one accent shows everywhere. Not set, everything is the Windows accent, as today.
+- **`accent`**, when a theme sets it, replaces the Windows accent in `SelectionIndicatorBrush` *(amended 2026-12-15: it replaces Noto's own blue; see the end)*, and #269 maps the native accent keys Noto's surfaces show (a toggle that is on, a focused input's underline) to that brush in Light and Dark, so one accent shows everywhere. Not set, everything is the Windows accent, as today.
 
 ### 8. Install, choose and manage (F7, J22)
 
@@ -307,3 +307,13 @@ Where #269 could not do exactly what this ADR says, or chose between options it 
 - **Note colour names** follow the drawer's mode: a theme's light names in Light, its dark names in Dark.
 - **The editor's task checkbox** was drawn in the primary text; it now takes `TaskMark` (the secondary text under Default), as the read view's task boxes always did.
 - **The schema is read from `docs/themes` by the test** that holds it equal to the parser's property list, not embedded: nothing at run time reads it.
+
+## Amendment: Noto's own blue is the accent (2026-12-15, design system v2 slice V2)
+
+ADR-011's 2026-12-15 amendment makes Noto's own blue the default accent in Light and Dark. This replaces the accent text of §2, §7 and the *as built* notes above that say "the Windows accent":
+
+- **`accent`, not set:** Noto's own blue, fixed in Colors.xaml (`AccentForeground` and `SelectionIndicator`, #0F6CBD Light and #60A5FA Dark, and the fill `AccentFill`, #0F6CBD and #2D6EF5). Set: that colour is the ink, and **the fill**: `ThemePalette.Resolve` derives `accentFill` (the accent), `accentHover` and `accentPressed` (8 % and 16 % toward the colour opposite the text), `onAccent` (white or black, whichever reads better: at least 4.58:1 on any accent) and `selection` (the fill at 35 % alpha). They are brushes ThemeColors sets (`AccentFill*Brush`, `TextOnAccent*Brush`, `TextSelectionBrush`), and the on switch is an alias of them, so it follows the theme. No brush is a `ThemeResource` of a Windows accent shade, so **the known limit of the three accent brushes above no longer exists**: Default sets back exactly what was recorded, and the accent is a literal in both themes (`DesignSystemGuardTests` holds it).
+- **The accent is measured by the same table as before** (§4: on the background and on the selected row, 3:1), when a theme sets it, and now also for Noto's own (`accent: true` in the guard). Table additions for the derived pairs are not made: `ThemePalette.Measure` is unchanged by this slice, so every shipped theme file still resolves (`ThemePaletteTests`).
+- **Derived keys.** When a theme sets the background, card or text, `ThemePalette.Resolve` also derives `selectedHover`, `selectedPressed`, `control`, `controlHover`, `controlPressed`, `controlDisabled`, `borderControl`, `borderElevated` and `edge`, and ThemeColors sets their brushes. `ThemeFile.ColourKeys` and the schema are untouched: no new theme property.
+- **Not themeable, by design:** `DangerFill*`, `TextOnDanger*`, `BorderFocus*`, `SearchMatch*`, `SurfaceScrim`; `DesignSystemGuardTests.Every_colour_key_is_themeable_or_declared_not` makes a new colour key say which it is.
+- **A focused field's border** (`TextControlBorderBrushFocused`) is `AccentForeground`, so it follows `accent`. WinUI's own accent *underline* remains the gradient brush it was.

@@ -168,7 +168,13 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new TransparentBackdrop();
 
         // Slice 1.3, F2: the drawer's motion; the coordinator runs its slide, the navigation below a surface's.
-        Motion = new ContentMotion(WorkspaceContent);
+        // What slides is the root, as wide as the window, with the card and its shadow in it; the card is what is clipped.
+        Motion = new ContentMotion(WorkspaceRoot, WorkspaceContent);
+        _shadow = new DrawerShadow(DrawerShadowHost, DrawerShadowCaster, DrawerShadowColour);
+
+        // New in the header follows the surface that is showing (RefreshNewItem): a folder on the folder list, a note in a folder.
+        _ = PaneRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => RefreshNewItem());
+        _ = NoteRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => RefreshNewItem());
 
         // Ctrl+, opens Settings from every surface (Slice 1), wherever focus is. On the root, as Ctrl+W is. Added
         // here because XAML cannot name the comma key (VK_OEM_COMMA has no VirtualKey member).
@@ -417,7 +423,8 @@ public sealed partial class MainWindow : Window
 
         FolderNameInput.IsEnabled = interactive;
         CreateButton.IsEnabled = interactive;
-        NewFolderButton.IsEnabled = interactive;
+        EmptyNewFolderButton.IsEnabled = interactive;
+        RefreshNewItem();
         UpdateCreateRow();
         FolderList.IsEnabled = interactive;
 
@@ -441,15 +448,8 @@ public sealed partial class MainWindow : Window
                 break;
 
             default:
-                if (IsEmpty)
-                {
-                    ShowGuidance("No folders yet. Type a name above to create the first one.");
-                }
-                else
-                {
-                    HideGuidance();
-                }
-
+                // An empty list says so in the empty state (D10), not in a line of guidance.
+                HideGuidance();
                 break;
         }
     }
@@ -458,15 +458,20 @@ public sealed partial class MainWindow : Window
 
     private void OnCreateFolderClick(object sender, RoutedEventArgs e) => SubmitCreate();
 
-    /// <summary>Whether the name box was asked for: by the + button, Ctrl+N or the menu (F5, #148).</summary>
+    /// <summary>Whether the name box was asked for: by New in the header, Ctrl+N, the menu or the empty state (F5, #148; D10).</summary>
     private bool _creating;
 
     /// <summary>
-    /// The name box is shown when there is nothing else to do (no folders yet), when it was asked for, or while it
-    /// holds a name; otherwise the list starts at the top (F5, #148).
+    /// The name box is on the landing only when it was asked for or while it holds a name (D10): the list and the
+    /// search field start at the top otherwise. The empty state is shown when there are no folders, and gives way to the
+    /// box while it is open.
     /// </summary>
-    private void UpdateCreateRow() =>
-        CreateRow.Visibility = _creating || IsEmpty || FolderNameInput.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdateCreateRow()
+    {
+        bool open = _creating || FolderNameInput.Text.Length > 0;
+        CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {
@@ -474,6 +479,47 @@ public sealed partial class MainWindow : Window
         {
             FocusInput();
         }
+    }
+
+    /// <summary>
+    /// New in the header (D10): what the surface showing makes, as Ctrl+N does there. The folder list opens the name
+    /// box; a folder makes a note at the configured placement and edits it (B1, B5). Search, the Recycle Bin and the
+    /// welcome show neither, and the button is off there (<see cref="RefreshNewItem"/>).
+    /// </summary>
+    private void OnNewItemClick(object sender, RoutedEventArgs e)
+    {
+        if (NoteRoot.Visibility == Visibility.Visible)
+        {
+            CreateNoteInOpenFolder();
+        }
+        else if (PaneRoot.Visibility == Visibility.Visible)
+        {
+            OnNewFolderClick(sender, e);
+        }
+    }
+
+    /// <summary>The note stack's menu (New note, New note from clipboard) is the stack's alone: the folder list has none.</summary>
+    private void OnNewItemContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (NoteRoot.Visibility != Visibility.Visible)
+        {
+            args.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Shows the header's New button for the surface that is showing: its tooltip, accessible name and help text say
+    /// what it makes, and it is on only when that can be made now. Called whenever a surface or a state changes.
+    /// </summary>
+    private void RefreshNewItem()
+    {
+        bool stack = NoteRoot.Visibility == Visibility.Visible;
+        bool list = PaneRoot.Visibility == Visibility.Visible;
+
+        NewItemButton.IsEnabled = stack ? _noteState == NoteState.Loaded : list && _state == PaneState.Loaded;
+        ToolTipService.SetToolTip(NewItemButton, stack ? "New note (Ctrl+N)" : "New folder (Ctrl+N)");
+        AutomationProperties.SetName(NewItemButton, stack ? "New note" : "New folder");
+        AutomationProperties.SetHelpText(NewItemButton, stack ? "Right-click, or press Shift+F10, for New note from clipboard." : string.Empty);
     }
 
     /// <summary>
@@ -932,7 +978,7 @@ public sealed partial class MainWindow : Window
         bool interactive = _noteState == NoteState.Loaded;
 
         NoteList.IsEnabled = interactive;
-        NewNoteButton.IsEnabled = interactive;
+        RefreshNewItem();
         NoteListMenuButton.IsEnabled = interactive;
 
         NoteRetryButton.Visibility = _noteState == NoteState.Error
@@ -1737,29 +1783,66 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>The docked side the drawer is shaped for; <see langword="null"/> until docked.</summary>
+    /// <summary>The side the drawer is docked to; <see langword="null"/> until it is docked to one.</summary>
     private DockEdge? _shapedFor;
 
+    /// <summary>Dock is on (the stored setting): the drawer holds its screen edge and is flush. Set by <see cref="SetDock"/>.</summary>
+    private bool _flush;
+
+    /// <summary>The card's shape as last drawn, so a repeat of it is not drawn again.</summary>
+    private DrawerShape? _shaped;
+
+    private readonly DrawerShadow _shadow;
+
+    /// <summary>Dock was switched, so the card's inset changed: the placement puts the resize grip on the card again.</summary>
+    internal event EventHandler? DrawerShapeChanged;
+
+    /// <summary>The room between the window and the card, in DIPs: the resize grip sits on the card, not outside it.</summary>
+    internal double DrawerInset => _shaped?.Inset ?? 0;
+
     /// <summary>
-    /// Shapes the drawer for the side it is docked to (F2, #145): its inner corners rounded and a 1 px border on its
-    /// inner edge, top and bottom, all on the drawer itself so they slide with it. Square and borderless on the docked
-    /// side, flush with the screen.
+    /// Tells the drawer which side it is docked to (F2, #145): the Dock button's glyph, then the card's shape. Called
+    /// from the window's placement, every time its size or place changes.
     /// </summary>
     internal void ShapeDrawer(DockEdge edge)
     {
-        if (_shapedFor == edge)
+        _shapedFor = edge;
+        // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
+        DockGlyph.Glyph = edge == DockEdge.Right ? "\uE90D" : "\uE90C";
+        ApplyShape();
+    }
+
+    /// <summary>
+    /// Draws the card as <see cref="DrawerShape"/> says (D10, 2026-12-16), the one place that does: floating, inset from
+    /// the window on every side with four rounded corners, a rim and a shadow; docked (Dock on), flush with the
+    /// window, square, bare. The inset is a margin on the card and on its shadow's host, inside the window, so the
+    /// window's rectangle, the reserved strip and the slide are not touched. On the card itself, so all of it slides
+    /// with it. Switching Dock draws it at once.
+    /// </summary>
+    private void ApplyShape()
+    {
+        if (_shapedFor is null)
         {
             return;
         }
 
-        _shapedFor = edge;
-        double r = ((CornerRadius)Application.Current.Resources["RadiusMedium"]).TopLeft;
-        bool right = edge == DockEdge.Right;
-        // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
-        DockGlyph.Glyph = right ? "\uE90D" : "\uE90C";
-        DrawerEdge.BorderThickness = right ? new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1);
-        DrawerEdge.CornerRadius = right ? new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0);
-        Motion.ClipToInnerCorners(edge, r);
+        ResourceDictionary tokens = Application.Current.Resources;
+        DrawerShape shape = DrawerShape.For(_flush, ((Thickness)tokens["DrawerFloatInset"]).Left, ((CornerRadius)tokens["RadiusDrawerFloating"]).TopLeft);
+
+        if (_shaped == shape)
+        {
+            return;
+        }
+
+        _shaped = shape;
+        var inset = new Thickness(shape.Inset);
+        DrawerShadowHost.Margin = inset;
+        WorkspaceContent.Margin = inset;
+        DrawerEdge.BorderThickness = shape.Rim ? (Thickness)tokens["BorderThicknessSubtle"] : new Thickness(0);
+        DrawerEdge.CornerRadius = new CornerRadius(shape.Radius);
+        Motion.ClipToCorners(shape.Radius);
+        _shadow.Apply(shape.Shadow, shape.Radius);
+        Trace.WriteLine($"Noto.Drawer shape flush={_flush} inset={shape.Inset.ToString(CultureInfo.InvariantCulture)} radius={shape.Radius.ToString(CultureInfo.InvariantCulture)} shadow={shape.Shadow}");
     }
 
     /// <summary>
@@ -1924,6 +2007,11 @@ public sealed partial class MainWindow : Window
         {
             _settingDock = false;
         }
+
+        // Docked is flush, undocked floats (D10): drawn now, not at the next restart or the next move.
+        _flush = on;
+        ApplyShape();
+        DrawerShapeChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -2263,7 +2351,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetAutomationId(refusal, "MoveNewFolderNotice");
         AutomationProperties.SetLiveSetting(refusal, AutomationLiveSetting.Assertive);
         Accessible.SetAnnounces(refusal, true);
-        var move = new Button { Content = "Move", Style = (Style)resources["FolderPaneButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
+        var move = new Button { Content = "Move", Style = (Style)resources["SecondaryButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
         AutomationProperties.SetName(move, "Create folder and move the note");
         var body = new StackPanel { Spacing = (double)resources["SpaceS"] };
         body.Children.Add(name);
@@ -3223,8 +3311,8 @@ public sealed partial class MainWindow : Window
         }
 
         ResourceDictionary resources = Microsoft.UI.Xaml.Application.Current.Resources;
-        var cancel = new Button { Content = "Cancel", Style = (Style)resources["FolderPaneButtonStyle"] };
-        var delete = new Button { Content = "Delete", Style = (Style)resources["FolderPaneButtonStyle"] };
+        var cancel = new Button { Content = "Cancel", Style = (Style)resources["SecondaryButtonStyle"] };
+        var delete = new Button { Content = "Delete", Style = (Style)resources["SecondaryButtonStyle"] };
         AutomationProperties.SetName(cancel, "Cancel");
         AutomationProperties.SetName(delete, "Delete folder");
         var message = new TextBlock
@@ -3721,9 +3809,9 @@ public sealed partial class MainWindow : Window
 
     private void MoveFocusToList()
     {
-        // The list when there is one, the name box when there is not — only
-        // the target differs, so it is chosen rather than branched around.
-        Control destination = Folders.Count > 0 ? FolderList : FolderNameInput;
+        // The list when there is one; when there is not, the name box if it is open, else the empty state's New
+        // folder (D10): only the target differs, so it is chosen rather than branched around.
+        Control destination = Folders.Count > 0 ? FolderList : _creating ? FolderNameInput : EmptyNewFolderButton;
 
         _ = destination.Focus(FocusState.Programmatic);
     }

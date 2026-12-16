@@ -191,7 +191,27 @@ public sealed class DockModeGuardTests
     public void The_dock_glyph_is_dock_right_or_dock_left_by_the_edge()
     {
         // Segoe Fluent Icons DockRight U+E90D and DockLeft U+E90C, both also in Segoe MDL2 Assets.
-        Assert.Contains("DockGlyph.Glyph = right ? \"\\uE90D\" : \"\\uE90C\";", Code(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("DockGlyph.Glyph = edge == DockEdge.Right ? \"\\uE90D\" : \"\\uE90C\";", Code(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Switching_dock_draws_the_card_flush_or_floating_at_once_and_puts_the_resize_grip_on_it()
+    {
+        // D10: docked is flush (inset 0, square, bare), undocked floats. The stored setting reaches the card through
+        // SetDock, which both the launch and the setting's change call, so the look switches without a restart.
+        string main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+        string setDock = Body(main, "SetDock");
+        Assert.Matches(@"_flush = on;\s*ApplyShape\(\);\s*DrawerShapeChanged\?\.Invoke\(this, EventArgs\.Empty\);", setDock);
+
+        string app = Code(Path.Join(Windows, "App.xaml.cs"));
+        Assert.Matches(@"_coordinator\.SetDockMode\(preferences\.Dock\);\s*_main\?\.SetDock\(preferences\.Dock\);", app);
+        Assert.Contains("main.SetDock(preferences.Dock);", app, StringComparison.Ordinal);
+
+        // The resize grip is on the card: moved in by the card's inset, which is nothing when docked, so the placement
+        // runs again when the shape changes.
+        Assert.Contains("window.DrawerShapeChanged += (_, _) => Place();", app, StringComparison.Ordinal);
+        Assert.Contains("int inset = (int)Math.Round(window.DrawerInset * scale);", app, StringComparison.Ordinal);
+        Assert.Contains("internal double DrawerInset => _shaped?.Inset ?? 0;", main, StringComparison.Ordinal);
     }
 
     private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"^\s*//.*$", string.Empty, RegexOptions.Multiline);

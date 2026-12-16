@@ -1236,6 +1236,17 @@ settings guards; `Invoke-Settings.ps1` case 24 (a real click on the bar).
 
 ---
 
+## Amendment 2026-12-16: the card (owner decision D10)
+
+The window's rectangle, the docked placement, the reserved strip and the slide are unchanged. What changed is how the drawer
+is drawn inside the window. Not docked, the drawer is a floating card: a transparent inset of `DrawerFloatInset` (12 DIP) on
+every side, `RadiusDrawerFloating` (12) on all four corners, a 1 px translucent rim (`BorderRim`) and a composition drop
+shadow beside the card, not under its clip. Docked (Dock on), it is flush: inset 0, square, no border, no rim, no shadow.
+`DrawerShape.For` decides this in one place and `MainWindow.ApplyShape` draws it; switching Dock redraws it at once. This
+supersedes the owner's 2026-11-10 flush choice for the undocked drawer. High contrast keeps a WindowText rim and draws no
+shadow. The transparent inset belongs to the window, so a click on it activates Noto and does not hide it (hide follows the
+application losing activation); the resize grip is moved onto the card by the inset.
+
 ## Rationale
 
 Each decision follows the same pattern: the obvious implementation is either

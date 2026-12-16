@@ -137,7 +137,7 @@ public sealed class WelcomeGuardTests
         Assert.Equal(["WelcomeSkipButton", "WelcomeBackButton", "WelcomeNextButton"], buttons.Select(b => (string?)b.Attribute(X + "Name")));
         Assert.Equal(["0", "2", "3"], buttons.Select(b => (string?)b.Attribute("Grid.Column")));
         Assert.Equal(
-            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource FolderPaneButtonStyle}"],
+            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource SecondaryButtonStyle}"],
             buttons.Select(b => (string?)b.Attribute("Style")));
         Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Attribute("MaxWidth"));
         Assert.Equal("Center", (string?)Named("WelcomeLayout").Attribute("VerticalAlignment"));

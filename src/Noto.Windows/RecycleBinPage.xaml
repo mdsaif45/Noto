@@ -26,7 +26,7 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{StaticResource SpaceXS}">
             <Button
                 x:Name="BinBackButton"
-                Style="{StaticResource HeaderButtonStyle}"
+                Style="{StaticResource IconButtonStyle}"
                 Click="OnBackClick"
                 ToolTipService.ToolTip="Back to folders"
                 AutomationProperties.Name="Back to folders">
@@ -75,7 +75,7 @@
         <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="{StaticResource SpaceXS}">
             <Button
                 x:Name="BinRestoreButton"
-                Style="{StaticResource FolderPaneButtonStyle}"
+                Style="{StaticResource SecondaryButtonStyle}"
                 Content="Restore"
                 Click="OnRestoreClick"
                 ToolTipService.ToolTip="Restore (Enter)"
@@ -83,7 +83,7 @@
                 AutomationProperties.Name="Restore" />
             <Button
                 x:Name="BinPurgeButton"
-                Style="{StaticResource FolderPaneButtonStyle}"
+                Style="{StaticResource DestructiveButtonStyle}"
                 Content="Delete permanently"
                 Click="OnPurgeClick"
                 ToolTipService.ToolTip="Delete permanently (Delete)"
@@ -91,7 +91,7 @@
                 AutomationProperties.Name="Delete permanently" />
             <Button
                 x:Name="EmptyBinButton"
-                Style="{StaticResource FolderPaneButtonStyle}"
+                Style="{StaticResource DestructiveButtonStyle}"
                 Content="Empty"
                 Click="OnEmptyClick"
                 ToolTipService.ToolTip="Empty the Recycle Bin"

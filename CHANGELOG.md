@@ -12,6 +12,17 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- The drawer looks different. Not docked, it floats as a rounded card with a little room around it, a thin light rim
+  and a soft shadow; docked, it sits flush against the screen edge with square corners, no border and no shadow, and
+  switching Dock changes the look at once. New is now the first icon in the header (a new folder on the folder list, a
+  new note inside a folder, same Ctrl+N), and the + at the bottom is gone. The folder list has a large *Folders*
+  title, a Search field under it that opens Search, and, with no folders yet, a centred *No folders yet* with a
+  *New folder* button. The name box appears only when you ask for a new folder (D10).
+- Settings looks like Windows 11 Settings: every setting is its own card instead of one big box, grouped under short captions
+  (for example Startup, Opening notes and New notes on General), with larger page titles. Each switch says On or Off beside
+  it, and long descriptions wrap before they reach the control. The page list and the cards line up.
+- A selected row in the Settings page list and in the folder list shows one small blue marker on its left edge, the same
+  size everywhere, flush with the edge of the row; it stays visible when the row has keyboard focus.
 - Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
   is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
   hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
@@ -114,6 +125,16 @@ format or behavior. Breaking changes are always called out explicitly.
 - The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
   section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
   (ADR-024) (#343).
+- Noto's own blue is now the accent, in Light and Dark, instead of the Windows accent: a switch that is on, the selected
+  row's pill and a focused text field's border are blue even when the Windows accent is grey. A theme file that sets
+  `accent` still wins. Text fields and drop-downs have a visible outline, disabled text is easier to read in Light,
+  and buttons and drop-downs show a visible hover and pressed fill in Dark (they were the same grey as at rest). The
+  drawer's edge is drawn in a stronger colour. High Contrast still uses only your Windows colours.
+- A disabled button no longer grows a border (design system v2, colour and state ladder).
+- Buttons have roles: the Create folder button is filled with the accent, and Delete permanently, Empty and Remove (a theme) are
+  red, with their words still on them. Buttons are all 32 tall with rounder corners, and
+  hover and pressed now fade in over 83 ms. A selected header toggle (Keep Noto open) shows its icon in the accent colour, and a
+  disabled button keeps its shape and only dims its text (design system v2, button roles).
 
 ### Fixed
 

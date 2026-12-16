@@ -89,9 +89,9 @@ public sealed class AboutGuardTests
             Assert.Equal("{StaticResource SettingButtonStyle}", (string?)button.Attribute("Style"));
         }
 
-        // They follow the Welcome tour in the Help group, which is the last, so Tab reaches them after it.
-        XElement help = PageXaml.Descendants().Last(e => (string?)e.Attribute("Style") == "{StaticResource SettingsGroupStyle}");
-        var buttons = help.Descendants().Where(e => e.Name.LocalName == "Button").Select(e => (string?)e.Attribute(X + "Name"));
+        // They follow the Welcome tour on the About page, which is the last, so Tab reaches them after it.
+        XElement about = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "AboutPage");
+        var buttons = about.Descendants().Where(e => e.Name.LocalName == "Button").Select(e => (string?)e.Attribute(X + "Name"));
         Assert.Equal(["ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton"], buttons);
 
         // The version is read as text, and the result of copying is announced politely.

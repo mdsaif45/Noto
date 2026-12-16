@@ -58,7 +58,7 @@
                     <Button
                         x:Name="ToolbarBold"
                         Tag="Bold"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -70,7 +70,7 @@
                     <Button
                         x:Name="ToolbarItalic"
                         Tag="Italic"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -82,7 +82,7 @@
                     <Button
                         x:Name="ToolbarHighlight"
                         Tag="Highlight"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -93,7 +93,7 @@
                     <Button
                         x:Name="ToolbarStrikethrough"
                         Tag="Strikethrough"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -105,7 +105,7 @@
                     <Button
                         x:Name="ToolbarUnderline"
                         Tag="Underline"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -117,7 +117,7 @@
                     <Button
                         x:Name="ToolbarLink"
                         Tag="Link"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -129,7 +129,7 @@
                     <Button
                         x:Name="ToolbarCode"
                         Tag="Code"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -141,7 +141,7 @@
                     <Button
                         x:Name="ToolbarBullets"
                         Tag="Bullets"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"

@@ -4,9 +4,10 @@
 
     <!--
         The settings text and groups (Slice 1). In the Settings window (#386) each page
-        scrolls: a title, then sections, each a heading over a group of settings. The
-        page list on the left is the list-row template's (FolderRowStyle); the page
-        titles are SurfaceTitleStyle.
+        scrolls: a title, then groups, each a caption over a stack of cards, one card per
+        setting (design system v2, D16). The page list on the left is the list-row
+        template's (SettingsNavRowStyle over FolderRowStyle); the page titles are
+        SettingsPageTitleStyle.
 
         The controls inside are WinUI's own ToggleSwitch, ComboBox and Button,
         styled through the lightweight keys in Colors.xaml and Buttons.xaml, so
@@ -21,21 +22,40 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderRow.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- A section heading: body size at the emphasis weight (BodyStrong). -->
-    <Style x:Key="SettingsSectionHeaderStyle" TargetType="TextBlock">
+    <!-- A Settings page's title: 28/36 at the emphasis weight, as Windows 11 Settings sets its page title. Not the drawer's SurfaceTitleStyle. -->
+    <Style x:Key="SettingsPageTitleStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizePageTitle}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightPageTitle}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <!--
+        A group's caption: body size at the emphasis weight, over its cards. The margin puts 24 above it (the group
+        before it, or the page title) and 12 below it (the first card).
+    -->
+    <Style x:Key="SettingsGroupCaptionStyle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="Margin" Value="{StaticResource SettingsGroupCaptionMargin}" />
+    </Style>
+
+    <!-- A group of settings: a plain stack, no fill and no padding, one GapCard between its cards. Each setting is its own card. -->
+    <Style x:Key="SettingsCardGroupStyle" TargetType="StackPanel">
+        <Setter Property="Spacing" Value="{StaticResource GapCard}" />
     </Style>
 
     <!--
-        A group of settings: the input surface on the sidebar, a subtle border
-        and the Medium radius, so the group reads as one container whose rows
-        belong together.
+        The old group container, one card with a subtle border and the Medium radius holding many lines: kept for the
+        welcome page's lines, which are text, not settings. The Settings pages use SettingsCardGroupStyle.
     -->
     <Style x:Key="SettingsGroupStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />
@@ -46,29 +66,38 @@
     </Style>
 
     <!--
-        One setting: its name and description in the first column, its control
-        in the second, Auto, column, at the row's right edge. The columns are
-        the row's own (a style cannot set them); the spacing between them is
-        set here, once.
+        One setting, its own card (design system v2, D16): the card fill on the page, a subtle edge (the only edge in
+        high contrast), the Medium radius, and 16 by 12 of room. Its name and description are in the first column, its
+        control in the second, Auto, column, at the card's right edge. The columns are the row's own (a style cannot
+        set them); the spacing between them is set here, once.
     -->
     <Style x:Key="SettingRowStyle" TargetType="Grid">
+        <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="Padding" Value="{StaticResource SettingCardPadding}" />
         <Setter Property="ColumnSpacing" Value="{StaticResource SpaceM}" />
     </Style>
 
+    <!-- A page in the Settings list: a folder row (36 tall, the list-row template and its pill), 4 apart. -->
+    <Style x:Key="SettingsNavRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource FolderRowStyle}">
+        <Setter Property="Margin" Value="{StaticResource SettingsNavRowMargin}" />
+    </Style>
+
     <!--
-        A setting's switch, at the row's right edge like every other control.
-        No On/Off text: the row's name is the switch's accessible name, its
-        state is the track's, and the text would push the track off the edge.
-        As wide as its track (SettingSwitchWidth), so the track is the right
-        edge, as every other control's is.
+        A setting's switch, at the row's right edge like every other control,
+        with its state in words beside the track, On or Off (design system v2,
+        D15), as Windows 11 Settings shows it. The row's name is still the
+        switch's accessible name. The switch is as wide as its text and track,
+        so the track is the right edge, as every other control's is.
     -->
     <Style x:Key="SettingToggleSwitchStyle" TargetType="ToggleSwitch">
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Width" Value="{StaticResource SettingSwitchWidth}" />
-        <Setter Property="OnContent" Value="" />
-        <Setter Property="OffContent" Value="" />
+        <Setter Property="OnContent" Value="On" />
+        <Setter Property="OffContent" Value="Off" />
     </Style>
 
     <!--
@@ -86,8 +115,8 @@
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
     </Style>
 
-    <!-- A setting's button, rounded as its group is (#144). -->
-    <Style x:Key="SettingButtonStyle" TargetType="Button" BasedOn="{StaticResource FolderPaneButtonStyle}">
+    <!-- A setting's button, rounded as its group is (#144). To be replaced by the role names when the Settings page moves (V7). -->
+    <Style x:Key="SettingButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
     </Style>
 
@@ -103,6 +132,8 @@
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="MaxWidth" Value="{StaticResource SettingTextMaxWidth}" />
     </Style>
 
     <!-- What a setting does, under its name: secondary, caption size. -->
@@ -112,6 +143,8 @@
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="MaxWidth" Value="{StaticResource SettingTextMaxWidth}" />
     </Style>
 
 </ResourceDictionary>
