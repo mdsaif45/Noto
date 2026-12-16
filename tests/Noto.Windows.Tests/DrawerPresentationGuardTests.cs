@@ -36,7 +36,7 @@ public sealed class DrawerPresentationGuardTests
 
         DrawerShape floating = DrawerShape.For(docked: false, inset, radius);
         Assert.Equal(new DrawerShape(inset, radius, Rim: true, Shadow: true), floating);
-        Assert.Equal(12, inset);
+        Assert.Equal(8, inset);
         Assert.Equal(12, radius);
 
         // The inset is room for the shadow: the window's own edge does not cut it.
