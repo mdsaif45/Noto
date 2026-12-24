@@ -138,6 +138,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- A picture below or inside a code block (three backticks) is no longer deleted a week later. Noto took it for a picture no
+  note uses (#398).
 - An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
   card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
 - While a game runs in exclusive full-screen, Noto's New note, New note from clipboard and Search shortcuts, and a
