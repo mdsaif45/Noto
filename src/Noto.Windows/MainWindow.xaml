@@ -781,7 +781,7 @@
                                     -->
                                     <Button
                                         x:Name="CardExpandButton"
-                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Style="{StaticResource IconButtonStyle}"
                                         Click="OnExpandCardClick"
                                         ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
                                         AutomationProperties.Name="{x:Bind ExpandName, Mode=OneWay}">
