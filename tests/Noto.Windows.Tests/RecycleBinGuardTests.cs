@@ -32,11 +32,11 @@ public sealed class RecycleBinGuardTests
     }
 
     [Fact]
-    public void Escape_in_the_bin_follows_the_stored_behaviour_and_settings_returns_to_it()
+    public void Escape_in_the_bin_follows_the_stored_behaviour_and_the_welcome_opens_over_it()
     {
         Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.RecycleBin);", Body(Main, "OnRecycleBinKeyDown"), StringComparison.Ordinal);
         Assert.Matches(@"case EscapeAction\.LeaveRecycleBin:\s*CloseRecycleBin\(\);\s*return true;", Main);
-        Assert.Matches(@"UIElement from = WelcomeSurface is \{ \} welcome \? welcome\s*: RecycleBinSurface is \{ \} bin \? bin\s*:", Body(Main, "OpenSettings"));
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface is", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"));
     }
 
     [Fact]
@@ -94,6 +94,21 @@ public sealed class RecycleBinGuardTests
         Assert.Contains("Accessible.SetRowState(args.ItemContainer, item.Detail);", Page, StringComparison.Ordinal);
         Assert.Equal("Assertive", (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinNoticeText").Attribute("AutomationProperties.LiveSetting"));
         Assert.Equal("Recycle Bin", (string?)MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "RecycleBinButton").Attribute("AutomationProperties.Name"));
+    }
+
+    [Fact]
+    public void Restore_and_Delete_permanently_carry_their_keys_in_the_tooltip_and_as_accelerator_keys()
+    {
+        // shortcuts.md rule 5: Enter and Delete act on the focused entry (OnListPreviewKeyDown); the names stay for the harness.
+        XElement restore = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinRestoreButton");
+        XElement purge = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinPurgeButton");
+
+        Assert.Equal("Restore (Enter)", (string?)restore.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("Enter", (string?)restore.Attribute("AutomationProperties.AcceleratorKey"));
+        Assert.Equal("Restore", (string?)restore.Attribute("AutomationProperties.Name"));
+        Assert.Equal("Delete permanently (Delete)", (string?)purge.Attribute("ToolTipService.ToolTip"));
+        Assert.Equal("Delete", (string?)purge.Attribute("AutomationProperties.AcceleratorKey"));
+        Assert.Equal("Delete permanently", (string?)purge.Attribute("AutomationProperties.Name"));
     }
 
     private static string Code(string path) => Regex.Replace(File.ReadAllText(path), @"^\s*//.*$", string.Empty, RegexOptions.Multiline);

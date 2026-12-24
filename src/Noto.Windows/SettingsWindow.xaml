@@ -1,0 +1,18 @@
+<Window
+    x:Class="Noto.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Noto"
+    Title="Noto Settings">
+
+    <!--
+        Settings in its own window (#386, ADR-007 "The Settings window"): a normal window with Windows' own title bar, so
+        it is resizable, has the Noto icon and minimise and close, and is solid. Nothing of the drawer's frame is here:
+        no see-through backdrop, no Mica, no docking. The page fills it with a solid token background, so the user's
+        theme, set on the page (App.ApplyTheme), paints every pixel, in Light, Dark and High Contrast.
+
+        The title is "Noto Settings" and must never be exactly "Noto": the validation harness picks the drawer by that
+        exact title.
+    -->
+    <local:SettingsPage x:Name="SettingsContent" />
+</Window>

@@ -52,7 +52,7 @@ and behaves consistently in Light, Dark and High Contrast.
 | Step | Delivers | Parity rows |
 | ---- | -------- | ----------- |
 | 1.1 Interaction foundation | Type ramp and spacing scale beyond body/caption; control states (rest, hover, pressed, focused, disabled, selected) for buttons, list rows and inputs; a visible focus treatment; motion tokens that respect *Show animations* off; context-menu and flyout styling; the window backdrop decided; the Light and High Contrast review the three surfaces still lack | F1 (manual review half) |
-| 1.2 Settings surface | A settings page reached from the tray menu and `Ctrl+,`: side, launch at login, close on outside click, single-click opening, Light/Dark/System, the show/hide hotkey on/off and rebinding, Escape behaviour, reveal the data folder | J3/A2, J4/A16, J5/A13, J7/C4, J21/F1, J25 (show/hide only)/G50/A7, J26/G51/A12, J36 |
+| 1.2 Settings surface | A settings page (a window of its own since #386, built, not runtime-validated) reached from the header, the tray menu and `Ctrl+,`: side, launch at login, close on outside click, single-click opening, Light/Dark/System, the show/hide hotkey on/off and rebinding, Escape behaviour, reveal the data folder | J3/A2, J4/A16, J5/A13, J7/C4, J21/F1, J25 (show/hide only)/G50/A7, J26/G51/A12, J36 |
 | 1.3 Motion | Slide in and out from the docked edge, inside the performance budget; none when animations are off | A20 |
 | 1.4 Activation surfaces | The Open Bar (an edge handle) and Hot Side (hover), each independently disableable, including all at once | A3, A4, J1, J2 |
 

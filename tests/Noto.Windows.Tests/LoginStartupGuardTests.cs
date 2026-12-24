@@ -63,7 +63,11 @@ public sealed class LoginStartupGuardTests
 
         // F2 (#145): a start is activated, then kept off the screen until it is drawn; a login start does neither.
         Assert.Matches(@"if \(!login\)\s*\{\s*_window\.Activate\(\);\s*PresentWhenDrawn\(main\);\s*\}", launch);
-        Assert.Equal(1, Regex.Count(Code(App), @"\.Activate\(\)"));
+        Assert.Equal(1, Regex.Count(Code(App), @"\b_window\.Activate\(\)"));
+
+        // The Settings window (#386) is made only when it is opened, never at start: its two activations are the open's.
+        Assert.Equal(2, Regex.Count(Body(App, "OpenSettingsWindow"), @"\.Activate\(\)"));
+        Assert.DoesNotContain("new SettingsWindow(", launch, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -100,15 +104,18 @@ public sealed class LoginStartupGuardTests
     }
 
     [Fact]
-    public void The_tray_choice_flips_from_the_state_windows_has_now()
+    public void The_settings_choice_flips_from_the_state_windows_has_now_and_the_tray_no_longer_offers_it()
     {
-        string toggle = Code(Body(App, "ToggleLoginStartup"));
+        string toggle = Code(Body(App, "SetLoginStartup"));
 
         Assert.True(Index(toggle, "_login.State()") < Index(toggle, "_login.Enable()"));
-        Assert.Matches(@"LoginStartupState\.Off => _login\.Enable\(\)", toggle);
-        Assert.Matches(@"LoginStartupState\.On => _login\.Disable\(\)", toggle);
+        Assert.Matches(@"\(LoginStartupState\.Off, true\) => _login\.Enable\(\)", toggle);
+        Assert.Matches(@"\(LoginStartupState\.On, false\) => _login\.Disable\(\)", toggle);
         Assert.Matches(@"_ => before", toggle);
-        Assert.Contains("LoginStartupRow.For(_login?.State()", Body(App, "OnTrayMenuRequested"), StringComparison.Ordinal);
+
+        // The tray menu left Start Noto with Windows to Settings (2026-12-15).
+        Assert.DoesNotContain("LoginStartupRow", Body(App, "OnTrayMenuRequested"), StringComparison.Ordinal);
+        Assert.DoesNotContain("ToggleLoginStartup", App, StringComparison.Ordinal);
     }
 
     [Fact]

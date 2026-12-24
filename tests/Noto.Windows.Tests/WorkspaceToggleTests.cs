@@ -24,6 +24,44 @@ public sealed class WorkspaceToggleTests
     }
 
     [Theory]
+    [InlineData(WorkspacePresence.Hidden, WorkspaceAction.Show)]
+    [InlineData(WorkspacePresence.Minimized, WorkspaceAction.Restore)]
+    [InlineData(WorkspacePresence.Background, WorkspaceAction.Hide)]
+    [InlineData(WorkspacePresence.Foreground, WorkspaceAction.Hide)]
+    public void With_the_Settings_window_in_front_the_toggle_hides_the_drawer_behind_it(WorkspacePresence presence, WorkspaceAction expected)
+    {
+        // #386: Noto is in front when its Settings window is, so a shown drawer behind it is hidden, as from in front.
+        Assert.Equal(expected, WorkspaceToggle.Decide(WorkspaceRequest.Toggle, presence, After(Ready + 500) with { CompanionInFront = true }));
+    }
+
+    [Fact]
+    public void The_Settings_window_in_front_changes_nothing_but_the_toggle_on_a_shown_drawer_behind_it()
+    {
+        ActivationContext companion = After(Ready + 500) with { CompanionInFront = true };
+
+        // A launch still brings the drawer forward and never hides it; a press during startup never hides.
+        Assert.Equal(WorkspaceAction.Focus, WorkspaceToggle.Decide(WorkspaceRequest.Launch, WorkspacePresence.Background, companion));
+        Assert.Equal(WorkspaceAction.Focus, WorkspaceToggle.Decide(WorkspaceRequest.Toggle, WorkspacePresence.Background, After(Ready - 300) with { CompanionInFront = true }));
+
+        // Dismissing hides a shown drawer wherever the foreground is, and a deactivation still needs its own conditions.
+        Assert.Equal(WorkspaceAction.Hide, WorkspaceToggle.Decide(WorkspaceRequest.Dismiss, WorkspacePresence.Background, companion));
+        Assert.Equal(WorkspaceAction.None, WorkspaceToggle.Decide(WorkspaceRequest.Deactivated, WorkspacePresence.Background, companion));
+    }
+
+    [Theory]
+    [InlineData(WorkspacePresence.Hidden, false, false)]
+    [InlineData(WorkspacePresence.Minimized, false, false)]
+    [InlineData(WorkspacePresence.Background, false, false)]
+    [InlineData(WorkspacePresence.Foreground, false, true)]
+    [InlineData(WorkspacePresence.Hidden, true, true)]
+    [InlineData(WorkspacePresence.Background, true, true)]
+    [InlineData(WorkspacePresence.Foreground, true, true)]
+    public void Noto_is_in_front_when_the_drawer_or_the_Settings_window_is(WorkspacePresence drawer, bool settings, bool expected)
+    {
+        Assert.Equal(expected, WorkspaceToggle.NotoInFront(drawer, settings));
+    }
+
+    [Theory]
     [InlineData(WorkspacePresence.Hidden)]
     [InlineData(WorkspacePresence.Minimized)]
     [InlineData(WorkspacePresence.Background)]
@@ -45,6 +83,34 @@ public sealed class WorkspaceToggleTests
     public void A_press_made_during_startup_shows_but_never_hides(WorkspacePresence presence, WorkspaceAction expected)
     {
         Assert.Equal(expected, WorkspaceToggle.Decide(WorkspaceRequest.Toggle, presence, After(Ready - 300)));
+    }
+
+    [Fact]
+    public void Dropped_is_the_coordinators_word_for_a_show_it_held_back_and_never_what_the_rules_decide()
+    {
+        // #304: a show dropped over an exclusive full-screen application (ADR-007) is told apart from None, which a
+        // launch on a window already in front also gets, and where a caller's work still runs. The rules never say it.
+        ActivationContext[] contexts =
+        [
+            After(Ready + 500),
+            After(Ready - 300),
+            After(Ready + 500) with { Hiding = true },
+            After(Ready + 500) with { GenerationCurrent = true, ActivationLanded = true },
+        ];
+
+        foreach (WorkspaceRequest request in Enum.GetValues<WorkspaceRequest>())
+        {
+            foreach (WorkspacePresence presence in Enum.GetValues<WorkspacePresence>())
+            {
+                foreach (ActivationContext context in contexts)
+                {
+                    Assert.NotEqual(WorkspaceAction.Dropped, WorkspaceToggle.Decide(request, presence, context));
+                }
+            }
+        }
+
+        Assert.Equal(WorkspaceAction.None, WorkspaceToggle.Decide(WorkspaceRequest.Launch, WorkspacePresence.Foreground, After(Ready + 500)));
+        Assert.False(WorkspaceToggle.BringsForward(WorkspaceAction.Dropped));
     }
 
     [Fact]

@@ -38,7 +38,7 @@ folders  ──enter──▶  note stack (cards, edited in place)
    └────── Back / Esc ──────┘
 ```
 
-- The folder surface is unchanged in kind: a list of folders, pinned first, with the Recycle Bin and Settings beside it.
+- The folder surface is unchanged in kind: a list of folders, pinned first, with the Recycle Bin and Settings beside it. (Settings has been a window of its own since #386, ADR-007; the header button still reaches it.)
 - The **note stack** replaces both the note list and the editor surface; `EditorRoot` is retired in P1.3, the card-stack surface (implementation plan §1.0).
 - The domain does not change. A card is a *presentation* of a `Note` (ADR-009): no presentation state is stored on the note except state the domain already owns (`IsFolded`, `IsPinned`, `ColorKey`, `SortOrder`).
 

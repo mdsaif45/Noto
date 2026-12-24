@@ -389,13 +389,14 @@ public sealed class NoteStackGuardTests
     [Fact]
     public void The_list_bar_has_a_named_menu_of_fold_all_and_unfold_all_with_their_keys_offered_only_when_they_apply()
     {
-        // B13, B18 (#190): a "More" button between the count and New note, so the tab order is the list, the menu, New note.
+        // B13, B18 (#190): a "More" button after the count, in the list's bar. New note is New in the header since D10, so the
+        // bar has no + button: the tab order is the header's New first, then the list, then this menu.
         XElement button = Named(MainXaml.Root!, "NoteListMenuButton");
         Assert.Equal("More", (string?)button.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnNoteListMenuClick", (string?)button.Attribute("Click"));
         Assert.Null(button.Attribute("IsTabStop"));
         Assert.Equal(
-            ["NoteCountText", "NoteListMenuButton", "NewNoteButton"],
+            ["NoteCountText", "NoteListMenuButton"],
             button.Parent!.Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
         Assert.Contains("NoteListMenuButton.IsEnabled = interactive;", Body(Main, "ApplyNoteState"), StringComparison.Ordinal);
 

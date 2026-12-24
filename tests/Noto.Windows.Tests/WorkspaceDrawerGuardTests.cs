@@ -163,12 +163,14 @@ public sealed partial class WorkspaceDrawerGuardTests
     public void Every_hide_saves_first()
     {
         // Slice 1.3: the save is HideTransition's gate (Begin, and Complete for text typed while the content left;
-        // both tested in HideTransitionTests). Every AppWindow.Hide() is in a HideNow branch, which only a save reaches.
+        // both tested in HideTransitionTests). Every hide is in a HideNow branch, which only a save reaches.
         string hide = Body(Coordinator, "Hide");
 
-        Assert.True(Index(hide, "_hide.Begin(saveBeforeHide, motion.Enabled)") < Index(hide, "AppWindow.Hide()"));
+        Assert.True(Index(hide, "_hide.Begin(saveBeforeHide, motion.Enabled)") < Index(hide, "HideWindow()"));
         Assert.Contains("_hide.Complete(generation, saveBeforeHide)", Body(Coordinator, "OnExitCompleted"), StringComparison.Ordinal);
-        Assert.Equal(Regex.Count(Coordinator, @"AppWindow\.Hide\(\)"), Regex.Count(Coordinator, @"case HideStep\.HideNow:\s*window\.AppWindow\.Hide\(\);"));
+        // The one AppWindow.Hide() is in HideWindow(), which every HideNow branch calls (and gives the Dock strip back, #203).
+        Assert.Equal(1, Regex.Count(Coordinator, @"AppWindow\.Hide\(\)"));
+        Assert.Equal(Regex.Count(Coordinator, @"HideWindow\(\);"), Regex.Count(Coordinator, @"case HideStep\.HideNow:\s*HideWindow\(\);"));
     }
 
     [Fact]
@@ -216,18 +218,24 @@ public sealed partial class WorkspaceDrawerGuardTests
     }
 
     [Fact]
-    public void The_header_has_a_search_button_and_the_foot_a_new_folder_button_that_opens_the_hidden_name_box()
+    public void The_header_has_a_search_button_and_the_name_box_is_hidden_until_new_asks_for_it()
     {
         // F5 (#148): a search button beside Settings and Pin, opening Search through the one path Ctrl+F uses.
         int search = Index(MainXaml, "x:Name=\"SearchButton\"");
         Assert.True(search < Index(MainXaml, "x:Name=\"SettingsButton\"") && search < Index(MainXaml, "x:Name=\"PinToggle\""));
+        // #203: Dock follows the pin.
+        Assert.True(Index(MainXaml, "x:Name=\"PinToggle\"") < Index(MainXaml, "x:Name=\"DockToggle\""));
         Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<Button\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
         Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
 
-        // The name box no longer takes the top row all the time: collapsed unless there are no folders, it was asked
-        // for (+, Ctrl+N, the menu's New folder all go through FocusInput) or it holds a name.
+        // The name box is not on the landing until it is asked for (D10): collapsed unless it was asked for (New in the
+        // header, Ctrl+N, the menu's New folder and the empty state's New folder all go through FocusInput) or it holds a
+        // name. No folders no longer opens it: the empty state does.
         Assert.Matches(@"<Grid x:Name=""CreateRow""[^>]*Visibility=""Collapsed""", MainXaml);
-        Assert.Matches(@"CreateRow\.Visibility = _creating \|\| IsEmpty \|\| FolderNameInput\.Text\.Length > 0 \? Visibility\.Visible : Visibility\.Collapsed;", Main);
+        string update = Body(Main, "UpdateCreateRow");
+        Assert.Contains("bool open = _creating || FolderNameInput.Text.Length > 0;", update, StringComparison.Ordinal);
+        Assert.Contains("CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;", update, StringComparison.Ordinal);
+        Assert.DoesNotContain("CreateRow.Visibility = _creating || IsEmpty", Main, StringComparison.Ordinal);
         Assert.Matches(@"private void FocusInput\(\)\s*\{\s*_creating = true;\s*UpdateCreateRow\(\);", Main);
         Assert.Contains("FocusInput();", Body(Main, "OnNewFolderClick"), StringComparison.Ordinal);
         Assert.Contains("FocusInput();", Body(Main, "OnCreateAccelerator"), StringComparison.Ordinal);
