@@ -144,6 +144,11 @@ public sealed partial class SettingsPage
         {
             result = "Cancelled. Nothing was changed.";
         }
+        catch (PortabilityBusyException)
+        {
+            ShowNotice(DataPortability.BusyNotice);
+            result = string.Empty;
+        }
         catch (PortabilityException)
         {
             ShowNotice("That couldn't be done. Nothing was changed. Check that the place you chose can be written to and has room.");
