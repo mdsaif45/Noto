@@ -24,7 +24,7 @@
     10  Tab and Shift+Tab: out of the editor and back, the text intact
     11  Ctrl+Alt+Backspace in the editor: binned; focus stays in the stack
     12  Shift+F10 on a card: the card menu, with Move up and Move down between Mode and Move to top; Escape closes it
-    13  Ctrl+, from the editor, then Escape: back in the editor with its unsaved text
+    13  Ctrl+, from the editor opens the Settings window (#386) beside it, the editor untouched; Escape closes the window: the editor has its unsaved text and the focus
     14  Ctrl+W while editing: saved, hidden; shown again: still editing that card
     15  Back while editing: saved; the folder list, focus on the folder
     16  the folder list still works: Shift+F10 (Open, Rename, Copy link, Duplicate, New folder, Pin, Move up, Move down,
@@ -101,7 +101,8 @@
 
     60  #326: a 40-line note being edited has an editor about 10 lines tall (within a line), shows line 1 and not line 40,
         has its caret line in view at the end of the text, and its card has no scroll bar element; the mouse wheel over the
-        editor scrolls the stack and not the note; typing at the last line keeps the caret in view; the card bar's Show
+        editor scrolls the note (its visible top line moves, the stack's offset does not) and, at the note's end, the stack;
+        typing at the last line keeps the caret in view; the card bar's Show
         full note makes the editor taller (the button becomes Show 10 lines) and Show 10 lines returns it with the caret in
         view; a note that becomes shorter than 10 lines has no button and is collapsed again when it grows; a one-line note
         offers no button when edited again
@@ -150,8 +151,17 @@ function Sql($Data, [string] $Text, [hashtable] $Parameters = @{}, [switch] $Sca
 function ActiveCount { [int](Sql $script:data 'SELECT COUNT(*) FROM Notes WHERE FolderId = $f AND DeletedAt IS NULL' @{ '$f' = $FolderId } -Scalar) }
 function Stored([string] $Id) { [string](Sql $script:data 'SELECT Content FROM Notes WHERE Id = $n' @{ '$n' = $Id } -Scalar) }
 
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
 function By-Id([string] $Id) {
-    $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id))
+    <# Under the drawer's window, else under the Settings window when it is open. #>
+    $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
 }
 function Visible-Id([string] $Id) { $e = By-Id $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
 function Find-ById([string] $Id, [int] $Seconds = 10) {
@@ -181,7 +191,8 @@ function Focused { $f = $AE::FocusedElement; "$($f.Current.ControlType.Programma
 function Title { (Find-ById 'NoteFolderTitle').Current.Name }
 function Notice { $e = By-Id 'NoteNoticeText'; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
 function Send-ToNoto([int[]] $Mods, [int] $Key) {
-    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
+    $front = [NotoVal.Win32]::GetForegroundWindow()
+    if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds 900
@@ -427,8 +438,11 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Set-EditorText 'Unsaved across settings'
     Send-ToNoto @(0x11) 0xBC
     $settings = Visible-Id 'SettingsRoot'
+    $stayed = (Editors).Count -eq 1 -and (Editor-Value) -eq 'Unsaved across settings'   # #386: the drawer is untouched while Settings is open
     Send-ToNoto @() 0x1B
-    Add-Result $run '13 Ctrl+, from the editor; Escape returns to it with its text' ($settings -and (Editor-Value) -eq 'Unsaved across settings' -and (Focused) -match 'id=NoteEditor') "settings=$settings value=$(Editor-Value) focus=$(Focused)"
+    $closed = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $closed) { $closed = (Settings-Hwnd) -eq [IntPtr]::Zero; Start-Sleep -Milliseconds 100 }
+    $deadline = (Get-Date).AddSeconds(3); while ((Get-Date) -lt $deadline -and [NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { Start-Sleep -Milliseconds 100 }
+    Add-Result $run '13 Ctrl+, from the editor opens the Settings window beside it, the editor untouched; Escape closes the window, and the editor has its text and the focus' ($settings -and $stayed -and $closed -and (Editor-Value) -eq 'Unsaved across settings' -and (Focused) -match 'id=NoteEditor') "settings=$settings untouched=$stayed closed=$closed value=$(Editor-Value) focus=$(Focused)"
 
     # 14 - Ctrl+W saves and hides; shown again, still editing
     $editing = (Get-RowTitle (Cards)[0].Current.Name)
@@ -1043,7 +1057,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Enter-Folder
 
     # 60 - #326: the card being edited is 10 lines tall with no scroll bar inside it; the caret keeps its line in view;
-    # the mouse wheel over it scrolls the stack; Show full note / Show 10 lines
+    # the mouse wheel over it scrolls the note, then the stack at the note's end; Show full note / Show 10 lines
     $TP60 = [System.Windows.Automation.TextPattern]
     $lines60 = (1..40 | ForEach-Object { 'L{0:D2}' -f $_ }) -join "`n"
     function Editor60 { Editors | Select-Object -First 1 }
@@ -1072,23 +1086,37 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $bars60 = if ($item60) { @($item60.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ScrollBar))).Count } else { -1 }
     Add-Result $run '60 a 40-line note being edited: the editor is about 10 lines tall (within a line), shows line 1 and not line 40, its caret line is in view at the end of the text, and the card has no scroll bar element' ($endInView -and $tenLines -and $topInView -and $lastHidden -and $bars60 -eq 0) "line pitch=$([int]$pitch60) editor height=$([int]$height60) caret line in view at end=$endInView top in view=$topInView last hidden=$lastHidden scroll bars in the card=$bars60"
 
-    # the wheel over the note moves the stack, not the note: with the note scrolled to its end, the last line is at the same
-    # place in the editor before and after (the stack moves it up, so the bottom row is the one that stays on screen)
-    Send-ToNoto @(0x11) 0x23   # Ctrl+End
-    $last60 = Line60 'L40'
+    # the wheel over the editor scrolls the NOTE first: from its top (Ctrl+Home) a few notches down move the editor's visible
+    # top line (L01 leaves the view, a later line is shown) and leave the stack's scroll offset where it was
     $list60 = (Find-ById 'NoteList').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
     $editorBox = (Editor60).Current.BoundingRectangle
     $over = @([int]($editorBox.X + $editorBox.Width / 2), [int]($editorBox.Y + $editorBox.Height / 2))
-    $offsetBefore = $last60.Y - $editorBox.Y
+    Send-ToNoto @(0x11) 0x24   # Ctrl+Home
+    Start-Sleep -Milliseconds 400
+    $topBefore = InView60 (Line60 'L01')
     $listBefore = $list60.Current.VerticalScrollPercent
     Fence $over[0] $over[1]
     [void][NotoVal.Win32]::SetCursorPos($over[0], $over[1]); Start-Sleep -Milliseconds 200
     foreach ($notch in 1..3) { [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 250 }
     Start-Sleep -Milliseconds 600
     $listAfter = $list60.Current.VerticalScrollPercent
+    $topGone = -not (InView60 (Line60 'L01'))
+    $laterShown = InView60 (Line60 'L12')
+    Add-Result $run '60 the mouse wheel over the editor scrolls the note: its visible top line moves and the stack does not' ($topBefore -and $topGone -and $laterShown -and [Math]::Abs($listAfter - $listBefore) -lt 0.001) "L01 in view before=$topBefore L01 gone after=$topGone L12 shown=$laterShown stack scroll=$([Math]::Round($listBefore, 3))->$([Math]::Round($listAfter, 3))"
+
+    # at the note's end a further wheel moves the stack (chaining): with the note scrolled to its end, the stack's offset changes
+    # and the note's last line stays at the same place in the editor box
+    Send-ToNoto @(0x11) 0x23   # Ctrl+End
+    Start-Sleep -Milliseconds 400
+    $last60 = Line60 'L40'
+    $offsetBefore = $last60.Y - (Editor60).Current.BoundingRectangle.Y
+    $listBefore = $list60.Current.VerticalScrollPercent
+    foreach ($notch in 1..3) { [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 250 }
+    Start-Sleep -Milliseconds 600
+    $listAfter = $list60.Current.VerticalScrollPercent
     $lastAfter = Line60 'L40'
     $noteKept = $last60 -and $lastAfter -and [Math]::Abs(($lastAfter.Y - (Editor60).Current.BoundingRectangle.Y) - $offsetBefore) -le 1
-    Add-Result $run '60 the mouse wheel over the editor scrolls the stack and not the note' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 2))->$([Math]::Round($listAfter, 2)) note kept its lines=$noteKept"
+    Add-Result $run '60 at the end of the note a further wheel over the editor scrolls the stack' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 3))->$([Math]::Round($listAfter, 3)) note kept its lines=$noteKept"
 
     # typing at the last line keeps the caret visible
     Send-ToNoto @(0x11) 0x23   # Ctrl+End

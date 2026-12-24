@@ -321,9 +321,10 @@ So §4's "it grows with its text inside the card; the stack scrolls" changes to:
 
 > **Amended 2026-12-02 (#326):** the cap is no longer the stack's height but **10 lines of the note's own text**, and the card
 > has an expand / collapse button on its bar for the note at full length (ADR-016 §2). A note longer than 10 lines is still
-> scrolled by RichEdit's own scroller inside the card, but only by the caret: the scroller has no bar and no scrolling of the
-> user's own, so a wheel, touch or pen over a note moves the page (no nested scrolling), and the host moves the scroller
-> itself to keep the caret's line in view (`NoteEditorHost.Height.cs`). The overlays follow the scroll by one shift as before.
+> scrolled by RichEdit's own scroller inside the card, which has no bar: the host moves it to keep the caret's line in view
+> and for the mouse wheel, which scrolls the note while it can scroll that way and then the page (no nested bar; touch and
+> pen pans over a note move the page); the scroller takes no scrolling of its own so exactly one thing moves per wheel
+> notch (`NoteEditorHost.Height.cs`). The overlays follow the scroll by one shift as before.
 > The measurements above stand for the expanded view, which is as tall as the note, so it is as slow per keystroke as the
 > card was before the cap; the stack's `KeepScrollOffset` is kept for the same reason.
 

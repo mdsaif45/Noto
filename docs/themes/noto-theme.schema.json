@@ -113,7 +113,7 @@
           "$ref": "#/$defs/colour"
         },
         "accent": {
-          "description": "Selection: the selected row's pill and the edited card's edge. Opaque. Not set, it is the Windows accent.",
+          "description": "Selection: the selected row's pill, the edited card's edge, a focused field's border, and the fill behind a primary action and an on switch. Opaque. Not set, it is Noto's own blue.",
           "$ref": "#/$defs/colour"
         },
         "border": {

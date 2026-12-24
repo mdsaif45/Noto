@@ -17,6 +17,7 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!--
@@ -55,8 +56,9 @@
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <!--
-            No scroll bar and no scrolling of the user's own inside a note (#326): the page is the only thing that scrolls,
-            so the wheel, touch and pen over a note move the list. The caret still moves the text (NoteEditorHost).
+            No scroll bar inside a note (#326): the page's is the only one. The scroller takes no scrolling of its own under
+            the user's hand (touch and pen pans go on to the list); NoteEditorHost moves it by the caret and by the mouse
+            wheel, which scrolls the note while it can and then the list.
         -->
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
         <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled" />
@@ -98,16 +100,41 @@
     </Style>
 
     <!--
-        The application's name at the head of the window, where Windows puts a title: quiet chrome, caption size and
-        the secondary colour, so the surface title below it is the first thing read.
+        The landing's title (D10): the folder list's name, large, where the reference drawer puts its own. 22 on a 28 line,
+        semibold, in the primary colour: the first thing read. A surface's own heading (SurfaceTitleStyle) stays 20.
     -->
-    <Style x:Key="AppTitleStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+    <Style x:Key="LandingTitleStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightTitle}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!--
+        The empty state's title (D10): what is missing, quietly. Body size, semibold, the secondary colour (not the disabled
+        one: it must still read), centred over its action.
+    -->
+    <Style x:Key="EmptyStateTitleStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!--
+        The landing's search field (D10): a Secondary button, so its states are the button family's (the control fill, its
+        hover and press steps, the focus ring, high contrast), laid out as a field: full width, its magnifier and the word
+        Search at the left. It is not a box: it opens the Search surface, whose own box takes the typing.
+    -->
+    <Style x:Key="SearchFieldButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
     </Style>
 
     <Style x:Key="FolderPaneGuidanceStyle" TargetType="TextBlock">

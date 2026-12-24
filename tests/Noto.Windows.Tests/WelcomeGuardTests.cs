@@ -7,7 +7,7 @@ namespace Noto.Windows.Tests;
 /// <summary>
 /// The welcome's wiring (ADR-021), held by the build: decided once at startup from the database's creation and a
 /// restore, before the window; opened after the first folder load; ended only by Get started, Skip or Escape, which the
-/// composition root records and nothing else does; one surface like Settings, named for a screen reader, with one
+/// composition root records and nothing else does; one surface like the Recycle Bin, named for a screen reader, with one
 /// filled action. What it does on a running build is Invoke-Welcome.ps1's.
 /// </summary>
 public sealed class WelcomeGuardTests
@@ -57,33 +57,34 @@ public sealed class WelcomeGuardTests
     }
 
     [Fact]
-    public void It_opens_after_the_first_folder_load_and_from_Settings_Help()
+    public void It_opens_after_the_first_folder_load_and_from_Settings_About_in_the_drawer()
     {
         // Opening the last folder (#193) comes between: a new workspace, the only one with a welcome, has no last folder.
         Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", Body(Main, "OnPaneFirstLoaded"));
         Assert.Matches(@"if \(WelcomeAtStart\)\s*\{\s*WelcomeAtStart = false;\s*OpenWelcome\(\);", Body(Welcome, "OpenWelcomeAtStart"));
-        Assert.Contains("page.WelcomeRequested += OnSettingsWelcomeRequested;", Body(Main, "OpenSettings"), StringComparison.Ordinal);
-        Assert.Contains("page.WelcomeRequested -= OnSettingsWelcomeRequested;", Body(Main, "CloseSettings"), StringComparison.Ordinal);
-        Assert.Contains("=> OpenWelcome();", Welcome, StringComparison.Ordinal);
+        // Settings is a window of its own (#386, ADR-021): its Show tour shows the drawer and opens the tour there; Settings
+        // stays open, and nothing returns to it.
+        Assert.Contains("window.Page.WelcomeRequested += (_, _) => ShowWelcomeInDrawer();", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
+        Assert.Matches(@"if \(ActivateFromTray\(Environment\.TickCount, ""welcome""\) != WorkspaceAction\.Dropped\)\s*\{\s*_main\?\.OpenWelcome\(\);", Body(App, "ShowWelcomeInDrawer"));
+        Assert.DoesNotContain("Settings", Welcome.Replace("Settings > About", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
 
-        // Help's Show tour asks for the welcome, and nothing else does.
+        // About's Show tour asks for the welcome, and nothing else does.
         string settings = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));
         Assert.Contains("private void OnShowWelcomeClick(object sender, RoutedEventArgs e) => WelcomeRequested?.Invoke(this, EventArgs.Empty);", settings, StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(settings, @"WelcomeRequested\?\.Invoke"));
         XElement show = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml")).Descendants().Single(e => (string?)e.Attribute(X + "Name") == "ShowWelcomeButton");
         Assert.Equal("OnShowWelcomeClick", (string?)show.Attribute("Click"));
 
-        // Focus comes back where it belongs when what it was on is gone: the welcome's primary action under Settings,
-        // Help's Show tour under the welcome.
-        Assert.Matches(@": back == NoteRoot \? NoteList\s*: back is WelcomePage welcome \? welcome\.PrimaryButton\s*: FolderList;", Body(Main, "CloseSettings"));
-        Assert.Matches(@": back == NoteRoot \? NoteList\s*: back is SettingsPage settings \? settings\.HelpButton\s*: Folders\.Count > 0 \? FolderList\s*: FolderNameInput;", Body(Welcome, "CloseWelcome"));
-        Assert.Contains("internal Control HelpButton => ShowWelcomeButton;", settings, StringComparison.Ordinal);
+        // Focus comes back where it belongs when what it was on is gone: the note list, the folder list, or the name box
+        // of an empty workspace. There is no Settings surface to return to.
+        Assert.Matches(@": back == NoteRoot \? NoteList\s*: Folders\.Count > 0 \? FolderList\s*: FolderNameInput;", Body(Welcome, "CloseWelcome"));
+        Assert.DoesNotContain("HelpButton", settings, StringComparison.Ordinal);
         Assert.Contains("internal Control PrimaryButton => WelcomeNextButton;", Page, StringComparison.Ordinal);
 
-        // One surface at a time, like Settings: created on open, removed on close; Search never covers it.
+        // One surface at a time: created on open, removed on close; Search never covers it.
         string open = Body(Welcome, "OpenWelcome");
-        Assert.Matches(@"if \(WelcomeSurface is \{ \} open\)\s*\{\s*CloseSettings\(\);\s*open\.FocusPrimary\(\);\s*return;", open);
-        Assert.Matches(@"UIElement from = SettingsSurface is \{ \} settings \? settings\s*: RecycleBinSurface", open);
+        Assert.Matches(@"if \(WelcomeSurface is \{ \} open\)\s*\{\s*open\.FocusPrimary\(\);\s*return;", open);
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface", open);
         Assert.Contains("((Panel)page.Parent).Children.Remove(page);", Body(Welcome, "CloseWelcome"), StringComparison.Ordinal);
         Assert.Contains("WelcomeSurface is not null)", Body(Code(Path.Join(Windows, "MainWindow.Search.cs")), "OpenSearch"), StringComparison.Ordinal);
     }
@@ -136,7 +137,7 @@ public sealed class WelcomeGuardTests
         Assert.Equal(["WelcomeSkipButton", "WelcomeBackButton", "WelcomeNextButton"], buttons.Select(b => (string?)b.Attribute(X + "Name")));
         Assert.Equal(["0", "2", "3"], buttons.Select(b => (string?)b.Attribute("Grid.Column")));
         Assert.Equal(
-            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource FolderPaneButtonStyle}"],
+            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource SecondaryButtonStyle}"],
             buttons.Select(b => (string?)b.Attribute("Style")));
         Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Attribute("MaxWidth"));
         Assert.Equal("Center", (string?)Named("WelcomeLayout").Attribute("VerticalAlignment"));

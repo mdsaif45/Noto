@@ -189,6 +189,9 @@ public sealed partial class MainWindow
         }
 
         view.FontSize = _noteSize;
+
+        // The picture is the note: an empty note is a blank picture, not the card's "Empty note" (#302).
+        view.ShowsEmptyLabel = false;
         view.Mode = request.Mode;
         view.Source = request.Content;
         footer.Visibility = export.Footer ? Visibility.Visible : Visibility.Collapsed;

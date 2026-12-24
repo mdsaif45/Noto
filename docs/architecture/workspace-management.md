@@ -198,7 +198,7 @@ Drag and drop is **another way to ask for B3's reorder**, nothing more: the same
 - **"The active folder"** is the selected row. After the delete, focus goes to the next folder, else the previous, else the new-folder box. The deletion is announced.
 
 **The Recycle Bin** (B7, B23, G15):
-- **Opening it:** a third surface, opened from the folder list by its *Recycle Bin* button, as Settings is opened. Built when opened and released when left. No card is ever being edited there, because it is reached from the folder list.
+- **Opening it:** a surface of the drawer, opened from the folder list by its *Recycle Bin* button (it was once the third, beside Settings, which has been a window of its own since #386). Built when opened and released when left. No card is ever being edited there, because it is reached from the folder list.
 - **Leaving it:** Back, or Escape under the Escape setting: leave in the two "leave" modes, hide in Hide, nothing in None. Focus returns to where it was in the folder list.
 - **Its entries:** every folder and note in the bin, most recently deleted first; at equal times folders come before notes.
   - A folder shows how many of its notes are in the bin with it.
@@ -241,7 +241,7 @@ Drag and drop is **another way to ask for B3's reorder**, nothing more: the same
 - **Core:** `Removal` (3).
 - **Guards:**
   - the bin is built only while open, from the folder list only, and released when left;
-  - Escape follows the setting, and Settings returns to the bin;
+  - Escape follows the setting, and the welcome opens over the bin as over any surface;
   - a folder is deleted only by the confirmation's Delete;
   - the dialogs default to Cancel, and purge and empty run only on the primary choice;
   - restore is offered only where the engine allows it;
@@ -258,7 +258,7 @@ B6 adds no feature. It audits A–B5 and fixes what the audit found.
 | Scope | Key | Action | Precedence |
 |---|---|---|---|
 | anywhere | Ctrl+W | hide | root accelerator |
-| anywhere | Ctrl+, | Settings | root accelerator; the editor hands it up |
+| anywhere | Ctrl+, | open or focus the Settings window (#386) | root accelerator; the editor hands it up |
 | folder list | Ctrl+N | focus the new-folder box | the pane's accelerator |
 | folder list | Ctrl+Down; double-click, or one click by the setting | enter the folder | PreviewKeyDown, after reorder (Enter is deliberately unbound here) |
 | folder list | F2 / Delete | rename / delete (confirmed) | KeyDown on the list |
@@ -298,7 +298,7 @@ Failed saves are the stack's notice, a live region marked assertive. Creating an
 | fold | save and leave editing first; a failed save folds nothing |
 | pin, reorder, drag | keep editing with the unsaved text |
 | hide, close | save; a failed save keeps the window or cancels the close |
-| Settings | keeps the editor and its text |
+| Settings (its own window, #386) | the drawer, its editor and its text are not touched |
 | folder delete, Recycle Bin | unreachable while editing: both live on the folder list, reached only by leaving the stack |
 
 **Undo for deletion: deferred, not built.**

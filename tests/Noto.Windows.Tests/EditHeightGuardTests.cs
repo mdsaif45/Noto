@@ -46,7 +46,7 @@ public sealed class EditHeightGuardTests
     }
 
     [Fact]
-    public void Nothing_scrolls_inside_a_note_the_wheel_touch_and_pen_reach_the_page_and_only_the_caret_moves_the_text()
+    public void A_note_has_no_scroll_bar_the_caret_and_the_wheel_move_its_text_and_the_wheel_then_chains_to_the_page()
     {
         // No bar and no scrolling of the user's own on the editor's scroller: from the style (no flash of a bar), and on
         // the scroller itself once its template is up.
@@ -60,11 +60,17 @@ public sealed class EditHeightGuardTests
         Assert.Contains("scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;", hide, StringComparison.Ordinal);
         Assert.Contains("scroller.VerticalScrollMode = ScrollMode.Disabled;", hide, StringComparison.Ordinal);
 
-        // A wheel handled by anything is passed to the stack's scroller: it never stops at a note.
+        // The wheel over the editing card scrolls the note's own text while it can scroll that way (the decision is
+        // NoteText.WheelTarget, in Core), by lines of the text and handled, so the page does not also move; at the note's
+        // top or bottom, or with nothing to scroll, it is the page's: left unhandled it reaches the stack, and handled by
+        // anything it is passed on. Never stops at a note it cannot scroll, never nested.
         Assert.Contains("NoteEditor.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(OnPointerWheel), handledEventsToo: true);", Host, StringComparison.Ordinal);
         string wheel = Body(Height, "OnPointerWheel");
-        Assert.Contains("if (!e.Handled || PageScroller() is not { } page)", wheel, StringComparison.Ordinal);
-        Assert.Contains("page.ChangeView(null, Math.Max(0, page.VerticalOffset - (properties.MouseWheelDelta * WheelStep)), null, disableAnimation: true)", wheel, StringComparison.Ordinal);
+        Assert.Contains("NoteText.WheelTarget(NoteText.CanScroll(scroller.VerticalOffset, scroller.ScrollableHeight, delta), scroller.ScrollableHeight > 0) == WheelScrollTarget.Editor", wheel, StringComparison.Ordinal);
+        Assert.Matches(@"ScrollNoteTo\(scroller, scroller\.VerticalOffset - \(delta / WheelNotch \* WheelLines \* line\)\);\s*e\.Handled = true;\s*return;", wheel);
+        Assert.Contains("if (e.Handled && PageScroller() is { } page)", wheel, StringComparison.Ordinal);
+        Assert.Contains("page.ChangeView(null, Math.Max(0, page.VerticalOffset - (delta * WheelStep)), null, disableAnimation: true)", wheel, StringComparison.Ordinal);
+        Assert.DoesNotContain("if (!e.Handled ||", wheel, StringComparison.Ordinal);   // the PR's first version: every wheel went to the page
 
         // The caret moves the text: after a selection change, an edit and a caret placed, in the editor's own scroller.
         Assert.Matches(@"OnSelectionForToolbar\(\);\s*QueueCaretVisible\(\);", Host);
@@ -74,7 +80,9 @@ public sealed class EditHeightGuardTests
 
         string keep = Body(Height, "KeepCaretVisible");
         Assert.Contains("double target = caret.Top < offset ? caret.Top : caret.Bottom > offset + scroller.ViewportHeight ? caret.Bottom - scroller.ViewportHeight : offset;", keep, StringComparison.Ordinal);
-        Assert.Contains("scroller.ChangeView(null, Math.Max(0, target), null, disableAnimation: true)", keep, StringComparison.Ordinal);
+        Assert.Contains("ScrollNoteTo(scroller, target);", keep, StringComparison.Ordinal);
+        string move = Body(Height, "ScrollNoteTo");
+        Assert.Contains("scroller.ChangeView(null, Math.Clamp(offset, 0, scroller.ScrollableHeight), null, disableAnimation: true)", move, StringComparison.Ordinal);
     }
 
     [Fact]
