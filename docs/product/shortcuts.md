@@ -1,7 +1,7 @@
 # Noto — Keyboard Shortcuts
 
 **Status:** Decided (v0.4, #266)
-**Last updated:** 2026-12-01: the open-PR marks removed, as #237, #261 and #262 merged; `Alt+P` (#274) and the recorders' refusal (#272) built
+**Last updated:** 2026-12-15: Settings is a window of its own (#386, built, not runtime-validated); before that 2026-12-01: the open-PR marks removed, as #237, #261 and #262 merged; `Alt+P` (#274) and the recorders' refusal (#272) built
 **Parity rows:** [G52](sidenotes-parity.md#76-customization) (rebinding in-app shortcuts), [G26](sidenotes-parity.md#73-note-management) (a chord for pinning a note)
 
 ---
@@ -37,10 +37,13 @@ A key goes to the narrowest scope that owns it. The scopes nest like this:
          ├─ NoteRoot                note stack    a focused card, and the card's editor
          │    └─ NoteEditorHost     editor        only the card being edited
          ├─ SearchPage              Search
-         ├─ SettingsPage            Settings      (the recorders)
          ├─ RecycleBinPage, WelcomePage
          └─ PicturePreview          preview       over the whole drawer while open; every key is its own (#268)
 ```
+
+Settings is not in this tree: it is a window of its own (#386), with its own root, and none of the drawer's accelerators reach
+it (`Ctrl+W`, `Ctrl+F`, `Ctrl+Enter` and the text-size chords do nothing there). `Ctrl+,` from the drawer opens it or focuses
+it; in it `Ctrl+,` does nothing.
 
 Key handling uses five mechanisms. The order they run in is what keeps the map conflict-free, and it matters again in
 the G52 decision below:
@@ -78,12 +81,12 @@ another application holds, refuses another of these six by name, and refuses any
 | ----- | ------- | --- | ------ |
 | `Ctrl+W` | Hide Noto | G7 | `MainWindow.xaml`, WorkspaceRoot |
 | `Ctrl+D` | Keep Noto open, on or off | G6 | `MainWindow.xaml`, WorkspaceRoot |
-| `Ctrl+,` | Settings | — | `MainWindow.xaml.cs` constructor |
+| `Ctrl+,` | Open the Settings window, or focus it (it is a window of its own, #386). In the Settings window it does nothing | — | `MainWindow.xaml.cs` constructor, `App.OpenSettingsWindow` |
 | `Ctrl+F` | Search | G45 | `MainWindow.xaml.cs` constructor |
 | `Ctrl+=`, `Ctrl+Shift+=` (`Ctrl++`), `Ctrl+Num +` | Larger note text | G41 | `MainWindow.xaml.cs` constructor |
 | `Ctrl+-`, `Ctrl+Num -` | Smaller note text | G42 | `MainWindow.xaml.cs` constructor |
-| `Esc` | Back, or hide, as Settings › Escape says | G8, G51 | each surface's KeyDown, `OnEscape` |
-| `Ctrl+Enter` | Hide Noto, off by default. Some places keep the chord for themselves: the editor on a link, Search with a result selected, a recorder that is listening, and the folder name boxes | G13 | `OnWorkspacePreviewKeyDown` |
+| `Esc` | Back, or hide, as Settings › Sidebar › Escape says. Not in the Settings window, where `Esc` closes it | G8, G51 | each surface's KeyDown, `OnEscape` |
+| `Ctrl+Enter` | Hide Noto, off by default. Some places keep the chord for themselves: the editor on a link, Search with a result selected, and the folder name boxes. The Settings window is not under this root, so `Ctrl+Enter` does nothing there | G13 | `OnWorkspacePreviewKeyDown` |
 
 ### Folder list
 
@@ -191,11 +194,14 @@ says. The stack's chords above work in the editor too.
 | `Ctrl+R` | Open the note's first link | G48 | `TryLaunch` |
 | `Esc` | Back, as Settings › Escape says | G8 | `OnSearchKeyDown` |
 
-### Settings, Recycle Bin, Welcome
+### Settings window, Recycle Bin, Welcome
 
 | Where | Key | Command | Source |
 | ----- | --- | ------- | ------ |
-| Settings, a recorder listening | any | The key is the recorder's. None of Noto's own chords act; `Esc` cancels; losing activation cancels | `OnRecorderKeyDown`, `OnRecorderAccelerators` |
+| Settings window | `Esc` | Close the window, in every Escape mode; a listening recorder takes it first and cancels | `SettingsWindow.OnKeyDown` |
+| Settings window, the page list | `Up`, `Down` | The previous or next page; `Tab` goes into the page | the list's own, `SettingsPage.OnPageSelected` |
+| Settings window | `Ctrl+,` | Nothing (it opens or focuses the window from the drawer) | — |
+| Settings window, a recorder listening | any | The key is the recorder's. None of Noto's own chords act; `Esc` cancels; losing activation or closing the window cancels | `OnRecorderKeyDown`, `OnRecorderAccelerators` |
 | Recycle Bin | `Enter` | Restore | `RecycleBinPage.OnListPreviewKeyDown` |
 | Recycle Bin | `Delete` | Delete permanently, after asking | `RecycleBinPage.OnListPreviewKeyDown` |
 | Welcome | `Enter`, `Esc` | Continue, close | `WelcomePage`, `MainWindow.Welcome` |
@@ -329,7 +335,7 @@ A new in-app chord must pass all of these. They are what keeps the map conflict-
 4. **Narrator-safe, or with a second path.** If Narrator takes the chord (`Ctrl+Alt+arrow` and its `Shift` forms do),
    give the command a second chord or a menu item.
 5. **Labelled wherever it shows:** the menu item's key text, the tooltip, and `AutomationProperties.AcceleratorKey` on a
-   button.
+   button. A guard test (`DesignSystemGuardTests`) fails when a tooltip ends in a chord and the control has no `AcceleratorKey`.
 6. **Listed here, in the same PR,** with its scope, command, row and source.
 
 ---
@@ -387,7 +393,7 @@ more accelerator, and it gives C8 a keyboard path too.
    handled, so there is no beep and no menu mode.
 4. **Exactly Alt.** `Ctrl+Alt+P` (AltGr+P) and `Alt+Shift+P` are not the chord. On a layout where `AltGr+P` types a
    character, the character is typed.
-5. **Only where it belongs.** `Alt+P` does nothing in Search, Settings, the Recycle Bin or Welcome. A listening recorder
+5. **Only where it belongs.** `Alt+P` does nothing in Search, the Recycle Bin or Welcome, and nothing in the Settings window (#386), which is not under the drawer's root. A listening recorder
    takes it like any other key.
 6. **Labelled.** The card and folder menus show `Alt+P` beside Pin and Unpin. The accelerators sit on NoteRoot and
    PaneRoot, which hide key tips (`KeyboardAcceleratorPlacementMode="Hidden"`).

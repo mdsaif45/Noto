@@ -37,10 +37,12 @@ public sealed class CtrlEnterHideGuardTests
     {
         string keys = Body(Main, "OnWorkspacePreviewKeyDown");
 
-        // The owners keep it: a link at the editor's caret, a selected search result, a listening recorder, the name boxes.
+        // The owners keep it: a link at the editor's caret, a selected search result, the name boxes. A listening recorder
+        // keeps it too, in the Settings window (#386), which is not under this root: the drawer's key handling never sees it.
         Assert.Contains("_editor?.KeepsCtrlEnter() == true", keys, StringComparison.Ordinal);
         Assert.Contains("SearchSurface?.KeepsCtrlEnter == true", keys, StringComparison.Ordinal);
-        Assert.Contains("SettingsSurface?.IsRecording == true", keys, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settings", keys, StringComparison.Ordinal);
+        Assert.DoesNotContain("CtrlEnter", Code(Path.Join(Windows, "SettingsWindow.xaml.cs")), StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(e.OriginalSource, FolderNameInput)", keys, StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(e.OriginalSource, RenameEditor)", keys, StringComparison.Ordinal);
 

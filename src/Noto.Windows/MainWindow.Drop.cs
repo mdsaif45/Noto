@@ -120,19 +120,14 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Files dropped on the Open Bar (#185; parity J27), once the app has shown Noto: they go where a drop on Noto would,
-    /// the open folder's stack, else the selected folder (else the first), as a new note from a shortcut chooses. Settings,
-    /// Search and the Recycle Bin are left first; the welcome tour is left alone.
+    /// the open folder's stack, else the selected folder (else the first), as a new note from a shortcut chooses. Search
+    /// and the Recycle Bin are left first; the welcome tour is left alone.
     /// </summary>
     internal async void ImportDroppedOnBar(IReadOnlyList<string> files)
     {
         if (WelcomeSurface is not null || Portability is not { Busy: false })
         {
             return;
-        }
-
-        if (SettingsSurface is not null)
-        {
-            CloseSettings();
         }
 
         if (SearchSurface is not null)
@@ -243,7 +238,7 @@ public sealed partial class MainWindow
         }
         catch (StorageException ex)
         {
-            (onStack ? (Action<string>)ShowNoteNotice : ShowNotice)($"Could not undo the import: {ex.Message}");
+            (onStack ? (Action<string>)ShowNoteNotice : ShowNotice)(FailureNotice.Could("undo the import", ex));
         }
 
         string said = string.Create(CultureInfo.CurrentCulture, $"Import undone: {DataPortability.Count(binned, "note")} moved to the Recycle Bin.");
