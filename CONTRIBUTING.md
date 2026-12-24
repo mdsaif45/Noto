@@ -208,6 +208,14 @@ steps in the PR.
 
 ---
 
+## Releases
+
+A release is cut from `main` by the *Release* workflow, never by hand, after a release pull request that moves the
+CHANGELOG's `[Unreleased]` section under the version and date. The versions, stages and gates are in
+[ADR-024](docs/decisions/ADR-024-release-process.md); the steps are in [docs/project/releasing.md](docs/project/releasing.md).
+
+---
+
 ## Security
 
 Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).

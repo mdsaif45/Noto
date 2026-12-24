@@ -30,6 +30,9 @@
        Noto.Spike.ExclusiveFullscreen.exe> (spikes/ExclusiveFullscreen): the
        application takes DXGI exclusive and the shell reports it; the chord is dropped (Noto stays hidden, nothing
        activated, the application keeps its exclusive state), and once it has left, the chord shows Noto as usual
+    23 (#304) in the same run, still over the application: the New note chord (Ctrl+Shift+Win+N, turned on in the seeded
+       settings, only with -ExclusiveApp) is dropped too, Noto stays hidden, and the database has no new note: the
+       work that needs the window is not done out of sight
 
   Cases 11-13 (closing) are Invoke-EditorSaveOnClose.ps1.
 
@@ -172,6 +175,8 @@ exit (Invoke-IsolatedRun $run -Title '#16 slice 5: show/hide' -Body {
     # Alt+Tab walk need a Noto left shown behind another window, which with it on exists only while pinned.
     # Invoke-Drawer.ps1 validates the default, on.
     Set-NotoSetting $run -Exe $NotoExe -DataRoot $data -Key 'workspace.hide-on-deactivation' -Value 'False'
+    # Case 23 (#304) needs the New note chord registered (off by default): only for a run that has an exclusive application.
+    if ($ExclusiveApp) { Set-NotoSetting $run -Exe $NotoExe -DataRoot $data -Key 'activation.new-note.enabled' -Value 'true' }
 
     # 1 - launch
     $noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
@@ -410,6 +415,33 @@ exit (Invoke-IsolatedRun $run -Title '#16 slice 5: show/hide' -Body {
                 Add-Result $run '22 ... the application is undisturbed: still exclusive, still in front, no lost activation, no mode change' (-not (($new -join ' ') -match 'dxgiFullscreen=false|LOST activation|WM_DISPLAYCHANGE') -and (Fg) -eq $appHwnd) "app log since the chord: $(if ($new.Count) { $new -join ' | ' } else { 'nothing' }); app in front=$((Fg) -eq $appHwnd)"
             }
             finally { $log22.Dispose() }
+
+            # 23 - #304: the New note chord (Ctrl+Shift+Win+N) over the same application. The show is dropped, so the note
+            # the chord asks for is not made out of sight: Noto hidden, nothing in the database, the application undisturbed.
+            # Sent only while the application is in front; Noto must hold the chord, or the keys would reach the application.
+            $held23 = -not [NotoVal.Win32]::RegisterHotKey([IntPtr]::Zero, 0x5653, 0x400E, 0x4E)
+            if (-not $held23) { [void][NotoVal.Win32]::UnregisterHotKey([IntPtr]::Zero, 0x5653) }
+            if (-not $held23 -or (Fg) -ne $appHwnd) {
+                Add-Invalid $run "23 precondition: Noto does not hold Ctrl+Shift+Win+N (held=$held23) or the application is not in front (fg=$(Fg) app=$appHwnd)"
+            }
+            else {
+                $notes23 = [int](Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT COUNT(*) FROM Notes WHERE DeletedAt IS NULL')
+                $before23 = (Get-Content $appLog -ErrorAction SilentlyContinue).Count
+                $log23 = [NotoVal.DebugLog]::new()
+                try {
+                    $down = @($VK.CTRL, $VK.SHIFT, $VK.LWIN) | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }
+                    $up = @($VK.LWIN, $VK.SHIFT, $VK.CTRL) | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) }
+                    [NotoVal.Win32]::Keys(@($down) + @([NotoVal.Win32]::Vk(0x4E, $false), [NotoVal.Win32]::Vk(0x4E, $true)) + @($up))
+                    Start-Sleep -Seconds 2
+                    $trace23 = @($log23.Lines($noto.Pid)) -join ' | '
+                    $e23 = Ev $noto
+                    $notesAfter23 = [int](Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT COUNT(*) FROM Notes WHERE DeletedAt IS NULL')
+                    $new23 = @(Get-Content $appLog -ErrorAction SilentlyContinue | Select-Object -Skip $before23)
+                    Add-Result $run '23 exclusive full-screen: the New note chord is dropped (Noto hidden, never in front, no new note in the database)' (-not $e23.WsVisible -and -not $e23.IsForeground -and $notesAfter23 -eq $notes23 -and $trace23 -match 'Noto\.Workspace fullscreen=exclusive' -and $trace23 -match 'action=NewNote dropped=fullscreen') "notes $notes23->$notesAfter23 $(Show-State $e23) trace: $trace23"
+                    Add-Result $run '23 ... the application is undisturbed: still exclusive, still in front, no lost activation, no mode change' (-not (($new23 -join ' ') -match 'dxgiFullscreen=false|LOST activation|WM_DISPLAYCHANGE') -and (Fg) -eq $appHwnd) "app log since the chord: $(if ($new23.Count) { $new23 -join ' | ' } else { 'nothing' })"
+                }
+                finally { $log23.Dispose() }
+            }
 
             # Row 4: leave the application; the same chord shows Noto as usual (the check does not stick).
             [void][NotoVal.Win32]::PostMessage($appHwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)

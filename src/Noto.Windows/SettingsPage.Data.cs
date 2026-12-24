@@ -49,6 +49,7 @@ public sealed partial class SettingsPage
         var confirm = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
             Title = "Replace everything with this backup?",
             Content = string.Create(CultureInfo.CurrentCulture,
                 $"The backup from {manifest.CreatedAt.ToLocalTime():f} has {DataPortability.Describe(manifest.Counts)}. Everything in Noto now will be replaced by it. What is here now is saved first, in the data folder's backups. Noto restarts to finish."),
