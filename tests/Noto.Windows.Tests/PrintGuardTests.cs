@@ -71,7 +71,7 @@ public sealed class PrintGuardTests
 
         // The hold is the coordinator's, beside the pin, and never the user's pin itself.
         Assert.Matches(@"main\.HoldOpenChanged \+= \(_, held\) =>\s*\{\s*if \(_coordinator is not null\)\s*\{\s*_coordinator\.HeldOpen = held;", App);
-        Assert.Contains("HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen,", Coordinator, StringComparison.Ordinal);
+        Assert.Contains("HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen &&", Coordinator, StringComparison.Ordinal);
         Assert.DoesNotContain("SetPinned", Print, StringComparison.Ordinal);
 
         // Focus goes back to the note afterwards.

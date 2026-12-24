@@ -82,6 +82,10 @@ jobs:
           print("All .github YAML files parse cleanly.")
           PY
 
+      - name: Test the release script
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/packaging/Test-ReleaseReady.ps1
+
       - name: Check required governance files exist
         shell: bash
         run: |

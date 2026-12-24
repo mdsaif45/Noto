@@ -26,8 +26,8 @@ public sealed partial class MainWindow
     private bool _automationReady;
 
     /// <summary>
-    /// Does what a link asks, once the folder list has first loaded. Settings and the Recycle Bin are left first, as the
-    /// new-note shortcut leaves them; the welcome tour is left alone, being the user's first steps, so a link that
+    /// Does what a link asks, once the folder list has first loaded. The Recycle Bin is left first, as the
+    /// new-note shortcut leaves it; the welcome tour is left alone, being the user's first steps, so a link that
     /// arrives during it is refused.
     /// </summary>
     internal void RunAutomation(AutomationRequest request)
@@ -44,11 +44,6 @@ public sealed partial class MainWindow
         {
             Trace.WriteLine($"Noto.Automation refused reason=Welcome verb={verb}");
             return;
-        }
-
-        if (SettingsSurface is not null)
-        {
-            CloseSettings();
         }
 
         if (RecycleBinSurface is not null)

@@ -34,7 +34,7 @@ public sealed partial class MainWindow
     /// </summary>
     internal void OpenSearch()
     {
-        if (Search is null || SettingsSurface is not null || RecycleBinSurface is not null || WelcomeSurface is not null)
+        if (Search is null || RecycleBinSurface is not null || WelcomeSurface is not null)
         {
             return;
         }
@@ -77,18 +77,13 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// The global search shortcut (F21, #159; parity E2, G3): Noto is shown by the app, and Search opens as Ctrl+F opens
-    /// it, from wherever Noto was. Settings and the Recycle Bin are left first; the welcome tour is left alone.
+    /// it, from wherever Noto was. The Recycle Bin is left first; the welcome tour is left alone.
     /// </summary>
     internal void OpenSearchFromShortcut()
     {
         if (WelcomeSurface is not null)
         {
             return;
-        }
-
-        if (SettingsSurface is not null)
-        {
-            CloseSettings();
         }
 
         if (RecycleBinSurface is not null)

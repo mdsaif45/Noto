@@ -1,4 +1,4 @@
-# SideNotes Parity Specification
+The tray icon and its menu: Show, Hide, Keep Noto open, Start with Windows, New note from clipboard, Settings, Quit (`Invoke-Tray`). **Changed 2026-12-15 (the owner's decision):** the menu is Show, New note from clipboard, Settings, Quit. |#16 slice 7: the tray's Keep Noto open, through the same toggle; **removed from the tray 2026-12-15 (the owner's decision), so "tray reachable" is no longer met by choice**; it is reachable by the header, Ctrl+D and the global keep-open chord (#198). A configurable chord is G6 |**Done** â #16 slice 7 (ADR-014): by right-click, Shift+F10 or the menu key. **Changed 2026-12-15 (the owner's decision):** the actions are Show, New note from clipboard, Settings and Quit; Hide, Keep Noto open and Start with Windows were removed from the menu |# SideNotes Parity SpecificationHiding from the tray is not offered: since 2026-12-15 (the owner's decision) the menu has no Hide; Escape, the shortcut and a click away hide Noto |
 
 **Status:** Draft
 **Last updated:** 2026-12-01 — status recounted after the merges of 2026-11-30 and 2026-12-01 (see *Current status*); B25 and C3 scored with evidence on 2026-11-30; G26's chord and G52 decided 2026-11-24 ([shortcuts.md](shortcuts.md), #266)
@@ -221,7 +221,7 @@ That labelling is preserved here.
 | `[x]` | A13 | Close on click outside | Panel hides on outside click | Same, as a setting | MUST | — | **Partial** — #16 slice 6: hides when activation moves to another application (the mechanism behind "outside click"), on by default, suppressed by pin; stored in `workspace.hide-on-deactivation`. No settings UI yet (J5) **v0.2 score (2026-11-13):** Settings › Hide when I click elsewhere (`Invoke-Settings` case 6). |
 | `[x]` | A14 | Width resize | Free drag on the window edge; no presets | Free drag resize, width persisted | MUST | — | **Done** — #16 slice 3 (#78): free inner-edge drag, width remembered per display |
 | `[x]` | A15 | Drag-to-reveal at edge | Dragging content to the edge reveals the panel; disableable | Same; two independent toggles as in SideNotes | MUST | #185 | Disableable per principle 7 **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** Drag to reveal: a drag from any app resting 150 ms at the docked edge shows Noto, a window being moved excepted; its own toggle, off by default (#185; ADR-007 §9). |
-| `[x]` | A16 | Launch on startup | Auto-launch at login | Run at login, off by default | MUST | #94 | **Done** — run at login (ADR-015): the tray's Start Noto with Windows registers a hidden start (`--login`) under the user's `Run` key, off by default; Windows' Startup apps setting is honoured and never overridden. A real sign-in is not validated end to end (not drivable from inside a session); `StartupTask` waits for the sparse package (ADR-008) |
+| `[x]` | A16 | Launch on startup | Auto-launch at login | Run at login, off by default | MUST | #94 | **Done** — run at login (ADR-015): Start Noto with Windows (Settings; the tray row was removed 2026-12-15, the owner's decision) registers a hidden start (`--login`) under the user's `Run` key, off by default; Windows' Startup apps setting is honoured and never overridden. A real sign-in is not validated end to end (not drivable from inside a session); `StartupTask` waits for the sparse package (ADR-008) |
 | `[x]` | A17 | Second launch focuses | Relaunch brings existing instance forward | Single-instance; second launch shows the panel | MUST | — | **Done** — A17 (#90, #91; ADR-013): a second launch hands off and exits; the running Noto is shown, restored or brought forward, never hidden |
 | `[~]` | A18 | Multi-display behavior | Undocumented | Deterministic monitor choice + follow-focus option | MUST | #30 | ⚠ provisional — UNKNOWN in every source **v0.2 score (2026-11-13):** The monitor is chosen deterministically (ADR-007: the display under the window, else the saved placement). No follow-focus option; mixed-DPI multi-monitor is #30. Scored from code and harness; owner to confirm. |
 | `[x]` | A19 | Virtual desktop behavior | Undocumented (Spaces) | Defined, documented Virtual Desktop behavior | MUST | — | **Done** — defined and documented in ADR-007 §4 (*Virtual desktops*): the hotkey never moves the window between desktops, and a desktop switch is a deactivation. Measured by `Invoke-ShowHide.ps1` and `Invoke-Drawer.ps1`. Q2 (what SideNotes does) stays open; per Q2 it cannot change this requirement |
@@ -445,9 +445,9 @@ other.
 | `[x]` | D2 | Bold | `**text**`; `⌘B` | Same; `Ctrl+B` | MUST | — | **v0.2 score (2026-11-13):** `**text**`, Ctrl+B (`Invoke-Editor` case 5). |
 | `[x]` | D3 | Italic | `*text*`; `⌘I` | Same; `Ctrl+I` | MUST | — | **v0.2 score (2026-11-13):** `*text*`, Ctrl+I. |
 | `[x]` | D4 | Bold italic | `***text***` | Same | MUST | — | **v0.2 score (2026-11-13):** `***text***` is both (markdown-model.md). |
-| `[x]` | D5 | Strikethrough | `~~text~~` | Same | MUST | — | **v0.2 score (2026-11-13):** `~~text~~`, Ctrl+Shift+E. |
+| `[x]` | D5 | Strikethrough | `~~text~~` | Same | MUST | — | **v0.2 score (2026-11-13):** `~~text~~`, Ctrl+Shift+E. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | D6 | Mark / highlight | `::text::` (non-standard) | Same syntax, same rendering | SHOULD | — | Non-standard; stored verbatim, export stays lossless **v0.2 score (2026-11-13):** F8 (#151): `::text::`, drawn in the editor and on the card (ADR-017 amendment; `Invoke-Editor` case 21). |
-| `[x]` | D7 | Underline | Added 1.6; syntax undocumented | Underline via shortcut + toolbar | SHOULD | — | ⚠ provisional — UNKNOWN syntax. Needs a syntax decision **v0.2 score (2026-11-13):** `==text==`, Ctrl+U, and the formatting toolbar (F8, #151). |
+| `[x]` | D7 | Underline | Added 1.6; syntax undocumented | Underline via shortcut + toolbar | SHOULD | — | ⚠ provisional — UNKNOWN syntax. Needs a syntax decision **v0.2 score (2026-11-13):** `==text==`, Ctrl+U, and the formatting toolbar (F8, #151). **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | D8 | Quote | `> text` | Same | MUST | — | **v0.2 score (2026-11-13):** `> quote`, styled in the editor and on the card. |
 | `[x]` | D9 | Bullet list | `* item`; `⌘L` | `-` / `*`; `Ctrl+L` | MUST | — | **v0.2 score (2026-11-13):** `-` / `*` lists, Ctrl+L; Enter continues them (`Invoke-Editor` case 7). |
 | `[x]` | D10 | Ordered list | `1. item`; `⇧⌘L` | Same; `Ctrl+Shift+L` | MUST | — | **v0.2 score (2026-11-13):** Ordered lists, Ctrl+Shift+L. |
@@ -577,7 +577,7 @@ must fall back deterministically and say nothing (principle 6).
 
 | Status | ID | Feature | SideNotes behavior | Noto requirement | Level | Issue | Notes |
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
-| `[x]` | E1 | Search window | Searches notes **and** folders, cross-folder; `⌘F` | Same scope; `Ctrl+F` | MUST | — | FTS5, ADR-003 **v0.2 score (2026-11-13):** Ctrl+F searches notes and folders across folders (ADR-018; `Invoke-Search`). |
+| `[x]` | E1 | Search window | Searches notes **and** folders, cross-folder; `⌘F` | Same scope; `Ctrl+F` | MUST | — | FTS5, ADR-003 **v0.2 score (2026-11-13):** Ctrl+F searches notes and folders across folders (ADR-018; `Invoke-Search`). **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | E2 | Global search shortcut | `⌃⌥⌘F` recommended, configurable; works over full-screen apps | Configurable global hotkey; works when unfocused | MUST | — | **v0.2 score (2026-11-13):** F21 (#159): a global shortcut shows Noto with Search open; off by default, Ctrl+Shift+Win+F (implementation plan §10.1), rebindable (`Invoke-Settings` case 19). |
 | `[x]` | E3 | Quick copy from results | `⌘C` copies all; `⌘⌥C` excludes line 1; window closes, focus returns | `Ctrl+C` / `Ctrl+Shift+C`; same close-and-return-focus | MUST | — | Focus return is the whole point **v0.2 score (2026-11-13):** In Search, Ctrl+C copies a result and Ctrl+Shift+C copies it without its title; Search closes and Noto hides, focus back to the app (ADR-018). |
 | `[x]` | E4 | Launch URL from result | Title on line 1, URL on line 2 → `⌘R` opens it | `Ctrl+R`, scheme-validated | SHOULD | — | **v0.3 score (2026-11-16):** Ctrl+R opens the result's first allowed link; a note without one says so (#197; `Invoke-Search` case 12). |
@@ -701,10 +701,10 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 
 | Status | ID | Action | SideNotes | Noto (proposed) | Level | Issue | Notes |
 | :----: | -- | ------ | --------- | --------------- | :---: | :---: | ----- |
-| `[x]` | G27 | Bold | `⌘B` | `Ctrl+B` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+B. |
-| `[x]` | G28 | Italic | `⌘I` | `Ctrl+I` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+I. |
+| `[x]` | G27 | Bold | `⌘B` | `Ctrl+B` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+B. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
+| `[x]` | G28 | Italic | `⌘I` | `Ctrl+I` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+I. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | G29 | Header | `⇧⌘H` | `Ctrl+Shift+H` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+Shift+H. |
-| `[x]` | G30 | Bullet list | `⌘L` | `Ctrl+L` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+L. |
+| `[x]` | G30 | Bullet list | `⌘L` | `Ctrl+L` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+L. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | G31 | Ordered list | `⇧⌘L` | `Ctrl+Shift+L` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+Shift+L. |
 | `[x]` | G32 | Create / remove task | `⌘T` | `Ctrl+T` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+T. |
 | `[x]` | G33 | Toggle task state | `⌘.` | `Ctrl+.` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+. |
@@ -726,7 +726,7 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 | :----: | -- | ------ | --------- | --------------- | :---: | :---: | ----- |
 | `[x]` | G45 | Open search | `⌘F` | `Ctrl+F` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+F, and the header's Search button (#148). |
 | `[x]` | G46 | Copy note (incl. line 1) | `⌘C` | `Ctrl+C` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+C on a search result (E3). |
-| `[x]` | G47 | Copy note (excl. line 1) | `⌘⌥C` | `Ctrl+Shift+C` ↯ | MUST | — | Conventional copy-variant chord **v0.2 score (2026-11-13):** Ctrl+Shift+C on a search result (E3). |
+| `[x]` | G47 | Copy note (excl. line 1) | `⌘⌥C` | `Ctrl+Shift+C` ↯ | MUST | — | Conventional copy-variant chord **v0.2 score (2026-11-13):** Ctrl+Shift+C on a search result (E3). **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | G48 | Launch URL from line 2 | `⌘R` | `Ctrl+R` | SHOULD | — | **v0.3 score (2026-11-16):** Ctrl+R in Search (#197). |
 | `[x]` | G49 | Open containing folder | `⌃`/`⌘ + Click` | `Ctrl+Click` | SHOULD | — | ⚠ provisional — sources differ **v0.3 score (2026-11-16):** Ctrl+Click on a result, and Ctrl+Enter (#197). |
 
@@ -872,12 +872,18 @@ roadmap's M4 already lists "backup and restore verified" as a hardening item.
 free — each is a branch in behavior and a test-matrix entry — so this table is
 also the list of every configuration surface M3 is allowed to ship.
 
+**Where the settings are (2026-12-15, #386; wording only, no status changes).** Settings is a window of its own now, with a
+list of seven pages: General, Sidebar, Appearance, Editor, Shortcuts, Data and About. The Notes below name a setting as
+"Settings › <its row>"; where they name an older section (Settings › Importing, › Help, › Side), the row is on the page
+that holds it now (Importing is on Editor, Help is About, Side is on Sidebar). The tray's Settings… opens that window and
+no longer shows the drawer (ADR-014). Built, not runtime-validated.
+
 | Status | ID | Pane → Setting | SideNotes options | Noto requirement | Level | Issue | Notes |
 | :----: | -- | -------------- | ----------------- | ---------------- | :---: | :---: | ----- |
 | `[x]` | J1 | General → Show or Hide Notes | Open Bar / Hot Side / Menubar Icon | Edge handle / Hover / Tray — **independently toggled** | ADAPT | — | Not exclusive modes; see A3/A4 and §12 **v0.3 score (2026-11-16):** The edge handle (A3), hover (A4), drag (A15) and the tray are each toggled on their own; the Open Bar's Off needs no other surface (#185). **Correction (2026-12-01):** that claim was wrong for the tray: its icon could not be turned off. TR1 built the switch, Settings › Sidebar › *Show the Noto icon in the notification area* (`activation.tray-icon.enabled`, on by default; off removes the icon only, and Noto stays reachable by its shortcut and by starting it again). Built and unit and guard tested; **runtime PENDING** (`Invoke-Tray.ps1` case 20), and the tray part of this row is not scored until that run passes. |
 | `[ ]` | J2 | General → Hide Open Bar | never / mouse inactive / always | Same three, **unconditionally available** | BETTER | — | SideNotes gates `always` on other modes |
 | `[x]` | J3 | General → Side | Left / Right (default Right) | Same | MUST | — | = A2 **v0.2 score (2026-11-13):** Settings › Side. |
-| `[x]` | J4 | General → Launch on Startup | on / off | Same, off by default | MUST | #94 | = A16. The setting exists in Windows (ADR-015) and in the tray; the settings surface does not **v0.2 score (2026-11-13):** Settings › Start with Windows, off by default, read from Windows (#94). |
+| `[x]` | J4 | General → Launch on Startup | on / off | Same, off by default | MUST | #94 | = A16. The setting exists in Windows (ADR-015) and, since #94's Settings row, in Settings; the tray row was removed 2026-12-15 **v0.2 score (2026-11-13):** Settings › Start with Windows, off by default, read from Windows (#94). |
 | `[x]` | J5 | General → Close on outside click | on / off | Same | MUST | — | = A13 **v0.2 score (2026-11-13):** Settings › Hide when I click elsewhere. |
 | `[~]` | J6 | Notes → Quick Formatting Toolbar | above / below / disabled | Same three | SHOULD | — | = D25 **v0.2 score (2026-11-13):** Settings › Formatting toolbar, on or off (F8, #151). Not the three options. |
 | `[x]` | J7 | Folders → Single-click opening | on / off | Same | MUST | — | = C4 **v0.2 score (2026-11-13):** Settings › Open with a single click. |

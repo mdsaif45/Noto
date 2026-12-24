@@ -61,6 +61,8 @@ internal sealed class WindowCoordinator(
     private bool _shuttingDown;
     private bool _pinned;
     private bool _heldOpen;
+    private bool _dockMode;
+    private bool _reservationRefreshQueued;
     private readonly ActivationGeneration _activation = new();
 
     // Slice 1.3: a hide whose content is still leaving. Its state is HideTransition's; WorkspaceToggle reads it.
@@ -94,6 +96,12 @@ internal sealed class WindowCoordinator(
     public bool HideOnDeactivation { get; set; } = true;
 
     /// <summary>
+    /// Whether the Settings window is in front (#386, ADR-007): Noto is in front though the drawer is behind it, so the
+    /// toggle hides the drawer. Set by the composition root; read once per request, and only here.
+    /// </summary>
+    public Func<bool> CompanionInFront { get; set; } = static () => false;
+
+    /// <summary>
     /// Held open while Windows' print dialog is up (#248): the dialog may take activation out of Noto, and the drawer
     /// must not hide behind the dialog it owns. Losing activation then hides nothing, as when pinned, without touching
     /// the user's pin. Released when the print task completes, however it ends.
@@ -117,8 +125,7 @@ internal sealed class WindowCoordinator(
     {
         docked.ChangeEdge(edge);
 
-        WorkspacePresence presence = WindowActivation.PresenceOf(handle);
-        bool now = presence is WorkspacePresence.Foreground or WorkspacePresence.Background;
+        bool now = IsShown();
 
         if (now)
         {
@@ -126,6 +133,73 @@ internal sealed class WindowCoordinator(
         }
 
         Trace.WriteLine($"Noto.Workspace edge={edge} redocked={now}");
+    }
+
+    /// <summary>
+    /// Whether Noto reserves its screen edge while it is shown (Dock, #203), as stored. Set at launch and whenever the
+    /// setting changes. While on, losing activation hides nothing, as when pinned: a docked strip that went away
+    /// whenever the user clicked a window beside it would defeat it.
+    /// </summary>
+    public bool DockMode => _dockMode;
+
+    /// <summary>
+    /// Turns Dock on or off (#203). On, a shown workspace takes its strip at once; off, it gives it back at once and
+    /// docks to the plain work area, as it does without Dock. A hidden or minimized one holds nothing either way:
+    /// the strip is taken when it is next shown, which re-docks anyway.
+    /// </summary>
+    public void SetDockMode(bool on)
+    {
+        _dockMode = on;
+
+        if (!on)
+        {
+            docked.ReleaseReservation();
+        }
+
+        bool shown = IsShown();
+
+        if (shown)
+        {
+            Redock();
+        }
+
+        Trace.WriteLine($"Noto.Workspace dock={on} redocked={shown}");
+    }
+
+    /// <summary>
+    /// The shell moved a toolbar, or a display changed, under the strip Noto holds: it is taken again, once, however
+    /// many notices arrive meanwhile. Posted, never done inside the window procedure that raised it.
+    /// </summary>
+    public void OnReservationInvalidated()
+    {
+        if (!_dockMode || _reservationRefreshQueued || _shuttingDown)
+        {
+            return;
+        }
+
+        _reservationRefreshQueued = true;
+
+        _ = window.DispatcherQueue.TryEnqueueGuarded(() =>
+        {
+            _reservationRefreshQueued = false;
+
+            if (_dockMode && !_shuttingDown && IsShown())
+            {
+                Redock();
+            }
+        });
+    }
+
+    private bool IsShown() => WindowActivation.PresenceOf(handle) is WorkspacePresence.Foreground or WorkspacePresence.Background;
+
+    /// <summary>
+    /// Hides the window and gives its strip back, so a hidden Noto holds no screen space (#203). Always after the
+    /// content has left, where the window is actually hidden.
+    /// </summary>
+    private void HideWindow()
+    {
+        window.AppWindow.Hide();
+        docked.ReleaseReservation();
     }
 
     public static void EnsureTopmost(Window window)
@@ -234,10 +308,11 @@ internal sealed class WindowCoordinator(
                 requestTime,
                 _readyTime,
                 _lastTransitionEnd,
-                HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen,
+                HideOnDeactivation: HideOnDeactivation && !_pinned && !_heldOpen && !_dockMode,
                 GenerationCurrent: generationCurrent,
                 ActivationLanded: activationLanded,
-                Hiding: _hide.Hiding));
+                Hiding: _hide.Hiding,
+                CompanionInFront: CompanionInFront()));
 
         // ADR-007, over an exclusive full-screen application (#287): a show that would take activation is dropped.
         bool dropped = DroppedOverExclusiveFullScreen(request, action);
@@ -340,10 +415,19 @@ internal sealed class WindowCoordinator(
             return false;
         }
 
+        return !MayTakeActivation();
+    }
+
+    /// <summary>
+    /// Whether Noto may take activation now: not while an exclusive Direct3D full-screen application runs (ADR-007, #287).
+    /// The one read of the shell, for a show request and for opening the Settings window alike (#386).
+    /// </summary>
+    internal static bool MayTakeActivation()
+    {
         UserNotificationState? state = UserNotification.Query();
         bool mayShow = ExclusiveFullScreen.MayTakeActivation(state);
         Trace.WriteLine($"Noto.Workspace fullscreen={(mayShow ? "may-show" : "exclusive")} state={(state?.ToString() ?? "failed")}");
-        return !mayShow;
+        return mayShow;
     }
 
     /// <summary>
@@ -360,7 +444,7 @@ internal sealed class WindowCoordinator(
         switch (_hide.Begin(saveBeforeHide, motion.Enabled))
         {
             case HideStep.HideNow:
-                window.AppWindow.Hide();
+                HideWindow();
                 Hidden?.Invoke(this, EventArgs.Empty);
                 break;
 
@@ -399,7 +483,7 @@ internal sealed class WindowCoordinator(
         switch (step)
         {
             case HideStep.HideNow:
-                window.AppWindow.Hide();
+                HideWindow();
                 Hidden?.Invoke(this, EventArgs.Empty);
                 break;
 
@@ -440,7 +524,10 @@ internal sealed class WindowCoordinator(
         try
         {
             double widthDip = preferences.WidthFor(DisplayMonitors.ForWindow(handle).Id.Value);
-            PixelRect outer = WindowDocking.OuterBoundsFor(handle, docked.Edge, widthDip);
+            // Dock: the strip is taken first and the window follows what the shell granted (#203); otherwise the plain work area.
+            PixelRect outer = _dockMode
+                ? docked.ReserveOuterBounds(widthDip)
+                : WindowDocking.OuterBoundsFor(handle, docked.Edge, widthDip);
 
             docked.Remember(widthDip);
             docked.MoveOwn(() => window.AppWindow.MoveAndResize(new RectInt32(outer.Left, outer.Top, outer.Width, outer.Height)));

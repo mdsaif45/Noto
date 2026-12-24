@@ -168,7 +168,13 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new TransparentBackdrop();
 
         // Slice 1.3, F2: the drawer's motion; the coordinator runs its slide, the navigation below a surface's.
-        Motion = new ContentMotion(WorkspaceContent);
+        // What slides is the root, as wide as the window, with the card and its shadow in it; the card is what is clipped.
+        Motion = new ContentMotion(WorkspaceRoot, WorkspaceContent);
+        _shadow = new DrawerShadow(DrawerShadowHost, DrawerShadowCaster, DrawerShadowColour);
+
+        // New in the header follows the surface that is showing (RefreshNewItem): a folder on the folder list, a note in a folder.
+        _ = PaneRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => RefreshNewItem());
+        _ = NoteRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => RefreshNewItem());
 
         // Ctrl+, opens Settings from every surface (Slice 1), wherever focus is. On the root, as Ctrl+W is. Added
         // here because XAML cannot name the comma key (VK_OEM_COMMA has no VirtualKey member).
@@ -201,14 +207,11 @@ public sealed partial class MainWindow : Window
         openSearch.Invoked += OnSearchAccelerator;
         WorkspaceRoot.KeyboardAccelerators.Add(openSearch);
 
-        // The shortcut recorder never listens while Noto is not in front: losing activation cancels it (Slice 1).
         Activated += (_, e) =>
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
-                SettingsSurface?.CancelRecording();
-
-                // Nor does the picture preview stay open over a drawer the user has left (#268).
+                // The picture preview does not stay open over a drawer the user has left (#268).
                 ClosePreview();
             }
         };
@@ -420,7 +423,8 @@ public sealed partial class MainWindow : Window
 
         FolderNameInput.IsEnabled = interactive;
         CreateButton.IsEnabled = interactive;
-        NewFolderButton.IsEnabled = interactive;
+        EmptyNewFolderButton.IsEnabled = interactive;
+        RefreshNewItem();
         UpdateCreateRow();
         FolderList.IsEnabled = interactive;
 
@@ -444,15 +448,8 @@ public sealed partial class MainWindow : Window
                 break;
 
             default:
-                if (IsEmpty)
-                {
-                    ShowGuidance("No folders yet. Type a name above to create the first one.");
-                }
-                else
-                {
-                    HideGuidance();
-                }
-
+                // An empty list says so in the empty state (D10), not in a line of guidance.
+                HideGuidance();
                 break;
         }
     }
@@ -461,15 +458,20 @@ public sealed partial class MainWindow : Window
 
     private void OnCreateFolderClick(object sender, RoutedEventArgs e) => SubmitCreate();
 
-    /// <summary>Whether the name box was asked for: by the + button, Ctrl+N or the menu (F5, #148).</summary>
+    /// <summary>Whether the name box was asked for: by New in the header, Ctrl+N, the menu or the empty state (F5, #148; D10).</summary>
     private bool _creating;
 
     /// <summary>
-    /// The name box is shown when there is nothing else to do (no folders yet), when it was asked for, or while it
-    /// holds a name; otherwise the list starts at the top (F5, #148).
+    /// The name box is on the landing only when it was asked for or while it holds a name (D10): the list and the
+    /// search field start at the top otherwise. The empty state is shown when there are no folders, and gives way to the
+    /// box while it is open.
     /// </summary>
-    private void UpdateCreateRow() =>
-        CreateRow.Visibility = _creating || IsEmpty || FolderNameInput.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdateCreateRow()
+    {
+        bool open = _creating || FolderNameInput.Text.Length > 0;
+        CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {
@@ -477,6 +479,47 @@ public sealed partial class MainWindow : Window
         {
             FocusInput();
         }
+    }
+
+    /// <summary>
+    /// New in the header (D10): what the surface showing makes, as Ctrl+N does there. The folder list opens the name
+    /// box; a folder makes a note at the configured placement and edits it (B1, B5). Search, the Recycle Bin and the
+    /// welcome show neither, and the button is off there (<see cref="RefreshNewItem"/>).
+    /// </summary>
+    private void OnNewItemClick(object sender, RoutedEventArgs e)
+    {
+        if (NoteRoot.Visibility == Visibility.Visible)
+        {
+            CreateNoteInOpenFolder();
+        }
+        else if (PaneRoot.Visibility == Visibility.Visible)
+        {
+            OnNewFolderClick(sender, e);
+        }
+    }
+
+    /// <summary>The note stack's menu (New note, New note from clipboard) is the stack's alone: the folder list has none.</summary>
+    private void OnNewItemContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (NoteRoot.Visibility != Visibility.Visible)
+        {
+            args.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Shows the header's New button for the surface that is showing: its tooltip, accessible name and help text say
+    /// what it makes, and it is on only when that can be made now. Called whenever a surface or a state changes.
+    /// </summary>
+    private void RefreshNewItem()
+    {
+        bool stack = NoteRoot.Visibility == Visibility.Visible;
+        bool list = PaneRoot.Visibility == Visibility.Visible;
+
+        NewItemButton.IsEnabled = stack ? _noteState == NoteState.Loaded : list && _state == PaneState.Loaded;
+        ToolTipService.SetToolTip(NewItemButton, stack ? "New note (Ctrl+N)" : "New folder (Ctrl+N)");
+        AutomationProperties.SetName(NewItemButton, stack ? "New note" : "New folder");
+        AutomationProperties.SetHelpText(NewItemButton, stack ? "Right-click, or press Shift+F10, for New note from clipboard." : string.Empty);
     }
 
     /// <summary>
@@ -935,7 +978,7 @@ public sealed partial class MainWindow : Window
         bool interactive = _noteState == NoteState.Loaded;
 
         NoteList.IsEnabled = interactive;
-        NewNoteButton.IsEnabled = interactive;
+        RefreshNewItem();
         NoteListMenuButton.IsEnabled = interactive;
 
         NoteRetryButton.Visibility = _noteState == NoteState.Error
@@ -1696,8 +1739,6 @@ public sealed partial class MainWindow : Window
             }
         }
 
-        // Settings, if open, shows a size its shortcut changed.
-        SettingsSurface?.Refresh();
         Trace.WriteLine($"Noto.Settings note-text size={size.ToString(CultureInfo.InvariantCulture)} default-font={font.Length == 0}");
     }
 
@@ -1742,160 +1783,82 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>The docked side the drawer is shaped for; <see langword="null"/> until docked.</summary>
+    /// <summary>The side the drawer is docked to; <see langword="null"/> until it is docked to one.</summary>
     private DockEdge? _shapedFor;
 
+    /// <summary>Dock is on (the stored setting): the drawer holds its screen edge and is flush. Set by <see cref="SetDock"/>.</summary>
+    private bool _flush;
+
+    /// <summary>The card's shape as last drawn, so a repeat of it is not drawn again.</summary>
+    private DrawerShape? _shaped;
+
+    private readonly DrawerShadow _shadow;
+
+    /// <summary>Dock was switched, so the card's inset changed: the placement puts the resize grip on the card again.</summary>
+    internal event EventHandler? DrawerShapeChanged;
+
+    /// <summary>The room between the window and the card, in DIPs: the resize grip sits on the card, not outside it.</summary>
+    internal double DrawerInset => _shaped?.Inset ?? 0;
+
     /// <summary>
-    /// Shapes the drawer for the side it is docked to (F2, #145): its inner corners rounded and a 1 px border on its
-    /// inner edge, top and bottom, all on the drawer itself so they slide with it. Square and borderless on the docked
-    /// side, flush with the screen.
+    /// Tells the drawer which side it is docked to (F2, #145): the Dock button's glyph, then the card's shape. Called
+    /// from the window's placement, every time its size or place changes.
     /// </summary>
     internal void ShapeDrawer(DockEdge edge)
     {
-        if (_shapedFor == edge)
-        {
-            return;
-        }
-
         _shapedFor = edge;
-        double r = ((CornerRadius)Application.Current.Resources["RadiusMedium"]).TopLeft;
-        bool right = edge == DockEdge.Right;
-        DrawerEdge.BorderThickness = right ? new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1);
-        DrawerEdge.CornerRadius = right ? new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0);
-        Motion.ClipToInnerCorners(edge, r);
+        // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
+        DockGlyph.Glyph = edge == DockEdge.Right ? "\uE90D" : "\uE90C";
+        ApplyShape();
     }
 
-    /// <summary>What the settings surface may change. Set once by the composition root; without it, Settings does not open.</summary>
-    internal SettingsContext? Settings { get; set; }
-
-    // The surface Settings was opened from, and what had focus there: where leaving Settings goes back to.
-    private UIElement? _settingsReturn;
-    private Control? _settingsReturnFocus;
-
-    // Why each global shortcut is not active, kept so a Settings opened later shows it too.
-    private readonly Dictionary<GlobalAction, string?> _hotkeyMessages = [];
-
     /// <summary>
-    /// The settings surface while it is open; <see langword="null"/> otherwise. Created by <see cref="OpenSettings"/>,
-    /// removed and cleared by <see cref="CloseSettings"/>, so at most one exists and none outlives being left.
+    /// Draws the card as <see cref="DrawerShape"/> says (D10, 2026-12-16), the one place that does: floating, inset from
+    /// the window on every side with four rounded corners, a rim and a shadow; docked (Dock on), flush with the
+    /// window, square, bare. The inset is a margin on the card and on its shadow's host, inside the window, so the
+    /// window's rectangle, the reserved strip and the slide are not touched. On the card itself, so all of it slides
+    /// with it. Switching Dock draws it at once.
     /// </summary>
-    private SettingsPage? SettingsSurface { get; set; }
-
-    /// <summary>
-    /// Opens Settings from whichever surface is showing (Slice 1): the header button, <c>Ctrl+,</c>, or the tray.
-    /// </summary>
-    /// <remarks>
-    /// The surface it replaces keeps its state (an open note keeps its text, unsaved or not, and hiding still saves
-    /// it), and leaving Settings returns to it with focus where it was. Already open: focus moves into it.
-    /// </remarks>
-    internal void OpenSettings()
+    private void ApplyShape()
     {
-        if (Settings is null)
+        if (_shapedFor is null)
         {
             return;
         }
 
-        if (SettingsSurface is { } open)
-        {
-            // Under a welcome opened from it: leaving the welcome is going back to Settings.
-            if (WelcomeSurface is not null && _welcomeReturn == open)
-            {
-                CloseWelcome();
-                return;
-            }
+        ResourceDictionary tokens = Application.Current.Resources;
+        DrawerShape shape = DrawerShape.For(_flush, ((Thickness)tokens["DrawerFloatInset"]).Left, ((CornerRadius)tokens["RadiusDrawerFloating"]).TopLeft);
 
-            open.FocusFirst();
-            return;
-        }
-
-        UIElement from = WelcomeSurface is { } welcome ? welcome
-            : RecycleBinSurface is { } bin ? bin
-            : SearchSurface is { } search ? search
-            : NoteRoot.Visibility == Visibility.Visible ? NoteRoot
-            : PaneRoot;
-
-        _settingsReturn = from;
-        _settingsReturnFocus = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
-
-        // Created now, beside the surfaces it replaces, on top of them; removed again in CloseSettings. Deferred
-        // loading (x:Load) cannot do this in a Window (see MainWindow.xaml).
-        var page = new SettingsPage();
-        Grid.SetRow(page, Grid.GetRow(PaneRoot));
-        page.KeyDown += OnSettingsKeyDown;
-        page.BackRequested += OnSettingsBackRequested;
-        ((Panel)PaneRoot.Parent).Children.Add(page);
-        SettingsSurface = page;
-        page.Imported += OnSettingsImported;
-        page.WelcomeRequested += OnSettingsWelcomeRequested;
-
-        page.Show(Settings, _hotkeyMessages);
-        from.Visibility = Visibility.Collapsed;
-        page.Visibility = Visibility.Visible;
-        Motion.EnterSurface(page, forward: true);
-
-        // After layout: an element made visible this frame cannot take focus until it has been measured.
-        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, page.FocusFirst);
-        Trace.WriteLine("Noto.Settings opened");
-    }
-
-    /// <summary>Leaves Settings for the surface it was opened from, with focus back where it was.</summary>
-    private void CloseSettings()
-    {
-        if (SettingsSurface is not { } page)
+        if (_shaped == shape)
         {
             return;
         }
 
-        // A recorder still listening gives the chord back before the page goes.
-        page.CancelRecording();
-
-        UIElement back = _settingsReturn ?? PaneRoot;
-        back.Visibility = Visibility.Visible;
-        page.Visibility = Visibility.Collapsed;
-        Motion.EnterSurface(back, forward: false);
-
-        // Released: nothing of the settings tree stays alive while it is not on screen, and nothing refers to it.
-        ((Panel)page.Parent).Children.Remove(page);
-        page.KeyDown -= OnSettingsKeyDown;
-        page.BackRequested -= OnSettingsBackRequested;
-        SettingsSurface = null;
-        page.Imported -= OnSettingsImported;
-        page.WelcomeRequested -= OnSettingsWelcomeRequested;
-
-        Control restore = _settingsReturnFocus is { IsLoaded: true, Visibility: Visibility.Visible } previous
-            ? previous
-            : back == NoteRoot ? NoteList
-            : back is WelcomePage welcome ? welcome.PrimaryButton
-            : FolderList;
-
-        _settingsReturn = null;
-        _settingsReturnFocus = null;
-        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => restore.Focus(FocusState.Programmatic));
-        Trace.WriteLine("Noto.Settings closed");
+        _shaped = shape;
+        var inset = new Thickness(shape.Inset);
+        DrawerShadowHost.Margin = inset;
+        WorkspaceContent.Margin = inset;
+        DrawerEdge.BorderThickness = shape.Rim ? (Thickness)tokens["BorderThicknessSubtle"] : new Thickness(0);
+        DrawerEdge.CornerRadius = new CornerRadius(shape.Radius);
+        Motion.ClipToCorners(shape.Radius);
+        _shadow.Apply(shape.Shadow, shape.Radius);
+        Trace.WriteLine($"Noto.Drawer shape flush={_flush} inset={shape.Inset.ToString(CultureInfo.InvariantCulture)} radius={shape.Radius.ToString(CultureInfo.InvariantCulture)} shadow={shape.Shadow}");
     }
-
-    /// <summary>Settings, if open, shows the stored values again: the side its global shortcut changed (#198).</summary>
-    internal void RefreshSettings() => SettingsSurface?.Refresh();
 
     /// <summary>
-    /// Why a global shortcut is not active, from the hotkey's owner; <see langword="null"/> when it is, or is off by
-    /// choice. Shown in Settings now, if open, and whenever it is opened.
+    /// The user asked for Settings: the header button, or <c>Ctrl+,</c> from any surface, the editor included. Settings is
+    /// a window of its own (#386, ADR-007): the application opens it, or focuses it when it is open. The drawer keeps
+    /// its surface, its focus and its editor text untouched.
     /// </summary>
-    internal void ShowHotkeyMessage(GlobalAction action, string? message)
-    {
-        _hotkeyMessages[action] = message;
-        SettingsSurface?.ShowHotkeyMessage(action, message);
-    }
+    internal event EventHandler? SettingsRequested;
 
-    private void OnSettingsClick(object sender, RoutedEventArgs e) => OpenSettings();
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnSettingsAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        OpenSettings();
+        SettingsRequested?.Invoke(this, EventArgs.Empty);
     }
-
-    private void OnSettingsBackRequested(object? sender, EventArgs e) => CloseSettings();
 
     /// <summary>The header's search button opens Search, as Ctrl+F does (F5, #148).</summary>
     private void OnSearchClick(object sender, RoutedEventArgs e) => OpenSearch();
@@ -1904,15 +1867,6 @@ public sealed partial class MainWindow : Window
     {
         args.Handled = true;
         OpenSearch();
-    }
-
-    /// <summary>Escape in Settings follows the stored behaviour: by default it goes back (Slice 1, ADR-007).</summary>
-    private void OnSettingsKeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == VirtualKey.Escape)
-        {
-            e.Handled = OnEscape(WorkspaceSurface.Settings);
-        }
     }
 
     /// <summary>
@@ -1942,8 +1896,8 @@ public sealed partial class MainWindow : Window
     /// <b>The root's PreviewKeyDown, and not an accelerator.</b> It runs on the way down, before any control: the stack
     /// takes Enter on a card to edit it, a list or a button acts on Enter in its own KeyDown, and the edit control keeps
     /// what it consumes from the root's accelerators, so an accelerator would hide from some surfaces and not others.
-    /// The few that own Ctrl+Enter keep it: the editor on a link (ADR-019 §2), Search with a result selected (#197), a
-    /// listening shortcut recorder, and the folder name boxes, where Enter commits. Exactly Ctrl: Ctrl+Alt is AltGr.
+    /// The few that own Ctrl+Enter keep it: the editor on a link (ADR-019 §2), Search with a result selected (#197), and
+    /// the folder name boxes, where Enter commits. The Settings window, a window of its own (#386), is not under this root. Exactly Ctrl: Ctrl+Alt is AltGr.
     /// </remarks>
     private void OnWorkspacePreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -1954,7 +1908,6 @@ public sealed partial class MainWindow : Window
 
         bool owned = _editor?.KeepsCtrlEnter() == true
             || SearchSurface?.KeepsCtrlEnter == true
-            || SettingsSurface?.IsRecording == true
             || ReferenceEquals(e.OriginalSource, FolderNameInput)
             || ReferenceEquals(e.OriginalSource, RenameEditor);
 
@@ -1985,10 +1938,6 @@ public sealed partial class MainWindow : Window
 
             case EscapeAction.Hide:
                 DismissRequested?.Invoke(this, EventArgs.Empty);
-                return true;
-
-            case EscapeAction.LeaveSettings:
-                CloseSettings();
                 return true;
 
             case EscapeAction.LeaveRecycleBin:
@@ -2022,12 +1971,48 @@ public sealed partial class MainWindow : Window
         PinChanged?.Invoke(this, PinToggle.IsChecked == true);
 
     /// <summary>
-    /// Sets the pin from outside the header — the tray's Keep Noto open (#16
-    /// slice 7). Through the toggle itself, so the change takes the one pin
+    /// Sets the pin from outside the header — the global Keep Noto open shortcut (#198; the tray item that did it
+    /// left the menu, 2026-12-15). Through the toggle itself, so the change takes the one pin
     /// path (<see cref="PinChanged"/>) and the header always shows it. Never
     /// called at launch: every launch starts unpinned.
     /// </summary>
     internal void SetPinned(bool pinned) => PinToggle.IsChecked = pinned;
+
+    /// <summary>The Dock toggle was changed by the user (#203): the new state, to be stored.</summary>
+    public event EventHandler<bool>? DockChanged;
+
+    private bool _settingDock;
+
+    private void OnDockToggled(object sender, RoutedEventArgs e)
+    {
+        if (!_settingDock)
+        {
+            DockChanged?.Invoke(this, DockToggle.IsChecked == true);
+        }
+    }
+
+    /// <summary>
+    /// Shows the stored Dock setting (#203), at launch and whenever it changes. Never raises <see cref="DockChanged"/>,
+    /// so showing a value cannot write it back.
+    /// </summary>
+    internal void SetDock(bool on)
+    {
+        _settingDock = true;
+
+        try
+        {
+            DockToggle.IsChecked = on;
+        }
+        finally
+        {
+            _settingDock = false;
+        }
+
+        // Docked is flush, undocked floats (D10): drawn now, not at the next restart or the next move.
+        _flush = on;
+        ApplyShape();
+        DrawerShapeChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>
     /// <c>Ctrl+D</c> toggles Keep Noto open from any surface (#146; inside Noto only: the global keep-open shortcut, #198,
@@ -2366,7 +2351,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetAutomationId(refusal, "MoveNewFolderNotice");
         AutomationProperties.SetLiveSetting(refusal, AutomationLiveSetting.Assertive);
         Accessible.SetAnnounces(refusal, true);
-        var move = new Button { Content = "Move", Style = (Style)resources["FolderPaneButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
+        var move = new Button { Content = "Move", Style = (Style)resources["SecondaryButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
         AutomationProperties.SetName(move, "Create folder and move the note");
         var body = new StackPanel { Spacing = (double)resources["SpaceS"] };
         body.Children.Add(name);
@@ -3326,8 +3311,8 @@ public sealed partial class MainWindow : Window
         }
 
         ResourceDictionary resources = Microsoft.UI.Xaml.Application.Current.Resources;
-        var cancel = new Button { Content = "Cancel", Style = (Style)resources["FolderPaneButtonStyle"] };
-        var delete = new Button { Content = "Delete", Style = (Style)resources["FolderPaneButtonStyle"] };
+        var cancel = new Button { Content = "Cancel", Style = (Style)resources["SecondaryButtonStyle"] };
+        var delete = new Button { Content = "Delete", Style = (Style)resources["SecondaryButtonStyle"] };
         AutomationProperties.SetName(cancel, "Cancel");
         AutomationProperties.SetName(delete, "Delete folder");
         var message = new TextBlock
@@ -3824,9 +3809,9 @@ public sealed partial class MainWindow : Window
 
     private void MoveFocusToList()
     {
-        // The list when there is one, the name box when there is not — only
-        // the target differs, so it is chosen rather than branched around.
-        Control destination = Folders.Count > 0 ? FolderList : FolderNameInput;
+        // The list when there is one; when there is not, the name box if it is open, else the empty state's New
+        // folder (D10): only the target differs, so it is chosen rather than branched around.
+        Control destination = Folders.Count > 0 ? FolderList : _creating ? FolderNameInput : EmptyNewFolderButton;
 
         _ = destination.Focus(FocusState.Programmatic);
     }

@@ -76,7 +76,7 @@ M1  Core Note Engine    implemented: notes, folders, tags, markdown, search, pic
 M2  Workspace           implemented and validated on one display; exclusive
                         full-screen is a documented limit (#186, code in #287, run
                         against a test application only); open: multi-monitor and
-                        mixed DPI (#30), a dock that reserves space (#203)           MOSTLY DONE
+                        mixed DPI (#30), a dock that reserves space (#203, built, not run)  MOSTLY DONE
 M3  Parity              215 of 264 rows [x]; 145 of 147 MUSTs (A8 and A18 partial)   IN PROGRESS
 M4  Hardening           the v0.1 performance and stability campaign is run; open: the
                         hand accessibility check (#161), Windows 10 22H2 (#32), the
@@ -232,7 +232,8 @@ reach every note and folder command; tags still have no UI ([progress.md](../pro
 | Single instance | validated | A17, PRs #90, #91 |
 | The design system applied to real surfaces (ADR-011) | implemented | every surface uses `Noto.UI` tokens; theme files (ADR-023) are decided, not built |
 | Per-monitor DPI and multi-monitor correctness | partially implemented | the drawer picks its monitor deterministically; mixed-DPI and two-monitor layouts are not validated (#30) |
-| Settings surface | validated | v0.1 (`Invoke-Settings`) |
+| Settings surface | validated | v0.1 (`Invoke-Settings`), as a surface of the drawer |
+| Settings window (#386) | implemented, not runtime-validated | its own window with seven pages; `Invoke-Settings` and the other harnesses are edited for it and not yet run |
 | Open Bar, Hot Side, drag to reveal | implemented | #185; `Invoke-Settings` cases 23 and 24 |
 | Topmost over an exclusive full-screen app | implemented | ADR-007 decides to do nothing there; #287 drops the show request while the shell reports exclusive full-screen. Run against a test application (`Invoke-ShowHide` case 22); a real game is the owner's check (#186) |
 

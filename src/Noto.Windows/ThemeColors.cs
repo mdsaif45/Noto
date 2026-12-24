@@ -27,9 +27,8 @@ internal sealed record ThemeCheck(byte[]? Bytes, ThemeFile? Theme, string? Refus
 /// colours back. Every element holding the brush repaints, popups and style setters included. Brushes are changed in place;
 /// only the six switch colours (below) are written to and removed from the application's own theme dictionaries, and no
 /// key is resolved again. Colors.xaml is merged by several style dictionaries, so each instance of it is found and set
-/// alike. The three accent brushes were parsed with a <c>ThemeResource</c>; once a theme that sets the accent has been
-/// applied they hold a literal (setting the colour replaces the reference, and WinUI 3 cannot restore one from code), and
-/// Default sets the colour recorded at start: it follows a Windows accent change again at the next start (ADR-023, as built).
+/// alike. Every brush carries a literal colour (Noto's own blue is the accent, design system v2: none keeps a
+/// <c>ThemeResource</c> of a Windows accent shade), so Default sets back exactly what was recorded.
 /// </para>
 /// <para>
 /// <b>The reads must not resolve anything.</b> A managed read of a theme dictionary's entry that names another
@@ -58,16 +57,21 @@ internal sealed class ThemeColors
     private static readonly (string Key, string[] Brushes)[] BrushTargets =
     [
         ("background", ["SurfaceSidebarBrush", "SurfaceWindowBrush"]),
-        ("card", ["SurfaceCardBrush", "SurfaceCardSelectedBrush", "SurfaceInputBrush"]),
+        ("card", ["SurfaceCardBrush", "SurfaceCardSelectedBrush", "SurfaceInputBrush", "SurfaceFloatingBrush"]),
         ("code", ["SurfaceCodeBrush"]),
         ("text", ["TextPrimaryBrush", "InteractionTextBrush", "InteractionSelectedTextBrush"]),
-        ("textSecondary", ["TextSecondaryBrush"]),
+        ("textSecondary", ["TextSecondaryBrush", "BorderStrongBrush"]),
         ("textDisabled", ["TextDisabledBrush"]),
         ("link", ["TextLinkBrush"]),
         ("quote", ["TextQuoteBrush"]),
         ("checkmark", ["TaskMarkBrush"]),
         ("danger", ["TextDangerBrush"]),
-        ("accent", ["SelectionIndicatorBrush", "ToggleSwitchFillOnPointerOver", "ToggleSwitchFillOnPressed"]),
+        ("accent", ["AccentForegroundBrush", "SelectionIndicatorBrush"]),
+        (AccentFill, ["AccentFillBrush"]),
+        (AccentHover, ["AccentFillHoverBrush"]),
+        (AccentPressed, ["AccentFillPressedBrush"]),
+        (OnAccent, ["TextOnAccentBrush", "TextOnAccentHoverBrush"]),
+        (Selection, ["TextSelectionBrush"]),
         ("border", ["BorderSubtleBrush"]),
         ("highlight", ["MarkBrush"]),
         ("highlightText", ["MarkTextBrush"]),
@@ -75,6 +79,15 @@ internal sealed class ThemeColors
         (Pressed, ["InteractionPressedBrush"]),
         (Selected, ["InteractionSelectedBrush"]),
         (CardHover, ["SurfaceCardHoverBrush"]),
+        (SelectedHover, ["InteractionSelectedHoverBrush"]),
+        (SelectedPressed, ["InteractionSelectedPressedBrush"]),
+        (ThemePalette.Control, ["SurfaceControlBrush"]),
+        (ControlHover, ["SurfaceControlHoverBrush"]),
+        (ControlPressed, ["SurfaceControlPressedBrush"]),
+        (ControlDisabled, ["SurfaceControlDisabledBrush"]),
+        (BorderControl, ["BorderControlBrush"]),
+        (BorderElevated, ["BorderElevatedBrush"]),
+        (Edge, ["BorderEdgeBrush"]),
         .. ThemeFile.Notes.Select((n, i) => ($"{n}.tint", new[] { $"Note{i + 1}TintBrush" })),
         .. ThemeFile.Notes.Select((n, i) => ($"{n}.marker", new[] { $"Note{i + 1}MarkerBrush" })),
     ];
@@ -193,14 +206,20 @@ internal sealed class ThemeColors
             HashSet<string> touched = [.. kept.Keys];
             if (kept.ContainsKey("background") || kept.ContainsKey("card") || kept.ContainsKey("text"))
             {
-                touched.UnionWith([Hover, Pressed, Selected, CardHover]);
+                touched.UnionWith([Hover, Pressed, Selected, CardHover, SelectedHover, SelectedPressed, ThemePalette.Control, ControlHover, ControlPressed, ControlDisabled, BorderControl, BorderElevated, Edge]);
+            }
+
+            // The accent fill, its states and the text on it follow a theme's accent (a theme that sets none keeps Noto's own blue).
+            if (kept.ContainsKey("accent"))
+            {
+                touched.UnionWith([AccentFill, AccentHover, AccentPressed, OnAccent, Selection]);
             }
 
             palettes[mode] = (palette, touched);
         }
 
         // Only what a theme sets is written, and only what was written is set back: a brush no theme reached keeps its
-        // own reference (the Windows accent follows Windows).
+        // own colour.
         foreach (Target target in _targets)
         {
             (Dictionary<string, ThemeColor> palette, HashSet<string> touched) = palettes[target.Mode];

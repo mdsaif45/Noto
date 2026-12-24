@@ -22,39 +22,14 @@ public sealed partial class TrayIconTests(ITestOutputHelper output)
     // ------------------------------------------------ the menu (deterministic)
 
     [Theory]
-    [InlineData(WorkspacePresence.Hidden, true, false, true)]
-    [InlineData(WorkspacePresence.Minimized, true, false, true)]
-    [InlineData(WorkspacePresence.Background, true, true, true)]
-    [InlineData(WorkspacePresence.Foreground, false, true, true)]
-    public void The_menu_offers_what_can_change_something(WorkspacePresence presence, bool show, bool hide, bool keepOpen)
+    [InlineData(WorkspacePresence.Hidden, true)]
+    [InlineData(WorkspacePresence.Minimized, true)]
+    [InlineData(WorkspacePresence.Background, true)]
+    [InlineData(WorkspacePresence.Foreground, false)]
+    public void Show_is_offered_unless_the_workspace_is_already_in_front(WorkspacePresence presence, bool show)
     {
-        TrayMenuState state = TrayMenu.For(presence, pinned: false, coordinated: true);
-
-        Assert.Equal(new TrayMenuState(show, hide, keepOpen, KeepOpenChecked: false), state);
-    }
-
-    [Theory]
-    [InlineData(WorkspacePresence.Hidden)]
-    [InlineData(WorkspacePresence.Background)]
-    public void Keep_open_is_checked_exactly_when_pinned(WorkspacePresence presence)
-    {
-        Assert.True(TrayMenu.For(presence, pinned: true, coordinated: true).KeepOpenChecked);
-        Assert.False(TrayMenu.For(presence, pinned: false, coordinated: true).KeepOpenChecked);
-    }
-
-    [Theory]
-    [InlineData(WorkspacePresence.Hidden)]
-    [InlineData(WorkspacePresence.Minimized)]
-    [InlineData(WorkspacePresence.Background)]
-    [InlineData(WorkspacePresence.Foreground)]
-    public void Without_a_coordinator_only_show_and_quit_remain(WorkspacePresence presence)
-    {
-        TrayMenuState state = TrayMenu.For(presence, pinned: true, coordinated: false);
-
-        Assert.False(state.HideEnabled);
-        Assert.False(state.KeepOpenEnabled);
-        Assert.False(state.KeepOpenChecked);
-        Assert.Equal(presence != WorkspacePresence.Foreground, state.ShowEnabled);
+        // The menu is Show, New note from clipboard, Settings and Quit (2026-12-15): the rest left it.
+        Assert.Equal(new TrayMenuState(show), TrayMenu.For(presence));
     }
 
     [Fact]
@@ -635,10 +610,10 @@ public sealed partial class TrayIconTests(ITestOutputHelper output)
     {
         // The tray harness reads the menu's rows by these ids (MN_GETHMENU); Settings (Slice 1) adds an id, never moves one.
         Assert.Equal(1, (int)TrayCommand.Show);
-        Assert.Equal(2, (int)TrayCommand.Hide);
-        Assert.Equal(3, (int)TrayCommand.KeepOpen);
+        Assert.Equal(2, (int)TrayCommand.Hide);          // retired from the menu, id kept
+        Assert.Equal(3, (int)TrayCommand.KeepOpen);      // retired from the menu, id kept
         Assert.Equal(4, (int)TrayCommand.Quit);
-        Assert.Equal(5, (int)TrayCommand.StartWithWindows);
+        Assert.Equal(5, (int)TrayCommand.StartWithWindows);  // retired from the menu, id kept
         Assert.Equal(6, (int)TrayCommand.Settings);
     }
 }

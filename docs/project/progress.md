@@ -23,8 +23,9 @@ In review:          #282, theme files, waiting for its harness run (section 10)
 > clear formatting, the picture preview, printing, a note as a picture, Alt+P to
 > pin and more (the CHANGELOG's *Unreleased* list).
 > **Open:** the owner's checks (#161 by hand, #30, #32, and a real game over
-> exclusive full-screen, #186), the dock (#153 for two monitors, #203), theme
+> exclusive full-screen, #186), the dock (#153 for two monitors; #203 is implemented, not runtime-validated), theme
 > files (#282, waiting for its harness run) and the window opacity setting (#293).
+> Settings is now a window of its own (#386): built, not runtime-validated; its ADR amendments are in ADR-007, 011, 014 and 021.
 
 ```
 engine command exists  ≠  a user can reach it  ≠  the parity row is met
@@ -97,7 +98,7 @@ a global shortcut, rebindable                                 Settings › Short
 five more global shortcuts, off by default                    new note, note from clipboard,
                                                               Search, change side, keep open
 topmost; put away by Ctrl+W, Escape (four modes), deactivation
-keep open (header, tray, Ctrl+D)                              #146
+keep open (header, Ctrl+D)                                     #146
 tray icon and menu                                            ADR-014
 one Noto per data root; a second launch hands off             ADR-013
 start at sign-in, hidden                                      #94
@@ -116,7 +117,8 @@ exclusive full-screen: Noto does nothing over it (ADR-007,     #186 decided; bui
 multi-monitor and mixed DPI not validated                      #30
 dock that pushes other windows aside                           #153 (one display run: Windows
                                                                gives the space back; two monitors
-                                                               not run), #203 (the mode)
+                                                               not run), #203 (the mode: implemented,
+                                                               not runtime-validated)
 window opacity                                                 #293
 ```
 
@@ -157,7 +159,7 @@ hand: A18, B4, H14 (drags from apps other than Explorer) and D1 (heading levels
 | Typography | implemented | heading steps scaled to the chosen note text size (F13) |
 | Components | implemented | rows, cards, menus, flyouts, settings controls, toolbar, all from tokens |
 | Themes | implemented | System, Light, Dark in Settings; High Contrast follows Windows; screenshots of Light and Dark per release (`Invoke-Visual`). Theme files are decided (ADR-023), not built: the open PR #282 |
-| Surfaces | implemented | folder list, note stack, editor, search, Recycle Bin, settings, welcome tour |
+| Surfaces | implemented | folder list, note stack, editor, search, Recycle Bin, welcome tour (surfaces of the drawer), and the Settings window (#386, its own window with seven pages: built, not runtime-validated) |
 | Motion | implemented | drawer slide (F2), surface transitions; off with Windows' animation effects |
 | Accessibility | implemented; **hand check open** | UI Automation names and help text throughout, Narrator's own phrases read by `Invoke-Narrator`; the hand check is #161 ([the checklist](../roadmap/rc-accessibility-checklist.md)) |
 
@@ -200,7 +202,7 @@ their parity rows are scored.
 | #300 | #11 | Documentation: a same-session control of `main` against v0.2.0, for the baseline |
 
 Open issues without a PR: the owner's checks (#30, #32, #161, and #186 for a
-real game), the dock (#153, #203), window opacity (#293, designed, not built),
+real game), the dock (#153 for two monitors; #203 implemented, not run), window opacity (#293, designed, not built),
 #5, #11, #227 and the M5–M6 research (#4, #12, #18, #163, #164).
 
 ---
@@ -229,7 +231,7 @@ real game), the dock (#153, #203), window opacity (#293, designed, not built),
 deferred   Purge / retention        Cases E/F — needs a policy decision
 deferred   Contextual notes         ADR-005/006 Proposed, M6
 deferred   Sync / cloud             ADR-002; post-v1
-deferred   Dock that reserves space #203 — #153's one-display spike passed; two monitors not run
+deferred   Dock that reserves space #153 two monitors not run; #203 (opt-in Dock mode) is implemented, not runtime-validated
 dropped    Nested folders           C3: flat is the requirement
 dropped    Folder colours, all-notes view, templates   C17, C18, B24
 dropped    23 DROP parity rows      each with its reason in sidenotes-parity.md
