@@ -77,7 +77,18 @@ function Sql($Data, [string] $Text, [hashtable] $Parameters = @{}, [switch] $Sca
     finally { $c.Close() }
 }
 function Count([string] $Sql) { [int](Sql $script:data $Sql -Scalar) }
-function By-Id([string] $Id) { $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function By-Id([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open. #>
+    $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
+}
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
@@ -85,7 +96,8 @@ function Find-ById([string] $Id, [int] $Seconds = 10) {
 }
 function Text-Of([string] $Id) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
 function Send-ToNoto([int[]] $Mods, [int] $Key, [int] $Wait = 600) {
-    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
+    $front = [NotoVal.Win32]::GetForegroundWindow()
+    if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds $Wait
@@ -102,22 +114,26 @@ function Bring-Forward {
 function Press([string] $Id) { (Find-ById $Id).GetCurrentPattern($Invoke).Invoke() }
 function Open-Settings {
     Send-ToNoto @(0x11) 0xBC 1200; $null = Find-ById 'SettingsRoot'
-    # The Data group is the page's last: scrolled to, so its rows are on screen.
-    (Find-ById 'SettingsScroll').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, 100)
+    # The Data page (#386): only the selected page is in the tree, so its rows are on screen once it is chosen, through
+    # UI Automation (the list's items are named for their page).
+    $page = (Find-ById 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Data'))
+    $page.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Start-Sleep -Milliseconds 600
 }
 
 function Answer-Dialog([string] $Path, [int] $Seconds = 15) {
     <#
-      Windows' file dialog, opened by Noto and owned by its window: the path given to its name box and its own default
+      Windows' file dialog, opened by Noto and owned by the window that asked (#386: the Settings window when it is open, else the drawer): the path given to its name box and its own default
       button clicked, by the controls' messages. No keys.
     #>
+    # The Settings window owns the pickers it opened (the drawer's menu export is the drawer's).
+    $owner = if ((Settings-Hwnd) -ne [IntPtr]::Zero) { Settings-Hwnd } else { $script:noto.Hwnd }
     $deadline = (Get-Date).AddSeconds($Seconds); $dialog = $null
     while (-not $dialog -and (Get-Date) -lt $deadline) {
         # Windows hosts the picker in a process of its own (measured): the dialog is Noto's by ownership, its root owner
         # being Noto's window, never by being any dialog on screen.
         $dialog = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')) |
-                Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $script:noto.Hwnd })[0]
+                Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $owner })[0]
         if (-not $dialog) { Start-Sleep -Milliseconds 200 }
     }
     if (-not $dialog) {
@@ -319,9 +335,9 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     # 8 - restore asks first, Cancel focused
     Press 'RestoreButton'; $null = Answer-Dialog $backup
     $deadline = (Get-Date).AddSeconds(60); $confirm = $null
-    while (-not $confirm -and (Get-Date) -lt $deadline) { $confirm = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Restore and restart')); if (-not $confirm) { Start-Sleep -Milliseconds 300 } }
+    while (-not $confirm -and (Get-Date) -lt $deadline) { $confirm = $AE::FromHandle((Settings-Hwnd)).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Restore and restart')); if (-not $confirm) { Start-Sleep -Milliseconds 300 } }
     $focus = $AE::FocusedElement.Current.Name
-    $cancelButton = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new(
+    $cancelButton = $AE::FromHandle((Settings-Hwnd)).FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new(
             [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Cancel'), [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button)))
     $cancelButton.GetCurrentPattern($Invoke).Invoke()
     $result = Wait-Result
@@ -340,7 +356,7 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     # 10 - restore and restart
     Press 'RestoreButton'; $null = Answer-Dialog $backup
     $deadline = (Get-Date).AddSeconds(60); $confirm = $null
-    while (-not $confirm -and (Get-Date) -lt $deadline) { $confirm = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Restore and restart')); if (-not $confirm) { Start-Sleep -Milliseconds 300 } }
+    while (-not $confirm -and (Get-Date) -lt $deadline) { $confirm = $AE::FromHandle((Settings-Hwnd)).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Restore and restart')); if (-not $confirm) { Start-Sleep -Milliseconds 300 } }
     $old = $script:noto.Pid
     $clock.Restart()
     $confirm.GetCurrentPattern($Invoke).Invoke()
