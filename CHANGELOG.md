@@ -140,6 +140,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 - An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
   card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
+- A new note asked for by a link or a command is made in the folder it names, whatever other link or command comes right
+  after it. Before, it could go in the wrong folder or not be made at all (#400).
 - While a game runs in exclusive full-screen, Noto's New note, New note from clipboard and Search shortcuts, and a
   link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
   but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,

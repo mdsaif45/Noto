@@ -61,8 +61,16 @@ public sealed class AutomationGuardTests
         Assert.Matches(@"if \(automation is not null\)\s*\{\s*main\.RunAutomation\(automation\);\s*\}", App);
         Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);\s*RunAutomationAtStart\(\);", Method(Main, "OnPaneFirstLoaded"));
 
-        string run = Method(Automation, "RunAutomation");
-        Assert.True(run.IndexOf("if (!_automationReady)", StringComparison.Ordinal) < run.IndexOf("switch (request)", StringComparison.Ordinal));
+        string run = Method(Automation, "DoAutomation");
+        Assert.Matches(@"_automationReady = true;\s*RunWaitingAutomation\(\);", Method(Automation, "RunAutomationAtStart"));
+
+        // In order, one at a time (#400): a note is made a moment after its request, in the folder open then, so the requests
+        // after it wait until it is made. DoAutomation is reached no other way.
+        Assert.Matches(@"_automationWaiting\.Enqueue\(request\);\s*RunWaitingAutomation\(\);", Method(Automation, "RunAutomation"));
+        Assert.Contains("while (_automationReady && !_newNoteWaiting && _automationWaiting.TryDequeue(out AutomationRequest? request))", Method(Automation, "RunWaitingAutomation"), StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Count(Automation, @"\bDoAutomation\("));
+        string shortcut = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.NewNoteShortcut.cs"));
+        Assert.Matches(@"_newNoteWaiting = DispatcherQueue\.TryEnqueueGuarded\([\s\S]*?CreateNoteInOpenFolder\(content\);[\s\S]*?finally\s*\{\s*_newNoteWaiting = false;\s*RunWaitingAutomation\(\);", shortcut);
 
         // The welcome is the user's first steps: a link never interrupts it.
         Assert.True(run.IndexOf("if (WelcomeSurface is not null)", StringComparison.Ordinal) < run.IndexOf("switch (request)", StringComparison.Ordinal));
@@ -71,7 +79,7 @@ public sealed class AutomationGuardTests
     [Fact]
     public void Each_request_goes_through_the_path_the_window_already_has()
     {
-        string run = Method(Automation, "RunAutomation");
+        string run = Method(Automation, "DoAutomation");
 
         Assert.Contains("case AutomationRequest.NewNote note:", run, StringComparison.Ordinal);
         Assert.Contains("NewNoteFromShortcut(content: request.Text);", Method(Automation, "NewNoteFromAutomation"), StringComparison.Ordinal);

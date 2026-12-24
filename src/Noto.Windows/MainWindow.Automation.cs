@@ -21,23 +21,35 @@ namespace Noto;
 /// </remarks>
 public sealed partial class MainWindow
 {
-    // Requests that arrived before the folder list first loaded, done once it has.
-    private readonly List<AutomationRequest> _automationWaiting = [];
+    // Requests not done yet, in the order they came: before the folder list first loaded, and while a new note waits to be
+    // made in the folder open now (#400), which the next request could leave.
+    private readonly Queue<AutomationRequest> _automationWaiting = new();
     private bool _automationReady;
 
     /// <summary>
-    /// Does what a link asks, once the folder list has first loaded. The Recycle Bin is left first, as the
-    /// new-note shortcut leaves it; the welcome tour is left alone, being the user's first steps, so a link that
-    /// arrives during it is refused.
+    /// Does what a link asks, once the folder list has first loaded and the requests before it are done.
     /// </summary>
     internal void RunAutomation(AutomationRequest request)
     {
-        if (!_automationReady)
-        {
-            _automationWaiting.Add(request);
-            return;
-        }
+        _automationWaiting.Enqueue(request);
+        RunWaitingAutomation();
+    }
 
+    /// <summary>Does the waiting requests in order, up to one that has a note still to be made: that note's end goes on.</summary>
+    private void RunWaitingAutomation()
+    {
+        while (_automationReady && !_newNoteWaiting && _automationWaiting.TryDequeue(out AutomationRequest? request))
+        {
+            DoAutomation(request);
+        }
+    }
+
+    /// <summary>
+    /// One request. The Recycle Bin is left first, as the new-note shortcut leaves it; the welcome tour is left alone, being
+    /// the user's first steps, so a link that arrives during it is refused.
+    /// </summary>
+    private void DoAutomation(AutomationRequest request)
+    {
         string verb = request.GetType().Name;
 
         if (WelcomeSurface is not null)
@@ -92,13 +104,7 @@ public sealed partial class MainWindow
     private void RunAutomationAtStart()
     {
         _automationReady = true;
-
-        foreach (AutomationRequest request in _automationWaiting)
-        {
-            RunAutomation(request);
-        }
-
-        _automationWaiting.Clear();
+        RunWaitingAutomation();
     }
 
     /// <summary>

@@ -101,17 +101,29 @@ public sealed partial class MainWindow
             EnterSelectedFolder();
         }
 
-        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        _newNoteWaiting = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
-            string? before = _stack.Editing is { } editing ? editing.Value : null;
-            CreateNoteInOpenFolder(content);
-
-            if (fromClipboard && _stack.Editing is { } created && created.Value != before)
+            try
             {
-                PasteInto(created.Value);
+                string? before = _stack.Editing is { } editing ? editing.Value : null;
+                CreateNoteInOpenFolder(content);
+
+                if (fromClipboard && _stack.Editing is { } created && created.Value != before)
+                {
+                    PasteInto(created.Value);
+                }
+            }
+            finally
+            {
+                _newNoteWaiting = false;
+                RunWaitingAutomation();
             }
         });
     }
+
+    // A note queued above is not made yet: links and command-line verbs wait for it (#400), since one could leave the folder
+    // it goes in.
+    private bool _newNoteWaiting;
 
     // The new note the clipboard is pasted into once its editor is realised (AttachEditor), when it is not yet.
     private string? _pendingPaste;
