@@ -42,7 +42,23 @@ namespace NotoVal
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern uint SendInput(uint n, INPUT[] inputs, int size);
         [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, IntPtr extra);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowW")] static extern IntPtr FindFirstWindow(string cls, string title);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+        [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
+        [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+        // The taskbar is the shell's own: another application can own a window of the same class (a taskbar replacement
+        // does, to see the tray's messages) and be found first, so Shell_TrayWnd is the one of the shell window's process.
+        public static IntPtr FindWindow(string cls, string title)
+        {
+            if (cls != "Shell_TrayWnd") return FindFirstWindow(cls, title);
+            uint shell; GetWindowThreadProcessId(GetShellWindow(), out shell);
+            for (IntPtr h = FindWindowEx(IntPtr.Zero, IntPtr.Zero, cls, title); h != IntPtr.Zero; h = FindWindowEx(IntPtr.Zero, h, cls, title))
+            {
+                uint owner; GetWindowThreadProcessId(h, out owner);
+                if (owner == shell && shell != 0) return h;
+            }
+            return IntPtr.Zero;
+        }
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr l);
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
@@ -146,6 +162,10 @@ $script:Base = Join-Path ([IO.Path]::GetTempPath()) 'noto-validation'
 $VK = @{ CTRL = 0x11; ALT = 0x12; SHIFT = 0x10; LWIN = 0x5B; SPACE = 0x20; D = 0x44; LEFT = 0x25; RIGHT = 0x27; F4 = 0x73 }
 
 # ------------------------------------------------------------------ run context
+
+if (-not ('NotoVal.DialogList' -as [type])) {
+    Add-Type -Namespace NotoVal -Name DialogList -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);'
+}
 
 function Get-NotoProductVersion {
     param([string] $Exe)
@@ -267,6 +287,44 @@ function Get-ShellPid {
     $p = 0; [void][NotoVal.Win32]::GetWindowThreadProcessId($tray, [ref]$p); [int]$p
 }
 
+function Set-ShellForeground {
+    <#
+      The shell put in front by a real click, for a desktop that cannot be clicked: another application may cover it with
+      a layer of its own, and take over folder windows too (a desktop and file manager replacement does both). The
+      shell's own Run dialog is opened and an empty part of it clicked: it belongs to the shell's process, so what the
+      shell launches next may take the foreground, as from the desktop. Nothing is typed into it. Refused unless the
+      point is that dialog. Closed by Stop-RunProcesses, never confirmed.
+    #>
+    param([Parameter(Mandatory)] $Run)
+    $h = Get-ShellRunDialog
+    if ($h -and $Run.PSObject.Properties['ShellDialog'] -and $h -eq $Run.ShellDialog) {
+        # The run's own, from before: it may be on another virtual desktop, so it is opened again on this one.
+        [void][NotoVal.Win32]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+        $deadline = (Get-Date).AddSeconds(3); while ((Get-ShellRunDialog) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 100 }
+        $h = Get-ShellRunDialog
+    }
+    if (-not $h) {
+        [NotoVal.ShellLaunch]::DesktopViewDispatch().Application.FileRun()
+        $deadline = (Get-Date).AddSeconds(8)
+        while (-not $h -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200; $h = Get-ShellRunDialog }
+        if (-not $h) { throw 'could not make the shell the foreground: its Run dialog did not open' }
+        $Run | Add-Member -NotePropertyName ShellDialog -NotePropertyValue $h -Force
+        Start-Sleep -Milliseconds 400
+    }
+    [void][NotoVal.Win32]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x13); [void][NotoVal.Win32]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x13)
+    $r = New-Object NotoVal.Win32+RECT; [void][NotoVal.Win32]::GetWindowRect($h, [ref]$r)
+    $pt = New-Object NotoVal.Win32+POINT; $pt.X = $r.Left + 24; $pt.Y = $r.Bottom - 24   # left of the buttons
+    if ([NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2) -ne $h) { throw "could not make the shell the foreground: its dialog is covered at ($($pt.X),$($pt.Y))" }
+    [void][NotoVal.Win32]::SetCursorPos($pt.X, $pt.Y); Start-Sleep -Milliseconds 150
+    [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 400
+    if ([NotoVal.Win32]::GetForegroundWindow() -ne $h) { throw 'could not make the shell the foreground with a click on its own dialog' }
+}
+
+function Get-ShellRunDialog {
+    <# The shell's visible Run dialog, or nothing: a dialog of the shell's process titled as FileRun titles it. #>
+    [NotoVal.Win32]::TopWindows([uint32](Get-ShellPid)) | Where-Object { [NotoVal.Win32]::IsWindowVisible($_) -and [NotoVal.Win32]::Text($_) -eq 'Run' } | Select-Object -First 1
+}
 function Test-NewProcess {
     <#
       Whether a process is one this run has not seen: a pid the run has seen counts only for a process that started
@@ -373,6 +431,7 @@ function Stop-Noto {
 function Stop-RunProcesses {
     <# Stops every process this run started that is still the same process, then reports whether none is left. #>
     param($Run)
+    if ($Run.PSObject.Properties['ShellDialog'] -and (Get-ShellRunDialog) -eq $Run.ShellDialog) { [void][NotoVal.Win32]::PostMessage($Run.ShellDialog, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }   # Set-ShellForeground's
     foreach ($entry in $Run.Started) { if (Test-StartedAlive $entry) { Stop-Process -Id $entry.Pid -Force -ErrorAction SilentlyContinue } }
     Start-Sleep -Milliseconds 500
     @($Run.Started | Where-Object { Test-StartedAlive $_ }).Count -eq 0
@@ -778,6 +837,17 @@ namespace NotoVal {
 '@
 }
 
+function Find-OwnedDialog {
+    <#
+      The visible file dialog whose root owner is this window, from the window list itself: UI Automation puts an owned
+      dialog under its owner rather than under the desktop when it can, so the desktop's children do not always have it.
+    #>
+    param([Parameter(Mandatory)] [IntPtr] $OwnerHwnd)
+    $h = [IntPtr]::Zero
+    while (($h = [NotoVal.DialogList]::FindWindowEx([IntPtr]::Zero, $h, '#32770', [NullString]::Value)) -ne [IntPtr]::Zero) {
+        if ([NotoVal.Win32]::IsWindowVisible($h) -and [NotoVal.Win32]::GetAncestor($h, 3) -eq $OwnerHwnd) { return [System.Windows.Automation.AutomationElement]::FromHandle($h) }
+    }
+}
 function Answer-Dialog {
     <#
       (This module runs under Set-StrictMode -Version Latest, where an empty @(...)[0] throws "Index was outside the bounds of
@@ -801,7 +871,7 @@ function Answer-Dialog {
         # being Noto's window, never by being any dialog on screen.
         $found = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')))
         $dialog = if ($Title) { $found | Where-Object { $_.Current.Name -eq $Title } | Select-Object -First 1 }
-                  else { $found | Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $OwnerHwnd } | Select-Object -First 1 }
+                  else { Find-OwnedDialog $OwnerHwnd }
         if (-not $dialog) { Start-Sleep -Milliseconds 200 }
     }
     if (-not $dialog) {

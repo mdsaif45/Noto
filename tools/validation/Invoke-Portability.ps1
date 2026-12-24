@@ -74,7 +74,14 @@ function By-Id([string] $Id) {
 }
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
-    while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
+    $percent = 0
+    while ((Get-Date) -lt $deadline) {
+        $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }
+        # There, but out of view: the Data page is taller than the window, so it is scrolled, a step each time, as a person would.
+        $scroll = if ($e) { By-Id 'SettingsScroll' }
+        if ($scroll) { $p = $scroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($p.Current.VerticallyScrollable) { $p.SetScrollPercent(-1, $percent); $percent = ($percent + 20) % 120 } }
+        Start-Sleep -Milliseconds 200
+    }
     throw "no visible element '$Id' within ${Seconds}s"
 }
 function Text-Of([string] $Id) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
@@ -119,8 +126,7 @@ function Wait-Result([int] $Seconds = 180) {
     while ((Get-Date) -lt $deadline) {
         # A dialog of Noto's still open long after it was answered is an error box over it: stop and say what it says,
         # never wait for someone to press OK (review: a sent click raised one, and the run waited on it).
-        $owned = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')) |
-                Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $script:noto.Hwnd })
+        $owned = @(@($script:noto.Hwnd, (Settings-Hwnd)) | Where-Object { $_ -ne [IntPtr]::Zero } | ForEach-Object { Find-OwnedDialog $_ } | Where-Object { $_ })
         if ($owned.Count -gt 0 -and ((Get-Date) - $since).TotalSeconds -gt 8) {
             $text = @($owned | ForEach-Object { $_.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Text)) } | ForEach-Object { $_.Current.Name }) -join ' / '
             throw "a dialog of Noto's stayed open: '$($owned[0].Current.Name)': $text"
@@ -294,13 +300,21 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     $staged = Test-Path (Join-Path $script:data 'restore-staging')
     Add-Result $run '8  Restore asks first, Cancel focused; cancelling restores nothing and stages nothing' ($null -ne $confirm -and $focus -eq 'Cancel' -and $result.Status -eq 'Nothing was restored.' -and (Snapshot) -eq $afterImport -and -not $staged) "dialog=$($null -ne $confirm) focus='$focus' status='$($result.Status)' staged=$staged"
 
-    # 9 - cancel a running backup
+    # 9 - cancel a running backup. The seeded pictures back up in 0.3 s, too soon to press Cancel: more of them, as hard
+    # links (no disk of their own), taken away again after.
+    $pictureFolder = Join-Path $script:data 'attachments'; Assert-UnderRun $run $pictureFolder
+    $sources = @(Get-ChildItem $pictureFolder -File); $links = [System.Collections.Generic.List[string]]::new()
+    foreach ($i in 1..3000) {
+        $link = Join-Path $pictureFolder ('01J0000000Q{0:D15}.png' -f $i)
+        $null = New-Item -ItemType HardLink -Path $link -Target $sources[$i % $sources.Count].FullName; $links.Add($link)
+    }
     $cancelled = Join-Path $out 'cancelled.notobackup'
     Press 'BackupButton'; $null = Answer-Dialog $cancelled
     $deadline = (Get-Date).AddSeconds(10)
     while ((Get-Date) -lt $deadline) { $b = By-Id 'DataCancelButton'; if ($b -and -not $b.Current.IsOffscreen) { $b.GetCurrentPattern($Invoke).Invoke(); break }; Start-Sleep -Milliseconds 20 }
     $result = Wait-Result
     $left = @(Get-ChildItem $out -Filter 'cancelled*').Count
+    foreach ($link in $links) { [System.IO.File]::Delete($link) }
     Add-Result $run '9  a backup cancelled while it runs leaves no file' ($result.Status -eq 'Cancelled. Nothing was changed.' -and $left -eq 0) "status='$($result.Status)' files left=$left"
 
     # 10 - restore and restart
