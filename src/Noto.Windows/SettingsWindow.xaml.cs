@@ -159,7 +159,9 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        Close();
+        // Not Close(): called by the application it destroys the window without raising AppWindow.Closing, and the kept
+        // instance (D3) could never be shown again.
+        HideKept();
     }
 
     private void OnActivated(object sender, WindowActivatedEventArgs e)
@@ -188,9 +190,15 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        // Hidden, not destroyed (D3): the instance, its page and its size stay. Remembered now, since it may be moved or sized.
+        // Hidden, not destroyed (D3): the instance, its page and its size stay.
         e.Cancel = true;
+        HideKept();
+    }
 
+    /// <summary>What closing does, by the title bar or by Escape: the window goes from the screen and is kept for the next open.</summary>
+    private void HideKept()
+    {
+        // The size is remembered now, since the window may have been moved or sized.
         try
         {
             double scale = DisplayMonitors.ForWindow(Handle).Dpi / 96.0;

@@ -256,7 +256,7 @@ public sealed class SettingsSurfaceGuardTests
         string keys = Body(SettingsWindowCode, "OnKeyDown");
 
         Assert.Contains("if (e.Key != VirtualKey.Escape)", keys, StringComparison.Ordinal);
-        Assert.Matches(@"e\.Handled = true;\s*if \(SettingsContent\.IsRecording\)\s*\{\s*SettingsContent\.CancelRecording\(\);\s*return;\s*\}\s*Close\(\);", keys);
+        Assert.Matches(@"e\.Handled = true;\s*if \(SettingsContent\.IsRecording\)\s*\{\s*SettingsContent\.CancelRecording\(\);\s*return;\s*\}\s*(//[^\n]*\n\s*)*HideKept\(\);", keys);
         Assert.Contains("SettingsContent.KeyDown += OnKeyDown;", SettingsWindowCode, StringComparison.Ordinal);
 
         // The stored Escape behaviour is the drawer's: it is never read here.
@@ -336,8 +336,12 @@ public sealed class SettingsSurfaceGuardTests
         string closing = Body(SettingsWindowCode, "OnClosing");
         Assert.True(Index(closing, "SettingsContent.CancelRecording();") < Index(closing, "if (_ending)"));
         Assert.Matches(@"if \(_ending\)\s*\{\s*return;\s*\}\s*(//[^\n]*\n\s*)*e\.Cancel = true;", closing);
-        Assert.True(Index(closing, "e.Cancel = true;") < Index(closing, "AppWindow.Hide();"));
-        Assert.Contains("Hidden?.Invoke(this, EventArgs.Empty);", closing, StringComparison.Ordinal);
+        Assert.True(Index(closing, "e.Cancel = true;") < Index(closing, "HideKept();"));
+        string hide = Body(SettingsWindowCode, "HideKept");
+        Assert.True(Index(hide, "AppWindow.Hide();") < Index(hide, "Hidden?.Invoke(this, EventArgs.Empty);"));
+
+        // Close() from code destroys the window without raising AppWindow.Closing: only the application's end may call it.
+        Assert.Equal(1, Regex.Count(SettingsWindowCode, @"(?<![\w.])Close\(\);"));
         Assert.Contains("private (double Width, double Height)? _size;", SettingsWindowCode, StringComparison.Ordinal);
         Assert.Contains("internal void MarkEnding() => _ending = true;", SettingsWindowCode, StringComparison.Ordinal);
         Assert.Contains("AppWindow.Show();", Body(SettingsWindowCode, "Reveal"), StringComparison.Ordinal);
