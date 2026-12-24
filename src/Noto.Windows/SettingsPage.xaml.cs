@@ -24,23 +24,29 @@ namespace Noto;
 /// <param name="LoginState">Start with Windows, read from Windows itself (#94); <see langword="null"/> when unavailable.</param>
 /// <param name="SetLogin">Turns Start with Windows on or off through the same registration the tray uses; returns what Windows has after.</param>
 /// <param name="OpenDataFolder">Opens the data folder in Explorer; whether the shell accepted it.</param>
+/// <param name="LogsExist">Whether Noto's logs folder is there yet; it is made when the log first writes, never by Settings.</param>
+/// <param name="OpenLogsFolder">Opens the logs folder in Explorer; whether the shell accepted it. A folder that is not there is refused, never created.</param>
 /// <param name="OpenStartupApps">Opens Windows Settings' Startup apps page; whether the shell accepted it.</param>
 /// <param name="RebindHotkey">Rebinds a global hotkey through its owner, in the safe order; how it ended and what to announce.</param>
 /// <param name="SuspendHotkey">Has the hotkeys' owner ignore Noto's chords (true) or act on them again (false) while the recorder listens.</param>
 /// <param name="ObserveRecorderKeys">Reports, until disposed, each chord pressed while Noto is in front that another application holds, which never reaches the page; <see langword="null"/> when that is unavailable.</param>
+/// <param name="Themes">The installed theme files (#269): listed, installed, revealed and removed from Appearance's Theme row.</param>
 internal sealed record SettingsContext(
     DataPortability Portability,
     WorkspacePreferences Preferences,
     Func<LoginStartupState?> LoginState,
     Func<bool, LoginStartupState?> SetLogin,
     Func<bool> OpenDataFolder,
+    Func<bool> LogsExist,
+    Func<bool> OpenLogsFolder,
     Func<bool> OpenStartupApps,
     Func<GlobalAction, HotkeyChord, (HotkeyRebindOutcome Outcome, string Message)> RebindHotkey,
     Action<bool> SuspendHotkey,
-    Func<GlobalAction, Action<int, HotkeyModifiers>, IDisposable?> ObserveRecorderKeys);
+    Func<GlobalAction, Action<int, HotkeyModifiers>, IDisposable?> ObserveRecorderKeys,
+    ThemeColors Themes);
 
 /// <summary>
-/// The settings surface (Slice 1): shows each preference as it is stored, and writes a change through its one path.
+/// The settings content (Slice 1), the page of the Settings window (#386): shows each preference as it is stored, and writes a change through its one path.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -78,16 +84,12 @@ public sealed partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        ShowAbout();
+        SettingsNav.SelectedIndex = 0;
     }
 
-    /// <summary>The user asked to leave Settings: the Back button.</summary>
-    public event EventHandler? BackRequested;
-
-    /// <summary>The user asked for the welcome tour (ADR-021): Help's Show tour.</summary>
+    /// <summary>The user asked for the welcome tour (ADR-021): About's Show tour.</summary>
     public event EventHandler? WelcomeRequested;
-
-    /// <summary>Help's Show tour: where focus returns when the tour it opened is left.</summary>
-    internal Control HelpButton => ShowWelcomeButton;
 
     /// <summary>Shows every setting as it is stored now.</summary>
     internal void Show(SettingsContext context, IReadOnlyDictionary<GlobalAction, string?> hotkeyMessages)
@@ -95,6 +97,7 @@ public sealed partial class SettingsPage : UserControl
         _context = context ?? throw new ArgumentNullException(nameof(context));
         ArgumentNullException.ThrowIfNull(hotkeyMessages);
         ShowStored();
+        _ = ShowThemes();
         foreach (GlobalAction action in Enum.GetValues<GlobalAction>())
         {
             ShowHotkeyMessage(action, hotkeyMessages.GetValueOrDefault(action));
@@ -105,12 +108,48 @@ public sealed partial class SettingsPage : UserControl
         ShowNotice(folder.Length > 0 && context.Portability.UnavailableBackupFolder == folder ? BackupFolderUnavailable : null);
     }
 
-    /// <summary>Puts keyboard focus on the page's first control, in visual order.</summary>
-    internal void FocusFirst()
+    /// <summary>The page shown: General, Sidebar, Appearance, Editor, Shortcuts, Data or About.</summary>
+    internal string CurrentPage => SettingsNav.SelectedItem is ListViewItem { Tag: string name } ? name : "General";
+
+    /// <summary>Shows a page by its name (<see cref="CurrentPage"/>); General when there is none of that name.</summary>
+    internal void SelectPage(string name) =>
+        SettingsNav.SelectedItem = SettingsNav.Items.OfType<ListViewItem>().FirstOrDefault(i => (string)i.Tag == name) ?? SettingsNav.Items[0];
+
+    // Each page's panel, named for its list item's tag and "Page".
+    private FrameworkElement[] Pages => [GeneralPage, SidebarPage, AppearancePage, EditorPage, ShortcutsPage, DataPage, AboutPage];
+
+    /// <summary>Only the selected page's panel is shown, from its top.</summary>
+    private void OnPageSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (FocusManager.FindFirstFocusableElement(SettingsLayout) is Control first)
+        string shown = CurrentPage + "Page";
+
+        foreach (FrameworkElement panel in Pages)
+        {
+            panel.Visibility = panel.Name == shown ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        _ = SettingsScroll.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
+    // A page chosen with the pointer takes focus to its first control. By the arrow keys it stays in the list, so the
+    // next arrow moves on to the next page; Tab then goes into the page.
+    private void OnNavTapped(object sender, TappedRoutedEventArgs e) =>
+        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusPage);
+
+    private void FocusPage()
+    {
+        if (FocusManager.FindFirstFocusableElement(Pages.First(p => p.Visibility == Visibility.Visible)) is Control first)
         {
             _ = first.Focus(FocusState.Programmatic);
+        }
+    }
+
+    /// <summary>Puts keyboard focus on the page list's selected entry, from which the arrow keys change page and Tab enters it.</summary>
+    internal void FocusFirst()
+    {
+        if (SettingsNav.ContainerFromItem(SettingsNav.SelectedItem) is Control selected)
+        {
+            _ = selected.Focus(FocusState.Programmatic);
         }
     }
 
@@ -191,6 +230,7 @@ public sealed partial class SettingsPage : UserControl
             DragRevealSetting.IsOn = preferences.DragReveal;
             Select(OpenBarSetting, preferences.OpenBar.ToString());
             OpenBarDropSetting.IsOn = preferences.OpenBarDrop;
+            NotificationIconSetting.IsOn = preferences.NotificationIcon;
             OpenLastFolderSetting.IsOn = preferences.OpenLastFolder;
             AskFolderSetting.IsOn = preferences.AskFolder;
             AutomaticBackupSetting.IsOn = preferences.AutomaticBackups;
@@ -437,6 +477,9 @@ public sealed partial class SettingsPage : UserControl
     private void OnOpenBarDropToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetOpenBarDrop(OpenBarDropSetting.IsOn));
 
+    private void OnNotificationIconToggled(object sender, RoutedEventArgs e) =>
+        Write(p => p.SetNotificationIcon(NotificationIconSetting.IsOn));
+
     private void OnOpenLastFolderToggled(object sender, RoutedEventArgs e) =>
         Write(p => p.SetOpenLastFolder(OpenLastFolderSetting.IsOn));
 
@@ -552,6 +595,9 @@ public sealed partial class SettingsPage : UserControl
 
     /// <summary>Whether a recorder is listening: it owns the keyboard, Ctrl+Enter included (#255).</summary>
     internal bool IsRecording => _recording;
+
+    /// <summary>The page's own surface colour in the theme it is in now: the Settings window's caption is drawn in it (WindowChrome).</summary>
+    internal global::Windows.UI.Color? SurfaceColor => (SettingsLayout.Background as Microsoft.UI.Xaml.Media.SolidColorBrush)?.Color;
 
     /// <summary>Stops the recorder if it is listening, as if Escape were pressed: the window lost activation, or Settings closed.</summary>
     internal void CancelRecording()
@@ -746,8 +792,6 @@ public sealed partial class SettingsPage : UserControl
 
     private void OnOpenStartupAppsClick(object sender, RoutedEventArgs e) =>
         ShowNotice(_context is null || _context.OpenStartupApps() ? null : "Windows Settings could not be opened.");
-
-    private void OnBackClick(object sender, RoutedEventArgs e) => BackRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnShowWelcomeClick(object sender, RoutedEventArgs e) => WelcomeRequested?.Invoke(this, EventArgs.Empty);
 }

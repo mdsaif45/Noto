@@ -61,6 +61,9 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// </summary>
     public bool HideOnDeactivation => _settings.Read(SettingKeys.WorkspaceHideOnDeactivation);
 
+    /// <summary>Whether the shown workspace reserves its screen edge so other windows sit beside it: Dock (#203).</summary>
+    public bool Dock => _settings.Read(SettingKeys.WorkspaceDock);
+
     /// <summary>Whether one click opens a folder or a note (parity J7, C4).</summary>
     public bool SingleClickOpen => _settings.Read(SettingKeys.WorkspaceSingleClickOpen);
 
@@ -76,11 +79,17 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Whether files dropped on the Open Bar are imported (#185; parity J27).</summary>
     public bool OpenBarDrop => _settings.Read(SettingKeys.OpenBarDrop);
 
+    /// <summary>Whether Noto's icon is in the notification area (parity J1).</summary>
+    public bool NotificationIcon => _settings.Read(SettingKeys.TrayIconEnabled);
+
     /// <summary>Whether Noto starts in the folder last opened (parity C14, J10, #193).</summary>
     public bool OpenLastFolder => _settings.Read(SettingKeys.WorkspaceOpenLastFolder);
 
     /// <summary>The workspace's theme (parity J21).</summary>
     public WorkspaceTheme Theme => _settings.Read(SettingKeys.AppearanceTheme);
+
+    /// <summary>The installed theme file Noto is drawn in: empty for Default (#269, ADR-023 §8).</summary>
+    public string ThemeFile => _settings.Read(SettingKeys.AppearanceThemeFile);
 
     /// <summary>The family notes are shown in: empty for the design system's own (F13, D47).</summary>
     public string NoteFont => _settings.Read(SettingKeys.AppearanceNoteFont);
@@ -241,6 +250,10 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <returns>Whether it was kept.</returns>
     public bool SetHideOnDeactivation(bool hide) => TryWrite(SettingKeys.WorkspaceHideOnDeactivation, hide);
 
+    /// <summary>Sets whether the shown workspace reserves its screen edge (Dock, #203).</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetDock(bool on) => TryWrite(SettingKeys.WorkspaceDock, on);
+
     /// <summary>Sets whether one click opens a folder or a note.</summary>
     /// <returns>Whether it was kept.</returns>
     public bool SetSingleClickOpen(bool singleClick) => TryWrite(SettingKeys.WorkspaceSingleClickOpen, singleClick);
@@ -261,6 +274,10 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <returns>Whether it was kept.</returns>
     public bool SetOpenBarDrop(bool on) => TryWrite(SettingKeys.OpenBarDrop, on);
 
+    /// <summary>Sets whether Noto's icon is in the notification area.</summary>
+    /// <returns>Whether it was kept.</returns>
+    public bool SetNotificationIcon(bool on) => TryWrite(SettingKeys.TrayIconEnabled, on);
+
     /// <summary>Sets the mode a new note starts in (#195, D28). Notes already written keep their own.</summary>
     /// <returns>Whether it was kept: a value that is not a mode is refused.</returns>
     public bool SetNewNoteMode(NoteMode mode) => TryWrite(SettingKeys.NotesNewMode, mode);
@@ -280,6 +297,10 @@ public sealed class WorkspacePreferences(ISettingsStore settings)
     /// <summary>Sets the workspace's theme.</summary>
     /// <returns>Whether it was kept.</returns>
     public bool SetTheme(WorkspaceTheme theme) => TryWrite(SettingKeys.AppearanceTheme, theme);
+
+    /// <summary>Chooses the theme file Noto is drawn in, empty for Default (#269).</summary>
+    /// <returns>Whether it was kept: anything but a bare installed file name is refused.</returns>
+    public bool SetThemeFile(string file) => TryWrite(SettingKeys.AppearanceThemeFile, file);
 
     /// <summary>Sets whether the formatting toolbar shows above selected text.</summary>
     /// <returns>Whether it was kept.</returns>

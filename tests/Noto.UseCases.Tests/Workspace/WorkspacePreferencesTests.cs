@@ -85,6 +85,24 @@ public sealed class WorkspacePreferencesTests
     }
 
     [Fact]
+    public void With_nothing_stored_noto_is_not_docked()
+    {
+        // #203: Dock is opt-in; the floating, snapped window is what Noto is.
+        Assert.False(new WorkspacePreferences(new FakeSettings()).Dock);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Dock_is_the_stored_choice(bool dock)
+    {
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.WorkspaceDock.Name, dock);
+
+        Assert.Equal(dock, new WorkspacePreferences(store).Dock);
+    }
+
+    [Fact]
     public void With_nothing_stored_the_workspace_hides_on_deactivation()
     {
         // The slice 6 design gate: on by default.
@@ -109,6 +127,13 @@ public sealed class WorkspacePreferencesTests
 
         Assert.Equal(OpenBarMode.Off, preferences.OpenBar);
         Assert.True(preferences.OpenBarDrop);
+    }
+
+    [Fact]
+    public void With_nothing_stored_the_tray_icon_is_shown()
+    {
+        // TR1: the icon is there from the first launch (it is the visible handle); the user turns it off (principle 7).
+        Assert.True(new WorkspacePreferences(new FakeSettings()).NotificationIcon);
     }
 
     [Fact]
@@ -297,6 +322,7 @@ public sealed class WorkspacePreferencesTests
         Assert.False(preferences.OpenLastFolder);
         Assert.Empty(preferences.RecentOpenedFolders);
         Assert.True(preferences.HideOnDeactivation);
+        Assert.False(preferences.Dock);
         Assert.True(preferences.HotkeyEnabled);
         Assert.Equal("Ctrl+Alt+Win+Space", preferences.HotkeyBinding);
         Assert.Equal(WorkspaceEdge.Right, preferences.Edge);
@@ -353,14 +379,17 @@ public sealed class WorkspacePreferencesTests
         { "SetEscape", SettingKeys.WorkspaceEscape.Name, EscapeBehavior.None },
         { "SetCtrlEnterHides", SettingKeys.WorkspaceCtrlEnterHides.Name, true },
         { "SetHideOnDeactivation", SettingKeys.WorkspaceHideOnDeactivation.Name, false },
+        { "SetDock", SettingKeys.WorkspaceDock.Name, true },
         { "SetSingleClickOpen", SettingKeys.WorkspaceSingleClickOpen.Name, true },
         { "SetHotSide", SettingKeys.HotSideEnabled.Name, true },
         { "SetDragReveal", SettingKeys.DragRevealEnabled.Name, true },
         { "SetOpenBar", SettingKeys.OpenBarMode.Name, OpenBarMode.HideWhenIdle },
         { "SetOpenBarDrop", SettingKeys.OpenBarDrop.Name, false },
+        { "SetNotificationIcon", SettingKeys.TrayIconEnabled.Name, false },
         { "SetNewNotePlacement", SettingKeys.NotesNewPlacement.Name, NewNotePlacement.AboveSelected },
         { "SetOpenLastFolder", SettingKeys.WorkspaceOpenLastFolder.Name, true },
         { "SetTheme", SettingKeys.AppearanceTheme.Name, WorkspaceTheme.Dark },
+        { "SetThemeFile", SettingKeys.AppearanceThemeFile.Name, "Harbour.nototheme" },
         { "SetNoteColorStyle", SettingKeys.AppearanceNoteColorStyle.Name, NoteColorStyle.Bar },
         { "SetLineHeight", SettingKeys.AppearanceLineHeight.Name, TextSpacing.Relaxed },
         { "SetParagraphSpacing", SettingKeys.AppearanceParagraphSpacing.Name, TextSpacing.Compact },
@@ -552,14 +581,17 @@ public sealed class WorkspacePreferencesTests
         "SetEscape" => preferences.SetEscape((EscapeBehavior)value),
         "SetCtrlEnterHides" => preferences.SetCtrlEnterHides((bool)value),
         "SetHideOnDeactivation" => preferences.SetHideOnDeactivation((bool)value),
+        "SetDock" => preferences.SetDock((bool)value),
         "SetSingleClickOpen" => preferences.SetSingleClickOpen((bool)value),
         "SetHotSide" => preferences.SetHotSide((bool)value),
         "SetDragReveal" => preferences.SetDragReveal((bool)value),
         "SetOpenBar" => preferences.SetOpenBar((OpenBarMode)value),
         "SetOpenBarDrop" => preferences.SetOpenBarDrop((bool)value),
+        "SetNotificationIcon" => preferences.SetNotificationIcon((bool)value),
         "SetNewNotePlacement" => preferences.SetNewNotePlacement((NewNotePlacement)value),
         "SetOpenLastFolder" => preferences.SetOpenLastFolder((bool)value),
         "SetTheme" => preferences.SetTheme((WorkspaceTheme)value),
+        "SetThemeFile" => preferences.SetThemeFile((string)value),
         "SetNoteColorStyle" => preferences.SetNoteColorStyle((NoteColorStyle)value),
         "SetLineHeight" => preferences.SetLineHeight((TextSpacing)value),
         "SetParagraphSpacing" => preferences.SetParagraphSpacing((TextSpacing)value),
@@ -581,14 +613,17 @@ public sealed class WorkspacePreferencesTests
         "SetEscape" => preferences.Escape,
         "SetCtrlEnterHides" => preferences.CtrlEnterHides,
         "SetHideOnDeactivation" => preferences.HideOnDeactivation,
+        "SetDock" => preferences.Dock,
         "SetSingleClickOpen" => preferences.SingleClickOpen,
         "SetHotSide" => preferences.HotSide,
         "SetDragReveal" => preferences.DragReveal,
         "SetOpenBar" => preferences.OpenBar,
         "SetOpenBarDrop" => preferences.OpenBarDrop,
+        "SetNotificationIcon" => preferences.NotificationIcon,
         "SetNewNotePlacement" => preferences.NewNotePlacement,
         "SetOpenLastFolder" => preferences.OpenLastFolder,
         "SetTheme" => preferences.Theme,
+        "SetThemeFile" => preferences.ThemeFile,
         "SetNoteColorStyle" => preferences.NoteColorStyle,
         "SetLineHeight" => preferences.LineHeight,
         "SetParagraphSpacing" => preferences.ParagraphSpacing,
@@ -603,4 +638,18 @@ public sealed class WorkspacePreferencesTests
         "SetRecycleImportedFiles" => preferences.RecycleImportedFiles,
         _ => throw new ArgumentOutOfRangeException(nameof(setter), setter, null),
     };
+
+    [Theory]
+    [InlineData(@"..\Harbour.nototheme")]
+    [InlineData(@"C:\themes\Harbour.nototheme")]
+    [InlineData("sub/Harbour.nototheme")]
+    [InlineData("Harbour.json")]
+    public void A_theme_file_that_is_not_a_bare_installed_name_is_refused_and_nothing_is_written(string file)
+    {
+        // #269 (ADR-023 §8): no value can point outside the themes folder.
+        var store = new FakeSettings();
+
+        Assert.False(new WorkspacePreferences(store).SetThemeFile(file));
+        Assert.Empty(store.Writes);
+    }
 }

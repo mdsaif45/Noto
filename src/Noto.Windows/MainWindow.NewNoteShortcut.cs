@@ -7,13 +7,13 @@ namespace Noto;
 
 /// <summary>
 /// The global new-note shortcuts (F17, #156; F18, #157; parity B2, B3, G2, G4), the tray's New note from clipboard and
-/// the + button's menu (#187): Noto is shown by the app, and the window makes a note ready to type in, as Ctrl+N does,
+/// the header New button's menu (#187, D10): Noto is shown by the app, and the window makes a note ready to type in, as Ctrl+N does,
 /// and pastes the clipboard into it as Ctrl+V does when it is from the clipboard.
 /// </summary>
 public sealed partial class MainWindow
 {
     /// <summary>
-    /// The + button's menu opens (B3, D43, #187): New note from clipboard is offered only when the clipboard holds
+    /// The header New button's menu opens (B3, D43, #187): New note from clipboard is offered only when the clipboard holds
     /// something Ctrl+V pastes (text, a page's HTML, files or a picture).
     /// </summary>
     private void OnNewNoteMenuOpening(object sender, object e)
@@ -33,12 +33,12 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The + button's New note from clipboard: the tray's and the shortcut's own path (F18, #157).</summary>
+    /// <summary>The header New button's New note from clipboard: the tray's and the shortcut's own path (F18, #157).</summary>
     private void OnNewNoteFromClipboardClick(object sender, RoutedEventArgs e) => NewNoteFromShortcut(fromClipboard: true);
 
     /// <summary>
-    /// A new note in the open folder, edited; on the folder list, in the selected folder, else the first. Settings,
-    /// Search and the Recycle Bin are left first; the welcome tour is left alone, being the user's first steps. A
+    /// A new note in the open folder, edited; on the folder list, in the selected folder, else the first. Search
+    /// and the Recycle Bin are left first; the welcome tour is left alone, being the user's first steps. A
     /// <c>noto://</c> link's note (#192) comes this way too, holding <paramref name="content"/>; and the note of a global
     /// shortcut whose folder was asked for (#243), in <paramref name="into"/>, entered first.
     /// </summary>
@@ -51,11 +51,6 @@ public sealed partial class MainWindow
         if (WelcomeSurface is not null)
         {
             return;
-        }
-
-        if (SettingsSurface is not null)
-        {
-            CloseSettings();
         }
 
         if (SearchSurface is not null)
