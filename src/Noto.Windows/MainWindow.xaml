@@ -779,7 +779,7 @@
                                     -->
                                     <Button
                                         x:Name="CardExpandButton"
-                                        Style="{StaticResource HeaderButtonStyle}"
+                                        Style="{StaticResource IconButtonStyle}"
                                         Visibility="{x:Bind ExpandVisibility, Mode=OneWay}"
                                         Click="OnExpandCardClick"
                                         ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
