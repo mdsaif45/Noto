@@ -1,7 +1,7 @@
-# SideNotes Parity Specification
+The tray icon and its menu: Show, Hide, Keep Noto open, Start with Windows, New note from clipboard, Settings, Quit (`Invoke-Tray`). **Changed 2026-12-15 (the owner's decision):** the menu is Show, New note from clipboard, Settings, Quit. |#16 slice 7: the tray's Keep Noto open, through the same toggle; **removed from the tray 2026-12-15 (the owner's decision), so "tray reachable" is no longer met by choice**; it is reachable by the header, Ctrl+D and the global keep-open chord (#198). A configurable chord is G6 |**Done** â #16 slice 7 (ADR-014): by right-click, Shift+F10 or the menu key. **Changed 2026-12-15 (the owner's decision):** the actions are Show, New note from clipboard, Settings and Quit; Hide, Keep Noto open and Start with Windows were removed from the menu |# SideNotes Parity SpecificationHiding from the tray is not offered: since 2026-12-15 (the owner's decision) the menu has no Hide; Escape, the shortcut and a click away hide Noto |
 
 **Status:** Draft
-**Last updated:** 2026-11-30 — B25 and C3 scored with evidence, status recounted (see *Current status*); G26's chord and G52 decided 2026-11-24 ([shortcuts.md](shortcuts.md), #266)
+**Last updated:** 2026-12-01 — status recounted after the merges of 2026-11-30 and 2026-12-01 (see *Current status*); B25 and C3 scored with evidence on 2026-11-30; G26's chord and G52 decided 2026-11-24 ([shortcuts.md](shortcuts.md), #266)
 **Milestone:** [M3 — SideNotes Parity](../roadmap/roadmap.md#m3--sidenotes-parity--the-first-product)
 **Source:** [sidenotes-feature-inventory.md](../research/_raw/sidenotes-feature-inventory.md) — SideNotes 1.6.5, macOS
 
@@ -70,17 +70,17 @@ not scored, even when the application happens to meet it today (B25, C3).
 
 ### Current status
 
-Counted from the rows below on 2026-11-30, after v0.4's merges. Open PRs #250, #259–#263, #282 and #284–#286 are not merged, so their rows are not scored. Each row a v0.3
+Counted from the rows below on 2026-12-01, after v0.4's merges. The one open PR that would score rows, #282 (theme files: F2–F7, J22), is not merged, so those rows are not scored. Each row a v0.3
 slice delivered says so in its Notes (**v0.3 score**), with its harness case:
 
 | Level | Rows | `[x]` | `[~]` | `[ ]` |
 | ----- | ---: | ----: | ----: | ----: |
 | MUST | 147 | 145 | 2 | 0 |
-| SHOULD | 66 | 36 | 2 | 28 |
+| SHOULD | 66 | 52 | 2 | 12 |
 | ADAPT | 23 | 14 | 3 | 6 |
 | BETTER | 5 | 4 | 0 | 1 |
 | DROP | 23 | — | — | 23 (never checked) |
-| **Total** | **264** | **199** | **7** | **35** |
+| **Total** | **264** | **215** | **7** | **19** |
 
 ```
 MUST [x]   A1–A4 A7 A9 A10 A12–A17 A19 · B1–B5 B8 B10–B16 B19 B20 B25 ·
@@ -89,12 +89,11 @@ MUST [x]   A1–A4 A7 A9 A10 A12–A17 A19 · B1–B5 B8 B10–B16 B19 B20 B25 �
            G14–G24 G27–G42 G45–G47 G50 G51 · H5 H14 H15 · I1–I3 I8–I10 ·
            J3–J5 J7 J8 J12 J13 J16 J21 J23 J25–J28 J30 J36–J38 J40
 MUST [~]   A8 A18
-SHOULD [x] A20 · B6 B9 B17 B18 B22 · C10 C12 C14 C15 C19 · D6 D7 D15 D21 D23
-           D26 D28 D32 D33 D39 D40 D49 D50 · E4 E5 · G5 G6 G48 G49 · J9–J11
-           J14 J15 J20
+SHOULD [x] A11 A20 · B6 B9 B17 B18 B21 B22 B26 · C10 C12 C14 C15 C19 · D6 D7 D15
+           D21 D23 D26 D28 D32 D33 D39 D40 D49 D50 · E4 E5 · F14 · G5 G6 G13
+           G25 G26 G48 G49 · I4 I6 · J9–J11 J14 J15 J17 J18 J20 J24 J31–J34
 SHOULD [~] D25 · J6
-SHOULD [ ] A11 · B21 B26 · D41 D42 · F2–F7 F11 F14 · G13 G25 G26 G52 · I4 I6
-           · J17–J19 J22 J24 J31–J34
+SHOULD [ ] D41 D42 · F2–F7 F11 · G52 · J19 J22
 ADAPT [x]  A6 · C16 · D35 D45 · E6 · G44 · H1 H3 · I11–I13 · J1 J29 J39
 ADAPT [~]  A5 · D38 · H2
 ADAPT [ ]  A21 · E7 · F9 · G43 · H4 · I5
@@ -103,16 +102,22 @@ BETTER [ ] J2
 ```
 
 **The MUST rows still open (2, both `[~]`; none is `[ ]`):**
-- **A8, always on top (#186):** topmost over normal and borderless full-screen windows is delivered; exclusive
-  full-screen is out of reach and not validated.
+- **A8, always on top (#186):** topmost over normal and borderless full-screen windows is delivered. Over exclusive
+  full-screen Noto does nothing, as ADR-007 decides, and since #287 the code does it; that was run only against a test
+  application (`Invoke-ShowHide` case 22), not a real game or a game with fullscreen optimizations off.
 - **A18, multiple displays (#30):** the monitor choice is deterministic; no follow-focus option, and mixed-DPI
   multi-monitor is the owner's check.
 
 B25 (per-note width) and C3 (nesting) were scored `[x]` in the 2026-11-30 recount, with evidence.
 
-**The 2026-11-30 recount (v0.4).** Every row was recounted from the table lines: MUST 145 / 2 / 0, SHOULD 36 / 2 / 28,
-ADAPT 14 / 3 / 6, BETTER 4 / 0 / 1. The edge surfaces (#185) are `[x]` and B25 and C3 are scored. Rows that exist only in
-open PRs (#250, #259-#263, #282, #284-#286) are not scored until they merge.
+**The 2026-12-01 recount (v0.4).** Every row was recounted from the table lines: MUST 145 / 2 / 0, SHOULD 52 / 2 / 12,
+ADAPT 14 / 3 / 6, BETTER 4 / 0 / 1. The 16 SHOULD rows that moved from `[ ]` to `[x]` since the last count were scored by
+the PRs that merged on 2026-11-30 and 2026-12-01: A11 and G13 (#255), B21, G25 and I6 (#248), B26 (#256), F14, J18 and J24
+(#245), G26 (#274), I4 and J31–J34 (#254) and J17 (#257). #272 and #273 score no new row; #273 adds a Narrator-safe way to
+G17, G18 and C9, which were `[x]` already. Only #282's rows (F2–F7, J22) wait on an open PR.
+
+**The 2026-11-30 recount (v0.4), kept as history.** MUST 145 / 2 / 0, SHOULD 36 / 2 / 28, ADAPT 14 / 3 / 6, BETTER
+4 / 0 / 1. The edge surfaces (#185) were `[x]` and B25 and C3 were scored. The rows of the PRs then open were not scored.
 
 **The 2026-11-16/17 scoring (v0.3), kept as history.** Rows were scored as each slice merged, against the code on `main` and that slice's
 harness case. B4, H14 and H15 were scored at the recount, from #204's shell drops and #187's two slices. Before v0.3:
@@ -203,12 +208,12 @@ That labelling is preserved here.
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
 | `[x]` | A1 | Screen edge window | Occupies one vertical screen edge as an overlay panel | Edge-docked topmost panel (ADR-007) | MUST | — | **Done** — #16 slices 2–3 (#76, #78): docked to either edge; slice 6: topmost while shown |
 | `[x]` | A2 | Side changing | Left / right edge; default right | Left / right, switchable; default right | MUST | — | M2 **v0.2 score (2026-11-13):** Left or right in Settings › Side, default right, re-docked at once (`Invoke-Settings` case 4). |
-| `[x]` | A3 | Open Bar | Semi-transparent edge strip; click to reveal. Hide: never / mouse inactive / always | Edge handle with the same three hide modes | MUST | #185 | `always` must not require another surface **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** The Open Bar, a 6 × 96 DIP handle at the docked edge: Off, Always shown or Hide when the mouse is idle, off by default; a click shows Noto; never over a full-screen app or a locked session (#185; ADR-007 §10; `Invoke-Settings` case 26). |
+| `[x]` | A3 | Open Bar | Semi-transparent edge strip; click to reveal. Hide: never / mouse inactive / always | Edge handle with the same three hide modes | MUST | #185 | `always` must not require another surface **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** The Open Bar, a 6 × 96 DIP handle at the docked edge: Off, Always shown or Hide when the mouse is idle, off by default; a click shows Noto; never over a full-screen app or a locked session (#185; ADR-007 §10; `Invoke-Settings` case 24). |
 | `[x]` | A4 | Hot Side mode | Hover the screen edge to reveal | Hover activation, independently disableable | MUST | #185 | Principle 7 **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** Hot Side: a 300 ms rest at the docked edge with no button held shows Noto; never over a full-screen app or a locked session; its own toggle, off by default (#185; ADR-007 §9; `Invoke-Settings` case 23). |
 | `[~]` | A5 | Menubar Icon mode | Menu-bar icon toggles visibility | **System tray** icon toggles visibility | ADAPT | — | macOS menu bar → Windows tray. **Partial** — #16 slice 7 (ADR-014): selecting the tray icon shows, restores or brings Noto forward, but does not hide it. On Windows 11 a new icon sits in the overflow, and opening the overflow takes activation from Noto before the click arrives (measured), so an in-front Noto is never in front when the click lands: selection is a launch, not a toggle. Hiding from the tray is its menu's Hide |
 | `[x]` | A6 | Icon context menu | Right-click menu-bar icon → actions | Tray icon right-click context menu | ADAPT | — | **Done** — #16 slice 7 (ADR-014): Show, Hide, Keep Noto open, Quit; by right-click, Shift+F10 or the menu key |
 | `[x]` | A7 | Global show/hide shortcut | `⌃⌥⌘␣`, configurable | Global hotkey, configurable, works when unfocused | MUST | — | **Partial** — `Ctrl+Alt+Win+Space` shows and hides Noto when it is not focused, on by default (#16 slices 4–5). Configurable only by editing the stored setting: no settings UI (G50). See G1 **v0.2 score (2026-11-13):** Rebindable in Settings › Shortcuts with a recorder (G50, Slice 1.2b; `Invoke-Settings` case 14). |
-| `[~]` | A8 | Always on top | Over other apps incl. full-screen; Stage Manager compatible | Topmost over normal and full-screen windows | MUST | #186 | Stage Manager has no analogue; that half is dropped. **Partial** — #16 slice 6: topmost over normal and borderless full-screen windows (runtime-validated). Exclusive full-screen is out of reach (summoning Noto ends exclusive mode) and not validated **v0.2 score (2026-11-13):** Unchanged: exclusive full-screen not validated. **v0.4 decision (2026-11-30, #186):** borderless full-screen yes; exclusive full-screen is a documented limit and Noto will not take activation over it (`SHQueryUserNotificationState` = `QUNS_RUNNING_D3D_FULL_SCREEN`, request dropped, no notice, no setting), built in #287; stays `[~]` until the owner's validation procedure in ADR-007 (*The drawer*) passes. |
+| `[~]` | A8 | Always on top | Over other apps incl. full-screen; Stage Manager compatible | Topmost over normal and full-screen windows | MUST | #186 | Stage Manager has no analogue; that half is dropped. **Partial** — #16 slice 6: topmost over normal and borderless full-screen windows (runtime-validated). Exclusive full-screen is out of reach (summoning Noto ends exclusive mode) and not validated **v0.2 score (2026-11-13):** Unchanged: exclusive full-screen not validated. **v0.4 decision (2026-11-30, #186):** borderless full-screen yes; exclusive full-screen is a documented limit and Noto will not take activation over it (`SHQueryUserNotificationState` = `QUNS_RUNNING_D3D_FULL_SCREEN`, request dropped, no notice, no setting), built in #287; stays `[~]` until the owner's validation procedure in ADR-007 (*The drawer*) passes. **v0.4 evidence (2026-12-01):** #287 is merged. `Invoke-ShowHide` case 22, with the exclusive full-screen test application, dropped the request while the shell reported `RUNNING_D3D_FULL_SCREEN` and showed Noto after the application left (ADR-007 rows 2 and 4). Row 3 and a real game are not run; the test application at Windows' default cannot tell true exclusive from an optimized borderless window. |
 | `[x]` | A9 | Pin window open | Configurable shortcut pins the panel visible | Pin panel open, keyboard + tray reachable | MUST | — | **Done** — #16 slice 6: a header pin toggle, reachable by Tab and Space, session-only; #16 slice 7: the tray's Keep Noto open, through the same toggle. A configurable chord is G6 |
 | `[x]` | A10 | Close window | `⌘W` hides the panel | `Ctrl+W` hides the panel | MUST | — | **Done** — #16 slice 6: `Ctrl+W` hides the workspace from any surface, saving unsaved text first |
 | `[x]` | A11 | Hide with modifier+Enter | Optional `⌘↩` binding to hide | Optional `Ctrl+Enter` binding to hide | SHOULD | — | Optional, off by default **v0.4 score (2026-11-22):** Settings › Shortcuts › Ctrl+Enter hides Noto, off by default, through the same dismissal as Ctrl+W, the note saved first; on a link, Ctrl+Enter still opens it (#255; `Invoke-Settings` case 26). |
@@ -216,7 +221,7 @@ That labelling is preserved here.
 | `[x]` | A13 | Close on click outside | Panel hides on outside click | Same, as a setting | MUST | — | **Partial** — #16 slice 6: hides when activation moves to another application (the mechanism behind "outside click"), on by default, suppressed by pin; stored in `workspace.hide-on-deactivation`. No settings UI yet (J5) **v0.2 score (2026-11-13):** Settings › Hide when I click elsewhere (`Invoke-Settings` case 6). |
 | `[x]` | A14 | Width resize | Free drag on the window edge; no presets | Free drag resize, width persisted | MUST | — | **Done** — #16 slice 3 (#78): free inner-edge drag, width remembered per display |
 | `[x]` | A15 | Drag-to-reveal at edge | Dragging content to the edge reveals the panel; disableable | Same; two independent toggles as in SideNotes | MUST | #185 | Disableable per principle 7 **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** Drag to reveal: a drag from any app resting 150 ms at the docked edge shows Noto, a window being moved excepted; its own toggle, off by default (#185; ADR-007 §9). |
-| `[x]` | A16 | Launch on startup | Auto-launch at login | Run at login, off by default | MUST | #94 | **Done** — run at login (ADR-015): the tray's Start Noto with Windows registers a hidden start (`--login`) under the user's `Run` key, off by default; Windows' Startup apps setting is honoured and never overridden. A real sign-in is not validated end to end (not drivable from inside a session); `StartupTask` waits for the sparse package (ADR-008) |
+| `[x]` | A16 | Launch on startup | Auto-launch at login | Run at login, off by default | MUST | #94 | **Done** — run at login (ADR-015): Start Noto with Windows (Settings; the tray row was removed 2026-12-15, the owner's decision) registers a hidden start (`--login`) under the user's `Run` key, off by default; Windows' Startup apps setting is honoured and never overridden. A real sign-in is not validated end to end (not drivable from inside a session); `StartupTask` waits for the sparse package (ADR-008) |
 | `[x]` | A17 | Second launch focuses | Relaunch brings existing instance forward | Single-instance; second launch shows the panel | MUST | — | **Done** — A17 (#90, #91; ADR-013): a second launch hands off and exits; the running Noto is shown, restored or brought forward, never hidden |
 | `[~]` | A18 | Multi-display behavior | Undocumented | Deterministic monitor choice + follow-focus option | MUST | #30 | ⚠ provisional — UNKNOWN in every source **v0.2 score (2026-11-13):** The monitor is chosen deterministically (ADR-007: the display under the window, else the saved placement). No follow-focus option; mixed-DPI multi-monitor is #30. Scored from code and harness; owner to confirm. |
 | `[x]` | A19 | Virtual desktop behavior | Undocumented (Spaces) | Defined, documented Virtual Desktop behavior | MUST | — | **Done** — defined and documented in ADR-007 §4 (*Virtual desktops*): the hotkey never moves the window between desktops, and a desktop switch is a deactivation. Measured by `Invoke-ShowHide.ps1` and `Invoke-Drawer.ps1`. Q2 (what SideNotes does) stays open; per Q2 it cannot change this requirement |
@@ -284,7 +289,7 @@ never as the only path to anything (principle 7).
 | `[x]` | B23 | Trash / restore | **None.** Recovery is backups only | Soft delete + recycle bin + restore | BETTER | — | ADR-002; M1 **v0.2 score (2026-11-13):** The Recycle Bin restores and permanently deletes notes and folders (`Invoke-RecycleBin`); B7 makes the pair whole. |
 | `[ ]` | B24 | Note templates | Not documented | **Not a parity requirement** | DROP | — | No evidence it exists. Do not build speculatively |
 | `[x]` | B25 | Per-note width | Notes fill panel width; no per-note size | Notes fill panel width | MUST | — | ⚠ provisional — INFERRED. Met by construction today (the editor fills the panel); scored when the row stops being provisional **v0.4 score (2026-11-30):** Met by construction, verified in the code: `NoteEditorHost` is placed in the note card's single grid column with no width set (src/Noto.Windows/MainWindow.xaml, `CardEditor`), so it fills the pane; `Note` carries no width field (src/Noto.Core/Notes/Note.cs). No per-note width exists, and the requirement is that none does. |
-| `[x]` | B26 | Empty note placeholder | Placeholder UI for empty notes | Placeholder text in an empty note | SHOULD | — | **v0.4 score (2026-11-22):** The editor's own placeholder, by mode, in secondary text, shown only while the note is empty and heard as help text, never saved; an empty card and its row name read "Empty note" (#256; `Invoke-NoteStack` case 56). |
+| `[x]` | B26 | Empty note placeholder | Placeholder UI for empty notes | Placeholder text in an empty note | SHOULD | — | **v0.4 score (2026-11-22):** The editor's own placeholder, by mode, in secondary text, shown only while the note is empty and heard as help text, never saved; an empty card and its row name read "Empty note" (#256; `Invoke-NoteStack` case 56), on the card only: print paper and a picture draw an empty note blank (#302). |
 
 **B7 and B23 are one decision, not two.** SideNotes deletes immediately behind
 a confirmation popover, and has no trash — the inventory is explicit that
@@ -440,9 +445,9 @@ other.
 | `[x]` | D2 | Bold | `**text**`; `⌘B` | Same; `Ctrl+B` | MUST | — | **v0.2 score (2026-11-13):** `**text**`, Ctrl+B (`Invoke-Editor` case 5). |
 | `[x]` | D3 | Italic | `*text*`; `⌘I` | Same; `Ctrl+I` | MUST | — | **v0.2 score (2026-11-13):** `*text*`, Ctrl+I. |
 | `[x]` | D4 | Bold italic | `***text***` | Same | MUST | — | **v0.2 score (2026-11-13):** `***text***` is both (markdown-model.md). |
-| `[x]` | D5 | Strikethrough | `~~text~~` | Same | MUST | — | **v0.2 score (2026-11-13):** `~~text~~`, Ctrl+Shift+E. |
+| `[x]` | D5 | Strikethrough | `~~text~~` | Same | MUST | — | **v0.2 score (2026-11-13):** `~~text~~`, Ctrl+Shift+E. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | D6 | Mark / highlight | `::text::` (non-standard) | Same syntax, same rendering | SHOULD | — | Non-standard; stored verbatim, export stays lossless **v0.2 score (2026-11-13):** F8 (#151): `::text::`, drawn in the editor and on the card (ADR-017 amendment; `Invoke-Editor` case 21). |
-| `[x]` | D7 | Underline | Added 1.6; syntax undocumented | Underline via shortcut + toolbar | SHOULD | — | ⚠ provisional — UNKNOWN syntax. Needs a syntax decision **v0.2 score (2026-11-13):** `==text==`, Ctrl+U, and the formatting toolbar (F8, #151). |
+| `[x]` | D7 | Underline | Added 1.6; syntax undocumented | Underline via shortcut + toolbar | SHOULD | — | ⚠ provisional — UNKNOWN syntax. Needs a syntax decision **v0.2 score (2026-11-13):** `==text==`, Ctrl+U, and the formatting toolbar (F8, #151). **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | D8 | Quote | `> text` | Same | MUST | — | **v0.2 score (2026-11-13):** `> quote`, styled in the editor and on the card. |
 | `[x]` | D9 | Bullet list | `* item`; `⌘L` | `-` / `*`; `Ctrl+L` | MUST | — | **v0.2 score (2026-11-13):** `-` / `*` lists, Ctrl+L; Enter continues them (`Invoke-Editor` case 7). |
 | `[x]` | D10 | Ordered list | `1. item`; `⇧⌘L` | Same; `Ctrl+Shift+L` | MUST | — | **v0.2 score (2026-11-13):** Ordered lists, Ctrl+Shift+L. |
@@ -572,7 +577,7 @@ must fall back deterministically and say nothing (principle 6).
 
 | Status | ID | Feature | SideNotes behavior | Noto requirement | Level | Issue | Notes |
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
-| `[x]` | E1 | Search window | Searches notes **and** folders, cross-folder; `⌘F` | Same scope; `Ctrl+F` | MUST | — | FTS5, ADR-003 **v0.2 score (2026-11-13):** Ctrl+F searches notes and folders across folders (ADR-018; `Invoke-Search`). |
+| `[x]` | E1 | Search window | Searches notes **and** folders, cross-folder; `⌘F` | Same scope; `Ctrl+F` | MUST | — | FTS5, ADR-003 **v0.2 score (2026-11-13):** Ctrl+F searches notes and folders across folders (ADR-018; `Invoke-Search`). **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | E2 | Global search shortcut | `⌃⌥⌘F` recommended, configurable; works over full-screen apps | Configurable global hotkey; works when unfocused | MUST | — | **v0.2 score (2026-11-13):** F21 (#159): a global shortcut shows Noto with Search open; off by default, Ctrl+Shift+Win+F (implementation plan §10.1), rebindable (`Invoke-Settings` case 19). |
 | `[x]` | E3 | Quick copy from results | `⌘C` copies all; `⌘⌥C` excludes line 1; window closes, focus returns | `Ctrl+C` / `Ctrl+Shift+C`; same close-and-return-focus | MUST | — | Focus return is the whole point **v0.2 score (2026-11-13):** In Search, Ctrl+C copies a result and Ctrl+Shift+C copies it without its title; Search closes and Noto hides, focus back to the app (ADR-018). |
 | `[x]` | E4 | Launch URL from result | Title on line 1, URL on line 2 → `⌘R` opens it | `Ctrl+R`, scheme-validated | SHOULD | — | **v0.3 score (2026-11-16):** Ctrl+R opens the result's first allowed link; a note without one says so (#197; `Invoke-Search` case 12). |
@@ -606,12 +611,12 @@ neither is required by a principle.
 | Status | ID | Feature | SideNotes behavior | Noto requirement | Level | Issue | Notes |
 | :----: | -- | ------- | ------------------ | ---------------- | :---: | :---: | ----- |
 | `[x]` | F1 | Light / dark / system | Follow system, or set manually | Same three states; follows Windows theme | MUST | — | **Partial** — Light, Dark and High Contrast follow the Windows theme (`Noto.UI` ThemeDictionaries, #22). No manual choice (needs the settings UI); Light and High Contrast not yet visually reviewed **v0.2 score (2026-11-13):** Settings › Theme: System, Light, Dark; System follows Windows live (F2, #145; `Invoke-Settings` case 3). |
-| `[ ]` | F2 | UI themes | Installable color themes | Installable color themes | SHOULD | — | Built on ADR-011 tokens **v0.4 decision (2026-11-24):** ADR-023 (#265); built in #269. |
-| `[ ]` | F3 | Custom theme files | `.sntheme` = JSON, schema-documented, editable in any editor | JSON theme file + published schema | SHOULD | — | Format is Noto's own **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). |
-| `[ ]` | F4 | Theme structure | `light` / `dark` / `any`; sections incl. notes.clean + 6 colors | Equivalent structure; must cover the six note colors | SHOULD | — | Structure follows ADR-011, not SideNotes' **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). |
-| `[ ]` | F5 | Theme color properties | background, text ×3, link, button, quote, mark, code, checkmark, preview | Token set covering the same surfaces | SHOULD | — | **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). |
-| `[ ]` | F6 | Theme color formats | `#rgb`, `#rrggbb`, `#rrggbbaa` | Same three | SHOULD | — | **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). |
-| `[ ]` | F7 | Theme installation | Double-click a theme file to install; manage + reveal in Finder | Double-click to install; manage + reveal in Explorer | SHOULD | — | File association needs the package (ADR-008) **v0.4 decision (2026-11-24):** install, list, reveal and remove from Settings in ADR-023 (#265), built in #269; double-click install (a file association) deferred, see ADR-023 §8. |
+| `[x]` | F2 | UI themes | Installable color themes | Installable color themes | SHOULD | — | Built on ADR-011 tokens **v0.4 decision (2026-11-24):** ADR-023 (#265); built in #269. **v0.4 score (2026-11-25):** Installable colour themes: installed from Settings, chosen, applied live on every surface; never in high contrast (#269, ADR-023; `Invoke-Visual` case 19). |
+| `[x]` | F3 | Custom theme files | `.sntheme` = JSON, schema-documented, editable in any editor | JSON theme file + published schema | SHOULD | — | Format is Noto's own **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). **v0.4 score (2026-11-25):** A `.nototheme` JSON file with the published schema (`docs/themes/noto-theme.schema.json`); a test keeps the parser's properties equal to the schema's (#269). |
+| `[x]` | F4 | Theme structure | `light` / `dark` / `any`; sections incl. notes.clean + 6 colors | Equivalent structure; must cover the six note colors | SHOULD | — | Structure follows ADR-011, not SideNotes' **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). **v0.4 score (2026-11-25):** `light`, `dark` and `any` sections merged per property; they cover the card (notes.clean) and all six note colours, each renamable (#269). |
+| `[x]` | F5 | Theme color properties | background, text ×3, link, button, quote, mark, code, checkmark, preview | Token set covering the same surfaces | SHOULD | — | **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). **v0.4 score (2026-11-25):** background, three text levels, link, accent (button), quote, highlight (mark), code and checkmark, plus card, danger and border (#269). |
+| `[x]` | F6 | Theme color formats | `#rgb`, `#rrggbb`, `#rrggbbaa` | Same three | SHOULD | — | **v0.4 decision (2026-11-24):** format and tokens in ADR-023 (#265). **v0.4 score (2026-11-25):** Exactly `#rgb`, `#rrggbb` and `#rrggbbaa`, alpha last, applied as ADR-023 §5 says (#269). |
+| `[~]` | F7 | Theme installation | Double-click a theme file to install; manage + reveal in Finder | Double-click to install; manage + reveal in Explorer | SHOULD | — | File association needs the package (ADR-008) **v0.4 decision (2026-11-24):** install, list, reveal and remove from Settings in ADR-023 (#265), built in #269; double-click install (a file association) deferred, see ADR-023 §8. **v0.4 score (2026-11-25):** Partial: installed from Settings, listed, shown in Explorer, removed to the Recycle Bin (#269). Double-click install needs a file association, which the installer must register (ADR-023, future). |
 | `[ ]` | F8 | Theme gallery | Vendor-hosted downloadable gallery | **Not in M3** | DROP | — | A website, not an app feature |
 | `[ ]` | F9 | Theme via automation | AppleScript / Shortcuts set theme | Set theme via CLI | ADAPT | — | |
 | `[x]` | F10 | Note color display style | Background (default) / Bar | Same two styles | MUST | #191 | **v0.2 score (2026-11-13):** Not built: one style only (#150). **v0.3 score (2026-11-16):** Background (the default) or Bar, applied live to every card; High Contrast unchanged in both (#191; `Invoke-Visual` case 17). |
@@ -690,16 +695,16 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 | `[x]` | G23 | Set note color 1–6 | `⌘1`…`⌘6` | `Ctrl+1`…`Ctrl+6` | MUST | — | **v0.2 score (2026-11-13):** F7 (#150): Ctrl+1–Ctrl+6 (`Invoke-NoteStack` case 46). |
 | `[x]` | G24 | Clear note color | `⌘0` | `Ctrl+0` | MUST | — | ⚠ collides with "reset zoom" convention **v0.2 score (2026-11-13):** F7 (#150): Ctrl+0. |
 | `[x]` | G25 | Print note | `⌘P` | `Ctrl+P` | SHOULD | — | **v0.4 score (2026-11-22):** Ctrl+P is a stack chord, from a card and from its editor; free, since the editor takes only Ctrl+Shift+P (#248). |
-| `[x]` | G26 | Pin note | none documented | `Alt+P` | SHOULD | #274 | **v0.4 decision (2026-11-24):** Alt+P, see docs/product/shortcuts.md (#266). Pins or unpins the current card, from the card or its editor, and the focused folder on the folder list. **v0.4 score (2026-11-30):** Alt+P (`Modifiers="Menu"`, exactly Alt) is an accelerator on NoteRoot and on PaneRoot, through PinCard and PinFolder as the menus are; both menus show it (#274). |
+| `[x]` | G26 | Pin note | none documented | `Alt+P` | SHOULD | #274 | **v0.4 decision (2026-11-24):** Alt+P, see docs/product/shortcuts.md (#266). Pins or unpins the current card, from the card or its editor, and the focused folder on the folder list. **v0.4 score (2026-11-30):** Alt+P (`Modifiers="Menu"`, exactly Alt) is an accelerator on NoteRoot and on PaneRoot, through PinCard and PinFolder as the menus are; both menus show it (#274; `Invoke-NoteStack` case 57). |
 
 ### 7.4 Editing
 
 | Status | ID | Action | SideNotes | Noto (proposed) | Level | Issue | Notes |
 | :----: | -- | ------ | --------- | --------------- | :---: | :---: | ----- |
-| `[x]` | G27 | Bold | `⌘B` | `Ctrl+B` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+B. |
-| `[x]` | G28 | Italic | `⌘I` | `Ctrl+I` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+I. |
+| `[x]` | G27 | Bold | `⌘B` | `Ctrl+B` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+B. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
+| `[x]` | G28 | Italic | `⌘I` | `Ctrl+I` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+I. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | G29 | Header | `⇧⌘H` | `Ctrl+Shift+H` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+Shift+H. |
-| `[x]` | G30 | Bullet list | `⌘L` | `Ctrl+L` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+L. |
+| `[x]` | G30 | Bullet list | `⌘L` | `Ctrl+L` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+L. **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | G31 | Ordered list | `⇧⌘L` | `Ctrl+Shift+L` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+Shift+L. |
 | `[x]` | G32 | Create / remove task | `⌘T` | `Ctrl+T` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+T. |
 | `[x]` | G33 | Toggle task state | `⌘.` | `Ctrl+.` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+. |
@@ -721,7 +726,7 @@ Every chord Noto has, read from the code, and the rules for adding one: [shortcu
 | :----: | -- | ------ | --------- | --------------- | :---: | :---: | ----- |
 | `[x]` | G45 | Open search | `⌘F` | `Ctrl+F` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+F, and the header's Search button (#148). |
 | `[x]` | G46 | Copy note (incl. line 1) | `⌘C` | `Ctrl+C` | MUST | — | **v0.2 score (2026-11-13):** Ctrl+C on a search result (E3). |
-| `[x]` | G47 | Copy note (excl. line 1) | `⌘⌥C` | `Ctrl+Shift+C` ↯ | MUST | — | Conventional copy-variant chord **v0.2 score (2026-11-13):** Ctrl+Shift+C on a search result (E3). |
+| `[x]` | G47 | Copy note (excl. line 1) | `⌘⌥C` | `Ctrl+Shift+C` ↯ | MUST | — | Conventional copy-variant chord **v0.2 score (2026-11-13):** Ctrl+Shift+C on a search result (E3). **2026-12-01 (#314):** the tooltip and AcceleratorKey agree and are guard-tested; runtime PENDING (Invoke-Narrator reads AcceleratorKey). |
 | `[x]` | G48 | Launch URL from line 2 | `⌘R` | `Ctrl+R` | SHOULD | — | **v0.3 score (2026-11-16):** Ctrl+R in Search (#197). |
 | `[x]` | G49 | Open containing folder | `⌃`/`⌘ + Click` | `Ctrl+Click` | SHOULD | — | ⚠ provisional — sources differ **v0.3 score (2026-11-16):** Ctrl+Click on a result, and Ctrl+Enter (#197). |
 
@@ -867,12 +872,18 @@ roadmap's M4 already lists "backup and restore verified" as a hardening item.
 free — each is a branch in behavior and a test-matrix entry — so this table is
 also the list of every configuration surface M3 is allowed to ship.
 
+**Where the settings are (2026-12-15, #386; wording only, no status changes).** Settings is a window of its own now, with a
+list of seven pages: General, Sidebar, Appearance, Editor, Shortcuts, Data and About. The Notes below name a setting as
+"Settings › <its row>"; where they name an older section (Settings › Importing, › Help, › Side), the row is on the page
+that holds it now (Importing is on Editor, Help is About, Side is on Sidebar). The tray's Settings… opens that window and
+no longer shows the drawer (ADR-014). Built, not runtime-validated.
+
 | Status | ID | Pane → Setting | SideNotes options | Noto requirement | Level | Issue | Notes |
 | :----: | -- | -------------- | ----------------- | ---------------- | :---: | :---: | ----- |
-| `[x]` | J1 | General → Show or Hide Notes | Open Bar / Hot Side / Menubar Icon | Edge handle / Hover / Tray — **independently toggled** | ADAPT | — | Not exclusive modes; see A3/A4 and §12 **v0.3 score (2026-11-16):** The edge handle (A3), hover (A4), drag (A15) and the tray are each toggled on their own; the Open Bar's Off needs no other surface (#185). |
+| `[x]` | J1 | General → Show or Hide Notes | Open Bar / Hot Side / Menubar Icon | Edge handle / Hover / Tray — **independently toggled** | ADAPT | — | Not exclusive modes; see A3/A4 and §12 **v0.3 score (2026-11-16):** The edge handle (A3), hover (A4), drag (A15) and the tray are each toggled on their own; the Open Bar's Off needs no other surface (#185). **Correction (2026-12-01):** that claim was wrong for the tray: its icon could not be turned off. TR1 built the switch, Settings › Sidebar › *Show the Noto icon in the notification area* (`activation.tray-icon.enabled`, on by default; off removes the icon only, and Noto stays reachable by its shortcut and by starting it again). Built and unit and guard tested; **runtime PENDING** (`Invoke-Tray.ps1` case 20), and the tray part of this row is not scored until that run passes. |
 | `[ ]` | J2 | General → Hide Open Bar | never / mouse inactive / always | Same three, **unconditionally available** | BETTER | — | SideNotes gates `always` on other modes |
 | `[x]` | J3 | General → Side | Left / Right (default Right) | Same | MUST | — | = A2 **v0.2 score (2026-11-13):** Settings › Side. |
-| `[x]` | J4 | General → Launch on Startup | on / off | Same, off by default | MUST | #94 | = A16. The setting exists in Windows (ADR-015) and in the tray; the settings surface does not **v0.2 score (2026-11-13):** Settings › Start with Windows, off by default, read from Windows (#94). |
+| `[x]` | J4 | General → Launch on Startup | on / off | Same, off by default | MUST | #94 | = A16. The setting exists in Windows (ADR-015) and, since #94's Settings row, in Settings; the tray row was removed 2026-12-15 **v0.2 score (2026-11-13):** Settings › Start with Windows, off by default, read from Windows (#94). |
 | `[x]` | J5 | General → Close on outside click | on / off | Same | MUST | — | = A13 **v0.2 score (2026-11-13):** Settings › Hide when I click elsewhere. |
 | `[~]` | J6 | Notes → Quick Formatting Toolbar | above / below / disabled | Same three | SHOULD | — | = D25 **v0.2 score (2026-11-13):** Settings › Formatting toolbar, on or off (F8, #151). Not the three options. |
 | `[x]` | J7 | Folders → Single-click opening | on / off | Same | MUST | — | = C4 **v0.2 score (2026-11-13):** Settings › Open with a single click. |
@@ -890,7 +901,7 @@ also the list of every configuration surface M3 is allowed to ship.
 | `[ ]` | J19 | Text → No auto-spaces on paste | on / off | Same | SHOULD | — | = D41 **v0.3 score (2026-11-16):** = D41: nothing adds spaces, so no switch (#187). |
 | `[x]` | J20 | Text → Code detection on paste | code block / code note | Same | SHOULD | — | = D39 **v0.3 score (2026-11-16):** = D39: the code-block half; a code note is not offered (#187). |
 | `[x]` | J21 | Appearance → Light / Dark / System | manual or follow system | Same | MUST | — | = F1 **v0.2 score (2026-11-13):** Settings › Theme. |
-| `[ ]` | J22 | Appearance → Themes → Manage | install, list, reveal | Install, list, reveal in Explorer | SHOULD | — | = F2, F7 **v0.4 decision (2026-11-24):** Settings › Appearance › Theme in ADR-023 §8 (#265); built in #269. |
+| `[x]` | J22 | Appearance → Themes → Manage | install, list, reveal | Install, list, reveal in Explorer | SHOULD | — | = F2, F7 **v0.4 decision (2026-11-24):** Settings › Appearance › Theme in ADR-023 §8 (#265); built in #269. **v0.4 score (2026-11-25):** Appearance › Theme: install, list, show in Explorer, remove to the Windows Recycle Bin (#269). |
 | `[x]` | J23 | Appearance → Note colors | Background / Bar | Same | MUST | #191 | = F10 **v0.2 score (2026-11-13):** Not built. **v0.3 score (2026-11-16):** Settings › Appearance › Note colour style, Background or Bar (#191). |
 | `[x]` | J24 | Appearance → Default new-note color | one of six, or empty | Same | SHOULD | — | = B15 **v0.3 score (2026-11-16):** Settings › Appearance › New note colour, None (default) or one of the six, used by every way of making a note; duplicates and imports keep their own (#245; `Invoke-Visual` case 19). |
 | `[x]` | J25 | Shortcuts → Global shortcuts | record 6 global chords | Same 6, rebindable | MUST | #198 | = G50 **v0.2 score (2026-11-13):** As G50: four of the six are recorded in Settings. **v0.3 score (2026-11-16):** = G50: all six global chords recorded in Settings (#198). |
@@ -1152,10 +1163,10 @@ SideNotes keystroke is unknown, and Noto is remapping chords anyway (section 7).
 Three categories — **D (editor), G (shortcuts), J (preferences)** — are 143 of
 264 rows, 54% of the document, and they hold 89 of the 147 MUSTs. That is where
 M3 is won or lost. Category A (M2) and the M1 slices of B, C and I were
-expected to arrive checked. They did not: M2 delivered most of A, and the M1
-engine is built, but most B, C and I rows still need a surface a user can reach
-— see *Current status*. They are listed because M3's exit criterion reads the
-whole table.
+expected to arrive checked. At the first count they had not: M2 delivered most
+of A, and the M1 engine had no surface a user could reach for most B, C and I
+rows. The surfaces came in v0.3 and v0.4 — see *Current status*. They are listed
+because M3's exit criterion reads the whole table.
 
 **Floating notes** appear in the roadmap's M3 list but have no inventory row —
 SideNotes has them, the inventory did not enumerate them as a numbered feature.

@@ -19,18 +19,18 @@ Turn on with `Win+Ctrl+Enter`. Scan mode off unless a row says otherwise.
 | N7 | Editor | format (Ctrl+B, Ctrl+K), lists (Ctrl+L), tasks (Ctrl+T, Ctrl+.) | the changed text; a task's state where it is read |
 | N8 | Pictures | a note with pictures | the caption (the source text), never the picture twice |
 | N9 | Search | Ctrl+F, type, arrow through results | the count as it changes ("N results"), each result's title and folder; "No notes match" |
-| N10 | Settings | Ctrl+, then Tab through every control | every control's name, state and help text; section headings at level 2; a refused shortcut announced |
-| N11 | Settings > Data | back up, export, import, a refused restore | the progress line politely; the result; a failure assertively |
+| N10 | Settings (its own window, #386) | Ctrl+, then the arrow keys through the seven pages, and Tab through each page's controls | the window's title, "Noto Settings"; the page list's selected page; every control's name, state and help text; each page's title at heading level 2; a refused shortcut announced; focus lands on the page list when the window opens |
+| N11 | Settings > Data (the Settings window) | back up, export, import, a refused restore | the progress line politely; the result; a failure assertively; the file or folder picker and the restore question belong to the Settings window |
 | N12 | Recycle Bin | open, arrow, restore, delete permanently | each entry with its state; the confirmation's buttons, Cancel first |
 | N13 | Welcome | a new workspace; Next, Back, Skip, Get started | "Step N of 4. Title. Summary." once per step; the buttons' names |
 | N14 | Notices | a failed save, a restore that rolled back | the notice, assertively, once |
-| N15 | Tray | the tray icon and its menu | "Noto"; each menu item; Keep Noto open's state |
-| N16 | Card stack | with a card focused, Alt+P (once #286 is merged); on the folder list, with a folder focused, Alt+P | "Pinned" or "Unpinned", once; the chord reaches Noto with Narrator on (Narrator keeps Ctrl+Alt+arrows, not Alt+letter) |
-| N17 | Card stack | Move up and Move down in a card's menu and a folder's menu (once #285 is merged), at the top and at the bottom of the pinned or unpinned group | "Moved up" or "Moved down" once; a menu item that cannot move is read as unavailable. This is the keyboard way to move one place with Narrator on, since it keeps Ctrl+Alt+Shift+Up and Down |
+| N15 | Tray | the tray icon and its menu | "Noto"; each menu item (Show, New note from clipboard, Settings, Quit) |
+| N16 | Card stack | with a card focused, Alt+P (#286); on the folder list, with a folder focused, Alt+P | "Pinned" or "Unpinned", once; the chord reaches Noto with Narrator on (Narrator keeps Ctrl+Alt+arrows, not Alt+letter) |
+| N17 | Card stack | Move up and Move down in a card's menu and a folder's menu (#285), at the top and at the bottom of the pinned or unpinned group | "Moved up" or "Moved down" once; a menu item that cannot move is read as unavailable. This is the keyboard way to move one place with Narrator on, since it keeps Ctrl+Alt+Shift+Up and Down |
 | N18 | Pictures | Space on a card whose note has pictures; Right and Left; Escape or Space | the preview opens with the picture's caption as its name and "Picture 1 of N"; Right and Left say "Picture 2 of N" and so on, and stop at the ends; closing returns focus to the card, which Narrator reads; a picture whose file is gone says "This picture can't be shown" |
 | N19 | Pictures, editor | edit a note that has a picture; Space with the caret on plain text, then Space on a picture selected alone | on plain text a space is typed and no preview opens; on the picture the preview opens as in N18, and closing returns the caret to where it was |
 
-**What the harness already checks without a person.** `Invoke-Narrator.ps1` starts Narrator itself and reads its last spoken phrase (Narrator key + Ctrl + X), so it covers N1 (a folder row and "Pinned"), N3 (a card, "Folded" and the lines it hides), N4 in part (fold and unfold by Alt+Shift+Left and Right), N5 (the editor's name), N9 (Search's "1 result") and N10 (a setting's name and state). N2, N6–N8 and N11–N15 are not run by it, and neither are N16–N19: the harness does not yet say what Narrator speaks for them. What it does hold for them, through UI Automation and without Narrator: `Invoke-NoteStack` for the menus and chords (Move to top and Move to bottom, Ctrl+Alt+Shift+Up and Down, and Alt+P, case 55, once #286 merges), and `Invoke-Images` case 18 for the preview (its name, "Picture 1 of 2", "Picture 2 of 2", Escape and focus back, and Space typing a space in the editor). A person still has to hear that Narrator says them (N16–N19).
+**What the harness already checks without a person.** `Invoke-Narrator.ps1` starts Narrator itself and reads its last spoken phrase (Narrator key + Ctrl + X), so it covers N1 (a folder row and "Pinned"), N3 (a card, "Folded" and the lines it hides), N4 in part (fold and unfold by Alt+Shift+Left and Right), N5 (the editor's name), N9 (Search's "1 result") and N10 (a setting's name and state). N2, N6–N8 and N11–N15 are not run by it, and neither are N16–N19: the harness does not yet say what Narrator speaks for them. What it does hold for them, through UI Automation and without Narrator: `Invoke-NoteStack` for the menus and chords (Move to top and Move to bottom, Ctrl+Alt+Shift+Up and Down, and Move up and Move down, case 55, and Alt+P, case 57), and `Invoke-Images` case 18 for the preview (its name, "Picture 1 of 2", "Picture 2 of 2", Escape and focus back, and Space typing a space in the editor). A person still has to hear that Narrator says them (N16–N19).
 
 ## 2. High Contrast
 
@@ -38,7 +38,7 @@ Settings > Accessibility > Contrast themes. Each of **Aquatic, Desert, Dusk, Nig
 
 | # | Check | Pass when |
 |---|---|---|
-| H1 | Every surface: folders, stack, editor, search, settings, recycle bin, welcome, menus | every text, border, focus ring and icon is drawn in the theme's own colours; nothing in Noto's palette remains |
+| H1 | Every surface: folders, stack, editor, search, the Settings window and each of its pages and its page list, recycle bin, welcome, menus | every text, border, focus ring and icon is drawn in the theme's own colours; nothing in Noto's palette remains; the Settings window is solid in High Contrast |
 | H2 | Selection and focus | a selected row and the focused control are told apart by the theme's highlight, not by colour alone |
 | H3 | Editor | markup, links, code and task checkboxes in theme colours; the caret visible |
 | H4 | Pictures | drawn as pictures; their captions readable |
@@ -79,7 +79,7 @@ Settings > System > Display > Scale. Restart nothing between changes unless Wind
 | K3 | Japanese IME (Microsoft) | composition in the editor: no restyle mid-composition, one undo step after it ends; candidates window placed at the caret |
 | K4 | Chinese Pinyin, Korean | same as K3 |
 | K5 | Emoji panel (`Win+.`) and clipboard history (`Win+V`) | insert into the editor and the name box |
-| K6 | The global shortcut under each layout | Ctrl+Alt+Win+Space shows and hides Noto; a chord that collides is refused and announced in Settings |
+| K6 | The global shortcut under each layout | Ctrl+Alt+Win+Space shows and hides Noto; a chord that collides is refused and announced in Settings; recorded in the Settings window, the chord does not hide the drawer |
 | K7 | Dictation (`Win+H`) | text arrives in the editor as typed text (UI Automation's SetValue makes only the change) |
 
 ## 6. Focus and restoration
@@ -87,7 +87,7 @@ Settings > System > Display > Scale. Restart nothing between changes unless Wind
 | # | Flow | Pass when |
 |---|---|---|
 | F1 | Hide (hotkey, Ctrl+W, click elsewhere) and show again | focus returns to where it was: the editor at its caret, a card, a folder |
-| F2 | Settings, Search, Recycle Bin, Welcome: open and leave | focus returns to the control it was opened from |
+| F2 | Search, Recycle Bin, Welcome: open and leave. The Settings window: open it from the header, Ctrl+, and the tray, then close it with Escape | focus returns to the control it was opened from; closing Settings leaves the drawer and its focus as they were |
 | F3 | Delete a folder or a card | focus moves to the next row, never lost |
 | F4 | A dialog (restore confirmation, delete permanently) | opens with Cancel focused; Escape cancels; focus returns |
 | F5 | Tab through every surface | visual order; no trap; a visible focus ring everywhere (keyboard only) |

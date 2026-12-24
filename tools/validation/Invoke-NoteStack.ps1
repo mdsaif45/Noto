@@ -23,11 +23,12 @@
         with its text, a notice, no navigation; Escape fails the same way; the editor usable; once it can, it saves
     10  Tab and Shift+Tab: out of the editor and back, the text intact
     11  Ctrl+Alt+Backspace in the editor: binned; focus stays in the stack
-    12  Shift+F10 on a card: Edit, New note, Move to the Recycle Bin; Escape closes it
-    13  Ctrl+, from the editor, then Escape: back in the editor with its unsaved text
+    12  Shift+F10 on a card: the card menu, with Move up and Move down between Mode and Move to top; Escape closes it
+    13  Ctrl+, from the editor opens the Settings window (#386) beside it, the editor untouched; Escape closes the window: the editor has its unsaved text and the focus
     14  Ctrl+W while editing: saved, hidden; shown again: still editing that card
     15  Back while editing: saved; the folder list, focus on the folder
-    16  the folder list still works: Shift+F10 (Open, Rename, New folder); Ctrl+N focuses the name box
+    16  the folder list still works: Shift+F10 (Open, Rename, Copy link, Duplicate, New folder, Pin, Move up, Move down,
+        Move to top, Move to bottom, Export as Markdown, Delete); Ctrl+N focuses the name box
     17  the New note button and Back are named
     18  closing while editing: saved, a clean exit
     19  Ctrl+Shift+M on a card: All folders (no recent yet) then New folder…, never the card's own; choosing one
@@ -94,6 +95,9 @@
     56  #256 (B26): Ctrl+N makes a note whose editor has the Markdown placeholder as its help text and an empty value;
         text set in it takes the help text away, emptied it comes back; left empty, the card's row is named "Empty
         note" and the note is stored empty, the placeholder never in it
+    57  #274 (G26): Alt+P on a focused card pins it and again unpins it, with no menu opened; in the card's editor it pins
+        and unpins with the unsaved text kept and the card still editing; on the folder list it pins and unpins the
+        focused folder
 
   Autosave (P2.1) writes typed text after a second without a change. Every "saves first" case leaves the card within
   that second of setting its text, so the save it checks is the leave's own, not autosave's.
@@ -136,8 +140,17 @@ function Sql($Data, [string] $Text, [hashtable] $Parameters = @{}, [switch] $Sca
 function ActiveCount { [int](Sql $script:data 'SELECT COUNT(*) FROM Notes WHERE FolderId = $f AND DeletedAt IS NULL' @{ '$f' = $FolderId } -Scalar) }
 function Stored([string] $Id) { [string](Sql $script:data 'SELECT Content FROM Notes WHERE Id = $n' @{ '$n' = $Id } -Scalar) }
 
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
 function By-Id([string] $Id) {
-    $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id))
+    <# Under the drawer's window, else under the Settings window when it is open. #>
+    $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
 }
 function Visible-Id([string] $Id) { $e = By-Id $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
 function Find-ById([string] $Id, [int] $Seconds = 10) {
@@ -167,7 +180,8 @@ function Focused { $f = $AE::FocusedElement; "$($f.Current.ControlType.Programma
 function Title { (Find-ById 'NoteFolderTitle').Current.Name }
 function Notice { $e = By-Id 'NoteNoticeText'; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
 function Send-ToNoto([int[]] $Mods, [int] $Key) {
-    if ([NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { throw 'refusing to send keys: Noto is not the foreground window' }
+    $front = [NotoVal.Win32]::GetForegroundWindow()
+    if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds 900
@@ -413,8 +427,11 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Set-EditorText 'Unsaved across settings'
     Send-ToNoto @(0x11) 0xBC
     $settings = Visible-Id 'SettingsRoot'
+    $stayed = (Editors).Count -eq 1 -and (Editor-Value) -eq 'Unsaved across settings'   # #386: the drawer is untouched while Settings is open
     Send-ToNoto @() 0x1B
-    Add-Result $run '13 Ctrl+, from the editor; Escape returns to it with its text' ($settings -and (Editor-Value) -eq 'Unsaved across settings' -and (Focused) -match 'id=NoteEditor') "settings=$settings value=$(Editor-Value) focus=$(Focused)"
+    $closed = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $closed) { $closed = (Settings-Hwnd) -eq [IntPtr]::Zero; Start-Sleep -Milliseconds 100 }
+    $deadline = (Get-Date).AddSeconds(3); while ((Get-Date) -lt $deadline -and [NotoVal.Win32]::GetForegroundWindow() -ne $script:noto.Hwnd) { Start-Sleep -Milliseconds 100 }
+    Add-Result $run '13 Ctrl+, from the editor opens the Settings window beside it, the editor untouched; Escape closes the window, and the editor has its text and the focus' ($settings -and $stayed -and $closed -and (Editor-Value) -eq 'Unsaved across settings' -and (Focused) -match 'id=NoteEditor') "settings=$settings untouched=$stayed closed=$closed value=$(Editor-Value) focus=$(Focused)"
 
     # 14 - Ctrl+W saves and hides; shown again, still editing
     $editing = (Get-RowTitle (Cards)[0].Current.Name)

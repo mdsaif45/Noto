@@ -69,7 +69,7 @@ Whole-window ghost mode works and is the feature users actually want. Two rules:
 
 ### 4. Edge docking — a snapped topmost window, not an AppBar
 
-**Do not use `SHAppBarMessage`.**
+**Do not use `SHAppBarMessage`** for the default docking. *(Amended 2026-12-15: Dock mode, below, uses it as an opt-in.)*
 
 The failure mode is severe: if Noto crashes without sending `ABM_REMOVE`, the
 reserved desktop work area **persists until the user logs off**. The user is
@@ -78,6 +78,71 @@ known per-monitor DPI defects.
 
 Instead: a topmost window positioned against the monitor's work area, with
 slide-in and auto-hide implemented by Noto.
+
+#### Dock mode — an opt-in reservation (amended 2026-12-15, #203)
+
+**The default is unchanged: the floating, snapped, topmost window above.** An off-by-default setting (`workspace.dock`), shown as a toggle in the
+workspace header beside Keep Noto open, *Dock Noto to the screen edge*, makes Noto reserve its edge as an application desktop
+toolbar (`ABM_NEW`, `ABM_QUERYPOS`, `ABM_SETPOS`, `ABM_REMOVE`), so maximised windows sit beside Noto instead of under
+it. Nothing else in this ADR changes for a user who does not turn it on.
+
+**Why the rejection is lifted for the opt-in.** The risk this section named (a strip that stays until sign-out after a
+crash) was measured in #153 (`docs/research/dock-appbar-spike.md`), on one display, Windows 11 10.0.26300: Windows gave
+the space back by itself within 0.1 to 12.3 s however the process ended (clean `ABM_REMOVE`, killed from outside,
+`FailFast`, exit without `ABM_REMOVE`). That is evidence about the platform on that machine, not a guarantee, which is
+why it is an opt-in and the default is not changed.
+
+**Not yet verified, and not claimed.** Two monitors (a strip on the second display, a display disconnected while
+docked: #153's other half, which needs the desktop preflight and a second display); Windows 10 (#32); mixed DPI (#30);
+a real auto-hiding taskbar; a real full-screen game; the timing of Noto's own `TerminateProcess` exit (`ProcessEnd`)
+while docked; a Velopack update while docked. The slice is implemented and unit-tested, and **not runtime-validated**.
+
+**Decisions.**
+
+1. **A stored setting**, `workspace.dock`, default off, read at launch and applied at once when changed (the path of
+   `workspace.hide-on-deactivation`), not session-only state like Keep Noto open. Settings has no command handler, so
+   it is exempt from the dispatcher rule.
+2. **The surface is a header toggle, not a Settings row** (the owner's decision, 2026-12-15): *Dock Noto to the screen
+   edge*, after the pin in the workspace header, in the same style, filled when on. It is the UIA name and the
+   tooltip; its help text is *Other windows resize to sit beside Noto instead of going under it.* It has no chord. It
+   shows and writes the stored setting (set from code at launch and whenever the setting changes, never declared
+   checked in XAML, with the handler muted while it is set), so it is not session-only like the pin beside it. The
+   glyph is Segoe Fluent Icons *DockRight* (U+E90D), *DockLeft* (U+E90C) when Noto is on the left, both also in
+   Segoe MDL2 Assets. Settings has no row for it.
+3. **The strip is held only while the workspace window is shown.** A show, a launch or a re-dock reserves (`ABM_QUERYPOS`,
+   then `ABM_SETPOS`, then the window moves to the rectangle granted, through the same own-move path as any dock). A
+   hide, after the exit animation has completed and the window is actually hidden, sends `ABM_REMOVE`. Every way of
+   hiding (`Ctrl+W`, the hotkey while in front, Escape) therefore keeps working and releases the strip; the
+   next show takes it again. A `--login` start stays hidden (ADR-015), so nothing is reserved until the first show.
+4. **Dock stops hide-on-deactivation hiding the window**: the coordinator treats Dock as it treats Pin and the print
+   hold. Everything else about hiding is unchanged.
+5. **The dock area.** Once Noto holds a strip, the work area shrinks by Noto's own width, and docking against it would
+   shrink or shift Noto on every re-dock. Every placement and width clamp therefore uses the *dock area*: the monitor
+   work area with Noto's own reservation added back on the docked edge (`DockArea`, a pure function). It is used by
+   `DockGeometry.VisibleBounds`, `OuterBounds`, `ResizedOuterBounds`, `DockedWindow.GuardTarget` and so by
+   `WorkspaceWidth.Clamp`; the maximum width (half the area, ceiling 900 DIPs) is half the dock area, not of what is
+   left. It gives the same area whether or not the shell has already shrunk the work area.
+6. **The shell is spoken to in one thin class** (`AppBarReservation`); the rectangles are pure and tested
+   (`AppBarGeometry`): the request is the display's height at the wanted width on its edge, and the grant keeps the
+   width and gives up only the inner side of what `ABM_QUERYPOS` returns. All in per-monitor physical pixels.
+7. **Messages.** The window subclass handles the appbar callback (`ABN_POSCHANGED` re-takes the strip), `WM_DISPLAYCHANGE`
+   and `WM_DPICHANGED` (re-take it when held) and the end of a resize drag; the work is posted to the UI thread and
+   coalesced, never done in the window procedure. `ABN_FULLSCREENAPP` is only logged in this slice. The position guard
+   (`WM_WINDOWPOSCHANGING`) is unchanged: a move by the shell or another process is sent back to the strip, and Noto's
+   own moves pass it through `MoveOwn`.
+8. **Changing the side while docked** (the setting or the change-side chord) gives the old edge's strip back and
+   reserves the new edge.
+9. **Exit.** `ABM_REMOVE` runs on every normal exit through `ReleaseResources`, which every end of the process goes
+   through (the window's Closed, so Alt+F4, the tray's Quit, the session's end and a restart; the startup-failure and
+   failure paths), before the single-instance claim is let go and before a successor starts; it is also sent when the
+   window is destroyed. It is idempotent and does not throw. A crash needs no code: the shell gives the space back
+   (#153). A source guard test holds this.
+10. **Turning the setting off while docked** gives the strip back at once and re-docks to the plain work area; turning it
+    on while shown reserves at once.
+11. **Out of this slice, as follow-ups:** a tray item, an in-app chord and a global chord for Dock (the header toggle
+    is the surface); stepping aside for a full-screen application (`ABN_FULLSCREENAPP`). Hot Side and the Open Bar are unchanged; the
+    Open Bar is shown only while Noto is hidden (`ApplyOpenBar` on every hide and show), which is also when no strip is
+    held, so the two never meet. Nothing new is drawn; the drawer's slide stays inside the window rectangle.
 
 #### The frame inset — measured, not theoretical
 
@@ -464,7 +529,7 @@ window never moves; only its content does, inside the docked rectangle.
   hidden when it has. While it leaves the window is still shown, and the hide
   is **Hiding**: the hotkey, a launch, or activation landing back on Noto
   **reverses** it (the content returns, the window was never hidden), never
-  dropped; Escape, `Ctrl+W`, the tray's Hide and deactivation do nothing, the
+  dropped; Escape, `Ctrl+W` and deactivation do nothing, the
   hide being already under way. A window minimized meanwhile is restored by a
   reversal.
 - The exit's completion hides the window only if it is still the current hide:
@@ -524,8 +589,9 @@ launch whether or not docking succeeded, and asserted again on every path that
 ends shown. Measured: a shown Noto is above a maximized window and above a
 borderless full-screen window, including one that is itself topmost (the most
 recently activated topmost window wins). An **exclusive** full-screen
-application (DXGI exclusive mode) is out of reach: summoning Noto makes it
-leave exclusive mode, as Alt+Tab does. Decided 2026-11-30 (#186, below). A
+application (DXGI exclusive mode) is out of reach: summoning Noto made it
+leave exclusive mode, as Alt+Tab does. Decided 2026-11-30 (#186, below) and
+built in #287: a show request over one is now dropped. A
 hidden Noto has no place in the z-order; a minimized one stays minimized until
 restored.
 
@@ -536,7 +602,7 @@ restored.
   normal / maximized window     above it                 show (measured)
   borderless full-screen        above it                 show (measured)
   "fullscreen optimized" game   above it (composited)    show (to validate)
-  exclusive D3D full-screen     cannot be seen           do nothing (decided)
+  exclusive D3D full-screen     cannot be seen           do nothing (built, #287)
 ```
 
 How Windows works, and where the sources stop:
@@ -568,7 +634,12 @@ How Windows works, and where the sources stop:
 - **Exclusive full-screen: a documented limit, and Noto does not end it.** A
   workspace show request (hotkey, second launch) that arrives while exclusive
   full-screen is running is dropped: no show, no activation, no notice, no
-  setting. Why: showing is impossible there, taking activation costs the user
+  setting. What the request would then have done in the window is not done
+  either (#304): the New note, New note from clipboard and Search shortcuts make
+  no note and open no Search, a second launch's link or command runs nothing and
+  is not kept for the next show (ADR-022: nothing happens out of sight), and the
+  tray menu's New note from clipboard and Settings, and files dropped on the Open
+  Bar, do nothing. Why: showing is impossible there, taking activation costs the user
   their game, and a notice would be the only thing Noto could put over it
   (principle 2). A setting would be a preference for a state in which Noto
   cannot be seen (principle 9). The edge reveals and the Open Bar are already
@@ -582,16 +653,19 @@ How Windows works, and where the sources stop:
   full-screen application starts or stops). A failed query counts as "not
   exclusive". The read is pure over one enum value, so it is unit tested for
   every value.
-- **Not implemented here.** The code change is tracked in #287 (p3, v0.4). Until
-  it lands, the pre-decision behaviour stands: the hotkey summons and ends
-  exclusive mode.
+- **Implemented in #287** (PR #297, merged 2026-12-01): `WindowCoordinator` reads
+  the state once per show request and drops it when
+  `ExclusiveFullScreen.MayTakeActivation` says no. Before #287 the hotkey
+  summoned and ended exclusive mode.
 
 **Open risk, for the validation.** Which state the shell reports for a
 "fullscreen optimized" game (it may still say D3D full-screen, or only busy) is
 not documented. If it reports D3D full-screen for those games, #287's check
-would drop a summon where Noto could have shown. Row 2 below decides this
-before #287 is built: if so, the check must also require a window that is not
-borderless (§9's FillsDisplay says it is), or the decision is reopened.
+drops a summon where Noto could have shown. Row 2 below decides this: if so,
+the check must also require a window that is not borderless (§9's
+FillsDisplay says it is), or the decision is reopened. #287's check reads the
+state alone; row 2 has been run only with the test application (run record
+below), so the risk is still open.
 
 **Validation procedure** (on real hardware, after the no-desktop-testing
 window; run `tools/validation` as usual). Rows 2 and 4 are scripted for a test
@@ -610,12 +684,12 @@ that can run exclusive; note its mode each run.
   3  same game, optimizations OFF (exe Properties > Compatibility > Disable
      fullscreen optimizations), true exclusive
      before #287: hotkey         -> game leaves exclusive mode (confirms the limit)
-     after  #287: hotkey         -> nothing happens, game undisturbed, no flash
+     with   #287: hotkey         -> nothing happens, game undisturbed, no flash
   4  leave the game; hotkey      -> Noto shows normally (the check does not stick)
 ```
 
 Evidence recorded as a dated line under A8 in the parity table; A8 becomes
-`[x]` when rows 1 to 4 pass with #287 merged.
+`[x]` when rows 1 to 4 pass with #287 merged (it is merged; row 3 and a real game are still to run by hand).
 
 **Run, 2026-12-01 (rows 2 and 4, the test application, Windows' fullscreen
 optimizations at their default).** The application asked for DXGI exclusive
@@ -733,22 +807,24 @@ thread, which owns the counter.
 press (amended 2026-10-19, Slice 1). An inline input (renaming or naming a
 folder) cancels itself first, in every mode. Noto's editor is one level deeper
 than SideNotes': leaving it is the same kind of step as leaving a folder.
-Settings is a level above whichever surface opened it, so the two "leave" modes
-return there.
+Settings was a level above whichever surface opened it, so the two "leave" modes
+returned there. **Amended 2026-12-15 (#386):** Settings is no longer a surface of
+the drawer, so the Settings column is gone; Escape in the Settings window is
+decided by the window, not by this table (see "The Settings window" below).
 
 ```
-                       settings        editor        note list     folder list
-  LeaveFolderOrHide    leave settings  leave editor  leave folder  hide         (default)
-  LeaveFolder          leave settings  leave editor  leave folder  nothing
-  Hide                 hide            hide          hide          hide
-  None                 nothing         nothing       nothing       nothing
+                       editor        note list     folder list
+  LeaveFolderOrHide    leave editor  leave folder  hide         (default)
+  LeaveFolder          leave editor  leave folder  nothing
+  Hide                 hide          hide          hide
+  None                 nothing       nothing       nothing
 ```
 
 **Settings applied as they change** (Slice 1). The edge, Escape, hiding on
 deactivation, single-click opening, the theme and the hotkey's on/off are each
 applied by one owner when the store announces the change: the coordinator
 (edge, deactivation), the window (Escape, single click, the theme on its
-content) and the hotkey. Hiding on deactivation is read at each deactivation,
+content, and the Settings window's own, see below) and the hotkey. Hiding on deactivation is read at each deactivation,
 so a change governs the next one.
 
 **Pin** (A9) is a toggle in the workspace header, reachable by Tab and Space;
@@ -776,6 +852,128 @@ Noto is in front does not take activation from Noto, and Windows does not
 minimize a window that is not minimizable — so it does nothing. The design
 gate had predicted "hidden". The owner accepted the measured behaviour as a
 deviation; there is no workaround.
+
+#### The Settings window
+
+> **Amended 2026-12-15 by #386**, after the owner accepted the plan in
+> `docs/architecture/settings-window-plan.md` (decisions D1 to D8). This is the
+> product's first second window. Built, not runtime-validated.
+
+Settings leaves the drawer. It is a normal window, created by `App`, with a
+list of pages on its left. The drawer's rules above are unchanged for the
+drawer; this section adds what a second window changes.
+
+**Decisions** (the plan's section 8, all accepted as recommended).
+
+```
+  D1  seven pages: General, Sidebar, Appearance, Editor, Shortcuts, Data, About (no Licence)
+  D2  Settings > About > Show tour shows the drawer and opens the tour there; Settings stays open
+  D3  created on first open and once (nothing at launch); closing it HIDES it, the instance, page and size are kept
+      (changed 2026-12-15 by the owner: the first build destroyed it and rebuilt it on every open)
+  D4  placed clear of the drawer (the free part of the display); raised while active as the fallback
+  D5  resizable, about 760 x 600 DIP by default, minimum about 640 x 480, size remembered for the session only
+  D6  a SHOWN Settings window counts as "Noto shown" for the hidden-memory trim and the Open Bar (a hidden one does not); Hot Side unchanged
+  D7  native title bar, solid token background: no transparent backdrop, no Mica, none of the drawer's frame or dock code
+  D8  the window stays open when the drawer hides (Escape, the hotkey, deactivation)
+```
+
+**Presence.** "Noto is in front" is the drawer *or* the Settings window being
+the foreground window. It guards the recorder (a press of the show/hide chord
+while a shortcut is being recorded is ignored, the F17 rule, now with Settings
+in front) and decides the hotkey toggle:
+
+```
+  drawer                         Settings in front   Toggle does
+  hidden                         either              show
+  minimized                      either              restore
+  shown, another window front    no                  focus
+  shown, another window front    yes                 hide    (Noto is in front; the window stays, D8)
+  shown, in front                n/a                 hide
+```
+
+`WorkspaceToggle.Decide` stays pure: the fact arrives as one more input
+(`ActivationContext.CompanionInFront`, read once by the coordinator). A launch
+is unchanged. The plan would also have used it for the tray's Show item; it is
+**not** used there. Show stays enabled unless the drawer itself is in front,
+because with Settings in front and the drawer behind, Show still does something
+(it brings the drawer forward).
+
+**Escape.** In the Settings window Escape closes it, except that a listening
+shortcut recorder takes it first and cancels the recording. The stored Escape
+behaviour (`workspace.escape`) is a drawer setting and does not apply. A combo
+box's open list takes Escape for itself, as everywhere. `Ctrl+,` in the
+Settings window does nothing; from the drawer it opens or focuses the window.
+Alt+F4 closes the window and never the application: only the drawer's close
+ends the process (ADR-014).
+
+**Pages and focus.** The page list has a real selection; the arrow keys move
+between pages and the selected page's panel is the only one shown. Opening the
+window puts focus on the list's selected entry, and a page chosen with the
+pointer takes focus to its first control. A page chosen by the arrow keys does
+not take focus from the list (it would end the arrowing); Tab then goes into the
+page. This differs from the plan's "focus goes to the first control when the page
+changes", for that reason. Each control keeps its name and help text.
+
+**Recorder.** `RecorderKeyboard`, which reports only while its owner window is
+in front, is owned by the Settings window; so are `SuspendHotkey` and the
+observation of chords another application holds. Losing activation or closing
+the window cancels a recording first, so a chord is never left suspended.
+
+**Pickers and dialogs.** `DataPortability`'s file and folder pickers and the
+theme file picker take their owner from one function: the Settings window while it
+is the foreground window (the button that asked is in it), else the drawer, so a
+picker is not owned by a drawer that may be hidden. The foreground test is the
+built choice; the window cannot say which of them asked. Dialogs
+use the Settings window's own XAML root and theme.
+
+**Theme.** The window follows the Theme setting (Use Windows setting, Light,
+Dark) and High Contrast on its own root, through `App.ApplyTheme` and the
+system colour change, with a solid background from the tokens. The drawer's
+pinned-Dark rule (F2) exists for its see-through window and is not copied.
+
+**Z-order.** The drawer is always on top while shown, so the Settings window is
+placed on the part of the display the drawer does not cover: the dock area
+(`DockArea`) less the drawer's rectangle when the drawer is shown, centred and
+clamped to the display, by a pure function (`SettingsWindowPlacement`). Where
+the free part is too small for the window (a small display), the window is
+shrunk to it down to its minimum and, below that, placed on the dock area and
+raised above the drawer while it is active: the fallback. It is never docked,
+never an app bar, and in Dock mode (#203) it is placed against the dock area,
+not the work area.
+
+**Lifetime (D3, as changed).** Nothing is created at launch, so a `--login` start and an ordinary start pay
+nothing. The first open makes the window, once. Its close (the X, Escape) is cancelled and the window is hidden:
+`AppWindow.Closing` runs, a listening recorder gives its chord back, the size is kept, and `Hidden` tells the application,
+which stops counting it. Opening again shows the same window, in front, on the page the user left and at the size kept:
+each show re-themes it, re-runs its placement (the display and the drawer may have moved) and has the page show the stored
+values again (its own show path: in-memory reads and the theme list), the cheapest refresh that cannot go stale for the
+side, Dock, a theme file, Start with Windows or a backup's state, however they changed while it was hidden. Only the
+shutdown paths really close it: `BeginShutdownOnce` marks it ending, so its `Closing` is no longer cancelled, and
+`ReleaseResources` (shutdown, session end, restart, Quit) ends it, recorder first. Closing it never ends the application
+(only the drawer's `Closed` does); with the tray icon off and the drawer hidden, hiding Settings leaves the process
+running exactly as a hidden drawer does. A hidden window is not in the taskbar, not in front and not shown: presence reads
+the window as Windows has it (`IsWindowVisible`), so it never counts. A minimized one still restores. **Accepted cost:** the
+window, its page and its theme list stay in memory after the first open; nothing here measures it, and `Invoke-Performance`
+is to be run with Settings opened once.
+
+**Hidden drawer.** With the drawer hidden and Settings shown, the hidden-memory
+trim and the Open Bar count the open window as Noto shown (D6): the trim does
+not run and the Open Bar is not shown. Hot Side is unchanged (it reveals the
+drawer). Opening Settings over an exclusive full-screen application (#287) is
+ignored, as a show is.
+
+**Deactivation.** `WM_ACTIVATEAPP` is raised for the process, so activation
+moving from the drawer to the Settings window is not a deactivation of the
+drawer, and activation moving to another application hides the drawer (if
+allowed) and leaves Settings open (D8). This is from the documented behaviour
+and Noto's own measurements of popups and the IME.
+
+**Not verified (built from the documentation, not run).** Whether moving focus
+between the drawer and the Settings window raises `WM_ACTIVATEAPP` on the
+drawer; the placement on a real display, including a second display and Dock
+mode; the recorder with Settings in front, including the F17 case; the file and
+folder pickers; High Contrast rendering of the page list; focus after closing.
+The owner's desktop check records them.
 
 ### 5. Screen-capture exclusion
 
@@ -1038,6 +1236,17 @@ settings guards; `Invoke-Settings.ps1` case 24 (a real click on the bar).
 
 ---
 
+## Amendment 2026-12-16: the card (owner decision D10)
+
+The window's rectangle, the docked placement, the reserved strip and the slide are unchanged. What changed is how the drawer
+is drawn inside the window. Not docked, the drawer is a floating card: a transparent inset of `DrawerFloatInset` (12 DIP) on
+every side, `RadiusDrawerFloating` (12) on all four corners, a 1 px translucent rim (`BorderRim`) and a composition drop
+shadow beside the card, not under its clip. Docked (Dock on), it is flush: inset 0, square, no border, no rim, no shadow.
+`DrawerShape.For` decides this in one place and `MainWindow.ApplyShape` draws it; switching Dock redraws it at once. This
+supersedes the owner's 2026-11-10 flush choice for the undocked drawer. High contrast keeps a WindowText rim and draws no
+shadow. The transparent inset belongs to the window, so a click on it activates Noto and does not hide it (hide follows the
+application losing activation); the resize grip is moved onto the card by the inset.
+
 ## Rationale
 
 Each decision follows the same pattern: the obvious implementation is either
@@ -1094,6 +1303,8 @@ Revisit if:
 - the ADR-001 validation gate fails and Noto moves to WPF, in which case items
   2 and 3 change substantially — WPF supports both natively
 
-Do **not** reintroduce `SHAppBarMessage` or `SetLayeredWindowAttributes`
-because they look like the standard approach. They were evaluated and rejected
-for specific, recorded reasons.
+Do **not** reintroduce `SetLayeredWindowAttributes` because it looks like the
+standard approach. It was evaluated and rejected for specific, recorded reasons.
+`SHAppBarMessage` is used only for the opt-in Dock mode (§4, amended 2026-12-15);
+do not make it the default or reach for it elsewhere without the evidence listed
+there as not yet verified.

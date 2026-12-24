@@ -1,7 +1,7 @@
 # Product Slices — M3 and the product phase
 
-**Status:** Delivered. Slices 1, 2 and 3 shipped in v0.1 to v0.3 (step 1.4, the Open Bar and Hot Side, in #185), except the rows the parity table still shows open, such as B26 and G26, which are in open PRs (#259, #286). The plan below is as written on 2026-10-13, kept as the record of what each slice set out to do; what exists now is in [progress.md](../project/progress.md) and the release plans.
-**Last updated:** 2026-11-30: the status line only
+**Status:** Delivered. Slices 1, 2 and 3 shipped in v0.1 to v0.3 (step 1.4, the Open Bar and Hot Side, in #185), except rows that were built later in v0.4: B26 (#256) and G26 (#274), both now scored in the parity table. The plan below is as written on 2026-10-13, kept as the record of what each slice set out to do; what exists now is in [progress.md](../project/progress.md) and the release plans.
+**Last updated:** 2026-12-01: the status line only
 **Started when:** M0 was far enough along to begin (M0 is still not closed: #5)
 
 M3 is delivered as **product slices**. A slice is a capability a user can see
@@ -52,7 +52,7 @@ and behaves consistently in Light, Dark and High Contrast.
 | Step | Delivers | Parity rows |
 | ---- | -------- | ----------- |
 | 1.1 Interaction foundation | Type ramp and spacing scale beyond body/caption; control states (rest, hover, pressed, focused, disabled, selected) for buttons, list rows and inputs; a visible focus treatment; motion tokens that respect *Show animations* off; context-menu and flyout styling; the window backdrop decided; the Light and High Contrast review the three surfaces still lack | F1 (manual review half) |
-| 1.2 Settings surface | A settings page reached from the tray menu and `Ctrl+,`: side, launch at login, close on outside click, single-click opening, Light/Dark/System, the show/hide hotkey on/off and rebinding, Escape behaviour, reveal the data folder | J3/A2, J4/A16, J5/A13, J7/C4, J21/F1, J25 (show/hide only)/G50/A7, J26/G51/A12, J36 |
+| 1.2 Settings surface | A settings page (a window of its own since #386, built, not runtime-validated) reached from the header, the tray menu and `Ctrl+,`: side, launch at login, close on outside click, single-click opening, Light/Dark/System, the show/hide hotkey on/off and rebinding, Escape behaviour, reveal the data folder | J3/A2, J4/A16, J5/A13, J7/C4, J21/F1, J25 (show/hide only)/G50/A7, J26/G51/A12, J36 |
 | 1.3 Motion | Slide in and out from the docked edge, inside the performance budget; none when animations are off | A20 |
 | 1.4 Activation surfaces | The Open Bar (an edge handle) and Hot Side (hover), each independently disableable, including all at once | A3, A4, J1, J2 |
 

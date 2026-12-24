@@ -94,6 +94,20 @@ agrees. A budget missed is reported against the table below, not hidden.
 | Open a short / 100,636-character note | 60 / 350 ms |
 | Save on hide, short / large note | 0.92 / 4.18 ms |
 
+**A same-session control (2026-12-01, `main` `aa16886` against the `v0.2.0` tag, both a plain Release build, `Invoke-Performance.ps1`, AC power, one run after the other).** The machine was about two to three times slower than on 2026-11-14 for *both* builds, so today's absolute numbers are not comparable with the table above and must not be read as a regression; the two builds agree with each other:
+
+| Measure | `v0.2.0` | `main` (two runs) |
+| ------- | -------- | ----------------- |
+| Start: window / folder list | 1528 / 1951 ms | 1659 / 2167 and 1626 / 2078 ms |
+| Start: hotkey registered / tray icon added | 1050 / 1693 ms | 1097 / 1848 and 1049 / 1802 ms |
+| Login start: first chord served | 1321.5 ms | 1377.5 and 1361.5 ms |
+| Hotkey: chord to window in front | 29 ms | 27 and 29 ms |
+| Idle 60 s, hidden / shown (CPU, working set) | 0%, 7.3 MB / 0%, 72.8 MB | 0% to 0.026%, 6.9 to 9.5 MB / 0% to 0.026%, 73.6 to 74 MB |
+| Open a short / large note | 66 / 381 ms | 64 and 62 / 362 and 371 ms |
+| Save on hide, short / large | 1.0 / 3.61 ms | 0.9 and 0.82 / 3.24 and 4.57 ms |
+
+The cause of the slow machine was not found (a browser and a download manager were running; Defender is on). The lesson for the procedure: when a number is far from the recorded baseline, build the baseline's tag and run it in the same session before calling it a regression. The recorded v0.2.0 table stays the current baseline for runs on a quiet machine.
+
 The budgets each number is held to, and how they were set, follow.
 
 ### v0.1 budgets (2026-11-06, the performance and stability slice)

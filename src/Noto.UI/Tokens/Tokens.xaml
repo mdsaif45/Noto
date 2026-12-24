@@ -74,19 +74,10 @@
     <Thickness x:Key="GroupPadding">12</Thickness>
 
     <!--
-        Room for a scroll bar beside scrolled content, so the bar is never drawn over it. WinUI's scroll bar overlays
-        its viewer's content and widens to ScrollBarSize (16) when the pointer reaches it.
+        A small right inset beside the Settings pages: the cards reach almost to the scroll bar, which WinUI draws over
+        its viewer's content (thin at rest). It replaces the 16 DIP gutter that kept every card well short of it.
     -->
-    <Thickness x:Key="ScrollBarGutter">0,0,16,0</Thickness>
-
-    <!--
-        A settings switch as wide as its track as drawn. WinUI's switch template lays the track out from its left and
-        keeps the On/Off text's column after it: measured (UI Automation, Settings page), a switch that sized itself
-        stopped 86px short of the row's right edge. As wide as the track, it is flush with the other controls. The track
-        is drawn 44 wide (measured in pixels, Invoke-Visual.ps1 case 6): at 40, the element's box was flush but the
-        template clipped the track's rounded end. Not a step of the scale: the template's.
-    -->
-    <x:Double x:Key="SettingSwitchWidth">44</x:Double>
+    <Thickness x:Key="SettingsScrollInset">0,0,4,0</Thickness>
 
     <!--
         The narrowest a setting's choice (a ComboBox) is: its longest item today, "Use Windows setting", measured 174
@@ -100,6 +91,12 @@
         line stays short enough to read. Not a step of the scale: a measure of text, not of space.
     -->
     <x:Double x:Key="ReadingWidth">440</x:Double>
+
+    <!--
+        The width of the Settings window's page list (#386): the longest page name, "Appearance", at Body size with the
+        row's padding and the accent pill, and room. Not a step of the scale: the width of a list of words.
+    -->
+    <GridLength x:Key="SettingsNavWidth">168</GridLength>
 
     <!--
         The gap between an icon and its label, everywhere one leads a label: a folder row, the Recycle Bin button. One
@@ -185,7 +182,23 @@
         (Segoe Fluent Icons, Segoe MDL2 Assets on Windows 10), not a token.
     -->
     <x:Double x:Key="IconSize">16</x:Double>
+
+    <!--
+        CONTROL SIZES (design system v2, V3) — ControlHeightCompact is the one standard control height, 32: the name
+        predates the system and is pinned by NoteStackGuardTests, so it stays. ControlHeightSmall is the compact step, 28.
+        A text control sets it as MinHeight, so it grows with the text size; an icon button fixes Width and Height.
+        ButtonPadding is the horizontal room of a labelled button: no vertical padding, the height is the token's.
+    -->
     <x:Double x:Key="ControlHeightCompact">32</x:Double>
+    <x:Double x:Key="ControlHeightSmall">28</x:Double>
+    <Thickness x:Key="ButtonPadding">12,0,12,0</Thickness>
+
+    <!--
+        CONTROL RADII — a control is as round as the group it sits in (RadiusMedium, 8, owner choice #144); a part inside
+        a control, or a control that is itself inside a row (an icon button), steps down to RadiusSmall (4).
+    -->
+    <StaticResource x:Key="RadiusControl" ResourceKey="RadiusMedium" />
+    <StaticResource x:Key="RadiusInner" ResourceKey="RadiusSmall" />
 
     <!--
         SELECTION INDICATOR — the pill on the leading edge of a selected row,
@@ -215,9 +228,17 @@
     <x:String x:Key="MotionEasing">ControlFastOutSlowInKeySpline</x:String>
     <x:Double x:Key="MotionSurfaceDistance">16</x:Double>
 
-    <!-- Inset from the row's edge, inside the focus ring: a selected row that has focus still shows its pill (measured,
-         the visual refresh: at the edge, the ring's 2px stroke covered the 3px pill). -->
-    <Thickness x:Key="SelectionIndicatorMargin">4,0,0,0</Thickness>
+    <!--
+        A state's colour fade (V3): rest, hover and pressed cross-fade over Faster, 83 ms, WinUI's own number
+        (ControlFasterAnimationDuration, the key MotionDrawerExitDuration names). A style cannot see WinUI's key from
+        this dictionary (a reference inside a merged dictionary does not reach a sibling), so the same value is spelled
+        once here and a guard holds the two equal. A colour fade is not movement, so MotionPlan does not gate it.
+    -->
+    <x:String x:Key="MotionStateDuration">0:0:0.083</x:String>
+
+    <!-- Flush to the row's left edge, as Windows draws it (design system v2, D18): no inset. The template draws the pill
+         after the focus ring, so a selected row that has keyboard focus still shows it. -->
+    <Thickness x:Key="SelectionIndicatorMargin">0</Thickness>
     <x:Double x:Key="SelectionIndicatorWidth">3</x:Double>
     <x:Double x:Key="SelectionIndicatorHeight">16</x:Double>
     <CornerRadius x:Key="RadiusIndicator">1.5</CornerRadius>
@@ -226,5 +247,46 @@
     <x:Double x:Key="NoteColorMarkerWidth">4</x:Double>
     <Thickness x:Key="NoteColorMarkerMargin">4,8,0,8</Thickness>
     <CornerRadius x:Key="RadiusNoteColorMarker">2</CornerRadius>
+
+    <!--
+        Drawer, 2026-12-16 (owner decision D10): the floating card, and the landing's title.
+
+        A drawer that is not docked is a card: DrawerFloatInset of transparent room on every side INSIDE the window (the
+        window's rectangle, the reserved strip and the slide are unchanged), RadiusDrawerFloating on all four corners, a
+        1px rim (BorderRimBrush) and a soft shadow, ElevationFloatingBlur wide and ElevationFloatingOffsetY below the card.
+        The inset is at least the blur plus the offset, so the window's own edge does not cut the shadow. A docked drawer has
+        none of these: it is flush, and DrawerShape is the one place that decides.
+
+        ZIndexDrawerEdge: the rim is the topmost child of the drawer. The surfaces made in code are added after it and would
+        otherwise paint over it, so every other Canvas.ZIndex in the drawer is lower.
+
+        FontSizeTitle and LineHeightTitle: the landing's title, 22 on a 28 line, semibold: the folder list's name, above its
+        search field. A step above the 20 of a surface's own heading.
+    -->
+    <Thickness x:Key="DrawerFloatInset">8</Thickness>
+    <CornerRadius x:Key="RadiusDrawerFloating">12</CornerRadius>
+    <x:Double x:Key="ElevationFloatingBlur">6</x:Double>
+    <x:Double x:Key="ElevationFloatingOffsetY">2</x:Double>
+    <x:Int32 x:Key="ZIndexDrawerEdge">100</x:Int32>
+    <x:Double x:Key="FontSizeTitle">22</x:Double>
+    <x:Double x:Key="LineHeightTitle">28</x:Double>
+    <!--
+        SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20): every setting is its own card on the page,
+        in a group with a caption, as Windows 11 Settings draws it.
+          GapCard                  the gap between the cards of one group (4: Windows 3, kept on the 4 px grid).
+          SettingCardPadding       inside a setting's card: 16 either side, 12 above and below.
+          SettingsGroupCaptionMargin  24 above a group's caption (the previous group's end), 12 below it (its first card).
+          SettingTextMaxWidth      the widest a setting's name or description grows, so it never runs under its control:
+                                   the reading width (about 60 characters).
+          FontSizePageTitle        a Settings page's title, 28/36 semibold (Windows); the drawer's own title is Heading.
+          SettingsNavRowMargin     4 under every page in the Settings list (pitch 36 + 4).
+    -->
+    <x:Double x:Key="GapCard">4</x:Double>
+    <Thickness x:Key="SettingCardPadding">16,12,16,12</Thickness>
+    <Thickness x:Key="SettingsGroupCaptionMargin">0,24,0,12</Thickness>
+    <StaticResource x:Key="SettingTextMaxWidth" ResourceKey="ReadingWidth" />
+    <x:Double x:Key="FontSizePageTitle">28</x:Double>
+    <x:Double x:Key="LineHeightPageTitle">36</x:Double>
+    <Thickness x:Key="SettingsNavRowMargin">0,0,0,4</Thickness>
 
 </ResourceDictionary>

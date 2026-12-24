@@ -46,7 +46,7 @@ The meaning lives in Core (`SearchQuery`, `SearchMatch`): the escaping, the word
 
 ### 3. The surface (E1, E8, G45)
 
-- **Ctrl+F** opens Search from the folder list, the note stack or the editor. It is a workspace surface like Settings and the Recycle Bin: one at a time, entered with the surface motion, left with **Escape** or Back, returning focus where it was.
+- **Ctrl+F** opens Search from the folder list, the note stack or the editor. It is a workspace surface like the Recycle Bin (Settings was one too until #386 made it a window of its own, ADR-007): one at a time, entered with the surface motion, left with **Escape** or Back, returning focus where it was.
 - **Opening Search saves the card being edited** (the same save as every other leave). Escape returns to the stack still editing the same card.
 - **Results update as you type** (E8). No Enter is needed to search.
 - **The keyboard never leaves the box:** Up/Down move the selection through the results, Enter opens the selected one, Home/End stay in the text.

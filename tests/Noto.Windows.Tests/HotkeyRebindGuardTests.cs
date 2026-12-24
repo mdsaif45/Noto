@@ -18,6 +18,7 @@ public sealed class HotkeyRebindGuardTests
     private static readonly string App = Code(Path.Join(Windows, "App.xaml.cs"));
     private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
     private static readonly string Page = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));
+    private static readonly string SettingsWindowCode = Code(Path.Join(Windows, "SettingsWindow.xaml.cs"));
     private static readonly XDocument PageXaml = XDocument.Load(Path.Join(Windows, "SettingsPage.xaml"));
 
     // ---------------------------------------------------------------- one owner
@@ -65,7 +66,11 @@ public sealed class HotkeyRebindGuardTests
         string pressed = Body(App, "OnHotkeyPressed");
 
         // A press made while recording counts as recording, even when it arrives once recording has ended (F17).
-        Assert.Matches(@"if \(\(_hotkeySuspended \|\| messageTime - _hotkeyResumedAt <= 0\) && _windowHandle is not null && WindowActivation\.PresenceOf\(_windowHandle\) == WorkspacePresence\.Foreground\)\s*\{[^}]*return;", pressed);
+        Assert.Matches(@"if \(\(_hotkeySuspended \|\| messageTime - _hotkeyResumedAt <= 0\) && NotoInFront\(\)\)\s*\{[^}]*return;", pressed);
+
+        // "In front" is the drawer or the Settings window (#386): the recorder lives in the latter, and the F17 press that
+        // reaches the show/hide hotkey after recording would otherwise hide the drawer behind it.
+        Assert.Contains("_windowHandle is not null && WorkspaceToggle.NotoInFront(WindowActivation.PresenceOf(_windowHandle), SettingsInFront());", App, StringComparison.Ordinal);
         Assert.True(pressed.IndexOf("_hotkeySuspended", StringComparison.Ordinal) < pressed.IndexOf("OnActivationRequested", StringComparison.Ordinal));
     }
 
@@ -94,8 +99,9 @@ public sealed class HotkeyRebindGuardTests
         Assert.Matches(@"if \(_recording\)\s*\{\s*args\.Handled = true;", Body(Page, "OnRecorderAccelerators"));
 
         // Losing activation and closing Settings cancel too.
-        Assert.Matches(@"WindowActivationState\.Deactivated\)\s*\{\s*SettingsSurface\?\.CancelRecording\(\);", Main);
-        Assert.Contains("page.CancelRecording();", Body(Main, "CloseSettings"), StringComparison.Ordinal);
+        Assert.Matches(@"if \(!active\)\s*\{\s*SettingsContent\.CancelRecording\(\);", Body(SettingsWindowCode, "OnActivated"));
+        Assert.Contains("SettingsContent.CancelRecording();", Body(SettingsWindowCode, "OnClosing"), StringComparison.Ordinal);
+        Assert.DoesNotContain("CancelRecording", Main, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -114,7 +120,7 @@ public sealed class HotkeyRebindGuardTests
             Body(Page, "EndRecording"));
         Assert.Equal(2, Regex.Count(Page, @"_recorderKeys = "));
 
-        // One place starts it: the composition root, for the settings context, with the workspace window as its owner.
+        // One place starts it: the composition root, for the settings context, with the Settings window as its owner (#386).
         string allWindows = string.Join('\n', Directory.EnumerateFiles(Windows, "*.cs").Select(Code));
         Assert.Equal(1, Regex.Count(allWindows, @"RecorderKeyboard\.Start\("));
         Assert.Contains("(action, pressed) => ObserveRecorderKeys(action, pressed, preferences)", App, StringComparison.Ordinal);
@@ -123,7 +129,7 @@ public sealed class HotkeyRebindGuardTests
         // reaches the page and is read there once; Noto's own registered chord stays the hotkey's, ignored while
         // recording, as the rebind's "same chord, registered" rule has it.
         string observe = Body(App, "ObserveRecorderKeys");
-        Assert.Matches(@"return RecorderKeyboard\.Start\(_windowHandle, \(key, held\) =>", observe);
+        Assert.Matches(@"return RecorderKeyboard\.Start\(settings\.Handle, \(key, held\) =>", observe);
         Assert.Matches(
             @"if \(HotkeyRecording\.Read\(key, held\) is not \(RecordedKind\.Chord, HotkeyChord chord\)\)\s*\{\s*return;\s*\}\s*bool own = HotkeyOf\(action\) is \{ IsRegistered: true \}\s*&& HotkeyChord\.TryParse\(preferences\.HotkeyBindingFor\(action\), out HotkeyChord current\)\s*&& chord == current;\s*if \(!own && !GlobalHotkey\.IsFree\(chord\)\)\s*\{\s*pressed\(key, held\);\s*\}",
             observe);
@@ -224,6 +230,52 @@ public sealed class HotkeyRebindGuardTests
             .Concat(accelerators)
             .Where(c => InAppChords.CommandFor(HotkeyChord.Parse(c)) is null)
             .ToList();
+        Assert.True(missing.Count == 0, "Not on the InAppChords refusal list: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void Every_letter_or_digit_key_a_page_or_the_window_handles_in_code_is_on_the_refusal_list()
+    {
+        // The scan above reads the editor's table and MainWindow.xaml only. Pages and the window also answer keys in code
+        // (SearchPage's Ctrl+R, MainWindow's Ctrl+F and colour chords), and a chord missing here is registered system-wide,
+        // so Windows would consume it before the page saw it (#272). Every VirtualKey.<letter or digit> a Windows source
+        // file names, other than the editor's Chord table (read above), must have its Ctrl+ chord on the list: every
+        // handler names the key beside a Control check. The Shift form cannot be derived from source text, so the next
+        // test lists Search's by hand.
+        string editorFile = Path.Join(Windows, "NoteEditorHost.xaml.cs");
+        var found = new List<string>();
+
+        foreach (string file in Directory.EnumerateFiles(Windows, "*.cs"))
+        {
+            string code = Code(file);
+
+            if (file == editorFile)
+            {
+                code = code.Replace(Body(code, "Chord"), string.Empty, StringComparison.Ordinal);
+            }
+
+            found.AddRange(Regex.Matches(code, @"VirtualKey\.(?:(?<key>[A-Z])|Number(?<key>[0-9]))\b")
+                .Select(m => "Ctrl+" + m.Groups["key"].Value)
+                .Where(chord => InAppChords.CommandFor(HotkeyChord.Parse(chord)) is null)
+                .Select(chord => $"{chord} ({Path.GetFileName(file)})"));
+        }
+
+        Assert.True(found.Count == 0, "Handled in code but not on the InAppChords refusal list: " + string.Join(", ", found.Distinct()));
+        Assert.Contains("VirtualKey.R", Code(Path.Join(Windows, "SearchPage.xaml.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_chord_a_page_handles_with_shift_is_on_the_refusal_list()
+    {
+        // Hand-listed, because whether a page's handler also answers Shift is a branch (IsDown(VirtualKey.Shift)) that
+        // source text cannot report as a chord. Search's, from SearchPage.OnBoxPreviewKeyDown and OnListPreviewKeyDown:
+        // Ctrl+C and Ctrl+Shift+C copy, Ctrl+R opens the first link. The Recycle Bin, Welcome and Settings answer no
+        // letter chord (the scan above would list one); Settings' recorder takes every key as its own.
+        string search = Code(Path.Join(Windows, "SearchPage.xaml.cs"));
+        Assert.Contains("IsDown(VirtualKey.Shift) ? SearchText.WithoutTitle(note.Content)", search, StringComparison.Ordinal);
+
+        string[] chords = ["Ctrl+C", "Ctrl+Shift+C", "Ctrl+R"];
+        var missing = chords.Where(c => InAppChords.CommandFor(HotkeyChord.Parse(c)) is null).ToList();
         Assert.True(missing.Count == 0, "Not on the InAppChords refusal list: " + string.Join(", ", missing));
     }
 

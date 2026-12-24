@@ -12,11 +12,35 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- The drawer looks different. Not docked, it floats as a rounded card with a little room around it, a thin light rim
+  and a soft shadow; docked, it sits flush against the screen edge with square corners, no border and no shadow, and
+  switching Dock changes the look at once. New is now the first icon in the header (a new folder on the folder list, a
+  new note inside a folder, same Ctrl+N), and the + at the bottom is gone. The folder list has a large *Folders*
+  title, a Search field under it that opens Search, and, with no folders yet, a centred *No folders yet* with a
+  *New folder* button. The name box appears only when you ask for a new folder (D10).
+- Settings looks like Windows 11 Settings: every setting is its own card instead of one big box, grouped under short captions
+  (for example Startup, Opening notes and New notes on General), with larger page titles. Each switch says On or Off beside
+  it, and long descriptions wrap before they reach the control. The page list and the cards line up.
+- A selected row in the Settings page list and in the folder list shows one small blue marker on its left edge, the same
+  size everywhere, flush with the edge of the row; it stays visible when the row has keyboard focus.
+- Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
+  is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
+  hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
+  turning it off, takes effect at once. Built and tested, not yet run on a second monitor or Windows 10 (#203).
+- Settings › Help › *About Noto* shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
+  on the clipboard for a bug report, and *Logs* has *Open logs folder*, which shows the folder in Explorer. Before Noto
+  has logged anything there is no folder, and it says so instead of making one (#315).
+- Settings › Sidebar › *Show the Noto icon in the notification area* (on by default). Off removes the icon at once,
+  with no restart, and an Explorer restart does not bring it back; show Noto with its shortcut or by starting it
+  again. Noto's saving when Windows ends the session is not affected (#321).
 - Alt+P pins or unpins the card you are on, or the one you are editing, and on the folder list the folder you are
   on. The Pin and Unpin menu items show the chord (#274).
 - Pressing Noto's shortcut (or starting Noto again) while a game runs in exclusive full-screen no longer drops the game
   out of full-screen: Noto cannot be shown over it, so the request is ignored. Borderless and windowed full-screen are
   unchanged, and Noto shows over them as before (#287).
+- Settings › Appearance › *Theme*: install a `.nototheme` colour theme file (checked for readable contrast first),
+  choose it, show it in Explorer, or remove it to the Windows Recycle Bin. The Light/Dark row is now called *Mode*
+  (#269, ADR-023).
 - Space shows a picture full size inside Noto: on a card it opens the note's first picture, and in a note being
   edited the selected picture. Left and Right move between the note's pictures; Escape or Space closes it (#268).
 - Settings › Importing › *Move imported files to the Windows Recycle Bin* (off by default): files dropped on Noto
@@ -86,12 +110,49 @@ format or behavior. Breaking changes are always called out explicitly.
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
 
+### Changed
+
+- Settings opens in its own window, with a list of pages on the left (General, Sidebar, Appearance, Editor, Shortcuts, Data and
+  About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
+  closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
+  and the tray's Settings… no longer shows the drawer. Escape closes it, or cancels a shortcut being recorded first.
+  Closing it hides it and the next open shows the same window again, on the page you left; nothing is made at launch.
+  Settings › About › Show tour now shows the drawer and opens the tour there. Built and tested, not yet run on a real
+  desktop (#386).
+- The icon's menu in the notification area is now Show Noto, New note from clipboard, Settings and Quit. Hide Noto,
+  Keep Noto open and Start Noto with Windows left it: Escape, the shortcut, a click on the icon or a click away already
+  hide Noto, Keep Noto open is the header's pin (Ctrl+D), and Start Noto with Windows is in Settings âº General.
+- The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
+  section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
+  (ADR-024) (#343).
+- Noto's own blue is now the accent, in Light and Dark, instead of the Windows accent: a switch that is on, the selected
+  row's pill and a focused text field's border are blue even when the Windows accent is grey. A theme file that sets
+  `accent` still wins. Text fields and drop-downs have a visible outline, disabled text is easier to read in Light,
+  and buttons and drop-downs show a visible hover and pressed fill in Dark (they were the same grey as at rest). The
+  drawer's edge is drawn in a stronger colour. High Contrast still uses only your Windows colours.
+- A disabled button no longer grows a border (design system v2, colour and state ladder).
+- Buttons have roles: the Create folder button is filled with the accent, and Delete permanently, Empty and Remove (a theme) are
+  red, with their words still on them. Buttons are all 32 tall with rounder corners, and
+  hover and pressed now fade in over 83 ms. A selected header toggle (Keep Noto open) shows its icon in the accent colour, and a
+  disabled button keeps its shape and only dims its text (design system v2, button roles).
+
 ### Fixed
 
+- An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
+  card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
+- While a game runs in exclusive full-screen, Noto's New note, New note from clipboard and Search shortcuts, and a
+  link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
+  but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,
+  and files dropped on the Open Bar, are held back the same way (#304).
+- When a note, folder or the Recycle Bin cannot be read or changed, the notice says it once, such as "Could not move
+  the note.", and no longer repeats itself with an internal id after it. The cause goes to the trace for diagnosis.
+  "Recycle Bin" is capitalised in the three notices that wrote it in lower case (#313).
 - Export, backup and restore no longer fail when Windows Defender or the search indexer holds a just-written file
   for a moment: the final rename is tried again briefly (#280).
 - A global shortcut can no longer be recorded as a chord Noto uses inside its own window, such as Ctrl+B or Ctrl+N:
   Settings refuses it by name and keeps the old shortcut (#272).
+- The same goes for Search's own chords: Ctrl+R (open the first link) and Ctrl+Shift+C (copy the note without its first
+  line) can no longer be recorded as a global shortcut (#303).
 - With Narrator on, a card or folder can now be moved one place from its menu: Move up and Move down sit before
   Move to top, because Narrator takes Ctrl+Alt+Shift+Up and Down (#273).
 - With Narrator on, Alt+Shift+Left and Alt+Shift+Right fold and unfold a note, and Alt+Shift+Up and Alt+Shift+Down
@@ -99,6 +160,10 @@ format or behavior. Breaking changes are always called out explicitly.
   still work (#202).
 - Narrator says a folder's or a note's state with its title, such as "Work, Pinned" or "Weekly sync, Folded, 3 lines
   hidden". It read only the title before (#201).
+- The key hints on buttons are complete and true. A screen reader now announces Ctrl+B, Ctrl+I, Ctrl+Shift+E, Ctrl+U,
+  Ctrl+K, Ctrl+E and Ctrl+L on the formatting toolbar's buttons, and Enter and Delete on the Recycle Bin's Restore and
+  Delete permanently (their tooltips show them too). Search's help text names Ctrl+Shift+C. The note list's Back
+  tooltip no longer says "(Esc)", which was false when Settings › Escape hides Noto or does nothing (#314).
 
 ## [0.2.0] - 2026-11-14
 
