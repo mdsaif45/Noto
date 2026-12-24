@@ -1,6 +1,8 @@
 using System.Globalization;
+using Microsoft.Data.Sqlite;
 using Noto.Core.Diagnostics;
 using Noto.Core.Portability;
+using Noto.Core.Storage;
 using Noto.Infrastructure.Portability;
 using Noto.Infrastructure.Storage;
 using Windows.Storage.Pickers;
@@ -16,15 +18,18 @@ namespace Noto;
 /// <param name="database">The open database.</param>
 /// <param name="images">The image store beside it.</param>
 /// <param name="window">The window the pickers belong to.</param>
-/// <param name="saveOpenNote">Saves the note being edited, so a backup or an export holds what is on screen.</param>
-/// <param name="restart">Ends this process and starts Noto again, which applies a committed restore before anything opens.</param>
+/// <param name="saveOpenNote">Saves the note being edited, so a backup or an export holds what is on screen; whether it could.</param>
+/// <param name="restart">
+/// Ends this process and starts Noto again, which applies a committed restore before anything opens. False when Noto did not
+/// end, because the note being edited could not be saved.
+/// </param>
 internal sealed class DataPortability(
     NotoStoragePaths paths,
     NotoDatabase database,
     AttachmentStore images,
     Func<nint> window,
-    Action saveOpenNote,
-    Action restart)
+    Func<bool> saveOpenNote,
+    Func<bool> restart)
 {
     private static readonly string BuildVersion = AppVersion.Of(typeof(DataPortability).Assembly);
 
@@ -36,7 +41,7 @@ internal sealed class DataPortability(
     /// <summary>Writes a backup to <paramref name="file"/>.</summary>
     public async Task<BackupCounts> Backup(string file, IProgress<PortabilityProgress>? progress, CancellationToken cancellation)
     {
-        saveOpenNote();
+        _ = saveOpenNote();
         try
         {
             return await Run(() => BackupWriter.Create(database, paths.AttachmentsDirectory, file, BuildVersion, TimeProvider.System, progress, cancellation));
@@ -140,24 +145,75 @@ internal sealed class DataPortability(
     /// Restores a checked backup: what is here now is backed up first (into the data root's backups), then the restore
     /// is committed and Noto restarts to apply it before anything opens.
     /// </summary>
-    public async Task RestoreAndRestart(BackupManifest manifest, IProgress<PortabilityProgress>? progress, CancellationToken cancellation)
+    /// <remarks>
+    /// The user can go on working while the safety backup is written, so it is taken again until nothing was changed
+    /// during it (#399). From that check to the end of this process the UI thread is not given up, so nothing the user
+    /// does comes between.
+    /// </remarks>
+    /// <returns>False when the note being edited could not be saved: nothing is restored, now or at a later start.</returns>
+    /// <exception cref="OperationCanceledException">Cancelled: nothing is restored.</exception>
+    /// <exception cref="PortabilityException">What is here now could not be backed up: nothing is restored.</exception>
+    public async Task<bool> RestoreAndRestart(BackupManifest manifest, IProgress<PortabilityProgress>? progress, CancellationToken cancellation)
     {
-        saveOpenNote();
-        string safety = Path.Join(paths.BackupsDirectory, string.Create(CultureInfo.InvariantCulture, $"before-restore-{DateTimeOffset.Now:yyyy-MM-dd HHmmss}{BackupManifest.Extension}"));
-        await Run(() =>
+        Claim();
+        bool restarting = false;
+        try
         {
-            Directory.CreateDirectory(paths.BackupsDirectory);
-            BackupWriter.Create(database, paths.AttachmentsDirectory, safety, BuildVersion, TimeProvider.System, progress, cancellation);
-            PendingRestore.Commit(paths, manifest);
-            return 0;
-        });
-        restart();
+            restarting = await BackUpThenRestart(manifest, progress, cancellation);
+            return restarting;
+        }
+        catch (Exception ex) when (ex is StorageException or SqliteException or IOException or UnauthorizedAccessException)
+        {
+            throw new PortabilityException("What is here now could not be saved.", ex);
+        }
+        finally
+        {
+            if (!restarting)
+            {
+                PendingRestore.Discard(paths);
+            }
+
+            Volatile.Write(ref _busy, 0);
+        }
+    }
+
+    /// <summary>
+    /// Backs up what is here now, the note being edited included, commits the restore and ends Noto; false when that note
+    /// could not be saved, so Noto did not end.
+    /// </summary>
+    private async Task<bool> BackUpThenRestart(BackupManifest manifest, IProgress<PortabilityProgress>? progress, CancellationToken cancellation)
+    {
+        string safety = Path.Join(paths.BackupsDirectory, string.Create(CultureInfo.InvariantCulture, $"before-restore-{DateTimeOffset.Now:yyyy-MM-dd HHmmss}{BackupManifest.Extension}"));
+        Directory.CreateDirectory(paths.BackupsDirectory);
+        using var changes = new DatabaseChanges(database);
+
+        if (!saveOpenNote())
+        {
+            return false;
+        }
+
+        do
+        {
+            _ = changes.SinceLastAsked();
+            _ = await Task.Run(() => BackupWriter.Create(database, paths.AttachmentsDirectory, safety, BuildVersion, TimeProvider.System, progress, cancellation));
+
+            if (!saveOpenNote())
+            {
+                return false;
+            }
+        }
+        while (changes.SinceLastAsked());
+
+        // No await from here on: the backup holds everything, and stays so.
+        changes.Dispose();
+        PendingRestore.Commit(paths, manifest);
+        return restart();
     }
 
     /// <summary>Exports <paramref name="scope"/> into a new directory under <paramref name="parent"/>; <see langword="null"/> when there is nothing to export.</summary>
     public Task<ExportSummary?> Export(ExportScope scope, string parent, IProgress<PortabilityProgress>? progress, CancellationToken cancellation)
     {
-        saveOpenNote();
+        _ = saveOpenNote();
         return Run(() => MarkdownExporter.Export(database, paths.AttachmentsDirectory, scope, parent, TimeProvider.System, progress, cancellation));
     }
 
@@ -221,11 +277,7 @@ internal sealed class DataPortability(
     /// <exception cref="PortabilityBusyException">Other work is running: nothing was started.</exception>
     private async Task<T> Run<T>(Func<T> work)
     {
-        if (Interlocked.Exchange(ref _busy, 1) != 0)
-        {
-            throw new PortabilityBusyException();
-        }
-
+        Claim();
         try
         {
             return await Task.Run(work);
@@ -233,6 +285,15 @@ internal sealed class DataPortability(
         finally
         {
             Volatile.Write(ref _busy, 0);
+        }
+    }
+
+    /// <summary>Takes the one place for work, which its caller gives back.</summary>
+    private void Claim()
+    {
+        if (Interlocked.Exchange(ref _busy, 1) != 0)
+        {
+            throw new PortabilityBusyException();
         }
     }
 

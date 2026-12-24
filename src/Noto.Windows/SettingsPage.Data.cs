@@ -65,7 +65,12 @@ public sealed partial class SettingsPage
         }
 
         Begin("Saving what is here now, then restoring…");
-        await data.RestoreAndRestart(manifest, progress, cancellation);
+        if (!await data.RestoreAndRestart(manifest, progress, cancellation))
+        {
+            ShowNotice("The note you are editing couldn't be saved, so nothing was restored.");
+            return string.Empty;
+        }
+
         return null;
     });
 
