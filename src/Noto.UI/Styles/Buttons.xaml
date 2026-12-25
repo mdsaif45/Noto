@@ -17,14 +17,16 @@
         system exists to prevent, so each family has a template whose every state is a token, in Light, Dark and High
         Contrast. A template is written once and the roles that share its states share it:
 
-          ButtonTemplate             Secondary, Subtle, Icon. The roles differ only in what they set at rest (fill, border,
-                                     size), so the states they share are keys of the neutral step (ButtonHover,
-                                     ButtonPressed), which is a step from a control's fill and from the sidebar alike.
+          ButtonTemplate             Secondary: its states are the neutral step (ButtonHover, ButtonPressed), which replaces the
+                                     fill it has at rest.
+          SubtleButtonTemplate       Subtle, Icon. They have no fill to replace and sit on any surface, a coloured card
+                                     included, so their states are the InteractionOverlay roles: the text colour at 8 and
+                                     14 %, a shade of whatever is behind (#324).
           PrimaryButtonTemplate      Primary: its states are the accent family's (AccentFillHover, AccentFillPressed).
           DestructiveButtonTemplate  Destructive: the danger family's. A XAML template cannot take its state brushes as
                                      parameters, so a role whose steps are another family's has its own template;
                                      One_template_per_control_family holds that no two templates have the same states.
-          ToggleButtonTemplate       the icon toggle: the neutral step, and the selected ladder while it is on.
+          ToggleButtonTemplate       the icon toggle: the overlays while it is off, the selected ladder while it is on.
 
         The states of each: Normal, PointerOver, Pressed (a step of the role's ladder, and the ink that belongs on it),
         Disabled, and for the toggle Checked with its hover, press and disabled, and Focused (the two-tone ring,
@@ -82,6 +84,73 @@
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
                             <Setter Target="Root.Background" Value="{ThemeResource ButtonPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+
+                    <VisualState x:Name="Focused">
+                        <VisualState.Setters>
+                            <Setter Target="FocusRing.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="PointerFocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="SubtleButtonTemplate" TargetType="Button">
+        <Grid x:Name="Root"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid.BackgroundTransition>
+                <BrushTransition Duration="{StaticResource MotionStateDuration}" />
+            </Grid.BackgroundTransition>
+
+            <ContentPresenter x:Name="Content"
+                              Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+            <Border x:Name="FocusRing"
+                    BorderBrush="{ThemeResource BorderFocusBrush}"
+                    BorderThickness="{StaticResource BorderThicknessFocus}"
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    Opacity="0">
+                <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                        CornerRadius="{TemplateBinding CornerRadius}" />
+            </Border>
+
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayPressedBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -277,14 +346,14 @@
 
                     <VisualState x:Name="PointerOver">
                         <VisualState.Setters>
-                            <Setter Target="Root.Background" Value="{ThemeResource ButtonHoverBrush}" />
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayHoverBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
 
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
-                            <Setter Target="Root.Background" Value="{ThemeResource ButtonPressedBrush}" />
+                            <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayPressedBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -370,11 +439,12 @@
 
     <!--
         SUBTLE: no rest fill and no border. Its hover and pressed fills still show, so it is visibly a control the moment the
-        pointer reaches it, on the sidebar as on a card (the neutral step is chosen for both).
+        pointer reaches it, on the sidebar as on a card of any colour (the overlay roles).
     -->
     <Style x:Key="SubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Template" Value="{StaticResource SubtleButtonTemplate}" />
     </Style>
 
     <!-- ICON: a 16px glyph in a 32px square, the subtle button's states, rounded as a part inside a row is. -->

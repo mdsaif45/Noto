@@ -124,6 +124,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- Hovering or pressing an icon button (the card's Colour, Format, Fold and Delete, the header buttons, the formatting
+  toolbar) now shades whatever is behind it, a few per cent toward the text colour, instead of drawing a flat grey box.
+  On a coloured card the button's box is a darker (Dark: lighter) shade of the card's colour. List rows, filled buttons
+  and High Contrast look as before (#324).
 - Settings opens in its own window, with a list of pages on the left (General, Sidebar, Appearance, Editor, Shortcuts, Data and
   About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
   closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,

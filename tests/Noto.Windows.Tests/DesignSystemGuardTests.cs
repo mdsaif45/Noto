@@ -614,6 +614,8 @@ public sealed class DesignSystemGuardTests
         ["ElevationShadowColor"] = "the floating drawer's shadow is fixed translucent black; a theme's colour would not read as depth (D10)",
         ["SearchMatchColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
         ["SearchMatchTextColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
+        ["InteractionOverlayHoverColor"] = "translucent over whatever a button sits on: a theme's text and background keep the mode, so the shade still moves toward the text (ADR-011, #324)",
+        ["InteractionOverlayPressedColor"] = "translucent over whatever a button sits on (ADR-011, #324)",
         ["ScrollBarThumbColor"] = "translucent over whatever the page is: a theme's text and background keep the mode, so it still reads (ADR-011, #328)",
         ["ScrollBarThumbHoverColor"] = "translucent over whatever the page is (ADR-011, #328)",
         ["DangerFillColor"] = "a destructive fill is red in every theme; a theme could not make it read as destructive (colour.md section 6.2)",
@@ -966,13 +968,60 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void The_interaction_overlays_are_the_text_colour_at_8_and_14_percent_and_read_on_every_surface_and_note_colour()
+    {
+        // #324: a control with no fill of its own hovers as a shade of what is behind it, so a coloured card's button is not a grey
+        // box. The glyph over it keeps 3:1 (WCAG 1.4.11) on every surface, and on each note's tint over the card's fills.
+        string[] cards = ["SurfaceCardColor", "SurfaceCardHoverColor", "SurfaceCardSelectedColor"];
+        var failures = new List<string>();
+
+        foreach (string theme in LightAndDark)
+        {
+            XElement colours = ThemeDictionary(theme);
+            ThemeColor text = ColourOf(colours, "TextPrimaryColor"), glyph = ColourOf(colours, "InteractionTextColor");
+
+            foreach ((string role, int alpha) in new[] { ("InteractionOverlayHoverColor", 0x14), ("InteractionOverlayPressedColor", 0x24) })
+            {
+                ThemeColor overlay = ColourOf(colours, role);
+                Assert.Equal(text with { A = (byte)alpha }, overlay);
+
+                foreach (string surface in cards.Concat(["SurfaceWindowColor", "SurfaceSidebarColor", "SurfaceInputColor"]))
+                {
+                    ThemeColor under = ColourOf(colours, surface);
+                    Check(surface, under);
+                    for (int n = 1; n <= 6 && cards.Contains(surface); n++)
+                    {
+                        Check($"Note{n} over {surface}", ColourOf(colours, $"Note{n}TintColor").Over(under));
+                    }
+                }
+
+                void Check(string what, ThemeColor under)
+                {
+                    if (ThemeColor.Contrast(glyph, overlay.Over(under)) is var ratio and < 3)
+                    {
+                        failures.Add($"{theme} {role} on {what}: {ratio:F2}");
+                    }
+                }
+            }
+        }
+
+        XElement hc = ThemeDictionary("HighContrast");
+        foreach (string role in new[] { "InteractionOverlayHover", "InteractionOverlayPressed" })
+        {
+            Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Color"));
+            Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Brush"));
+        }
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    [Fact]
     public void Hover_and_press_set_the_text_that_belongs_on_their_fill_in_every_template()
     {
         // In high contrast the hover and pressed fills are Highlight; text left as WindowText on Highlight is the
         // pairing the OS never makes. Every template sets InteractionText with the fill. The fill is a step of one of the
         // colour spec's ladders (section 2), hover and pressed from the same one, with the ink that belongs on it: a row
-        // takes the Interaction ladder; a neutral button (Secondary, Subtle, Icon, the icon toggle) takes the button step,
-        // which is a step from a control's fill and from the sidebar; Primary takes the accent family and Destructive the
+        // takes the Interaction ladder; a neutral button with a fill (Secondary) takes the button step; one with none (Subtle,
+        // Icon, the icon toggle) lays the overlays on what it sits on, a coloured card included (#324); Primary takes the accent family and Destructive the
         // danger family, each with the text that reads on it (V3); a card takes its own (SurfaceCardHover), which high contrast
         // also makes Highlight.
         var failures = new List<string>();
@@ -982,6 +1031,7 @@ public sealed class DesignSystemGuardTests
         [
             ("{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}", InteractionInk),
             ("{ThemeResource ButtonHoverBrush}", "{ThemeResource ButtonPressedBrush}", InteractionInk),
+            ("{ThemeResource InteractionOverlayHoverBrush}", "{ThemeResource InteractionOverlayPressedBrush}", InteractionInk),
             ("{ThemeResource AccentFillHoverBrush}", "{ThemeResource AccentFillPressedBrush}", "{ThemeResource TextOnAccentHoverBrush}"),
             ("{ThemeResource DangerFillHoverBrush}", "{ThemeResource DangerFillPressedBrush}", "{ThemeResource TextOnDangerHoverBrush}"),
         ];
