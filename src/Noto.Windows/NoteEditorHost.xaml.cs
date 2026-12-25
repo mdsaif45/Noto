@@ -191,6 +191,7 @@ public sealed partial class NoteEditorHost : UserControl
         NoteEditor.AddHandler(DropEvent, new DragEventHandler(OnDrop), handledEventsToo: true);
         AttachToolbar();
         AttachPictureCopy();
+        InitSurface();
 
         // Caret keys stay in the editor. RichEdit moves the caret on them but, unlike the TextBox it replaced, leaves
         // some unhandled (measured: Ctrl+End), and an unhandled one reaches the stack's ListView, which moves its
@@ -255,6 +256,7 @@ public sealed partial class NoteEditorHost : UserControl
         _text = Normalize(markdown);
         _document = MarkdownDocument.Parse(_text, _mode);
         ShowPlaceholder();
+        _ = ApplySurface();
 
         long started = Stopwatch.GetTimestamp();
         Set(() => NoteEditor.Document.SetText(TextSetOptions.FormatRtf, MarkdownStyling.Rtf(_document, Palette())));
@@ -615,6 +617,8 @@ public sealed partial class NoteEditorHost : UserControl
             return;
         }
 
+        // The surface first: hidden markup is drawn in it (NoteEditorHost.Surface), and a theme switch changes it.
+        ApplySurface();
         // The note text's size, family, spacing and mode all arrive here, and the 10 lines of the editing card are lines
         // of that text (#326).
         ApplyHeight();

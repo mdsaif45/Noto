@@ -12,6 +12,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings › Appearance › *Note colour style* has a third choice, *Fill*: a coloured note is that colour as the whole
+  card, in Light and Dark, with text that stays readable on it (4.5:1 or better, checked in CI) and no bar. The pointer
+  shows on a filled card through a soft veil. Background stays the default, and high contrast keeps your own colours
+  (#331).
 - Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
   view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
 - A new note now starts in a random one of the six colours, never the one the folder's newest note has, so two notes in
@@ -129,6 +133,10 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- Hovering or pressing an icon button (the card's Colour, Format, Fold and Delete, the header buttons, the formatting
+  toolbar) now shades whatever is behind it, a few per cent toward the text colour, instead of drawing a flat grey box.
+  On a coloured card the button's box is a darker (Dark: lighter) shade of the card's colour. List rows, filled buttons
+  and High Contrast look as before (#324).
 - Settings opens in its own window, with a list of pages on the left (General, Sidebar, Appearance, Editor, Shortcuts, Data and
   About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
   closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
@@ -155,6 +163,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- A coloured note is its colour while you edit it, too: the editor no longer draws a plain card-coloured box inside the
+  tint (#331).
 - The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu
   and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
 - A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer

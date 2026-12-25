@@ -68,6 +68,9 @@
           Disabled            disabled text
           Focused             the two-tone ring, keyboard focus only
 
+        A coloured card is that colour the same whether it is read or edited: the editor's own background is the card's
+        effective colour (NoteSurface, Core), so the layers below, the tint or the fill, are never boxed inside by it.
+
         A card has no pill: its whole edge takes the accent, which a row has no edge to do.
 
         Every visual value is a semantic token (ADR-011 rule 1).
@@ -85,6 +88,14 @@
                 tint is hidden in the Bar style (ColorStyleStates, #191).
             -->
             <Border x:Name="ColorTint" CornerRadius="{StaticResource RadiusMedium}" />
+
+            <!--
+                The Fill style (2026-12-02): the note's colour as the whole card, opaque, in place of the tint. Shown only
+                by FillStyle. Over it, the veil is what the pointer shows on a filled card, since the fill hides the
+                card's own hover fill: translucent, so it follows any colour.
+            -->
+            <Border x:Name="ColorFill" Visibility="Collapsed" CornerRadius="{StaticResource RadiusMedium}" />
+            <Border x:Name="StateVeil" Visibility="Collapsed" CornerRadius="{StaticResource RadiusMedium}" />
             <Border x:Name="ColorMarker"
                     Width="{StaticResource NoteColorMarkerWidth}"
                     Margin="{StaticResource NoteColorMarkerMargin}"
@@ -117,6 +128,7 @@
                     <VisualState x:Name="PointerOver">
                         <VisualState.Setters>
                             <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardHoverBrush}" />
+                            <Setter Target="StateVeil.Background" Value="{ThemeResource NoteFillHoverBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -124,6 +136,7 @@
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
                             <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardHoverBrush}" />
+                            <Setter Target="StateVeil.Background" Value="{ThemeResource NoteFillHoverBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -180,36 +193,42 @@
                     <VisualState x:Name="Note1">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Background" Value="{ThemeResource Note1TintBrush}" />
+                            <Setter Target="ColorFill.Background" Value="{ThemeResource Note1FillBrush}" />
                             <Setter Target="ColorMarker.Background" Value="{ThemeResource Note1MarkerBrush}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Note2">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Background" Value="{ThemeResource Note2TintBrush}" />
+                            <Setter Target="ColorFill.Background" Value="{ThemeResource Note2FillBrush}" />
                             <Setter Target="ColorMarker.Background" Value="{ThemeResource Note2MarkerBrush}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Note3">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Background" Value="{ThemeResource Note3TintBrush}" />
+                            <Setter Target="ColorFill.Background" Value="{ThemeResource Note3FillBrush}" />
                             <Setter Target="ColorMarker.Background" Value="{ThemeResource Note3MarkerBrush}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Note4">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Background" Value="{ThemeResource Note4TintBrush}" />
+                            <Setter Target="ColorFill.Background" Value="{ThemeResource Note4FillBrush}" />
                             <Setter Target="ColorMarker.Background" Value="{ThemeResource Note4MarkerBrush}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Note5">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Background" Value="{ThemeResource Note5TintBrush}" />
+                            <Setter Target="ColorFill.Background" Value="{ThemeResource Note5FillBrush}" />
                             <Setter Target="ColorMarker.Background" Value="{ThemeResource Note5MarkerBrush}" />
                         </VisualState.Setters>
                     </VisualState>
                     <VisualState x:Name="Note6">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Background" Value="{ThemeResource Note6TintBrush}" />
+                            <Setter Target="ColorFill.Background" Value="{ThemeResource Note6FillBrush}" />
                             <Setter Target="ColorMarker.Background" Value="{ThemeResource Note6MarkerBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -217,14 +236,24 @@
 
                 <!--
                     How a colour shows (#191): Background is the tint and the marker, as above; Bar drops the tint, so
-                    the card keeps an uncoloured card's fill and only its marker is coloured. High contrast never tints
-                    (Colors.xaml), so it looks the same in both. The colour's name is the card's help text either way.
+                    the card keeps an uncoloured card's fill and only its marker is coloured; Fill shows the colour's fill
+                    as the whole card (the tint and the marker are dropped, the fill says it, and the veil shows the
+                    pointer). High contrast never tints or fills (Colors.xaml), so it looks the same in all three. The
+                    colour's name is the card's help text in every style.
                 -->
                 <VisualStateGroup x:Name="ColorStyleStates">
                     <VisualState x:Name="BackgroundStyle" />
                     <VisualState x:Name="BarStyle">
                         <VisualState.Setters>
                             <Setter Target="ColorTint.Visibility" Value="Collapsed" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="FillStyle">
+                        <VisualState.Setters>
+                            <Setter Target="ColorTint.Visibility" Value="Collapsed" />
+                            <Setter Target="ColorMarker.Visibility" Value="Collapsed" />
+                            <Setter Target="ColorFill.Visibility" Value="Visible" />
+                            <Setter Target="StateVeil.Visibility" Value="Visible" />
                         </VisualState.Setters>
                     </VisualState>
                 </VisualStateGroup>
