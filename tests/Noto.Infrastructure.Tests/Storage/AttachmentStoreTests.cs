@@ -212,10 +212,29 @@ public sealed class AttachmentStoreTests : IDisposable
         var folder = db.SeedFolder();
         db.SeedNote(folder, "a\n![x](attachments/01JABCDEFGHJKMNPQRSTVWXYZ0.png)");
         db.SeedNote(folder, "b\n![y](attachments/01JABCDEFGHJKMNPQRSTVWXYZ1.jpg)", deletedAt: db.Clock.UtcNow);
-        db.SeedNote(folder, "c\n[not an image](attachments/01JABCDEFGHJKMNPQRSTVWXYZ2.png)");
+        db.SeedNote(folder, "c\n[a link](attachments/01JABCDEFGHJKMNPQRSTVWXYZ2.png)");
+        db.SeedNote(folder, "d\n![not one of Noto's](attachments/holiday.png)");
 
         Assert.Equal(
-            new HashSet<string> { "01JABCDEFGHJKMNPQRSTVWXYZ0.png", "01JABCDEFGHJKMNPQRSTVWXYZ1.jpg" },
+            new HashSet<string> { "01JABCDEFGHJKMNPQRSTVWXYZ0.png", "01JABCDEFGHJKMNPQRSTVWXYZ1.jpg", "01JABCDEFGHJKMNPQRSTVWXYZ2.png" },
             AttachmentStore.ReferencedBy(db.Database));
+    }
+
+    [Theory]
+    [InlineData("above\n![p]({0})\nbelow")]
+    [InlineData("above\n```\ncode\n```\n![p]({0})")]
+    [InlineData("above\n```\n![p]({0})\nbelow")] // a fence left open: all below it is code for now
+    [InlineData("above\n```\n![p]({0})\n```\nbelow")]
+    [InlineData("`![p]({0})`")]
+    public void A_picture_a_note_names_is_kept_in_code_too(string content)
+    {
+        // #398: a fence typed above a picture made it text, and the file was deleted at the next start after a week.
+        using var db = new FolderTestContext();
+        string reference = _store.Keep(Png, "png").Reference!;
+        File.SetLastWriteTimeUtc(_store.PathOf(reference)!, DateTime.UtcNow - AttachmentStore.SweepGrace - TimeSpan.FromDays(1));
+        db.SeedNote(db.SeedFolder(), content.Replace("{0}", reference, StringComparison.Ordinal));
+
+        Assert.Equal(0, _store.SweepUnreferenced(db.Database, DateTimeOffset.UtcNow));
+        Assert.NotNull(_store.PathOf(reference));
     }
 }

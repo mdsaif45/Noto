@@ -30,15 +30,18 @@
        saved, so the content comes back, the window stays shown and in front with the editor's notice and the text,
        and the editor still types; with the note restored, the next hide completes (never stuck Hiding) and saves.
        Off: the failed save keeps the window shown at once, with no exit and no completion to wait for
-    7  F2, in Light and in Dark: three screen points, the drawer's far side, its outermost column and its top rows,
-       each sampled as fast as the screen can be read through a show and a hide, are only ever the desktop behind or
-       the drawer's own colours: desktop first, then the drawer once it has slid in; drawer first, then desktop once
-       it has slid out. A white or black fill under the drawer (an empty frame), a window outline or a light top
-       strip drawn before the drawer arrives is neither. Noto is restarted for each theme. Animations on only
-    8  F2, in Light and in Dark: a start, read on the screen from just before it until 4 s after (the drawer's far side
-       and its top rows): only the desktop, then the drawer sliding in, and Noto traces "presented reason=drawn".
-       A start that showed its window before drawing it (black, with a frame line, for about half a second: the
-       owner's recording, 2026-11-10) is neither. Animations on only
+    7  F2, in Light and in Dark: four screen points, each sampled as fast as the screen can be read through a show and
+       a hide. The drawer is a floating card inside its window (D10, #393): DrawerFloatInset of see-through room, then
+       a 1 px rim and the card, with a soft shadow around it. So:
+         the window's outermost column and its top rows are ONLY ever the desktop, at rest too: a white or black fill
+           (an empty frame), a window outline or a light top strip shows there first, and nothing of the drawer may;
+         the card's far side and its top rows are the desktop first, then the drawer once it has slid in; the drawer
+           first, then the desktop once it has slid out. Between the two only the card's own edge may pass (its shadow,
+           the desktop darkened by no more than ElevationShadow's alpha, and its rim), for at most three frames.
+       Noto is restarted for each theme. Animations on only
+    8  F2, in Light and in Dark: a start, read at the same four points from just before it until 4 s after: the same
+       rules, and Noto traces "presented reason=drawn". A start that showed its window before drawing it (black, with a
+       frame line, for about half a second: the owner's recording, 2026-11-10) breaks them. Animations on only
     The database is read in this process, read-only, every few milliseconds through a hide (Noto's database is in WAL
     mode, so the reader never blocks Noto's write).
 
@@ -153,14 +156,83 @@ function Sample-Column([int] $X, [int] $Y, [int] $Ms) {
     while ($sw.ElapsedMilliseconds -lt $Ms) { $out.Add((Screen-Pixel $X $Y)) }
     , $out.ToArray()
 }
-function Classify([System.Drawing.Color[]] $Samples, [System.Drawing.Color] $Behind, [System.Drawing.Color[]] $Drawer, [int] $Tolerance = 8) {
+function To-Segment([System.Drawing.Color] $P, [double[]] $A, [double[]] $B) {
+    <# How far a colour is from the blends of two others: the largest channel difference from the nearest of them. #>
+    $c = [double[]]@($P.R, $P.G, $P.B); $dot = 0.0; $len = 0.0
+    foreach ($i in 0..2) { $d = $B[$i] - $A[$i]; $dot += ($c[$i] - $A[$i]) * $d; $len += $d * $d }
+    $t = if ($len -gt 0) { [Math]::Min(1.0, [Math]::Max(0.0, $dot / $len)) } else { 0.0 }
+    (0..2 | ForEach-Object { [Math]::Abs($c[$_] - $A[$_] - $t * ($B[$_] - $A[$_])) } | Measure-Object -Maximum).Maximum
+}
+function Test-CardEdge([System.Drawing.Color] $P, [System.Drawing.Color] $Behind, $Card, [int] $Tolerance) {
     <#
-      B: the desktop behind; S: the drawer (any of its colours there); X: anything else. Runs collapsed, the X samples left out of them:
-      "BBXSS" -> "BS". One X is a sample straddling the moving edge; an empty frame lasts a frame and is several.
+      The card's own edge passing: its shadow over the desktop (the desktop darkened by at most the theme's shadow alpha),
+      its rim, or a pixel the moving rim only half covers (a blend of the rim with what is on either side of it).
     #>
-    $letters = @($Samples | ForEach-Object { $px = $_; if ((Distance $px $Behind) -le $Tolerance) { 'B' } elseif (@($Drawer | Where-Object { (Distance $_ $px) -le $Tolerance }).Count) { 'S' } else { 'X' } })
+    $rim = [double[]]@($Card.Rim.R, $Card.Rim.G, $Card.Rim.B)
+    if ((To-Segment $P $rim ([double[]]@($Card.Surface.R, $Card.Surface.G, $Card.Surface.B))) -le $Tolerance) { return $true }
+    $full = [double[]]@($Behind.R, $Behind.G, $Behind.B)
+    $dark = [double[]]@($full | ForEach-Object { $_ * (1 - $Card.ShadowAlpha) })
+    if ((To-Segment $P $full $dark) -le $Tolerance) { return $true }
+    foreach ($step in 0..4) {
+        $under = [double[]]@($full | ForEach-Object { $_ * (1 - $Card.ShadowAlpha * $step / 4) })
+        if ((To-Segment $P $under $rim) -le $Tolerance) { return $true }
+    }
+    $false
+}
+function Classify([System.Drawing.Color[]] $Samples, [System.Drawing.Color] $Behind, $Card, [double] $Ms, [int] $Tolerance = 8) {
+    <#
+      B: the desktop behind; S: the card's surface; E: the card's edge (Test-CardEdge); X: anything else. $Card is null for
+      a point outside the card, where only B is not X. Runs collapsed, the X samples left out of them: "BBXES" -> "BES".
+      One X is a sample straddling a frame; an empty frame lasts a frame and is several. EdgeMs: how long E was seen.
+    #>
+    $known = @{}
+    $letters = @($Samples | ForEach-Object {
+            $px = $_
+            if (-not $known.ContainsKey($px.Name)) {
+                $known[$px.Name] = if ((Distance $px $Behind) -le $Tolerance) { 'B' } elseif (-not $Card) { 'X' } elseif ((Distance $px $Card.Surface) -le $Tolerance) { 'S' } elseif (Test-CardEdge $px $Behind $Card $Tolerance) { 'E' } else { 'X' }
+            }
+            $known[$px.Name]
+        })
     $odd = @(for ($i = 0; $i -lt $Samples.Count; $i++) { if ($letters[$i] -eq 'X') { $Samples[$i].Name } })
-    [pscustomobject]@{ Runs = ((($letters | Where-Object { $_ -ne 'X' }) -join '') -replace '(.)\1+', '$1'); Others = $odd.Count; Odd = ($odd -join ','); Count = $Samples.Count }
+    $edge = @($letters | Where-Object { $_ -eq 'E' }).Count
+    [pscustomobject]@{ Runs = ((($letters | Where-Object { $_ -ne 'X' }) -join '') -replace '(.)\1+', '$1'); Others = $odd.Count; Odd = ((@($odd) | Select-Object -Unique) -join ','); Count = $Samples.Count; EdgeMs = [Math]::Round($edge * $Ms / [Math]::Max(1, $Samples.Count), 1) }
+}
+$MaxEdgeMs = 50   # three frames at 60 Hz: the shadow, rim and first pixels are 10 px of the slide's last, slowest part (about 20 ms)
+function Judge($C, [string] $Kind, [string] $Way) {
+    <# The one rule for a point: outside the card the desktop alone; on it, the desktop, then the card's edge, then the card ("in"), or back ("out"; the card may be gone by the first sample). #>
+    $pattern = if ($Kind -eq 'window') { '^B$' } elseif ($Way -eq 'in') { '^B[ES]*S$' } else { '^[SE]*B$' }
+    $C.Runs -cmatch $pattern -and $C.Others -le 1 -and $C.EdgeMs -le $MaxEdgeMs
+}
+function Read-CardTokens([string] $Theme) {
+    <# The floating card's own numbers, from the token files that ship beside the exe under test, so the points follow the build. #>
+    $ui = Join-Path (Split-Path $NotoExe) 'Noto.UI'
+    $find = { param($file, $name) ([xml](Get-Content -LiteralPath (Join-Path $ui $file) -Raw)).SelectNodes("//*[@*[local-name()='Key']='$name']") }
+    $inset = @(& $find 'Tokens/Tokens.xaml' 'DrawerFloatInset')
+    $shadow = @(& $find 'Themes/Colors.xaml' 'ElevationShadowColor' | Where-Object { $_.ParentNode.GetAttribute('Key', 'http://schemas.microsoft.com/winfx/2006/xaml') -eq $Theme })
+    if ($inset.Count -ne 1 -or $shadow.Count -ne 1 -or $shadow[0].InnerText -notmatch '^#([0-9A-Fa-f]{2})[0-9A-Fa-f]{6}$') { throw "the floating card's tokens could not be read from $ui ($Theme)" }
+    [pscustomobject]@{ InsetDip = [double]$inset[0].InnerText; ShadowAlpha = [Convert]::ToInt32($Matches[1], 16) / 255.0 }
+}
+function Card-Points($E, $Tokens) {
+    <#
+      Where the screen is read. Rows are candidates: each point is read on the row where the desktop behind differs most from
+      the drawer, so the two can be told apart whatever the wallpaper. The empty part of the folder list for the columns.
+    #>
+    $display = $run.Machine.Displays | Where-Object { $E.FrameLeft -ge $_.Left -and $E.FrameLeft -lt $_.Left + $_.Width } | Select-Object -First 1
+    $inset = [int][Math]::Round($Tokens.InsetDip * $display.Dpi / 96)
+    $mid = [int](($E.FrameTop + $E.FrameBottom) / 2); $rows = @(-5..5 | ForEach-Object { $mid + 24 * $_ })
+    [pscustomobject]@{
+        # The card's surface and its rim, read at rest: the last inside the card's left edge, the other on it.
+        SurfaceAt = @(($E.FrameLeft + $inset + 4), $mid); RimAt = @(($E.FrameLeft + $inset), $mid)
+        Points = @(
+            @{ Name = 'far side'; Kind = 'card'; X = $E.FrameLeft + $inset + 4; Rows = $rows },
+            # A window frame would draw its outline here, and a resizable window's top sizing border a light strip on the
+            # top rows (measured on the first F2 build, #145: FFFFFF and D1D4D5 in rows 1 to 3). Both are now outside the
+            # card, and outside its shadow too (the inset is at least the blur plus the offset), so nothing is drawn there.
+            @{ Name = 'outermost column'; Kind = 'window'; X = $E.FrameLeft; Rows = $rows },
+            @{ Name = 'window top rows'; Kind = 'window'; X = $E.FrameLeft + $inset + 20; Rows = @($E.FrameTop, ($E.FrameTop + 1), ($E.FrameTop + 2)) },
+            # The card's first rows under its rim, half way along: clear of the rounded corners.
+            @{ Name = 'card top rows'; Kind = 'card'; X = [int](($E.FrameLeft + $E.FrameRight) / 2); Rows = @(($E.FrameTop + $inset + 1), ($E.FrameTop + $inset + 2)) })
+    }
 }
 function Frames([int] $Count, [int] $EveryMs) { 1..$Count | ForEach-Object { $e = Ev; "$($e.WsVisible)|$($e.Frame)"; Start-Sleep -Milliseconds $EveryMs } }
 function Send-ToNoto([int[]] $Mods, [int] $Key) {
@@ -363,45 +435,38 @@ try {
                 Set-NotoSetting $run -Exe $NotoExe -DataRoot $data -Key 'appearance.theme' -Value $theme
                 $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
                 Show-Noto "7 $theme ready"
-                $e = Ev; $mid = [int](($e.FrameTop + $e.FrameBottom) / 2)
-                # Candidate rows in the empty part of the folder list; each column is read on the row where the desktop
-                # behind differs most from the drawer there, so the two can be told apart whatever the wallpaper.
-                $rows = @(-5..5 | ForEach-Object { $mid + 24 * $_ })
-                # The far side, inside the drawer; its outermost column, where a window frame would draw an outline; and
-                # its top rows, where a resizable window's top sizing border would show as a light strip (measured on
-                # the first F2 build, #145: FFFFFF and D1D4D5 in rows 1 to 3 until the drawer covered them).
-                $points = @(
-                    @{ Name = 'far side'; X = $e.FrameLeft + 4; Rows = $rows },
-                    @{ Name = 'outermost column'; X = $e.FrameLeft; Rows = $rows },
-                    @{ Name = 'top rows'; X = $e.FrameLeft + 20; Rows = @($e.FrameTop, ($e.FrameTop + 1), ($e.FrameTop + 2)) })
-                foreach ($column in $points) {
-                    $column.Tolerance = 8
+                $e = Ev
+                $tokens = Read-CardTokens $theme
+                $layout = Card-Points $e $tokens
+                foreach ($column in $layout.Points) {
                     $x = $column.X
                     if ((Fg) -ne $noto.Hwnd) { Show-Noto "7 $theme $($column.Name) ready" }
-                    $atRest = @{}; $inside = @{}
-                    foreach ($r in $column.Rows) { $atRest[$r] = Screen-Pixel $x $r; $inside[$r] = Screen-Pixel ($e.FrameLeft + 4) $r }
+                    $card = [pscustomobject]@{ Surface = (Screen-Pixel $layout.SurfaceAt[0] $layout.SurfaceAt[1]); Rim = (Screen-Pixel $layout.RimAt[0] $layout.RimAt[1]); ShadowAlpha = $tokens.ShadowAlpha }
+                    $atRest = @{}
+                    foreach ($r in $column.Rows) { $atRest[$r] = Screen-Pixel $x $r }
                     Chord-Now $noto.Hwnd
                     if (-not (Until { -not (Ev).WsVisible })) { throw "7 $theme - the chord did not hide Noto" }
                     $null = Set-ForegroundByKeyboard $target
                     Start-Sleep -Milliseconds 300
-                    $y = $column.Rows | Sort-Object { $b = Screen-Pixel $x $_; -[Math]::Min((Distance $b $inside[$_]), (Distance $b $atRest[$_])) } | Select-Object -First 1
-                    $behind = Screen-Pixel $x $y; $rest = $atRest[$y]; $surface = $inside[$y]
-                    if ((Distance $behind $surface) -le 2 * $column.Tolerance -or (Distance $behind $rest) -le $column.Tolerance + 4) { Add-Invalid $run "7 ${theme} $($column.Name): the desktop behind is the drawer's own colour ($($behind.Name) vs $($surface.Name)/$($rest.Name)); nothing to tell apart"; continue }
+                    $y = $column.Rows | Sort-Object { -(Distance (Screen-Pixel $x $_) $card.Surface) } | Select-Object -First 1
+                    $behind = Screen-Pixel $x $y; $rest = $atRest[$y]
+                    if ((Distance $behind $card.Surface) -le 16) { Add-Invalid $run "7 ${theme} $($column.Name): the desktop behind is the drawer's own colour ($($behind.Name) vs $($card.Surface.Name)); nothing to tell apart"; continue }
+                    $wanted = if ($column.Kind -eq 'card') { $card.Surface } else { $behind }
+                    Add-Result $run "7  ${theme}, $($column.Name): at rest, $(if ($column.Kind -eq 'card') { 'the card' } else { 'the desktop: nothing is drawn outside the card' })" ((Distance $rest $wanted) -le 8) "rest=$($rest.Name) expected=$($wanted.Name) at $x,$y"
+                    $of = if ($column.Kind -eq 'card') { $card } else { $null }
                     Ctrl "7 $theme $($column.Name) show before" $noto.Hwnd
                     Chord-Now $target.Hwnd
-                    $in = Classify (Sample-Column $x $y 400) $behind @($surface, $rest) $column.Tolerance
+                    $in = Classify (Sample-Column $x $y 400) $behind $of 400
                     if (-not (Until { (Fg) -eq $noto.Hwnd })) { throw "7 $theme - the chord did not bring Noto forward" }
                     Ctrl "7 $theme $($column.Name) show after" $target.Hwnd
                     Start-Sleep -Milliseconds 300
                     Chord-Now $noto.Hwnd
-                    $out = Classify (Sample-Column $x $y 300) $behind @($surface, $rest) $column.Tolerance
+                    $out = Classify (Sample-Column $x $y 300) $behind $of 300
                     $null = Until { -not (Ev).WsVisible } 2
                     if ($in.Count -lt 10 -or $out.Count -lt 10) { Add-Invalid $run "7 ${theme} $($column.Name): the screen could not be read fast enough (in=$($in.Count) out=$($out.Count) samples)"; continue }
-                    # One sample may straddle the drawer's moving edge; an empty frame or an outline lasts a frame and is several.
-                    # Both columns are on the drawer's inner side, the first uncovered on the way out (83 ms): they may read
-                    # as the desktop at once.
-                    Add-Result $run "7  ${theme}, $($column.Name): sliding in, the desktop, then the drawer; never an empty frame or an outline" ($in.Runs -eq 'BS' -and $in.Others -le 1) "runs=$($in.Runs) other=$($in.Others)/$($in.Count) [$($in.Odd)] behind=$($behind.Name) drawer=$($surface.Name)/$($rest.Name) at $x,$y"
-                    Add-Result $run "7  ${theme}, $($column.Name): sliding out, the drawer, then the desktop" ($out.Runs -in 'SB', 'B' -and $out.Others -le 1) "runs=$($out.Runs) other=$($out.Others)/$($out.Count) [$($out.Odd)]"
+                    $means = if ($column.Kind -eq 'card') { @('the desktop, then the drawer', 'the drawer, then the desktop') } else { @('only ever the desktop', 'only ever the desktop') }
+                    Add-Result $run "7  ${theme}, $($column.Name): sliding in, $($means[0]); never an empty frame or an outline" (Judge $in $column.Kind 'in') "runs=$($in.Runs) edge=$($in.EdgeMs) ms other=$($in.Others)/$($in.Count) [$($in.Odd)] behind=$($behind.Name) drawer=$($card.Surface.Name) rim=$($card.Rim.Name) at $x,$y"
+                    Add-Result $run "7  ${theme}, $($column.Name): sliding out, $($means[1])" (Judge $out $column.Kind 'out') "runs=$($out.Runs) edge=$($out.EdgeMs) ms other=$($out.Others)/$($out.Count) [$($out.Odd)]"
                 }
                 if (-not (Stop-Noto $script:noto)) { Add-Result $run "7  ${theme}: Noto exited cleanly" $false '' }
             }
@@ -412,11 +477,12 @@ try {
 
         # 8 - F2: a start shows the desktop, then the drawer sliding in; never a window not yet drawn
         if ($animations -and (Animations-On)) {
-            $e8 = $e
-            $mid8 = [int](($e8.FrameTop + $e8.FrameBottom) / 2)
-            $points8 = @(@{ Name = 'far side'; X = $e8.FrameLeft + 4; Y = $mid8 }, @{ Name = 'top rows'; X = $e8.FrameLeft + 20; Y = $e8.FrameTop + 1 })
+            $layout8 = Card-Points $e $tokens
+            # One row for each point, its middle one; the inset is the same in both themes.
+            $points8 = @($layout8.Points | ForEach-Object { @{ Name = $_.Name; Kind = $_.Kind; X = $_.X; Y = $_.Rows[[int][Math]::Floor($_.Rows.Count / 2)] } })
             foreach ($theme in 'Light', 'Dark') {
                 Set-NotoSetting $run -Exe $NotoExe -DataRoot $data -Key 'appearance.theme' -Value $theme
+                $tokens8 = Read-CardTokens $theme
                 $behind8 = @{}; foreach ($pt in $points8) { $behind8[$pt.Name] = Screen-Pixel $pt.X $pt.Y }
                 # The screen read on another thread from just before the start until well after it: the start itself
                 # blocks while it waits for the process.
@@ -433,14 +499,14 @@ try {
                 Start-Sleep -Milliseconds 150
                 $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
                 $seen8 = Receive-Job $job -Wait -AutoRemoveJob
+                $card8 = [pscustomobject]@{ Surface = (Screen-Pixel $layout8.SurfaceAt[0] $layout8.SurfaceAt[1]); Rim = (Screen-Pixel $layout8.RimAt[0] $layout8.RimAt[1]); ShadowAlpha = $tokens8.ShadowAlpha }
                 foreach ($pt in $points8) {
-                    $rest8 = Screen-Pixel $pt.X $pt.Y
                     $samples = [System.Drawing.Color[]]@($seen8[$pt.Name])
-                    if ((Distance $behind8[$pt.Name] $rest8) -le 16) { Add-Invalid $run "8 ${theme} $($pt.Name): the desktop behind is the drawer's own colour ($($behind8[$pt.Name].Name) vs $($rest8.Name))"; continue }
+                    if ((Distance $behind8[$pt.Name] $card8.Surface) -le 16) { Add-Invalid $run "8 ${theme} $($pt.Name): the desktop behind is the drawer's own colour ($($behind8[$pt.Name].Name) vs $($card8.Surface.Name))"; continue }
                     if ($samples.Count -lt 20) { Add-Invalid $run "8 ${theme} $($pt.Name): the screen could not be read fast enough ($($samples.Count) samples)"; continue }
-                    $c8 = Classify $samples $behind8[$pt.Name] @($rest8)
+                    $c8 = Classify $samples $behind8[$pt.Name] $(if ($pt.Kind -eq 'card') { $card8 } else { $null }) 4000
                     # Desktop until the drawer slides in, then the drawer: no black or white undrawn window, no frame line.
-                    Add-Result $run "8  ${theme}, $($pt.Name): a start shows the desktop, then the drawer; never a window not yet drawn" ($c8.Runs -eq 'BS' -and $c8.Others -le 1) "runs=$($c8.Runs) other=$($c8.Others)/$($c8.Count) [$((@($c8.Odd -split ',') | Select-Object -Unique) -join ',')] behind=$($behind8[$pt.Name].Name) drawer=$($rest8.Name) at $($pt.X),$($pt.Y)"
+                    Add-Result $run "8  ${theme}, $($pt.Name): a start shows $(if ($pt.Kind -eq 'card') { 'the desktop, then the drawer' } else { 'only ever the desktop there' }); never a window not yet drawn" (Judge $c8 $pt.Kind 'in') "runs=$($c8.Runs) edge=$($c8.EdgeMs) ms other=$($c8.Others)/$($c8.Count) [$($c8.Odd)] behind=$($behind8[$pt.Name].Name) drawer=$($card8.Surface.Name) rim=$($card8.Rim.Name) at $($pt.X),$($pt.Y)"
                 }
                 Add-Result $run "8  ${theme}: the start was presented once drawn" ([bool](@($log.Lines($noto.Pid)) -match 'Noto\.Workspace presented reason=drawn')) "trace: $((@($log.Lines($noto.Pid)) -match 'presented') -join ' | ')"
                 if (-not (Stop-Noto $script:noto)) { Add-Result $run "8  ${theme}: Noto exited cleanly" $false '' }

@@ -162,8 +162,9 @@ public sealed class AttachmentStore(string directory) : IImageStore
     }
 
     /// <summary>
-    /// The image file names every note refers to, binned notes included: what <see cref="Sweep"/> keeps. One read of
-    /// the notes that mention the folder at all.
+    /// The image file names written anywhere in a note, binned notes included: what <see cref="Sweep"/> keeps. A name in a
+    /// code fence counts: the sweep deletes for good, so it errs on the side of keeping. One read of the notes that
+    /// mention the folder at all.
     /// </summary>
     public static HashSet<string> ReferencedBy(NotoDatabase database)
     {
@@ -172,11 +173,11 @@ public sealed class AttachmentStore(string directory) : IImageStore
 
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Content FROM Notes WHERE instr(Content, '](attachments/') > 0;";
+        command.CommandText = "SELECT Content FROM Notes WHERE instr(Content, 'attachments/') > 0;";
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            names.UnionWith(ImageReference.In(reader.GetString(0)));
+            names.UnionWith(ImageReference.WrittenIn(reader.GetString(0)));
         }
 
         return names;

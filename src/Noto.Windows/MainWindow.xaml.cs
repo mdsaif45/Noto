@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Noto.Core.Activation;
+using Noto.Core.Automation;
 using Noto.Core.Commands;
 using Noto.Core.Folders;
 using Noto.Core.Images;
@@ -138,6 +139,7 @@ public sealed partial class MainWindow : Window
         _listFolders = listFolders ?? throw new ArgumentNullException(nameof(listFolders));
         _stack = stack ?? throw new ArgumentNullException(nameof(stack));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+        _automation = new AutomationOrder(DoAutomation);
 
         InitializeComponent();
 
@@ -1391,12 +1393,36 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Marks <paramref name="id"/>'s card editing or not, in place: x:Load adds or removes its editor and bar.</summary>
+    /// <summary>
+    /// Marks <paramref name="id"/>'s card editing or not, in place: x:Load adds or removes its editor and bar. Starting
+    /// to edit first makes the card match the session: <see cref="NoteStackSession.BeginEdit"/> unfolded the note, in the
+    /// store and in the session, and the card is told here, the one place a card starts editing (#323), so it never shows
+    /// its "+ N lines" pill or its fold chevron beside the editor, and reads its whole text once left.
+    /// </summary>
     private void SetEditing(string id, bool editing)
     {
         if (Notes.FirstOrDefault(n => n.Id == id) is { } card)
         {
+            if (editing && card.IsFolded)
+            {
+                ShowFolded(card, folded: false);
+            }
+
             card.IsEditing = editing;
+        }
+    }
+
+    /// <summary>
+    /// Shows a card folded or unfolded, in place (it keeps its container and focus), and its row's state with it, so the
+    /// name Narrator reads follows (#201).
+    /// </summary>
+    private void ShowFolded(NoteCard card, bool folded)
+    {
+        card.IsFolded = folded;
+
+        if (NoteList.ContainerFromItem(card) is ListViewItem container)
+        {
+            Accessible.SetRowState(container, card.HelpText);
         }
     }
 
@@ -2963,12 +2989,7 @@ public sealed partial class MainWindow : Window
 
             if (Notes.FirstOrDefault(n => n.Id == id) is { } card)
             {
-                card.IsFolded = folded;
-
-                if (NoteList.ContainerFromItem(card) is ListViewItem container)
-                {
-                    Accessible.SetRowState(container, card.HelpText);
-                }
+                ShowFolded(card, folded);
             }
 
             Announce(folded ? "Folded" : "Unfolded");
