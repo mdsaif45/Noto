@@ -29,7 +29,8 @@
     15  Back while editing: saved; the folder list, focus on the folder
     16  the folder list still works: Shift+F10 (Open, Rename, Copy link, Duplicate, New folder, Pin, Move up, Move down,
         Move to top, Move to bottom, Export as Markdown, Delete); Ctrl+N focuses the name box
-    17  the New note button and Back are named
+    17  the header's New button (#393) is named for its surface, "New folder" on the folder list, where Shift+F10 on it
+        opens no menu, and "New note" in a folder; Back is named
     18  closing while editing: saved, a clean exit
     19  Ctrl+Shift+M on a card: All folders (no recent yet) then New folder…, never the card's own; choosing one
         moves it, focus stays
@@ -77,7 +78,7 @@
         change nothing; a double-click on a card that is not being edited (its title) folds it and leaves it not
         editing, focus on it; a second double-click unfolds it; a double-click inside the editor of a card already being
         edited stays the editor's: it neither folds nor leaves editing
-    51  #187 (B3, D43): Shift+F10 on the + button: New note and New note from clipboard, the second disabled with
+    51  #187 (B3, D43): Shift+F10 on the header's New button, in a folder: New note and New note from clipboard, the second disabled with
         nothing on the clipboard; with text on it, choosing it makes one new note holding that text, editing, stored on
         Escape. The clipboard is set with Set-Clipboard and the user's text restored afterwards
     52  #193: entering Elsewhere, then Ctrl+Shift+O three times: Stack, Elsewhere, Stack (the history stored, most
@@ -456,9 +457,16 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @(0x11) 0x4E
     Add-Result $run '16 folder menu (Open, Rename, Copy link, New folder); Ctrl+N focuses the name box' (($menu -join ',') -eq 'Open,Rename,Copy link,Duplicate,New folder,Pin,Move up,Move down,Move to top,Move to bottom,Export as Markdown…,Delete' -and (Focused) -match 'id=FolderNameInput') "menu=$($menu -join ',') focus=$(Focused)"
 
-    # 17 - named actions
+    # 17 - named actions. New is one button in the header (#393): what it makes, its name and its menu follow the surface
+    $new = Find-ById 'NewItemButton'; $onList = $new.Current.Name
+    $new.SetFocus(); Start-Sleep -Milliseconds 300
+    $newFocused = (Focused) -match 'id=NewItemButton'
+    Send-ToNoto @(0x10) 0x79   # Shift+F10: the menu is the note stack's only
+    $listMenu = @(Menu-Items)
+    if ($listMenu.Count) { Send-ToNoto @() 0x1B }
+    Add-Result $run '17 on the folder list New is named New folder, and Shift+F10 on it opens no menu' ($onList -eq 'New folder' -and $newFocused -and $listMenu.Count -eq 0) "new=$onList focused=$newFocused menu=$($listMenu -join ',')"
     Enter-Folder
-    $new = Find-ById 'NewNoteButton'; $back = Find-ById 'BackButton'
+    $new = Find-ById 'NewItemButton'; $back = Find-ById 'BackButton'
     Add-Result $run '17 New note and Back are named' ($new.Current.Name -eq 'New note' -and $back.Current.Name -eq 'Back to folders') "new=$($new.Current.Name) back=$($back.Current.Name)"
 
     # 19 - Ctrl+Shift+M on a card: no recent yet, All folders without the card's own; choose one
@@ -866,7 +874,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Add-Result $run '50 a double-click inside the editor of a card being edited neither folds it nor leaves editing' ((Flag $id 'IsFolded') -eq 0 -and (Editors).Count -eq 1 -and (Editor-Value) -eq $name) "folded=$(Flag $id 'IsFolded') editors=$((Editors).Count) value=$(Editor-Value)"
     Send-ToNoto @() 0x1B
 
-    # 51 - #187 (B3, D43): the + button's menu; New note from clipboard is the tray's path, so a new note holding the text
+    # 51 - #187 (B3, D43): the header New button's menu (#393); New note from clipboard is the tray's path, so a new note holding the text
     $savedClip = Get-Clipboard -Raw
     try {
         $clipText = 'From the clipboard · 48'
@@ -877,7 +885,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         }
         if ([NotoVal.ClipboardEmpty]::OpenClipboard([IntPtr]::Zero)) { [void][NotoVal.ClipboardEmpty]::EmptyClipboard(); [void][NotoVal.ClipboardEmpty]::CloseClipboard() }
         Start-Sleep -Milliseconds 500
-        $plus = Find-ById 'NewNoteButton'
+        $plus = Find-ById 'NewItemButton'
         $plus.SetFocus(); Start-Sleep -Milliseconds 300
         Send-ToNoto @(0x10) 0x79
         $plusMenu = Menu-Items
@@ -894,7 +902,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         $value = Editor-Value; $editors = (Editors).Count; $focus = Focused; $count = ActiveCount
         Send-ToNoto @() 0x1B
         $stored = IdOf $clipText
-        Add-Result $run '51 the + button''s menu: New note, and New note from clipboard (off when empty); it makes one note holding the text, editing, stored' (($plusMenu -join ',') -eq 'New note,New note from clipboard' -and -not $offeredEmpty -and $offered -and $count -eq $before + 1 -and $editors -eq 1 -and $value -eq $clipText -and $focus -match 'id=NoteEditor' -and $stored -ne '') "menu=$($plusMenu -join ',') empty-offered=$offeredEmpty offered=$offered notes=$before->$count editors=$editors value='$value' focus=$focus stored=$stored"
+        Add-Result $run '51 the New button''s menu in a folder: New note, and New note from clipboard (off when empty); it makes one note holding the text, editing, stored' (($plusMenu -join ',') -eq 'New note,New note from clipboard' -and -not $offeredEmpty -and $offered -and $count -eq $before + 1 -and $editors -eq 1 -and $value -eq $clipText -and $focus -match 'id=NoteEditor' -and $stored -ne '') "menu=$($plusMenu -join ',') empty-offered=$offeredEmpty offered=$offered notes=$before->$count editors=$editors value='$value' focus=$focus stored=$stored"
     }
     finally { if ($null -ne $savedClip) { Set-Clipboard -Value $savedClip } else { Set-Clipboard -Value $null } }
 
@@ -937,9 +945,15 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $below = $copyId -ne '' -and $ids.IndexOf($id) -ge 0 -and $ids.IndexOf($id) + 1 -eq $ids.IndexOf($copyId)
     $focus = Focused-Name; $editors = (Editors).Count
     Add-Result $run '53 the card menu''s Duplicate: a copy with the same text directly below, not pinned, nothing editing, focus on it' ($below -and (ActiveCount) -eq $before + 1 -and (Stored $copyId) -eq $name -and (Flag $copyId 'IsPinned') -eq 0 -and $editors -eq 0 -and $focus -eq $name) "card=$name copy=$copyId below=$below notes=$before->$(ActiveCount) editors=$editors focus=$focus"
-    Send-ToNoto @(0x11, 0x10) 0x44   # Ctrl+Shift+D
-    $same = [int](Sql $script:data 'SELECT COUNT(*) FROM Notes WHERE Content = $c AND DeletedAt IS NULL' @{ '$c' = $name } -Scalar)
-    Add-Result $run '53 Ctrl+Shift+D copies the focused card again' ($same -eq 3 -and (ActiveCount) -eq $before + 2 -and (Editors).Count -eq 0) "copies=$same notes=$(ActiveCount) editors=$((Editors).Count)"
+    # Another application may hold this chord for the whole desktop; its press would then act there and never reach Noto.
+    $free = [NotoVal.Win32]::RegisterHotKey([IntPtr]::Zero, 0x5653, 0x4006, 0x44)
+    if (-not $free) { Add-Invalid $run '53 Ctrl+Shift+D is held by another application on this machine: not pressed' }
+    else {
+        [void][NotoVal.Win32]::UnregisterHotKey([IntPtr]::Zero, 0x5653)
+        Send-ToNoto @(0x11, 0x10) 0x44   # Ctrl+Shift+D
+        $same = [int](Sql $script:data 'SELECT COUNT(*) FROM Notes WHERE Content = $c AND DeletedAt IS NULL' @{ '$c' = $name } -Scalar)
+        Add-Result $run '53 Ctrl+Shift+D copies the focused card again' ($same -eq 3 -and (ActiveCount) -eq $before + 2 -and (Editors).Count -eq 0) "copies=$same notes=$(ActiveCount) editors=$((Editors).Count)"
+    }
     (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800
     $row = @((Find-ById 'FolderList').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))) | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Stack' } | Select-Object -First 1
     $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 300

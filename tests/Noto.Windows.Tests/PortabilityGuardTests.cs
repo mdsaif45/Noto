@@ -40,7 +40,8 @@ public sealed class PortabilityGuardTests
     [Fact]
     public void A_restart_quits_through_the_one_end_and_passes_on_only_the_data_root()
     {
-        Assert.Matches(@"private void Restart\(\)\s*\{\s*_restartAfterRelease = true;\s*Quit\(\);\s*\}", App);
+        // A close that was cancelled leaves no restart for a later close (#399).
+        Assert.Matches(@"private bool Restart\(\)\s*\{\s*_restartAfterRelease = true;\s*Quit\(\);\s*if \(!_closing\)\s*\{\s*_restartAfterRelease = false;\s*\}\s*return _closing;\s*\}", App);
 
         // At the end of ReleaseResources: after the database and the data root's claim are let go.
         string release = Body(App, "ReleaseResources");
@@ -59,15 +60,21 @@ public sealed class PortabilityGuardTests
         Assert.Matches(@"if \(await confirm\.ShowAsync\(\) != ContentDialogResult\.Primary\)\s*\{\s*data\.Discard\(\);", restore);
 
         string restart = Body(Portability, "RestoreAndRestart");
-        Assert.True(Index(restart, "BackupWriter.Create(database, paths.AttachmentsDirectory, safety,") < Index(restart, "PendingRestore.Commit(paths, manifest);"));
-        Assert.True(Index(restart, "PendingRestore.Commit(paths, manifest);") < Index(restart, "restart();"));
+        Assert.Contains("restarting = await BackUpThenRestart(manifest, progress, cancellation);", restart, StringComparison.Ordinal);
+
+        // #399: not restarting leaves no restore for a later start, and the safety backup is taken again until nothing was
+        // changed while it was written, the note being edited saved before each look.
+        Assert.Matches(@"finally\s*\{\s*if \(!restarting\)\s*\{\s*PendingRestore\.Discard\(paths\);", restart);
+        Assert.Matches(@"do\s*\{\s*_ = changes\.SinceLastAsked\(\);\s*_ = await Task\.Run\(\(\) => BackupWriter\.Create\(database, paths\.AttachmentsDirectory, safety,[^;]*;\s*if \(!saveOpenNote\(\)\)\s*\{\s*return false;\s*\}\s*\}\s*while \(changes\.SinceLastAsked\(\)\);\s*(//[^\n]*\n\s*)*changes\.Dispose\(\);\s*PendingRestore\.Commit\(paths, manifest\);\s*return restart\(\);", Body(Portability, "BackUpThenRestart"));
     }
 
     [Fact]
     public void Work_runs_one_at_a_time_off_the_UI_thread_and_its_failure_changes_nothing_it_says()
     {
         string run = Body(Portability, "Run");
-        Assert.Contains("if (Interlocked.Exchange(ref _busy, 1) != 0)", run, StringComparison.Ordinal);
+        string claim = Body(Portability, "Claim");
+        Assert.Contains("Claim();", run, StringComparison.Ordinal);
+        Assert.Contains("if (Interlocked.Exchange(ref _busy, 1) != 0)", claim, StringComparison.Ordinal);
         Assert.Contains("return await Task.Run(work);", run, StringComparison.Ordinal);
 
         string work = Body(Data, "Work");
@@ -76,13 +83,19 @@ public sealed class PortabilityGuardTests
         Assert.Matches(@"catch \(PortabilityException\)\s*\{\s*ShowNotice\(", work);
         Assert.Matches(@"finally\s*\{\s*_work = null;\s*SetRowsEnabled\(true\);", work);
 
+        // Work that began while a picker was open is said, not thrown (#401): the callers are async void, so an exception they
+        // do not catch ends Noto.
+        Assert.Contains("throw new PortabilityBusyException();", claim, StringComparison.Ordinal);
+        Assert.Matches(@"catch \(PortabilityBusyException\)\s*\{\s*ShowNotice\(DataPortability\.BusyNotice\);", work);
+        Assert.Matches(@"catch \(PortabilityBusyException\)\s*\{\s*status\(string\.Empty\);\s*notice\(DataPortability\.BusyNotice\);", Code(Path.Join(Windows, "MainWindow.Portability.cs")));
+
         // A backup and an export save the note being edited first, so they hold what is on screen.
-        Assert.Matches(@"public async Task<BackupCounts> Backup\([^)]*\)\s*\{\s*saveOpenNote\(\);", Portability);
+        Assert.Matches(@"public async Task<BackupCounts> Backup\([^)]*\)\s*\{\s*_ = saveOpenNote\(\);", Portability);
 
         // An unfinished backup leaves no empty file where the save dialog made one, and never deletes a file with content.
         Assert.Matches(@"catch \(Exception ex\) when \(ex is OperationCanceledException or PortabilityException\)\s*\{\s*RemoveEmpty\(file\);\s*throw;", Body(Portability, "Backup"));
         Assert.Contains("if (new FileInfo(file) is { Exists: true, Length: 0 })", Body(Portability, "RemoveEmpty"), StringComparison.Ordinal);
-        Assert.Matches(@"public Task<ExportSummary\?> Export\([^)]*\)\s*\{\s*saveOpenNote\(\);", Portability);
+        Assert.Matches(@"public Task<ExportSummary\?> Export\([^)]*\)\s*\{\s*_ = saveOpenNote\(\);", Portability);
     }
 
     [Fact]

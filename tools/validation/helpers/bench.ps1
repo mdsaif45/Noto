@@ -47,7 +47,7 @@ function Stamp([string] $Line) {
 function Next([int] $After, [string] $Pattern, [int] $TimeoutMs = 60000) {
     $script:found = $null
     $ok = Until { $all = Lines; for ($i = $After; $i -lt $all.Count; $i++) { if ($all[$i] -match $Pattern) { $script:found = $all[$i]; return $true } }; $false } $TimeoutMs 5
-    if (-not $ok) { throw "no trace matching '$Pattern' within $TimeoutMs ms (alive=$([bool](Get-Process -Id $script:noto.Pid -ErrorAction SilentlyContinue)))" }
+    if (-not $ok) { throw "no trace matching '$Pattern' within $TimeoutMs ms (alive=$([bool](Get-Process -Id $script:noto.Pid -ErrorAction SilentlyContinue)), Noto in front=$((Fg) -eq $script:noto.Hwnd), focus=$(try { $f = $AE::FocusedElement.Current; if ($f.ProcessId -eq $script:noto.Pid) { "$($f.ControlType.ProgrammaticName)|id=$($f.AutomationId)" } else { 'another process' } } catch { 'unreadable' }))" }
     $script:found
 }
 function Inner([string] $Line) { if ($Line -match ' ms=([0-9.]+)') { [double]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture) } else { throw "no ms= in: $Line" } }

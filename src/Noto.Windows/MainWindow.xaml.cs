@@ -12,6 +12,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Noto.Core.Activation;
+using Noto.Core.Automation;
 using Noto.Core.Commands;
 using Noto.Core.Folders;
 using Noto.Core.Images;
@@ -138,6 +139,7 @@ public sealed partial class MainWindow : Window
         _listFolders = listFolders ?? throw new ArgumentNullException(nameof(listFolders));
         _stack = stack ?? throw new ArgumentNullException(nameof(stack));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+        _automation = new AutomationOrder(DoAutomation);
 
         InitializeComponent();
 

@@ -205,6 +205,9 @@ exit (Invoke-IsolatedRun $run -Title '#31: drag and drop from Explorer, the desk
     Start-Process explorer.exe -ArgumentList "`"$files`""
     $explorer = Window-Titled ([regex]::Escape("drag files $($run.Id)"))
     if (-not $explorer) { throw 'the Explorer window did not open' }
+    # Another application may open folders, or cover the desktop, in the shell's place: that says nothing about Noto, so the
+    # case is recorded as not judged and the next source is tried.
+    try {
     Place $explorer
     $item = Item-In $explorer 'one.md'
     if (-not $item) { throw "Explorer shows no 'one.md'" }
@@ -223,7 +226,9 @@ exit (Invoke-IsolatedRun $run -Title '#31: drag and drop from Explorer, the desk
     Real-Drag $from[0] $from[1] $to[0] $to[1] ([IntPtr]$explorer.Current.NativeWindowHandle) $null
     $notes = Contents
     Add-Result $run '2  Explorer, two files selected: one drag, two notes, one result' ($notes.Count -eq $before + 2 -and ($notes -contains 'Second of two') -and ($notes -contains 'Third of two') -and (Shown-Text 'NoteStatusText') -eq 'Imported 2 notes.') "notes=$before->$($notes.Count) status='$(Shown-Text 'NoteStatusText')'"
-    Close-Window $explorer
+    }
+    catch { Add-Invalid $run "1, 2  not judged: $($_.Exception.Message)" }
+    finally { Close-Window $explorer }
 
     # 3 - the desktop
     if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideIcons -ErrorAction SilentlyContinue).HideIcons -eq 1) {
@@ -237,13 +242,14 @@ exit (Invoke-IsolatedRun $run -Title '#31: drag and drop from Explorer, the desk
     $desk = $AE::RootElement.FindFirst($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, 'Progman'))
     $icon = if ($desk) { Item-In $desk (Split-Path $script:desktopFile -LeafBase) 5 } else { $null }
     if (-not $icon -and $desk) { $icon = Item-In $desk (Split-Path $script:desktopFile -Leaf) 5 }
-    if ($icon) {
+    if ($icon) { try {
         $from = Centre $icon; $to = Stack-Point
         $before = (Contents).Count
         Real-Drag $from[0] $from[1] $to[0] $to[1] ([IntPtr]::Zero) 'Progman|WorkerW'
         $notes = Contents
         Add-Result $run '3  the desktop: a file dragged from its icon onto the stack, a note; the file stays' ($notes.Count -eq $before + 1 -and $notes[0] -eq 'From the desktop' -and (Test-Path $script:desktopFile)) "notes=$before->$($notes.Count) first='$($notes[0])' file kept=$(Test-Path $script:desktopFile) from=($($from -join ','))"
     }
+    catch { Add-Invalid $run "3  not judged: $($_.Exception.Message)" } }
     else {
         Add-Invalid $run "3  the desktop icon for $(Split-Path $script:desktopFile -Leaf) was not found through UI Automation"
     }
