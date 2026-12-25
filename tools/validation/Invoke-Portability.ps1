@@ -37,23 +37,6 @@ Import-Module (Join-Path $PSScriptRoot 'NotoValidation.psm1') -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 if (-not ('NotoVal.Instance' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'helpers/single-instance.cs') }
-if (-not ('NotoVal.DialogText' -as [type])) {
-    Add-Type -TypeDefinition @'
-using System; using System.Runtime.InteropServices;
-namespace NotoVal {
-    // The file dialog Windows hosts for Noto, in a process of its own whose controls offer UI Automation no patterns:
-    // its name box is given its text, and its button its click, by the controls' own messages.
-    public static class DialogText {
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
-        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
-        public static void Set(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }          // WM_SETTEXT
-        // Posted, never sent: a sent click runs the dialog's Save inside the sender's call, where its own COM call is
-        // refused ("an outgoing call cannot be made ... dispatching an input-synchronous call", measured).
-        public static void Click(IntPtr button) { PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }           // BM_CLICK
-    }
-}
-'@
-}
 $NotoExe = (Resolve-Path $NotoExe).Path
 
 $run = New-ValidationRun 'portability'
@@ -91,7 +74,14 @@ function By-Id([string] $Id) {
 }
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
-    while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
+    $percent = 0
+    while ((Get-Date) -lt $deadline) {
+        $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }
+        # There, but out of view: the Data page is taller than the window, so it is scrolled, a step each time, as a person would.
+        $scroll = if ($e) { By-Id 'SettingsScroll' }
+        if ($scroll) { $p = $scroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern); if ($p.Current.VerticallyScrollable) { $p.SetScrollPercent(-1, $percent); $percent = ($percent + 20) % 120 } }
+        Start-Sleep -Milliseconds 200
+    }
     throw "no visible element '$Id' within ${Seconds}s"
 }
 function Text-Of([string] $Id) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
@@ -122,43 +112,10 @@ function Open-Settings {
 }
 
 function Answer-Dialog([string] $Path, [int] $Seconds = 15) {
-    <#
-      Windows' file dialog, opened by Noto and owned by the window that asked (#386: the Settings window when it is open, else the drawer): the path given to its name box and its own default
-      button clicked, by the controls' messages. No keys.
-    #>
-    # The Settings window owns the pickers it opened (the drawer's menu export is the drawer's).
+    <# Noto's file dialog, answered by NotoValidation's Answer-Dialog (the one every harness shares): found by ownership by Noto's current window. #>
+    # The Settings window owns the pickers it opened (#386); the drawer's menu export is the drawer's.
     $owner = if ((Settings-Hwnd) -ne [IntPtr]::Zero) { Settings-Hwnd } else { $script:noto.Hwnd }
-    $deadline = (Get-Date).AddSeconds($Seconds); $dialog = $null
-    while (-not $dialog -and (Get-Date) -lt $deadline) {
-        # Windows hosts the picker in a process of its own (measured): the dialog is Noto's by ownership, its root owner
-        # being Noto's window, never by being any dialog on screen.
-        $dialog = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')) |
-                Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $owner })[0]
-        if (-not $dialog) { Start-Sleep -Milliseconds 200 }
-    }
-    if (-not $dialog) {
-        $seen = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.Name)[$($_.Current.ClassName)/pid $($_.Current.ProcessId)]" }) -join '; '
-        throw "no file dialog opened (Noto pid $($script:noto.Pid); notice='$(Text-Of 'SettingsNoticeText')'; windows: $seen)"
-    }
-    # The name box: inside the dialog's file name host (Save, Open), or the folder box (Select Folder). Never the
-    # address bar, which has the same id; another process's controls report as panes, so by id and value pattern.
-    $host_ = $dialog.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'FileNameControlHost'))
-    $scope_ = if ($host_) { $host_ } else { $dialog }
-    $box = @($scope_.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-            Where-Object { $_.Current.AutomationId -in '1001', '1148', '1152' -and $_.Current.Name -notlike 'Address*' })[0]
-    if (-not $box) {
-        $edits = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.AutomationId -match 'FileName|^1[0-9]{3}$|^1$' -or $_.Current.Name -match 'File name|Folder' } | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName)/'$($_.Current.AutomationId)'/'$($_.Current.Name)'" }) -join '; '
-        throw "the dialog '$($dialog.Current.Name)' has no name box (edits: $edits)"
-    }
-    [NotoVal.DialogText]::Set([IntPtr]$box.Current.NativeWindowHandle, $Path); Start-Sleep -Milliseconds 300
-
-    # The dialog's own default button: id 1, named for what it does. A file in the list can have id 1 too, so never by id alone.
-    $button = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, '1')) |
-            Where-Object { $_.Current.ControlType -in $CT::Button, $CT::Pane -and $_.Current.Name -in 'Save', 'Open', 'Select Folder' })[0]
-    if (-not $button) { throw "the dialog '$($dialog.Current.Name)' has no Save, Open or Select Folder button" }
-    $name = $dialog.Current.Name
-    [NotoVal.DialogText]::Click([IntPtr]$button.Current.NativeWindowHandle)
-    $name
+    NotoValidation\Answer-Dialog $Path -Seconds $Seconds -OwnerHwnd $owner -NotoPid $script:noto.Pid -Context { "notice='$(Text-Of 'SettingsNoticeText')'" }
 }
 function Wait-Result([int] $Seconds = 180) {
     <#
@@ -169,8 +126,7 @@ function Wait-Result([int] $Seconds = 180) {
     while ((Get-Date) -lt $deadline) {
         # A dialog of Noto's still open long after it was answered is an error box over it: stop and say what it says,
         # never wait for someone to press OK (review: a sent click raised one, and the run waited on it).
-        $owned = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')) |
-                Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $script:noto.Hwnd })
+        $owned = @(@($script:noto.Hwnd, (Settings-Hwnd)) | Where-Object { $_ -ne [IntPtr]::Zero } | ForEach-Object { Find-OwnedDialog $_ } | Where-Object { $_ })
         if ($owned.Count -gt 0 -and ((Get-Date) - $since).TotalSeconds -gt 8) {
             $text = @($owned | ForEach-Object { $_.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Text)) } | ForEach-Object { $_.Current.Name }) -join ' / '
             throw "a dialog of Noto's stayed open: '$($owned[0].Current.Name)': $text"
@@ -344,13 +300,21 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     $staged = Test-Path (Join-Path $script:data 'restore-staging')
     Add-Result $run '8  Restore asks first, Cancel focused; cancelling restores nothing and stages nothing' ($null -ne $confirm -and $focus -eq 'Cancel' -and $result.Status -eq 'Nothing was restored.' -and (Snapshot) -eq $afterImport -and -not $staged) "dialog=$($null -ne $confirm) focus='$focus' status='$($result.Status)' staged=$staged"
 
-    # 9 - cancel a running backup
+    # 9 - cancel a running backup. 3,000 pictures can be backed up before Cancel is found and pressed: many more, as hard
+    # links (no disk of their own), taken away again after.
+    $pictureFolder = Join-Path $script:data 'attachments'; Assert-UnderRun $run $pictureFolder
+    $sources = @(Get-ChildItem $pictureFolder -File); $links = [System.Collections.Generic.List[string]]::new()
+    foreach ($i in 1..12000) {
+        $link = Join-Path $pictureFolder ('01J0000000Q{0:D15}.png' -f $i)
+        $null = New-Item -ItemType HardLink -Path $link -Target $sources[$i % $sources.Count].FullName; $links.Add($link)
+    }
     $cancelled = Join-Path $out 'cancelled.notobackup'
     Press 'BackupButton'; $null = Answer-Dialog $cancelled
     $deadline = (Get-Date).AddSeconds(10)
     while ((Get-Date) -lt $deadline) { $b = By-Id 'DataCancelButton'; if ($b -and -not $b.Current.IsOffscreen) { $b.GetCurrentPattern($Invoke).Invoke(); break }; Start-Sleep -Milliseconds 20 }
     $result = Wait-Result
     $left = @(Get-ChildItem $out -Filter 'cancelled*').Count
+    foreach ($link in $links) { [System.IO.File]::Delete($link) }
     Add-Result $run '9  a backup cancelled while it runs leaves no file' ($result.Status -eq 'Cancelled. Nothing was changed.' -and $left -eq 0) "status='$($result.Status)' files left=$left"
 
     # 10 - restore and restart
