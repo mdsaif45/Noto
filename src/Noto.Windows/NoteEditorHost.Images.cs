@@ -336,7 +336,10 @@ public sealed partial class NoteEditorHost
                 : null;
         }), handledEventsToo: true);
 
-        NoteEditor.ContextFlyout ??= new TextCommandBarFlyout();
+        // The built-in text menus are shared by every editor, and are drawn in the window content's theme, not the drawer's
+        // (#327): both are themed, once each, however many editors there are.
+        NoteEditor.ContextFlyout = (NoteEditor.ContextFlyout ?? new TextCommandBarFlyout()).Themed();
+        NoteEditor.SelectionFlyout = (NoteEditor.SelectionFlyout ?? new TextCommandBarFlyout()).Themed();
         NoteEditor.ContextFlyout.Opening += OnEditorMenuOpening;
         NoteEditor.CopyingToClipboard += OnCopyingToClipboard;
     }
