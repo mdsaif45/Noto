@@ -16,14 +16,15 @@
      2  keyboard only: Enter walks steps 2, 3 and 4, each with its title and progress; the last action is Get started
      3  Shift+Tab then Enter on Back goes back; on step 1 Back is gone and focus is on Next again
      4  Tab leaves the welcome and comes back: no keyboard trap; Skip, Back and Next in reading order
-     5  Get started closes it to the folder list, focus on the name box; recorded Completed
+     5  Get started closes it to the folder list, empty (D10): No folders yet, focus on its New folder button, the name
+        box not shown until New is asked for; recorded Completed
      6  a completed welcome is not shown at the next start
      7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends it
      8  Skip (a second new workspace) closes it; recorded Skipped; two more starts never show it
-     9  Escape (a third new workspace) closes it; recorded Skipped
+     9  Escape (a third new workspace) closes it to the empty folder list; recorded Skipped
     10  a start killed with the welcome open (a fourth new workspace): the next start shows it again, still owed
     11  an existing workspace from a Noto without the welcome (no row) never shows it: with a folder, and empty
-    12  Light and Dark: every step captured for review; the column and its actions fit inside the window
+    12  Light and Dark: every step captured for review; the column and its actions fit inside the floating card
     13  every start in the run ended cleanly (no crash)
 
 .EXAMPLE
@@ -44,6 +45,7 @@ namespace NotoVal {
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         // PW_RENDERFULLCONTENT (2): the composited content, which is what a WinUI window draws.
         [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
     }
 }
 '@
@@ -120,8 +122,13 @@ function Shot([string] $Name, [IntPtr] $Hwnd = [IntPtr]::Zero) {
     "$Name.png"
 }
 function Fits {
-    <# The parts of the welcome on screen that are not wholly inside the window: none, or their ids. #>
+    <#
+      The parts of the welcome on screen that are not wholly inside the drawer's card: none, or their ids. Not docked,
+      the card floats DrawerFloatInset (8 DIP) inside the window on every side (D10); outside it a part would be cut.
+    #>
     $r = New-Object NotoVal.Capture+RECT; [void][NotoVal.Capture]::GetWindowRect($script:noto.Hwnd, [ref]$r)
+    $inset = [int][Math]::Round(8 * [NotoVal.Capture]::GetDpiForWindow($script:noto.Hwnd) / 96.0)
+    $r.L += $inset; $r.T += $inset; $r.R -= $inset; $r.B -= $inset
     $out = foreach ($id in 'WelcomeProgressText', 'WelcomeTitle', 'WelcomeSummary', 'WelcomeLines', 'WelcomeSkipButton', 'WelcomeBackButton', 'WelcomeNextButton') {
         $e = By-Id $id
         if (-not $e -or $e.Current.IsOffscreen) { continue }
@@ -172,7 +179,7 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     $last = Step
     Send-ToNoto @() $VK_ENTER 1200
     $focus = Focused
-    Add-Result $run '5  Get started closes it to the folder list, focus on the name box; recorded Completed' ($last.Next -eq 'Get started' -and (Gone 'WelcomeRoot') -and ((Shown 'FolderList') -or (Shown 'FolderNameInput')) -and $focus -eq 'FolderNameInput' -and (State $a) -eq 'Completed') "last='$($last.Next)' focus='$focus' state='$(State $a)'"
+    Add-Result $run '5  Get started closes it to the empty folder list, focus on its New folder button, the name box not shown; recorded Completed' ($last.Next -eq 'Get started' -and (Gone 'WelcomeRoot') -and (Shown 'EmptyNewFolderButton') -and -not (Shown 'FolderNameInput') -and $focus -eq 'EmptyNewFolderButton' -and (State $a) -eq 'Completed') "last='$($last.Next)' focus='$focus' state='$(State $a)'"
     Stop-Clean
 
     # 6 - not again
@@ -213,7 +220,7 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     $null = Start-On $c -Keep
     Bring-Forward
     Send-ToNoto @() $VK_ESC 1200
-    Add-Result $run '9  Escape closes it; recorded Skipped' ((Gone 'WelcomeRoot') -and (State $c) -eq 'Skipped' -and (Shown 'FolderNameInput')) "state='$(State $c)' focus='$(Focused)'"
+    Add-Result $run '9  Escape closes it to the empty folder list, the name box not shown; recorded Skipped' ((Gone 'WelcomeRoot') -and (State $c) -eq 'Skipped' -and (Shown 'EmptyNewFolderButton') -and -not (Shown 'FolderNameInput')) "state='$(State $c)' focus='$(Focused)'"
     Stop-Clean
 
     # 10 - killed with the welcome open
@@ -255,7 +262,7 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
         }
         Stop-Clean   # a clean close with the welcome open: still owed, so the next theme's start shows it again
     }
-    Add-Result $run '12 Light and Dark: every step captured for review; the column and its actions fit inside the window' ($shots.Count -eq 8 -and @($fits | Where-Object { $_ -ne 'ok' }).Count -eq 0 -and (State $d) -eq 'Due') "$($shots -join ' ') $shotSettings; fits=$($fits -join ',')"
+    Add-Result $run '12 Light and Dark: every step captured for review; the column and its actions fit inside the floating card' ($shots.Count -eq 8 -and @($fits | Where-Object { $_ -ne 'ok' }).Count -eq 0 -and (State $d) -eq 'Due') "$($shots -join ' ') $shotSettings; fits=$($fits -join ',')"
 
     # 13 - clean ends
     Add-Result $run '13 every start in the run ended cleanly (no crash)' ($script:unclean -eq 0 -and $script:clean -ge 12) "clean=$($script:clean) unclean=$($script:unclean) (one start in case 10 was killed on purpose)"

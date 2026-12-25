@@ -79,7 +79,7 @@ function Focus-Shell {
             if ($fgPid -eq (Get-ShellPid)) { return }
         }
     }
-    throw 'could not make the shell the foreground with a desktop click'
+    Set-ShellForeground $run   # the desktop is covered by another application's layer
 }
 
 function Wait-Presence($Noto, [scriptblock] $Condition, [int] $Seconds = 5) {
