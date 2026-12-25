@@ -60,6 +60,22 @@ public sealed class SettingsStoreTests : IDisposable
     // -------------------------------------------------------- round trips
 
     [Fact]
+    public void New_note_colour_reads_random_when_nothing_is_stored_and_keeps_a_stored_none_and_colour()
+    {
+        // #341: an install that stored nothing gets Random; the empty string #245 stored for None, and a colour, keep their meaning.
+        Assert.Equal("random", _context.LoadedStore().Read(SettingKeys.AppearanceNewNoteColor));
+
+        var store = _context.LoadedStore();
+        Assert.True(store.Write(SettingKeys.AppearanceNewNoteColor, string.Empty));
+        Assert.Equal(string.Empty, _context.LoadedStore().Read(SettingKeys.AppearanceNewNoteColor));
+
+        Assert.True(store.Write(SettingKeys.AppearanceNewNoteColor, "note5"));
+        Assert.Equal("note5", _context.LoadedStore().Read(SettingKeys.AppearanceNewNoteColor));
+
+        Assert.False(store.Write(SettingKeys.AppearanceNewNoteColor, "Pink"));
+    }
+
+    [Fact]
     public void A_bool_round_trips()
     {
         var store = _context.LoadedStore();

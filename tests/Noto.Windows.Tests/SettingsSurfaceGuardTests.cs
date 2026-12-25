@@ -812,8 +812,8 @@ public sealed class SettingsSurfaceGuardTests
             (string)styles[style].Elements().Single(s => (string?)s.Attribute("Property") == property).Attribute("Value")!;
         XElement scroll = Named(PageXaml, "SettingsScroll");
 
-        // The gutter that kept every card 16 short of the bar is gone: the cards reach almost to it, a small inset left.
-        Assert.Equal("{StaticResource SettingsScrollInset}", (string?)scroll.Attribute("Padding"));
+        Assert.Equal("{StaticResource ScrollInset}", (string?)scroll.Attribute("Padding"));
+        Assert.Equal("{StaticResource ScrollBleed}", (string?)scroll.Attribute("Margin"));
         Assert.DoesNotContain("ScrollBarGutter", File.ReadAllText(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")), StringComparison.Ordinal);
         Assert.Equal("{StaticResource SettingChoiceMinWidth}", Setter("SettingComboBoxStyle", "MinWidth"));
 
@@ -872,9 +872,9 @@ public sealed class SettingsSurfaceGuardTests
         Assert.DoesNotContain("Storyboard", views, StringComparison.Ordinal);
 
         // Motion (Slice 1.3) runs on the compositor in one place, never through storyboards or anywhere else; the floating
-        // drawer's shadow (D10) is the one other composition visual, in its own file.
+        // drawer's shadow (D10) and the scroll bars' fade with the window's activation (#335) are the others, each in its own file.
         var composing = Directory.EnumerateFiles(Windows, "*.cs").Where(f => Code(f).Contains("ElementCompositionPreview", StringComparison.Ordinal)).Select(Path.GetFileName).Order().ToList();
-        Assert.Equal(["ContentMotion.cs", "DrawerShadow.cs"], composing);
+        Assert.Equal(["ContentMotion.cs", "DrawerShadow.cs", "ScrollBars.cs"], composing);
     }
 
     [Fact]

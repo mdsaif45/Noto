@@ -339,6 +339,49 @@ public sealed class NoteStackSessionTests : IDisposable
     }
 
     [Fact]
+    public void Random_gives_each_new_note_a_palette_colour_and_never_the_one_before_it()
+    {
+        // #341 (J24): Random is resolved at creation against the folder's newest note, so two in a row differ.
+        var dispatcher = new CommandDispatcher(
+            new CommandRegistry()
+                .Register<UpdateNoteContent, CommandResult>(new UpdateNoteContentHandler(_notes, _clock).Handle)
+                .Register<CreateNote, CommandResult<NoteId>>(new CreateNoteHandler(_notes, _clock).Handle),
+            _events);
+        int draw = 0;
+        var stack = new NoteStackSession(new ListNotesInFolderQuery(_notes), dispatcher, () => draw++);
+        stack.Open(_other);
+        _ = stack.Read();
+
+        var keys = new List<string?>();
+
+        for (int i = 0; i < 12; i++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            CommandResult<NoteId> created = stack.Create(NewNotePlacement.Bottom, null, colorSetting: NewNoteColour.Random);
+            keys.Add(stack.Notes.Single(n => n.Id == created.Value).ColorKey);
+        }
+
+        Assert.All(keys, key => Assert.Contains(key, NoteColor.Keys));
+        Assert.True(keys.Distinct().Count() >= 3);
+        Assert.All(keys.Zip(keys.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+    }
+
+    [Fact]
+    public void None_and_a_named_colour_ignore_the_random_source_and_the_previous_note()
+    {
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        CommandResult<NoteId> named = _stack.Create(NewNotePlacement.Bottom, null, colorSetting: "note3");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        CommandResult<NoteId> again = _stack.Create(NewNotePlacement.Bottom, null, colorSetting: "note3");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        CommandResult<NoteId> none = _stack.Create(NewNotePlacement.Bottom, null, colorSetting: NewNoteColour.None);
+
+        Assert.Equal("note3", _stack.Notes.Single(n => n.Id == named.Value).ColorKey);
+        Assert.Equal("note3", _stack.Notes.Single(n => n.Id == again.Value).ColorKey);
+        Assert.Null(_stack.Notes.Single(n => n.Id == none.Value).ColorKey);
+    }
+
+    [Fact]
     public void A_links_note_is_created_holding_its_text_at_the_placement()
     {
         // #192: noto://new?text=… through the same path as Ctrl+N.

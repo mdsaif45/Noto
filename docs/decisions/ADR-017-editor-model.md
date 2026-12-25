@@ -348,6 +348,19 @@ A note is read as **Markdown** (the default, everything above), **Code** or **Pl
 | Chosen from the card's menu (Mode › Markdown, Code, Plain text, the current one checked); Settings › General › *New notes are* (`notes.new-mode`) sets the mode Ctrl+N and the new-note shortcuts create in | D28's global default; a note's own mode never changes with it |
 | Export writes each note's mode in `noto-export.json` as an optional field, without a new index version; backups carry it in the database | An older index reads as Markdown, and an older Noto still reads a newer index whole |
 
+## Amendment: the editor's surface is the card's colour (2026-12-02, #331)
+
+§4 hides markup by drawing it in the editor's own surface colour (`EditorPalette.Surface`, read from the editor's `Background`). That colour used to be the plain card fill (`SurfaceCardBrush`, and `SurfaceInputBrush` in the control's own hover and focus states), so a coloured card being edited showed a card-coloured box inside its tint. A coloured card is its colour read and edited alike.
+
+| Decision | Why |
+|---|---|
+| The surface is one pure value, `NoteSurface.Of(style, card, tint, fill)` in Core: Background lays the note colour's tint over the card's fill, Bar is the card's fill, Fill lays the note colour's fill over it; blended per channel as the compositor blends the card's overlay, rounded to the nearest step | The card's layers, the editor's background and the hidden-markup colour cannot disagree, and the rule is unit tested without a window |
+| One `SolidColorBrush` (`NoteEditorHost.Surface`) is the editor's `Background` **and** its `TextControlBackground`, `…PointerOver` and `…Focused` resources, so no state of the control paints another fill over the card's colour. Its colour is set when an editor is attached to a card, when the card's colour or the colour style changes, and at the start of every `RestyleAll` (a theme switch, a font or spacing change) | `RestyleAll` already runs wherever the palette may have changed, so the hidden-markup colour is always the colour drawn behind it |
+| The host reads the card colour, tint and fill from collapsed probe elements bound by `ThemeResource` to the theme's own brushes, never from literals | A probe follows the host's theme exactly as the editor's other brushes do, high contrast included (its tint and fill are fully transparent by opacity, so the surface is the user's Window colour, as before) |
+| The editing card keeps its selected state's fill (the card's own in Light and Dark), so its surface is computed from `SurfaceCardColor`; high contrast's Highlight selected fill is still covered by the editor's Window background, as before | Nothing about high contrast changes |
+
+The card template still draws its own layers (the tint or the fill over the card's fill), so hover, pressed and selected keep working; `NoteSurface` is what they add up to. A theme file's change to the card colour or a note tint reaches the editor through the same restyle, as long as the brushes it reads are the theme's own; an explicit notification when a theme is applied belongs with the theme loader (#282).
+
 ## Future reconsideration criteria
 
 Revisit if:

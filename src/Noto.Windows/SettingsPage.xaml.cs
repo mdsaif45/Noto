@@ -217,7 +217,7 @@ public sealed partial class SettingsPage : UserControl
             Select(ThemeSetting, preferences.Theme.ToString());
             Select(NewNoteModeSetting, preferences.NewNoteMode.ToString());
             Select(NoteColorStyleSetting, preferences.NoteColorStyle.ToString());
-            NewNoteColorSetting.SelectedItem = NewNoteColorSetting.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == preferences.NewNoteColor);
+            NewNoteColorSetting.SelectedItem = NewNoteColorSetting.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string ?? NewNoteColour.None) == preferences.NewNoteColor);
             ColorChipsSetting.IsOn = preferences.ColorChips;
             NoteFontSetting.SelectedItem = NoteFontSetting.Items.OfType<ComboBoxItem>().FirstOrDefault(i => FontOf(i) == preferences.NoteFont);
             Select(NoteSizeSetting, preferences.NoteSize.ToString(CultureInfo.InvariantCulture));
@@ -337,7 +337,7 @@ public sealed partial class SettingsPage : UserControl
     private void OnNoteColorStyleChanged(object sender, SelectionChangedEventArgs e) =>
         Write(p => NoteColorStyleSetting.SelectedItem is not null && p.SetNoteColorStyle(Selected<NoteColorStyle>(NoteColorStyleSetting)));
 
-    // None has no tag, so it writes no colour (#245).
+    // None's empty tag can come back from XAML as no tag at all, as Default's does below: either way it writes no colour (#245).
     private void OnNewNoteColorChanged(object sender, SelectionChangedEventArgs e) =>
         Write(p => NewNoteColorSetting.SelectedItem is ComboBoxItem item && p.SetNewNoteColor(item.Tag as string));
 
