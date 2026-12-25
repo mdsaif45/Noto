@@ -48,7 +48,7 @@ public static partial class ImageReference
         return Types.Contains(extension) ? extension : null;
     }
 
-    /// <summary>Every reference Noto made in <paramref name="content"/>: what keeps an image's file from the sweep.</summary>
+    /// <summary>The file names of the pictures <paramref name="content"/> shows, in order: what an export takes with it.</summary>
     public static IEnumerable<string> In(string content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -63,6 +63,17 @@ public static partial class ImageReference
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// The file names of every reference Noto made that is written anywhere in <paramref name="content"/>, shown as a
+    /// picture or not: what keeps a file from the sweep. Inside a code fence, or below one left open, a picture is only
+    /// text until the fence goes, and its file has to be there then.
+    /// </summary>
+    public static IEnumerable<string> WrittenIn(string content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        return Written().Matches(content).Select(m => m.Groups["name"].Value);
     }
 
     /// <summary>
@@ -171,4 +182,7 @@ public static partial class ImageReference
 
     [GeneratedRegex(@"^attachments/(?<name>[0-9A-HJKMNP-TV-Z]{26}\.(?:png|jpg|jpeg|gif|webp|bmp))$", RegexOptions.CultureInvariant)]
     private static partial Regex Pattern();
+
+    [GeneratedRegex(@"attachments/(?<name>[0-9A-HJKMNP-TV-Z]{26}\.(?:png|jpg|jpeg|gif|webp|bmp))", RegexOptions.CultureInvariant)]
+    private static partial Regex Written();
 }

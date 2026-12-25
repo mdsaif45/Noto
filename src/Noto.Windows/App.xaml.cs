@@ -1059,7 +1059,7 @@ public partial class App : Application
             database,
             images,
             OwnerWindow,
-            () => _main?.SaveBeforeHide(),
+            () => _main?.SaveBeforeHide() ?? true,
             Restart);
 
         // Theme files (#269, ADR-023 §6): Noto's own colours recorded before any theme, so Default can be set back.
@@ -2084,10 +2084,21 @@ public partial class App : Application
     /// start, ADR-020 §3). The one end of the application stays the window's Closed; the new process starts at the end
     /// of <see cref="ReleaseResources"/>, after the data root's claim is let go.
     /// </summary>
-    private void Restart()
+    /// <returns>
+    /// Whether Noto is ending. When the close was cancelled, because a note could not be saved, a later close is only a
+    /// close (#399).
+    /// </returns>
+    private bool Restart()
     {
         _restartAfterRelease = true;
         Quit();
+
+        if (!_closing)
+        {
+            _restartAfterRelease = false;
+        }
+
+        return _closing;
     }
 
     /// <summary>
