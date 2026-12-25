@@ -28,6 +28,8 @@
         the height it had with nothing stored (the look before the setting); the same for Paragraph spacing
     16  per theme: a #rrggbb code (F14, #155) shows a swatch of its colour, and UI Automation reads the card's text as
         written, with no object character for the swatch
+    24  per theme: the editor's right-click menu (#327, the framework's text menu) is drawn in that theme, sampled
+        with the same popup-fill helper as 14
     19  per theme: Settings' New note colour set to Blue (#245), Ctrl+N makes a blue note; Show colour chips off hides
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
@@ -202,6 +204,7 @@ function Region-Stats($Rect, [int] $Band = 0) {
       Inside a screen rectangle (or only its left $Band pixels): how many pixels are a saturated colour (the accent;
       Noto's own surfaces and text are grey), and the most common grey fill.
     #>
+    if ([double]::IsInfinity($Rect.X)) { return $null }   # not on screen: the check fails, the run goes on
     $c = Capture-Window; $bmp = $c.Bitmap
     try {
         $x0 = [Math]::Max(0, [int]$Rect.X - $c.Left); $y0 = [Math]::Max(0, [int]$Rect.Y - $c.Top)
@@ -258,8 +261,17 @@ function Popup-Fill([string] $ClassName, [switch] $Right) {
     <# The fill of the last open popup item of that class, read off the screen: a popup is not in the window's capture. #>
     $items = @($AE::RootElement.FindAll($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, $ClassName), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:noto.Pid))) | Where-Object { -not $_.Current.IsOffscreen })
     if (-not $items.Count) { return $null }
-    $r = $items[-1].Current.BoundingRectangle
-    Screen-Pixel ([int]$(if ($Right) { $r.Right - 6 } else { $r.Left + 4 })) ([int]($r.Top + $r.Height / 2))
+    # The most common of the items' own pixels: one item can be laid out but not drawn (a text menu's own overflow).
+    $pixels = @($items | ForEach-Object { $_.Current.BoundingRectangle } | Where-Object { -not [double]::IsInfinity($_.X) -and $_.Width -gt 0 } | ForEach-Object {
+            Screen-Pixel ([int]$(if ($Right) { $_.Right - 6 } else { $_.Left + 4 })) ([int]($_.Top + $_.Height / 2)) })
+    ($pixels | Group-Object { $_.ToArgb() } | Sort-Object Count -Descending | Select-Object -First 1).Group[0]
+}
+function Screen-Shot([string] $Name) {
+    <# The drawer and the 400 px left of it as the screen shows them, popups included. #>
+    $r = $AE::FromHandle($script:noto.Hwnd).Current.BoundingRectangle; $left = [Math]::Max(0, [int]$r.X - 400)
+    $b = New-Object System.Drawing.Bitmap ([int]($r.X + $r.Width) - $left), ([int]$r.Height)
+    try { $g = [System.Drawing.Graphics]::FromImage($b); try { $g.CopyFromScreen($left, [int]$r.Y, 0, 0, $b.Size) } finally { $g.Dispose() }; $b.Save((Join-Path $run.Root "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png) } finally { $b.Dispose() }
+    "$Name.png"
 }
 function Colour-Count($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24) {
     <# How many pixels inside a screen rectangle are within $Tolerance of a colour (a swatch, F14). #>
@@ -483,6 +495,14 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $share = Edge-Accent $edited
         Add-Result $run "$($base + 5)  ${theme}: the edited card takes the accent on its edge" ($share -ge 0.8) ("accent share of the top edge={0:P0}" -f $share)
         $shots += Shot "$t-editor"
+
+        # 24 - #327: the editor's own right-click menu (the framework's text menu, opened by Shift+F10 in the edited text)
+        # is drawn in the chosen theme, not the pinned-Dark window content's
+        Send-ToNoto @(0x10) 0x79 800
+        $editorMenuFill = Popup-Fill 'AppBarButton'
+        $shots += Screen-Shot "$t-editor-menu"
+        Send-ToNoto @() 0x1B 500
+        Add-Result $run "24 ${theme}: the editor's right-click menu is drawn in $theme" (In-Theme $theme $editorMenuFill) "fill=$(if ($editorMenuFill) { $editorMenuFill.Name } else { 'no menu' })"
         Send-ToNoto @() 0x1B 900
 
         # the image-rich note, scrolled into view
@@ -536,7 +556,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $base += 6
     }
 
-    Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 14) ($shots -join ' ')
+    Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 16) ($shots -join ' ')
 
     # 20 - #269: a theme file. Seeded the way the harness seeds settings: copied into this run's data root only.
     $themes = Join-Path $script:data 'themes'; Assert-UnderRun $run $themes

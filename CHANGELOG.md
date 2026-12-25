@@ -140,6 +140,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu
+  and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
 - A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer
   stay beside the editor, its name no longer says "Folded", and after Escape the card shows the whole note instead of
   its title only (#323).
