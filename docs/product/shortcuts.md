@@ -131,7 +131,7 @@ bar, named for assistive technology, and shown only on a note longer than 10 lin
 
 | Chord | Command | Row | Source |
 | ----- | ------- | --- | ------ |
-| `Esc` | Leave the editor | ADR-016 §5 | `OnPreviewKeyDown` |
+| `Esc` | Leave the editor. A click on the stack's empty space, the header or the bottom bar leaves it too (no key; ADR-016 §2, #325) | ADR-016 §5 | `OnPreviewKeyDown`, `OnWorkspacePointerPressed` |
 | `Ctrl+Alt+Up` / `Down`, `Alt+Shift+Up` / `Down` | Edit the previous or next card | G11, G12 | `OnPreviewKeyDown` |
 | `Alt+Up` / `Down` | Move the selected lines | G38, G39 | `OnPreviewKeyDown` |
 | `Ctrl+Z` | Undo | — | `Chord()` |
