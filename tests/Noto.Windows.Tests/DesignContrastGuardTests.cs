@@ -129,9 +129,11 @@ public sealed class DesignContrastGuardTests
         {
             foreach ((string name, string rest, string hover, string pressed) in ladders)
             {
-                double up = ThemeColor.Contrast(Wired(theme, hover), Wired(theme, rest));
-                double down = ThemeColor.Contrast(Wired(theme, pressed), Wired(theme, hover));
-                if (Wired(theme, hover) == Wired(theme, rest) || up < 1.08 || down < 1.08)
+                // A translucent step (the overlays of a button with no fill) is measured laid over what it rests on.
+                ThemeColor at = Wired(theme, rest), over = Wired(theme, hover).Over(at), press = Wired(theme, pressed).Over(at);
+                double up = ThemeColor.Contrast(over, at);
+                double down = ThemeColor.Contrast(press, over);
+                if (over == at || up < 1.08 || down < 1.08)
                 {
                     failures.Add($"{theme} {name}: rest to hover {up:F3}, hover to pressed {down:F3} (needs 1.08)");
                 }

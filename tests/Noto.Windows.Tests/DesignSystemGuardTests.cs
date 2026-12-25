@@ -993,11 +993,11 @@ public sealed class DesignSystemGuardTests
         }
 
         XElement hc = ThemeDictionary("HighContrast");
-        Assert.All(new[] { "InteractionOverlayHover", "InteractionOverlayPressed" }, role =>
+        foreach (string role in new[] { "InteractionOverlayHover", "InteractionOverlayPressed" })
         {
             Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Color"));
             Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Brush"));
-        });
+        }
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }
 
