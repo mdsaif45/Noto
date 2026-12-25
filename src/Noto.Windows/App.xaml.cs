@@ -1142,7 +1142,7 @@ public partial class App : Application
 
         // Its line height and paragraph spacing (#234), from the first frame too.
         NoteSpacing.Apply(preferences.LineHeight, preferences.ParagraphSpacing);
-        NoteEditorHost.ShowsFormatToolbar = preferences.FormatToolbar;
+        NoteEditorHost.FormatToolbarPlacement = preferences.FormatToolbar;
 
         // File shortcuts and what a file dropped into a note becomes (#196).
         main.ApplyFileLinks(preferences.FileLinks);
@@ -1746,9 +1746,9 @@ public partial class App : Application
         {
             _themes.Apply(preferences.ThemeFile, _main.Drawer);
         }
-        else if (key == SettingKeys.EditorFormatToolbar)
+        else if (key == SettingKeys.EditorFormatToolbarPlacement)
         {
-            NoteEditorHost.ShowsFormatToolbar = preferences.FormatToolbar;
+            NoteEditorHost.FormatToolbarPlacement = preferences.FormatToolbar;
         }
         else if (key == SettingKeys.EditorFileLinks && _main is not null)
         {
