@@ -12,6 +12,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
+  view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
 - The drawer looks different. Not docked, it floats as a rounded card with a little room around it, a thin light rim
   and a soft shadow; docked, it sits flush against the screen edge with square corners, no border and no shadow, and
   switching Dock changes the look at once. New is now the first icon in the header (a new folder on the folder list, a
