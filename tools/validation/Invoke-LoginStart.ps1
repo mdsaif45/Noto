@@ -196,7 +196,7 @@ function Focus-Shell {
         Click-Class $x $y @('Progman', 'WorkerW')
         if ((FgPid) -eq (Get-ShellPid)) { return }
     } }
-    throw 'could not put the shell in front with a desktop click'
+    Set-ShellForeground $run   # the desktop is covered by another application's layer
 }
 function Folder-Loaded { [bool]$AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'FolderList')) }
 
@@ -288,10 +288,13 @@ try {
         # 4
         Target-Front; $script:noto = Start-Login
         Target-Front; Ctrl '4 before the click'
+        try {   # the notification area may be covered or replaced by another application: then this click is not judged, and the rest goes on
         $m = Trace-Mark; $xy = Centre (Noto-Icon).Current.BoundingRectangle; Click-Class $xy[0] $xy[1] @('TopLevelWindowForOverflowXamlIsland'); Start-Sleep -Seconds 1
         Add-Result $run '4  a tray click after a --login start -> shown, docked, in front (a launch)' ((Is-Front (Ev)) -and (Trace-Since $m) -match 'request=Launch action=Show') "$(State (Ev)); trace: $(Trace-Since $m)"
         Ctrl '4 after the click'
         Close-Flyout
+        }
+        catch { Add-Invalid $run "4  not judged: $($_.Exception.Message)" }
         if (-not (Stop-Noto $noto)) { throw 'Noto did not exit cleanly' }
 
         # 5

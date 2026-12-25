@@ -92,6 +92,9 @@ features    DropImport                20  -
 features    Visual                    20  -
 features    AutoBackup                15  -
 features    Portability               30  -
+features    Dock                      15  -
+features    TrayMessages              15  -
+features    BugRepro                  20  -
 sweep       ShellDrops                20  -
 sweep       CrashLoop                 15  -
 sweep       LoginStart                20  -
