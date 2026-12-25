@@ -138,6 +138,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer
+  stay beside the editor, its name no longer says "Folded", and after Escape the card shows the whole note instead of
+  its title only (#323).
 - A picture below or inside a code block (three backticks) is no longer deleted a week later. Noto took it for a picture no
   note uses (#398).
 - An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
