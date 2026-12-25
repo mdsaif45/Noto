@@ -110,7 +110,7 @@ public sealed class ScrollBarWiringGuardTests
     public void Every_page_viewer_bleeds_into_the_right_margin_and_every_pages_side_margins_are_equal()
     {
         // #335: the bar is drawn in the page's right margin, never over a card, a row or a Settings control. Each page's root
-        // pads by PagePadding (the same left and right); each viewer under it reaches into the right margin (ScrollBleed) and
+        // pads by PanePadding (the same left and right); each viewer under it reaches into the right margin (ScrollBleed) and
         // pads its content back (ScrollInset). The editor host's own scroller is not a page viewer.
         string[] pages = ["MainWindow.xaml", "SearchPage.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
         var viewers = new List<string>();
@@ -126,9 +126,9 @@ public sealed class ScrollBarWiringGuardTests
                 Assert.True((string?)viewer.Attribute("Margin") == "{StaticResource ScrollBleed}", $"{name}: Margin is not ScrollBleed");
                 Assert.True((string?)viewer.Attribute("Padding") == "{StaticResource ScrollInset}", $"{name}: Padding is not ScrollInset");
 
-                // The nearest ancestor that pads is the page's root: it pads by PagePadding, the same left and right.
+                // The nearest ancestor that pads is the page's root: it pads by PanePadding, the same left and right.
                 XElement root = viewer.Ancestors().First(a => a.Attribute("Padding") is not null);
-                Assert.True((string?)root.Attribute("Padding") == "{StaticResource PagePadding}", $"{name}: its page root pads by {(string?)root.Attribute("Padding")}, not PagePadding");
+                Assert.True((string?)root.Attribute("Padding") == "{StaticResource PanePadding}", $"{name}: its page root pads by {(string?)root.Attribute("Padding")}, not PanePadding");
             }
         }
 
@@ -143,6 +143,9 @@ public sealed class ScrollBarWiringGuardTests
         string window = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
         Assert.Equal(1, Regex.Count(window, @"ScrollBars\.SetWindowActive\("));
         Assert.Matches(@"Activated \+= \(_, e\) =>\s*\{[^}]*?ScrollBars\.SetWindowActive\(e\.WindowActivationState != WindowActivationState\.Deactivated\);", window);
+
+        // The Settings window is one of Noto's: its own activation shows the bars, or they would be hidden while it is used.
+        Assert.Contains("ScrollBars.SetWindowActive(active);", File.ReadAllText(Path.Join(Windows, "SettingsWindow.xaml.cs")), StringComparison.Ordinal);
 
         // The behaviour: idempotent, every styled bar tracked weakly and faded by a composition animation on its visual's
         // opacity for the length of the design system's fade token, a bar found later takes the current state, and high

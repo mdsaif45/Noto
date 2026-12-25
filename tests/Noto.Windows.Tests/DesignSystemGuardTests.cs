@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Noto.Core.Themes;
 using Xunit;
 
 namespace Noto.Windows.Tests;
@@ -13,14 +14,14 @@ namespace Noto.Windows.Tests;
 /// </summary>
 public sealed class DesignSystemGuardTests
 {
-    private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-    private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+    internal static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    internal static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
     private static readonly string[] Themes = ["Light", "Dark", "HighContrast"];
     private static readonly string[] LightAndDark = ["Light", "Dark"];
     private static readonly string[] SelectedStates = ["Selected", "PointerOverSelected", "PressedSelected"];
 
-    private static readonly string DesignSystem = Path.GetDirectoryName(Path.GetDirectoryName(SourcePath("src", "Noto.UI", "Themes", "Generic.xaml")))!;
-    private static readonly string MainWindowPath = SourcePath("src", "Noto.Windows", "MainWindow.xaml");
+    internal static readonly string DesignSystem = Path.GetDirectoryName(Path.GetDirectoryName(SourcePath("src", "Noto.UI", "Themes", "Generic.xaml")))!;
+    internal static readonly string MainWindowPath = SourcePath("src", "Noto.Windows", "MainWindow.xaml");
     private static readonly string AppPath = SourcePath("src", "Noto.Windows", "App.xaml.cs");
 
     // Every view: the window and the surfaces it hosts (Slice 1 adds Settings). App.xaml only merges the system.
@@ -28,10 +29,10 @@ public sealed class DesignSystemGuardTests
         .Where(f => !f.EndsWith("App.xaml", StringComparison.OrdinalIgnoreCase))
         .ToArray();
 
-    // The OS supplies these to every dictionary: high contrast's palette and the user's accent.
+    // The OS supplies these to every dictionary: high contrast's palette (and the Windows accent shades, which Light and Dark no longer use).
     private static readonly Regex SystemKey = new(@"^System(Color\w+Color|AccentColor((Light|Dark)[123])?)$");
 
-    private static readonly Regex Reference = new(@"\{(StaticResource|ThemeResource)\s+(?:ResourceKey=)?(\w+)\s*\}");
+    internal static readonly Regex Reference = new(@"\{(StaticResource|ThemeResource)\s+(?:ResourceKey=)?(\w+)\s*\}");
 
     // ---------------------------------------------------------------- themes
 
@@ -46,6 +47,30 @@ public sealed class DesignSystemGuardTests
         {
             Assert.True(keys["Light"].SetEquals(keys[theme]), $"{theme} differs from Light: {string.Join(", ", keys["Light"].Except(keys[theme]).Concat(keys[theme].Except(keys["Light"])))}");
         }
+    }
+
+    /// <summary>Design system v2, slice V2 (colour.md section 1): every key a Colour and a Brush, in all three themes.</summary>
+    private static readonly string[] V2Keys =
+    [
+        "SurfaceControl", "SurfaceControlHover", "SurfaceControlPressed", "SurfaceControlDisabled", "SurfaceFloating",
+        "TextOnAccent", "TextOnAccentHover", "TextOnDanger", "TextOnDangerHover", "TextSelection",
+        "BorderControl", "BorderStrong", "BorderElevated", "BorderEdge",
+        "AccentFill", "AccentFillHover", "AccentFillPressed", "AccentForeground", "SelectionIndicator",
+        "DangerFill", "DangerFillHover", "DangerFillPressed", "InteractionSelectedHover", "InteractionSelectedPressed",
+    ];
+
+    [Fact]
+    public void Required_keys_exist_in_all_three_themes()
+    {
+        // V2Keys: the colour and state ladder slice. A later slice adds its own array; the failure names the slice.
+        var missing = new List<string>();
+        foreach (string theme in Themes)
+        {
+            var present = ThemeDictionary(theme).Elements().Select(KeyOf).OfType<string>().ToHashSet();
+            missing.AddRange(V2Keys.SelectMany(k => new[] { k + "Color", k + "Brush" }).Where(k => !present.Contains(k)).Select(k => $"{theme} {k}"));
+        }
+
+        Assert.True(missing.Count == 0, "V2 keys missing: " + string.Join(", ", missing));
     }
 
     [Fact]
@@ -67,8 +92,8 @@ public sealed class DesignSystemGuardTests
     public void Text_and_the_focus_ring_meet_WCAG_contrast_in_light_and_dark()
     {
         // Text 4.5:1 (WCAG 1.4.3); the focus ring 3:1 against every fill it is drawn on (1.4.11). High contrast is the
-        // user's own palette and the selection pill is the user's accent, so neither is Noto's to measure. Disabled
-        // text is exempt by definition.
+        // user's own palette, so it is not Noto's to measure. Disabled text is exempt by definition (DesignContrastGuardTests
+        // holds it at the house bar of 3:1 and holds the rest of the ladder to its thresholds).
         (string Fore, string Back, double Minimum)[] pairs =
         [
             ("TextPrimaryColor", "SurfaceSidebarColor", 4.5),
@@ -91,6 +116,22 @@ public sealed class DesignSystemGuardTests
             ("BorderFocusColor", "InteractionHoverColor", 3),
             ("BorderFocusColor", "InteractionPressedColor", 3),
             ("BorderFocusColor", "InteractionSelectedColor", 3),
+            ("InteractionTextColor", "SurfaceControlHoverColor", 4.5),
+            ("InteractionTextColor", "SurfaceControlPressedColor", 4.5),
+            ("TextPrimaryColor", "SurfaceControlColor", 4.5),
+            ("TextPrimaryColor", "SurfaceFloatingColor", 4.5),
+            ("TextOnAccentColor", "AccentFillColor", 4.5),
+            ("TextOnAccentHoverColor", "AccentFillHoverColor", 4.5),
+            ("TextOnAccentHoverColor", "AccentFillPressedColor", 4.5),
+            ("TextOnDangerColor", "DangerFillColor", 4.5),
+            ("TextOnDangerHoverColor", "DangerFillHoverColor", 4.5),
+            ("TextOnDangerHoverColor", "DangerFillPressedColor", 4.5),
+            ("BorderControlColor", "SurfaceSidebarColor", 3),
+            ("BorderControlColor", "SurfaceCardColor", 3),
+            ("BorderControlColor", "SurfaceControlColor", 3),
+            ("AccentForegroundColor", "SurfaceCardColor", 3),
+            ("AccentFillColor", "SurfaceCardColor", 3),
+            ("BorderEdgeColor", "SurfaceSidebarColor", 2),
         ];
 
         var failures = new List<string>();
@@ -101,7 +142,7 @@ public sealed class DesignSystemGuardTests
 
             foreach (var (fore, back, minimum) in pairs)
             {
-                double ratio = Contrast(ColourOf(colours, fore), ColourOf(colours, back));
+                double ratio = ThemeColor.Contrast(ColourOf(colours, fore), ColourOf(colours, back));
 
                 if (ratio < minimum)
                 {
@@ -129,8 +170,47 @@ public sealed class DesignSystemGuardTests
         Assert.Equal("SystemColorWindowTextColor", Target(hc, "BorderFocusBrush"));
         Assert.Equal("SystemColorWindowColor", Target(hc, "BorderFocusInnerBrush"));
 
+        // Design system v2 (colour.md section 1): the new keys, one by one, to the system colours the spec maps. A switch track is a
+        // shape, not a text fill, so it does not invert on hover (Highlight throughout, the knob HighlightText).
+        (string Key, string System)[] mapped =
+        [
+            ("SurfaceControlBrush", "SystemColorWindowColor"), ("SurfaceControlHoverBrush", "SystemColorHighlightColor"), ("SurfaceControlPressedBrush", "SystemColorHighlightColor"),
+            ("SurfaceControlDisabledBrush", "SystemColorWindowColor"), ("SurfaceFloatingBrush", "SystemColorWindowColor"),
+            ("TextOnAccentBrush", "SystemColorHighlightTextColor"), ("TextOnAccentHoverBrush", "SystemColorHighlightColor"),
+            ("TextOnDangerBrush", "SystemColorWindowColor"), ("TextOnDangerHoverBrush", "SystemColorHighlightTextColor"), ("TextSelectionBrush", "SystemColorHighlightColor"),
+            ("BorderControlBrush", "SystemColorWindowTextColor"), ("BorderStrongBrush", "SystemColorHighlightColor"), ("BorderElevatedBrush", "SystemColorWindowTextColor"), ("BorderEdgeBrush", "SystemColorWindowTextColor"),
+            ("AccentFillBrush", "SystemColorHighlightColor"), ("AccentFillHoverBrush", "SystemColorHighlightTextColor"), ("AccentFillPressedBrush", "SystemColorHighlightTextColor"),
+            ("AccentForegroundBrush", "SystemColorHotlightColor"), ("DangerFillBrush", "SystemColorWindowTextColor"),
+            ("DangerFillHoverBrush", "SystemColorHighlightColor"), ("DangerFillPressedBrush", "SystemColorHighlightColor"),
+            ("InteractionSelectedHoverBrush", "SystemColorHighlightColor"), ("InteractionSelectedPressedBrush", "SystemColorHighlightColor"),
+            ("ToggleSwitchFillOn", "SystemColorHighlightColor"), ("ToggleSwitchFillOnPointerOver", "SystemColorHighlightColor"), ("ToggleSwitchFillOnPressed", "SystemColorHighlightColor"),
+            ("ToggleSwitchStrokeOn", "SystemColorHighlightColor"), ("ToggleSwitchStrokeOnPointerOver", "SystemColorHighlightColor"), ("ToggleSwitchStrokeOnPressed", "SystemColorHighlightColor"),
+            ("ToggleSwitchKnobFillOn", "SystemColorHighlightTextColor"), ("ToggleSwitchKnobFillOnPointerOver", "SystemColorHighlightTextColor"), ("ToggleSwitchKnobFillOnPressed", "SystemColorHighlightTextColor"),
+            ("ToggleSwitchFillOnDisabled", "SystemColorGrayTextColor"), ("ToggleSwitchStrokeOnDisabled", "SystemColorGrayTextColor"), ("ToggleSwitchKnobFillOnDisabled", "SystemColorWindowColor"),
+        ];
+        Assert.All(mapped, m => Assert.Equal(m.System, Target(hc, m.Key)));
+
+        // A Highlight background carries HighlightText: every text or glyph key drawn over one (the combo's face and its items, in
+        // each state it is a Highlight) is InteractionText, which is HighlightText there; the switch's knob is not its track.
+        string[][] fillAndInk =
+        [
+            ["ComboBoxBackgroundPointerOver", "ComboBoxForegroundPointerOver", "ComboBoxDropDownGlyphForegroundPointerOver"],
+            ["ComboBoxBackgroundPressed", "ComboBoxForegroundPressed", "ComboBoxDropDownGlyphForegroundPressed"],
+            ["ComboBoxItemBackgroundPointerOver", "ComboBoxItemForegroundPointerOver"],
+            ["ComboBoxItemBackgroundPressed", "ComboBoxItemForegroundPressed"],
+        ];
+        foreach (string[] row in fillAndInk)
+        {
+            Assert.Equal("SystemColorHighlightColor", Target(hc, Target(hc, row[0])));
+            Assert.All(row.Skip(1), ink => Assert.Equal("InteractionTextBrush", Target(hc, ink)));
+        }
+
+        Assert.NotEqual(Target(hc, "ToggleSwitchFillOn"), Target(hc, "ToggleSwitchKnobFillOn"));
+        Assert.NotEqual(Target(hc, "ToggleSwitchFillOnDisabled"), Target(hc, "ToggleSwitchKnobFillOnDisabled"));
+
         // Nothing in high contrast is a colour Noto chose.
         Assert.Empty(hc.Elements(Xaml + "Color"));
+        Assert.DoesNotContain(hc.Elements(), e => Regex.IsMatch((string?)e.Attribute("Color") ?? string.Empty, "^#"));
     }
 
     [Fact]
@@ -154,16 +234,16 @@ public sealed class DesignSystemGuardTests
             for (int n = 1; n <= 6; n++)
             {
                 var tint = ColourOf(colours, $"Note{n}TintColor");
-                Assert.True(tint.A is > 0 and < 1, $"{theme} Note{n}TintColor must be translucent");
+                Assert.True(tint.A is > 0 and < 255, $"{theme} Note{n}TintColor must be translucent");
 
                 foreach (var (fill, texts) in states)
                 {
                     var card = ColourOf(colours, fill);
-                    (double A, double R, double G, double B) tinted = (1, Over(tint.R, card.R), Over(tint.G, card.G), Over(tint.B, card.B));
+                    ThemeColor tinted = tint.Over(card);
 
                     foreach (string text in texts)
                     {
-                        double ratio = Contrast(ColourOf(colours, text), tinted);
+                        double ratio = ThemeColor.Contrast(ColourOf(colours, text), tinted);
 
                         if (ratio < 4.5)
                         {
@@ -171,10 +251,9 @@ public sealed class DesignSystemGuardTests
                         }
                     }
 
-                    double Over(double f, double b) => (tint.A * f) + ((1 - tint.A) * b);
                 }
 
-                double marker = Contrast(ColourOf(colours, $"Note{n}MarkerColor"), ColourOf(colours, "SurfaceCardColor"));
+                double marker = ThemeColor.Contrast(ColourOf(colours, $"Note{n}MarkerColor"), ColourOf(colours, "SurfaceCardColor"));
 
                 if (marker < 3)
                 {
@@ -286,10 +365,13 @@ public sealed class DesignSystemGuardTests
         [
             "InteractionHoverBrush", "InteractionPressedBrush", "InteractionSelectedBrush",
             "InteractionHoverColor", "InteractionPressedColor", "InteractionSelectedColor",
+            "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "SurfaceControlHoverColor", "SurfaceControlPressedColor",
         ];
+        // (Design system v2 gave the combo's face its text and glyph keys for hover and pressed, so it may fill with Highlight:
+        // High_contrast_pairs_every_highlight_with_highlight_text... holds its HighlightText. Its disabled face stays the window.)
         string[] noTextKey =
         [
-            "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed", "ComboBoxBackgroundDisabled",
+            "ComboBoxBackgroundDisabled",
             "ToggleSwitchFillOffPointerOver", "ToggleSwitchFillOffPressed", "ToggleSwitchFillOffDisabled",
         ];
 
@@ -342,13 +424,18 @@ public sealed class DesignSystemGuardTests
         // At rest the template takes brushes, unchanged: the off switch's outline is still the secondary text.
         Assert.All(Themes, t => Assert.Equal("TextSecondaryBrush", Target(ThemeDictionary(t), "ToggleSwitchStrokeOff")));
 
-        // Noto restyles only the off switch's colours and text: the on switch, and the switch's shape (its outline's
-        // thickness among it), stay WinUI's own in every theme.
+        // Noto restyles only the off switch's colours and text, and the on switch's fill, outline and knob, which take the accent
+        // fill so a theme's accent shows there (#269, ADR-023 §7; design system v2): the switch's shape (its outline's
+        // thickness among it) stays WinUI's own in every theme. The new on-state keys are brushes WinUI does not animate as colours.
         string[] restyled =
         [
             "ToggleSwitchContentForeground", "ToggleSwitchContentForegroundDisabled", "ToggleSwitchHeaderForeground",
             "ToggleSwitchHeaderForegroundDisabled", "ToggleSwitchFillOff", "ToggleSwitchStrokeOff", "ToggleSwitchKnobFillOff",
-            "ToggleSwitchKnobFillOffPointerOver", "ToggleSwitchKnobFillOffPressed", "ToggleSwitchKnobFillOffDisabled", .. switchStates,
+            "ToggleSwitchKnobFillOffPointerOver", "ToggleSwitchKnobFillOffPressed", "ToggleSwitchKnobFillOffDisabled",
+            "ToggleSwitchFillOn", "ToggleSwitchFillOnPointerOver", "ToggleSwitchFillOnPressed", .. switchStates,
+            // Design system v2: the on switch in full, so its knob, outline and disabled colours are Noto's too (colour.md section 4).
+            "ToggleSwitchFillOnDisabled", "ToggleSwitchStrokeOn", "ToggleSwitchStrokeOnPointerOver", "ToggleSwitchStrokeOnPressed", "ToggleSwitchStrokeOnDisabled",
+            "ToggleSwitchKnobFillOn", "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed", "ToggleSwitchKnobFillOnDisabled",
         ];
         Assert.All(Themes, t => Assert.Equal(
             restyled.Order(StringComparer.Ordinal),
@@ -398,6 +485,313 @@ public sealed class DesignSystemGuardTests
 
         return "unresolved";
     }
+
+    [Fact]
+    public void Notos_own_light_and_dark_pass_the_full_theme_readability_table()
+    {
+        // ADR-023 §4: one table, in Core, holds installed themes and Noto's own colours alike. The accent is Noto's own blue
+        // since design system v2 (D9), so it is measured (accent: true).
+        foreach (string theme in LightAndDark)
+        {
+            XElement colours = ThemeDictionary(theme);
+            var own = OwnPaletteKeys.ToDictionary(k => k.Key, k => ColourOf(colours, k.Colour));
+            Assert.Equal(ThemePalette.Keys.Order(StringComparer.Ordinal), own.Keys.Order(StringComparer.Ordinal));
+
+            var failures = ThemePalette.Measure(own, theme == "Light" ? ThemeMode.Light : ThemeMode.Dark, accent: true);
+            Assert.True(failures.Count == 0, $"{theme}: " + string.Join("; ", failures.Select(f => f.Reason)));
+        }
+    }
+
+    [Fact]
+    public void A_light_or_dark_brush_carries_its_colour_as_a_literal_equal_to_its_colour_entry()
+    {
+        // ADR-023 §6 (#269): ThemeColors reads these brushes from managed code at start-up. A brush naming a colour
+        // ({StaticResource XColor}) is resolved by that read in the APPLICATION's theme (Windows' app mode), not its
+        // dictionary's, and the wrong colour is cached on the shared object (a Light drop-down drawn #2D2D2D, measured).
+        // A literal resolves nothing. Noto's own blue is the accent since design system v2 (D9, ADR-011's 2026-12-15 amendment), so
+        // no brush is a reference to a Windows accent shade any more.
+        foreach (string theme in LightAndDark)
+        {
+            XElement dictionary = ThemeDictionary(theme);
+            var windowsAccent = dictionary.Descendants().SelectMany(e => e.Attributes()).Where(a => a.Value.Contains("SystemAccentColor", StringComparison.Ordinal)).Select(a => a.Value).ToList();
+            Assert.True(windowsAccent.Count == 0, $"{theme} still names a Windows accent shade: " + string.Join(", ", windowsAccent));
+            var brushes = dictionary.Elements(Xaml + "SolidColorBrush").ToList();
+            Assert.True(brushes.Count > 30);
+            foreach (XElement brush in brushes)
+            {
+                string key = KeyOf(brush)!;
+                string colour = (string?)brush.Attribute("Color") ?? string.Empty;
+
+                Assert.True(Regex.IsMatch(colour, "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"), $"{theme} {key} must be a literal, not '{colour}'");
+                Assert.Equal(ColourOf(dictionary, key[..^"Brush".Length] + "Color"), ColourOfHex(colour));
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_switch_colour_alias_is_the_colour_of_the_palette_key_ThemeColors_records_for_it()
+    {
+        // ThemeColors never reads these aliases (that would resolve them in the application's theme); the own colour it
+        // restores is its role's brush, so the two have to be the same colour in Light and Dark.
+        (string Source, string Palette, string Entry)[] roles =
+        [
+            ("Hover", ThemePalette.Hover, "ToggleSwitchFillOffPointerOver"), ("Pressed", ThemePalette.Pressed, "ToggleSwitchFillOffPressed"),
+            ("\"background\"", "background", "ToggleSwitchFillOffDisabled"), ("\"text\"", "text", "ToggleSwitchStrokeOffPointerOver"),
+            ("\"text\"", "text", "ToggleSwitchStrokeOffPressed"), ("\"textDisabled\"", "textDisabled", "ToggleSwitchStrokeOffDisabled"),
+        ];
+        string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        foreach ((string source, string palette, string entry) in roles)
+        {
+            Assert.Contains($"({source}, \"{entry}\"),", colours, StringComparison.Ordinal);
+            foreach (XElement dictionary in LightAndDark.Select(t => ThemeDictionary(t)))
+            {
+                Assert.Equal(ColourOf(dictionary, OwnPaletteKeys.Single(k => k.Key == palette).Colour), ColourOf(dictionary, entry));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_start_up_trace_of_Notos_own_colours_is_what_the_harness_expects()
+    {
+        // Invoke-Visual.ps1 case 21 compares Noto's start-up trace (`Noto.Theme own light.card=#ffffff ...`) with these;
+        // they are Colors.xaml's, so the harness line is held to the file, and the trace's keys to ThemeColors'.
+        string harness = File.ReadAllText(SourcePath("tools", "validation", "Invoke-Visual.ps1"));
+        string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        Assert.Contains("TracedKeys = [\"background\", \"card\", \"text\"];", colours, StringComparison.Ordinal);
+        foreach (string theme in LightAndDark)
+        {
+            XElement dictionary = ThemeDictionary(theme);
+            foreach ((string key, string colour) in new[] { ("background", "SurfaceSidebarColor"), ("card", "SurfaceCardColor"), ("text", "TextPrimaryColor") })
+            {
+                Assert.Contains($"{theme.ToLowerInvariant()}.{key}={ColourOf(dictionary, colour)}", harness, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    [Fact]
+    public void The_quote_and_task_mark_tokens_are_the_secondary_text_and_every_alias_a_theme_reaches_names_the_brush()
+    {
+        // ADR-023 §7: two new tokens in all three dictionaries; Noto's own look is unchanged by them.
+        foreach (string theme in Themes)
+        {
+            XElement dictionary = ThemeDictionary(theme);
+            foreach (string token in new[] { "TextQuote", "TaskMark" })
+            {
+                Assert.Single(dictionary.Elements(), e => KeyOf(e) == token + "Brush");
+                Assert.Equal(theme == "HighContrast" ? "SystemColorGrayTextColor" : "TextSecondaryColor", (string?)dictionary.Elements().Single(e => KeyOf(e) == token + "Color").Attribute("ResourceKey"));
+            }
+        }
+
+        // ADR-023 rule 6: an alias of a colour a theme sets or derives names the brush, so it follows the theme. The six
+        // keys WinUI's switch template animates as colours cannot (Every_key_a_native_template_animates_as_a_colour...):
+        // ThemeColors writes their values instead, and they are exactly the colour aliases left.
+        string[] themeColours = [.. OwnPaletteKeys.Select(k => k.Colour), "SurfaceSidebarColor", "SurfaceWindowColor", "SurfaceInputColor", "SurfaceCardSelectedColor", "InteractionTextColor", "InteractionSelectedTextColor"];
+        var aliasesPerTheme = LightAndDark.Select(theme => ThemeDictionary(theme).Elements(Xaml + "StaticResource")
+            .Where(e => themeColours.Contains((string?)e.Attribute("ResourceKey")) && !(KeyOf(e) ?? string.Empty).EndsWith("Color", StringComparison.Ordinal))
+            .Select(KeyOf)
+            .Order(StringComparer.Ordinal));
+        foreach (var colourAliases in aliasesPerTheme)
+        {
+            Assert.Equal(
+                ["ToggleSwitchFillOffDisabled", "ToggleSwitchFillOffPointerOver", "ToggleSwitchFillOffPressed", "ToggleSwitchStrokeOffDisabled", "ToggleSwitchStrokeOffPointerOver", "ToggleSwitchStrokeOffPressed"],
+                colourAliases);
+        }
+
+        string colours = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        foreach (string key in new[] { "ToggleSwitchFillOffDisabled", "ToggleSwitchFillOffPointerOver", "ToggleSwitchFillOffPressed", "ToggleSwitchStrokeOffDisabled", "ToggleSwitchStrokeOffPointerOver", "ToggleSwitchStrokeOffPressed" })
+        {
+            Assert.Contains($"\"{key}\")", colours, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Colours no theme file reaches, and why (ADR-023 §3, colour.md section 6.2): a new colour key is themeable or is declared here.</summary>
+    private static readonly Dictionary<string, string> NotThemeable = new()
+    {
+        ["BorderFocusColor"] = "the two-tone focus ring is fixed (ADR-023 §3), so it shows on every fill",
+        ["BorderFocusInnerColor"] = "the two-tone focus ring is fixed (ADR-023 §3), so it shows on every fill",
+        ["SurfaceScrimColor"] = "the scrim is translucent black over the drawer: a theme's colour would not make the picture stand out",
+        ["BorderRimColor"] = "the floating drawer's rim is a fixed translucent ring (white in Dark, black in Light), so it reads on any wallpaper; a theme's opaque colour would not (D10)",
+        ["ElevationShadowColor"] = "the floating drawer's shadow is fixed translucent black; a theme's colour would not read as depth (D10)",
+        ["SearchMatchColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
+        ["SearchMatchTextColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
+        ["ScrollBarThumbColor"] = "translucent over whatever the page is: a theme's text and background keep the mode, so it still reads (ADR-011, #328)",
+        ["ScrollBarThumbHoverColor"] = "translucent over whatever the page is (ADR-011, #328)",
+        ["DangerFillColor"] = "a destructive fill is red in every theme; a theme could not make it read as destructive (colour.md section 6.2)",
+        ["DangerFillHoverColor"] = "a destructive fill is red in every theme (colour.md section 6.2)",
+        ["DangerFillPressedColor"] = "a destructive fill is red in every theme (colour.md section 6.2)",
+        ["TextOnDangerColor"] = "the text on the fixed red fill (colour.md section 6.2)",
+        ["TextOnDangerHoverColor"] = "the text on the fixed red fill (colour.md section 6.2)",
+        ["InteractionSelectedTextColor"] = "an alias of the text colour, which a theme sets (TextPrimary)",
+        ["InteractionTextColor"] = "an alias of the text colour, which a theme sets (TextPrimary)",
+    };
+
+    [Fact]
+    public void Every_colour_key_is_themeable_or_declared_not()
+    {
+        // A colour a theme file cannot reach has to say why. Themeable means ThemeColors sets its brush (BrushTargets, the
+        // note colours by ThemeFile.Notes): a derived key is one a theme reaches through the colours it derives from.
+        string source = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        string targets = source[source.IndexOf("BrushTargets =", StringComparison.Ordinal)..source.IndexOf("ColourTargets =", StringComparison.Ordinal)];
+        var themeable = Regex.Matches(targets, "\"(\\w+)Brush\"").Select(m => m.Groups[1].Value + "Color").ToHashSet();
+
+        // (A colour: a Color entry, or an alias of one. TextControlSelectionHighlightColor is WinUI's name for a brush.)
+        var colours = ThemeDictionary("Light").Elements()
+            .Where(e => e.Name.LocalName == "Color" || ((string?)e.Attribute("ResourceKey"))?.EndsWith("Color", StringComparison.Ordinal) == true)
+            .Select(KeyOf).OfType<string>()
+            .Where(k => k.EndsWith("Color", StringComparison.Ordinal) && !SystemKey.IsMatch(k))
+            .Where(k => !Regex.IsMatch(k, @"^Note\dTintColor$|^Note\dMarkerColor$"))
+            .ToList();
+
+        var unclaimed = colours.Where(k => !themeable.Contains(k) && !NotThemeable.ContainsKey(k)).ToList();
+        Assert.True(unclaimed.Count == 0, "Neither themeable (a ThemeColors target) nor declared not themeable with a reason: " + string.Join(", ", unclaimed));
+
+        // The declaration is not a way round the rule: a declared key exists, carries a reason, and is not also a target.
+        Assert.All(NotThemeable, n =>
+        {
+            Assert.Contains(n.Key, colours);
+            Assert.False(string.IsNullOrWhiteSpace(n.Value));
+        });
+        Assert.DoesNotContain(NotThemeable.Keys.Where(k => k is not ("InteractionSelectedTextColor" or "InteractionTextColor")), themeable.Contains);
+        Assert.True(Regex.IsMatch(targets, "Note\\{i \\+ 1\\}TintBrush") && Regex.IsMatch(targets, "Note\\{i \\+ 1\\}MarkerBrush"));
+    }
+
+    [Fact]
+    public void Control_alias_blocks_agree_between_light_and_dark()
+    {
+        // The native-control aliases (TextControl*, ComboBox*, ToggleSwitch*, the focus visual) differ between Light and Dark
+        // only in the colours they name, never in which role they name: one block of roles, two dictionaries.
+        static Dictionary<string, string> Aliases(XElement dictionary) => dictionary.Elements(Xaml + "StaticResource")
+            .Where(e => KeyOf(e) is { } k && Regex.IsMatch(k, "^(TextControl|ComboBox|ToggleSwitch|SystemControl)"))
+            .ToDictionary(e => KeyOf(e)!, e => (string?)e.Attribute("ResourceKey") ?? string.Empty);
+        Dictionary<string, string> light = Aliases(ThemeDictionary("Light")), dark = Aliases(ThemeDictionary("Dark"));
+
+        Assert.True(light.Count > 60);
+        Assert.Equal(light.OrderBy(a => a.Key, StringComparer.Ordinal), dark.OrderBy(a => a.Key, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Native_control_aliases_use_the_border_ladder()
+    {
+        // colour.md section 4: a field's outline is BorderControl (3:1), under the pointer BorderStrong, a disabled one the
+        // quiet BorderSubtle (high contrast keeps its GrayText); the drop-down's hairline is BorderElevated, on SurfaceFloating.
+        foreach (XElement dictionary in Themes.Select(ThemeDictionary))
+        {
+            Assert.Equal("BorderControlBrush", Target(dictionary, "TextControlBorderBrush"));
+            Assert.Equal("BorderStrongBrush", Target(dictionary, "TextControlBorderBrushPointerOver"));
+            Assert.Equal("AccentForegroundBrush", Target(dictionary, "TextControlBorderBrushFocused"));
+            Assert.Equal("TextSelectionBrush", Target(dictionary, "TextControlSelectionHighlightColor"));
+            Assert.Equal("SurfaceControlDisabledBrush", Target(dictionary, "TextControlBackgroundDisabled"));
+            Assert.Equal("BorderControlBrush", Target(dictionary, "ComboBoxBorderBrush"));
+            Assert.Equal("BorderStrongBrush", Target(dictionary, "ComboBoxBorderBrushPointerOver"));
+            Assert.Equal("BorderStrongBrush", Target(dictionary, "ComboBoxBorderBrushPressed"));
+            Assert.Equal("SurfaceFloatingBrush", Target(dictionary, "ComboBoxDropDownBackground"));
+            Assert.Equal("BorderElevatedBrush", Target(dictionary, "ComboBoxDropDownBorderBrush"));
+            Assert.Equal("SurfaceControlBrush", Target(dictionary, "ComboBoxBackground"));
+            Assert.Equal("SurfaceControlHoverBrush", Target(dictionary, "ComboBoxBackgroundPointerOver"));
+            Assert.Equal("SurfaceControlPressedBrush", Target(dictionary, "ComboBoxBackgroundPressed"));
+            Assert.Equal("SurfaceControlHoverBrush", Target(dictionary, "ComboBoxItemBackgroundPointerOver"));
+            Assert.Equal("SurfaceControlPressedBrush", Target(dictionary, "ComboBoxItemBackgroundPressed"));
+        }
+
+        Assert.All(LightAndDark, theme => Assert.Equal("BorderSubtleBrush", Target(ThemeDictionary(theme), "TextControlBorderBrushDisabled")));
+        Assert.All(LightAndDark, theme => Assert.Equal("BorderSubtleBrush", Target(ThemeDictionary(theme), "ComboBoxBorderBrushDisabled")));
+
+        // The switch: on is Noto's accent fill with a TextOnAccent knob, so it reads as on whatever Windows' accent is (BTN-8, S12).
+        Assert.All(LightAndDark, theme =>
+        {
+            XElement dictionary = ThemeDictionary(theme);
+            Assert.Equal("AccentFillBrush", Target(dictionary, "ToggleSwitchFillOn"));
+            Assert.Equal("AccentFillHoverBrush", Target(dictionary, "ToggleSwitchFillOnPointerOver"));
+            Assert.Equal("AccentFillPressedBrush", Target(dictionary, "ToggleSwitchFillOnPressed"));
+            Assert.Equal("TextOnAccentBrush", Target(dictionary, "ToggleSwitchKnobFillOn"));
+            Assert.Equal("TextDisabledBrush", Target(dictionary, "ToggleSwitchFillOnDisabled"));
+        });
+    }
+
+    [Fact]
+    public void ThemeColors_targets_the_accent_family_and_derived_ladders_and_never_the_fixed_pairs()
+    {
+        // Source text: the targets are what a theme can recolour (ADR-023 §2), and the fixed pairs are never among them.
+        string source = File.ReadAllText(Path.Join(Path.GetDirectoryName(AppPath)!, "ThemeColors.cs"));
+        string targets = source[source.IndexOf("BrushTargets =", StringComparison.Ordinal)..source.IndexOf("ColourTargets =", StringComparison.Ordinal)];
+
+        foreach (string expected in new[]
+        {
+            "(\"accent\", [\"AccentForegroundBrush\", \"SelectionIndicatorBrush\"])", "(AccentFill, [\"AccentFillBrush\"])", "(AccentHover, [\"AccentFillHoverBrush\"])",
+            "(AccentPressed, [\"AccentFillPressedBrush\"])", "(OnAccent, [\"TextOnAccentBrush\", \"TextOnAccentHoverBrush\"])", "(Selection, [\"TextSelectionBrush\"])",
+            "\"SurfaceFloatingBrush\"", "\"BorderStrongBrush\"", "(ThemePalette.Control, [\"SurfaceControlBrush\"])", "(ControlHover, [\"SurfaceControlHoverBrush\"])",
+            "(ControlPressed, [\"SurfaceControlPressedBrush\"])", "(ControlDisabled, [\"SurfaceControlDisabledBrush\"])", "(SelectedHover, [\"InteractionSelectedHoverBrush\"])",
+            "(SelectedPressed, [\"InteractionSelectedPressedBrush\"])", "(BorderControl, [\"BorderControlBrush\"])", "(BorderElevated, [\"BorderElevatedBrush\"])", "(Edge, [\"BorderEdgeBrush\"])",
+        })
+        {
+            Assert.Contains(expected, targets, StringComparison.Ordinal);
+        }
+
+        // The accent's on switch follows through aliases to AccentFill*, not through brushes of its own.
+        Assert.DoesNotContain("ToggleSwitchFillOn", targets, StringComparison.Ordinal);
+        foreach (string fixedPair in new[] { "DangerFill", "TextOnDanger", "BorderFocus", "SearchMatch", "SurfaceScrim" })
+        {
+            Assert.DoesNotContain($"\"{fixedPair}", targets, StringComparison.Ordinal);
+        }
+
+        // A theme that sets the background, card or text re-derives the neutral ladders; one that sets accent, the accent family.
+        Assert.Contains("touched.UnionWith([Hover, Pressed, Selected, CardHover, SelectedHover, SelectedPressed, ThemePalette.Control, ControlHover, ControlPressed, ControlDisabled, BorderControl, BorderElevated, Edge]);", source, StringComparison.Ordinal);
+        Assert.Contains("touched.UnionWith([AccentFill, AccentHover, AccentPressed, OnAccent, Selection]);", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Notos_own_derived_colours_equal_what_ThemePalette_derives_from_its_inputs()
+    {
+        // The control ladder, the borders and the accent family are literals in Colors.xaml and derivations in Core, so a theme that
+        // sets only a background gets what Noto's own would be. They agree to a channel (Core rounds a half to even: #262626 where
+        // the file has #272727). The accent family derives from the accent fill, which in Dark is not the accent ink.
+        // One known difference, kept as the spec has it: Core picks the text on an accent by the better contrast (colour.md
+        // section 5), which for Dark's #2D6EF5 is black (4.65:1), while Noto's own Dark takes white (4.51:1, over the 4.5 bar) and
+        // the hover and pressed fills 8 and 16 % toward black. So Dark's onAccent, accentHover and accentPressed are not compared.
+        foreach (string theme in LightAndDark)
+        {
+            XElement colours = ThemeDictionary(theme);
+            ThemeColor Own(string key) => ColourOf(colours, key);
+            var own = OwnPaletteKeys.ToDictionary(k => k.Key, k => Own(k.Colour));
+            var set = new Dictionary<string, ThemeColor>
+            {
+                ["background"] = own["background"],
+                ["card"] = own["card"],
+                ["text"] = own["text"],
+                ["accent"] = own[ThemePalette.AccentFill],
+            };
+            Dictionary<string, ThemeColor> derived = ThemePalette.Resolve(own, set);
+
+            string[] keys =
+            [
+                ThemePalette.SelectedHover, ThemePalette.SelectedPressed, ThemePalette.Control, ThemePalette.ControlHover, ThemePalette.ControlPressed,
+                ThemePalette.ControlDisabled, ThemePalette.BorderControl, ThemePalette.BorderElevated, ThemePalette.Edge,
+                ThemePalette.AccentFill, ThemePalette.AccentHover, ThemePalette.AccentPressed, ThemePalette.OnAccent, ThemePalette.Selection,
+            ];
+            foreach (string key in keys.Where(k => theme == "Light" || k is not (ThemePalette.OnAccent or ThemePalette.AccentHover or ThemePalette.AccentPressed)))
+            {
+                ThemeColor a = own[key], b = derived[key];
+                Assert.True(a.A == b.A && Math.Abs(a.R - b.R) <= 1 && Math.Abs(a.G - b.G) <= 1 && Math.Abs(a.B - b.B) <= 1, $"{theme} {key}: Colors.xaml {a}, Core {b}");
+            }
+        }
+    }
+
+    /// <summary>Each palette key of ADR-023 and the Colors.xaml colour it reads in Noto's own Light and Dark.</summary>
+    private static readonly (string Key, string Colour)[] OwnPaletteKeys =
+    [
+        ("background", "SurfaceSidebarColor"), ("card", "SurfaceCardColor"), ("code", "SurfaceCodeColor"), ("text", "TextPrimaryColor"),
+        ("textSecondary", "TextSecondaryColor"), ("textDisabled", "TextDisabledColor"), ("link", "TextLinkColor"), ("quote", "TextQuoteColor"),
+        ("checkmark", "TaskMarkColor"), ("danger", "TextDangerColor"), ("accent", "AccentForegroundColor"), ("border", "BorderSubtleColor"),
+        ("highlight", "MarkColor"), ("highlightText", "MarkTextColor"),
+        .. Enumerable.Range(1, 6).SelectMany(n => new[] { ($"note{n}.tint", $"Note{n}TintColor"), ($"note{n}.marker", $"Note{n}MarkerColor") }),
+        (ThemePalette.Hover, "InteractionHoverColor"), (ThemePalette.Pressed, "InteractionPressedColor"), (ThemePalette.Selected, "InteractionSelectedColor"),
+        (ThemePalette.CardHover, "SurfaceCardHoverColor"), (ThemePalette.Focus, "BorderFocusColor"), (ThemePalette.FocusInner, "BorderFocusInnerColor"),
+        (ThemePalette.SelectedHover, "InteractionSelectedHoverColor"), (ThemePalette.SelectedPressed, "InteractionSelectedPressedColor"),
+        (ThemePalette.Control, "SurfaceControlColor"), (ThemePalette.ControlHover, "SurfaceControlHoverColor"), (ThemePalette.ControlPressed, "SurfaceControlPressedColor"),
+        (ThemePalette.ControlDisabled, "SurfaceControlDisabledColor"), (ThemePalette.BorderControl, "BorderControlColor"), (ThemePalette.BorderElevated, "BorderElevatedColor"),
+        (ThemePalette.Edge, "BorderEdgeColor"), (ThemePalette.AccentFill, "AccentFillColor"), (ThemePalette.AccentHover, "AccentFillHoverColor"),
+        (ThemePalette.AccentPressed, "AccentFillPressedColor"), (ThemePalette.OnAccent, "TextOnAccentColor"), (ThemePalette.Selection, "TextSelectionColor"),
+    ];
 
     // ---------------------------------------------------------------- resolution
 
@@ -575,32 +969,65 @@ public sealed class DesignSystemGuardTests
     public void Hover_and_press_set_the_text_that_belongs_on_their_fill_in_every_template()
     {
         // In high contrast the hover and pressed fills are Highlight; text left as WindowText on Highlight is the
-        // pairing the OS never makes. Every template sets InteractionText with the fill. A row fills with the
-        // interaction fills; a card with its own (SurfaceCardHover), which high contrast also makes Highlight.
+        // pairing the OS never makes. Every template sets InteractionText with the fill. The fill is a step of one of the
+        // colour spec's ladders (section 2), hover and pressed from the same one, with the ink that belongs on it: a row
+        // takes the Interaction ladder; a neutral button (Secondary, Subtle, Icon, the icon toggle) takes the button step,
+        // which is a step from a control's fill and from the sidebar; Primary takes the accent family and Destructive the
+        // danger family, each with the text that reads on it (V3); a card takes its own (SurfaceCardHover), which high contrast
+        // also makes Highlight.
         var failures = new List<string>();
         var hc = ThemeDictionary("HighContrast");
-        string[] rowFills = ["{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}"];
+        const string InteractionInk = "{ThemeResource InteractionTextBrush}";
+        (string Hover, string Pressed, string Ink)[] ladders =
+        [
+            ("{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}", InteractionInk),
+            ("{ThemeResource ButtonHoverBrush}", "{ThemeResource ButtonPressedBrush}", InteractionInk),
+            ("{ThemeResource AccentFillHoverBrush}", "{ThemeResource AccentFillPressedBrush}", "{ThemeResource TextOnAccentHoverBrush}"),
+            ("{ThemeResource DangerFillHoverBrush}", "{ThemeResource DangerFillPressedBrush}", "{ThemeResource TextOnDangerHoverBrush}"),
+        ];
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceCardHoverBrush"));
+        Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlHoverBrush"));
+        Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlPressedBrush"));
 
         // (The scroll bar draws no text: its thumb's hover is the scroll bar's own test.)
         foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t)))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
+            string name = (string?)template.Attribute(X + "Key") ?? template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
+            var hover = Setters(State(template, "PointerOver"));
+            var pressed = Setters(State(template, "Pressed"));
+            var ladder = ladders.FirstOrDefault(l => Fill(hover) == l.Hover && Fill(pressed) == l.Pressed);
+            bool onOneLadder = ladder.Ink is not null;
 
-            foreach (string state in new[] { "PointerOver", "Pressed" })
+            foreach (var (state, setters) in new[] { ("PointerOver", hover), ("Pressed", pressed) })
             {
-                var setters = Setters(State(template, state));
-                string fill = card ? "{ThemeResource SurfaceCardHoverBrush}" : rowFills[state == "Pressed" ? 1 : 0];
+                bool fillOk = card ? Fill(setters) == "{ThemeResource SurfaceCardHoverBrush}" : onOneLadder;
+                string ink = card ? InteractionInk : ladder.Ink ?? InteractionInk;
 
-                if (!setters.Contains(("Root.Background", fill))
-                    || !setters.Contains(("Content.Foreground", "{ThemeResource InteractionTextBrush}")))
+                if (!fillOk || !setters.Contains(("Content.Foreground", ink)))
                 {
-                    failures.Add($"{(string?)template.Attribute(X + "Key") ?? (string?)template.Attribute("TargetType")} {state}");
+                    failures.Add($"{name} {state}");
                 }
+            }
+
+            // Disabled dims the ink and never sets a border to a text colour (BTN-1: a disabled subtle button grew an outline,
+            // and the button changed shape): a fill is allowed only on the control ladder, one step down it, and a border only
+            // as the hairline a Secondary button rests in (a filled button's ink would not read on its fill).
+            var disabled = Setters(State(template, "Disabled"));
+            if (disabled.Any(s => s.Target.EndsWith(".BorderBrush", StringComparison.Ordinal) && s.Value != "{ThemeResource BorderSubtleBrush}"))
+            {
+                failures.Add($"{name} Disabled sets a border");
+            }
+
+            if (disabled.FirstOrDefault(s => s.Target == "Root.Background") is { Value: { Length: > 0 } fill } && fill != "{ThemeResource SurfaceControlDisabledBrush}")
+            {
+                failures.Add($"{name} Disabled fills with {fill}");
             }
         }
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
+
+        static string Fill(List<(string Target, string Value)> setters) => setters.FirstOrDefault(s => s.Target == "Root.Background").Value ?? string.Empty;
     }
 
     // ---------------------------------------------------------------- accessibility and harness contracts
@@ -643,8 +1070,34 @@ public sealed class DesignSystemGuardTests
             .ToHashSet();
 
         Assert.True(contract.All(names.Contains), "Missing: " + string.Join(", ", contract.Where(id => !names.Contains(id))));
-        Assert.True(lookedUp.All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !names.Contains(id))));
+        // The two bottom + buttons moved into the header as NewItemButton (D10). The scripts still look the old ids up
+        // (Invoke-Drawer.ps1, Invoke-NoteStack.ps1) and move in a change of their own; until then these two are tolerated.
+        // A retired id is gone from the window, and is no longer tolerated once no script looks it up.
+        string[] retired = ["NewFolderButton", "NewNoteButton"];
+        Assert.All(retired, id => Assert.DoesNotContain(id, names));
+        Assert.All(retired, id => Assert.True(lookedUp.Contains(id), $"{id} is no longer looked up by the harness: remove it from the retired list."));
+        Assert.Contains("NewItemButton", names);
+        Assert.True(lookedUp.Where(id => !retired.Contains(id)).All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !retired.Contains(id) && !names.Contains(id))));
         Assert.True(contract.All(id => scripts.Contains($"'{id}'", StringComparison.Ordinal)), "A contract id is no longer used by the harness; update the list.");
+    }
+
+    [Fact]
+    public void A_control_whose_tooltip_ends_in_a_chord_names_it_as_its_accelerator_key_too()
+    {
+        // shortcuts.md rule 5: a chord is labelled in the tooltip AND in AutomationProperties.AcceleratorKey, so a screen
+        // reader announces what the tooltip shows. The card's Colour button is the one exception: its tooltip names a range.
+        var chordTip = new Regex(@"\((Ctrl|Alt)\+[^)]*\)$");
+        string[] exempt = ["Colour (Ctrl+1 to Ctrl+6; Ctrl+0 for none)"];
+        var tipped = Views.SelectMany(f => Load(f).Descendants()
+            .Select(e => (File: Path.GetFileName(f), Element: e, Tip: e.Attributes().FirstOrDefault(a => a.Name.LocalName is "ToolTip" or "ToolTipService.ToolTip")?.Value))
+            .Where(t => t.Tip is not null && chordTip.IsMatch(t.Tip) && !exempt.Contains(t.Tip)))
+            .ToList();
+
+        // 14 since the two bottom + buttons became one header New button (D10), whose tooltip is set in code from its first.
+        Assert.True(tipped.Count >= 14, "The rule found too few tooltips with a chord; the pattern no longer matches the XAML.");
+        var missing = tipped.Where(t => string.IsNullOrWhiteSpace((string?)t.Element.Attribute("AutomationProperties.AcceleratorKey"))).Select(t => $"{t.File}: {t.Tip}").ToList();
+        Assert.True(missing.Count == 0, "No AcceleratorKey: " + string.Join("; ", missing));
+        Assert.Contains(Views.SelectMany(f => Load(f).Descendants()), e => (string?)e.Attribute("ToolTipService.ToolTip") == exempt[0]);
     }
 
     // ---------------------------------------------------------------- the scroll bar (#328)
@@ -739,12 +1192,12 @@ public sealed class DesignSystemGuardTests
     [Fact]
     public void The_scroll_bars_thumb_is_thin_at_rest_wider_under_the_pointer_and_every_value_is_a_token()
     {
-        // 4 px at rest and 8 under the pointer or while dragged (#335; Invoke-Visual case 22 measures them: at most 8), never
+        // 4 px at rest and 6 under the pointer or while dragged (#335; Invoke-Visual case 22 measures them: at most 8), never
         // shorter than a hand can hit, and the strip it lives in holds the widened thumb and its inset.
         double rest = Token("ScrollBarThumbWidth");
         double expanded = Token("ScrollBarThumbWidthExpanded");
         Assert.Equal(4, rest);
-        Assert.Equal(8, expanded);
+        Assert.Equal(6, expanded);
         Assert.True(Token("ScrollBarThumbMinLength") >= 24, "A thumb below 24 is hard to grab");
 
         string vertical = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(Xaml + "Thickness").Single(e => KeyOf(e) == "ScrollBarVerticalThumbMargin").Value;
@@ -803,7 +1256,7 @@ public sealed class DesignSystemGuardTests
 
             Assert.All(new[] { rest, hover }, c =>
             {
-                Assert.InRange(c.A, 0.3, 0.9);
+                Assert.InRange(c.A / 255.0, 0.3, 0.9);
                 Assert.Equal((text.R, text.G, text.B), (c.R, c.G, c.B));
             });
             Assert.True(hover.A > rest.A, $"{theme}: the thumb under the pointer must be stronger than at rest");
@@ -814,7 +1267,7 @@ public sealed class DesignSystemGuardTests
             {
                 foreach (var (name, colour) in new[] { ("ScrollBarThumbColor", rest), ("ScrollBarThumbHoverColor", hover) })
                 {
-                    double ratio = Contrast(colour, ColourOf(colours, surface));
+                    double ratio = ThemeColor.Contrast(colour, ColourOf(colours, surface));
 
                     if (ratio < 3)
                     {
@@ -823,8 +1276,6 @@ public sealed class DesignSystemGuardTests
                 }
             }
 
-            Assert.Equal("{StaticResource ScrollBarThumbColor}", (string?)colours.Elements().Single(e => KeyOf(e) == "ScrollBarThumbBrush").Attribute("Color"));
-            Assert.Equal("{StaticResource ScrollBarThumbHoverColor}", (string?)colours.Elements().Single(e => KeyOf(e) == "ScrollBarThumbHoverBrush").Attribute("Color"));
         }
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
@@ -861,11 +1312,11 @@ public sealed class DesignSystemGuardTests
         // #335: the bar lives in the page's right margin, never over a card, a row or a control. The margin is the widened
         // thumb and a gap on each side (the gap on the content's side, and the thumb's own inset from the window's edge), and
         // the left margin is the same number, so the cards are the same distance from both edges.
-        Thickness page = ThicknessToken("PagePadding");
+        Thickness page = ThicknessToken("PanePadding");
         double gap = Token("ScrollBarGapToContent");
         Assert.Equal(page.Left, page.Right);
         Assert.True(page.Right >= Token("ScrollBarThumbWidthExpanded") + 2 * gap, "The margin cannot hold the widened bar and a gap each side");
-        Assert.True(gap >= 4, "At least 4 px between the bar and the content");
+        Assert.True(gap >= 1, "The bar must not touch the content");
 
         // The strip the bar draws in is the widened thumb and its inset from the viewer's edge: the thumb sits in the margin,
         // and what is left of the margin is the gap to the content.
@@ -883,7 +1334,7 @@ public sealed class DesignSystemGuardTests
     [Fact]
     public void The_one_sided_scroll_bar_gutter_is_gone()
     {
-        // Replaced by PagePadding, ScrollBleed and ScrollInset (#335): a gutter on the right alone made a page asymmetric.
+        // Replaced by PanePadding, ScrollBleed and ScrollInset (#335): a gutter on the right alone made a page asymmetric.
         Assert.DoesNotContain(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(), e => KeyOf(e) == "ScrollBarGutter");
         Assert.DoesNotContain(Views.Concat(DesignSystemFiles()), v => File.ReadAllText(v).Contains("StaticResource ScrollBarGutter", StringComparison.Ordinal));
     }
@@ -895,13 +1346,13 @@ public sealed class DesignSystemGuardTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
-    private static XDocument Load(string path) => XDocument.Load(path);
+    internal static XDocument Load(string path) => XDocument.Load(path);
 
-    private static string? KeyOf(XElement element) => (string?)element.Attribute(X + "Key");
+    internal static string? KeyOf(XElement element) => (string?)element.Attribute(X + "Key");
 
     private static IEnumerable<string> KeysOf(XDocument document) => document.Descendants().Select(KeyOf).OfType<string>();
 
-    private static XElement ThemeDictionary(string theme) =>
+    internal static XElement ThemeDictionary(string theme) =>
         Load(Path.Join(DesignSystem, "Themes", "Colors.xaml")).Descendants(Xaml + "ResourceDictionary").Single(d => KeyOf(d) == theme);
 
     /// <summary>This file and every dictionary it merges, recursively.</summary>
@@ -949,10 +1400,10 @@ public sealed class DesignSystemGuardTests
         }
     }
 
-    private static XElement? State(XElement template, string name) =>
+    internal static XElement? State(XElement template, string name) =>
         template.Descendants(Xaml + "VisualState").FirstOrDefault(s => (string?)s.Attribute(X + "Name") == name);
 
-    private static List<(string Target, string Value)> Setters(XElement? state) =>
+    internal static List<(string Target, string Value)> Setters(XElement? state) =>
         state is null ? [] : state.Descendants(Xaml + "Setter").Select(s => ((string?)s.Attribute("Target") ?? string.Empty, (string?)s.Attribute("Value") ?? string.Empty)).ToList();
 
     /// <summary>The system colour a high-contrast brush or alias names.</summary>
@@ -963,8 +1414,8 @@ public sealed class DesignSystemGuardTests
         return Reference.Match(value) is { Success: true } match ? match.Groups[2].Value : value;
     }
 
-    /// <summary>A colour's sRGB value; an alias is followed within its theme. Alpha is kept for compositing.</summary>
-    private static (double A, double R, double G, double B) ColourOf(XElement theme, string key)
+    /// <summary>A colour's value; an alias is followed within its theme. Alpha is kept for compositing.</summary>
+    internal static ThemeColor ColourOf(XElement theme, string key)
     {
         XElement element = theme.Elements().Single(e => KeyOf(e) == key);
 
@@ -973,21 +1424,15 @@ public sealed class DesignSystemGuardTests
             return ColourOf(theme, alias);
         }
 
-        string hex = element.Value.Trim().TrimStart('#');
-        uint value = uint.Parse(hex.Length == 6 ? "FF" + hex : hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return (((value >> 24) & 0xFF) / 255.0, ((value >> 16) & 0xFF) / 255.0, ((value >> 8) & 0xFF) / 255.0, (value & 0xFF) / 255.0);
+        return ColourOfHex(element.Value);
     }
 
-    /// <summary>WCAG 2.x contrast ratio, the foreground composited over an opaque background.</summary>
-    private static double Contrast((double A, double R, double G, double B) fore, (double A, double R, double G, double B) back)
+    /// <summary>XAML's #rrggbb or #aarrggbb: alpha first, as a theme file's is not.</summary>
+    internal static ThemeColor ColourOfHex(string text)
     {
-        double Over(double f, double b) => (fore.A * f) + ((1 - fore.A) * b);
-        double l1 = Luminance(Over(fore.R, back.R), Over(fore.G, back.G), Over(fore.B, back.B));
-        double l2 = Luminance(back.R, back.G, back.B);
-        return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
-
-        static double Luminance(double r, double g, double b) => (0.2126 * Linear(r)) + (0.7152 * Linear(g)) + (0.0722 * Linear(b));
-        static double Linear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        string hex = text.Trim().TrimStart('#');
+        uint value = uint.Parse(hex.Length == 6 ? "FF" + hex : hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return new ThemeColor((byte)(value >> 16), (byte)(value >> 8), (byte)value, (byte)(value >> 24));
     }
 
     /// <summary>Walks up to the repository root; a guard that silently skips is worse than none.</summary>

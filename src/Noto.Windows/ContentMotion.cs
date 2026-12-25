@@ -33,13 +33,19 @@ namespace Noto;
 internal sealed class ContentMotion
 {
     private readonly FrameworkElement _drawer;
+    private readonly FrameworkElement _card;
     private readonly UISettings _system = new();
     private readonly Motion? _motion;
 
-    /// <param name="drawer">The whole drawer: its background and everything on it.</param>
-    public ContentMotion(FrameworkElement drawer)
+    /// <summary>Slides the drawer in and out, and clips its card to the card's corners (the shadow is not clipped).</summary>
+    /// <param name="drawer">
+    /// What slides: the whole drawer, the card and its shadow, as wide as the window. Not clipped, so the shadow is not.
+    /// </param>
+    /// <param name="card">The card inside it: its background and everything on it. Clipped to the card's corners.</param>
+    public ContentMotion(FrameworkElement drawer, FrameworkElement card)
     {
         _drawer = drawer ?? throw new ArgumentNullException(nameof(drawer));
+        _card = card ?? throw new ArgumentNullException(nameof(card));
         _motion = Motion.Read();
 
         if (_motion is null)
@@ -124,37 +130,43 @@ internal sealed class ContentMotion
     }
 
     /// <summary>
-    /// Clips everything on the drawer to its rounded inner corners (F2, #145), kept in step with its size: a rounded
-    /// rectangle one radius wider than the drawer, reaching past the docked side, so only the inner corners round. On
-    /// the drawer's own visual, so it moves with every slide.
+    /// Clips everything on the card to its four rounded corners (F2, #145; the floating card, D10), kept in step with its
+    /// size. A radius of nothing takes the clip away: the docked card is square and needs none. On the card's own visual,
+    /// inside what slides, so it moves with every slide and never clips the shadow, which is beside it.
     /// </summary>
-    public void ClipToInnerCorners(DockEdge edge, double radius)
+    public void ClipToCorners(double radius)
     {
-        bool first = _clip is null;
-        _clip = (edge, (float)radius);
+        bool first = _clipRadius is null;
+        _clipRadius = (float)radius;
 
         if (first)
         {
-            _drawer.SizeChanged += (_, _) => ApplyClip();
+            _card.SizeChanged += (_, _) => ApplyClip();
         }
 
         ApplyClip();
     }
 
-    private (DockEdge Edge, float Radius)? _clip;
+    private float? _clipRadius;
 
     private void ApplyClip()
     {
-        if (_clip is not (DockEdge edge, float r))
+        if (_clipRadius is not float r)
         {
             return;
         }
 
-        Visual visual = VisualOf(_drawer);
+        Visual visual = VisualOf(_card);
+
+        if (r <= 0)
+        {
+            visual.Clip = null;
+            return;
+        }
+
         CompositionRoundedRectangleGeometry shape = visual.Compositor.CreateRoundedRectangleGeometry();
         shape.CornerRadius = new Vector2(r);
-        shape.Offset = new Vector2(edge == DockEdge.Right ? 0 : -r, 0);
-        shape.Size = new Vector2((float)_drawer.ActualWidth + r, (float)_drawer.ActualHeight);
+        shape.Size = new Vector2((float)_card.ActualWidth, (float)_card.ActualHeight);
         visual.Clip = visual.Compositor.CreateGeometricClip(shape);
     }
 

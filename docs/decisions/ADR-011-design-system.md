@@ -380,6 +380,15 @@ value is a token; nothing here adds a literal.
   - The stack, Settings and the Recycle Bin each have a Back icon button and
     one `SurfaceTitleStyle` title (Heading size, SemiBold, ellipsis). The
     stack's "‹ Folder" text button became that pair.
+  - **Amended 2026-12-15 (#386):** this no longer covers Settings. It is its
+    own window (ADR-007, "The Settings window"): the title bar names it
+    ("Noto Settings"), there is no Back button, and each page has one level-2
+    title in `SurfaceTitleStyle`. Its page list is a `ListView` of
+    `FolderRowStyle` rows, so rest, hover, pressed, selected (the accent pill
+    and the fill) and the focus ring are the shared list-row template's, from
+    the existing selection and interaction tokens; the only new token is the
+    list's width, `SettingsNavWidth`. Rules 1 and 3 hold for it unchanged: no
+    literals, and a visible focus on every interactive element.
   - The header shows the application's name in `AppTitleStyle` (caption,
     secondary), read once as the window title, not again by a screen reader.
 - **Dark is deeper.** The sidebar is `#202020` (was `#272727`), so a `#2D2D2D`
@@ -415,6 +424,48 @@ value is a token; nothing here adds a literal.
 - The contrast pairs move to one table in Core, used by the theme loader and by
   `DesignSystemGuardTests`.
 
+**2026-11-25 — theme files, as built (#269).**
+
+- **An on switch takes the accent through `SelectionIndicator`**
+  (`ToggleSwitchFillOn*`), as WinUI draws it otherwise; in high contrast,
+  WinUI's own Highlight and ButtonFace. A focused input's underline stays the
+  Windows accent (ADR-023's amendment).
+- The six switch keys WinUI animates as colours stay colour aliases; a theme
+  writes their values instead (ADR-023's amendment).
+
+**2026-12-15 — design system v2, slice V2: Noto's own blue is the accent (D9).**
+
+- **Supersedes the 2026-10-19 accent amendment** (*the selection indicator is the user's system accent … No Noto accent colour
+  exists*) and the 2026-11-25 line that an on switch takes the accent through `SelectionIndicator`. Noto's own blue is the default
+  accent in Light and Dark: `AccentFill` (#0F6CBD Light, #2D6EF5 Dark) behind `TextOnAccent`, `AccentForeground` and
+  `SelectionIndicator` as ink (#0F6CBD, #60A5FA). No brush in Light or Dark names a `SystemAccentColor*` shade any more. On the
+  owner's PC the Windows accent is grey, so a switch that was on and a selected row read grey; a fixed accent is measured.
+  A theme file that sets `accent` still wins (ADR-023). Windows' accent as an opt-in setting is later work (#368). In high contrast
+  the accent is Highlight (fill) and Hotlight (ink): the system's colours.
+- **A colour and state ladder.** The control ladder (`SurfaceControl`, `…Hover`, `…Pressed`, `…Disabled`) a button or
+  drop-down is filled with, so hover and pressed are a step from rest in Dark as in Light; `SurfaceFloating`; the border ladder
+  (Subtle, Control 3:1, Strong, Elevated, Edge, Focus); text on a fill (`TextOnAccent`, `TextOnDanger`) and the selection fill
+  (`TextSelection`); a fixed red `DangerFill`. `TextDisabled` and Dark's `BorderSubtle` change value. The Borders row of the
+  token table is Subtle, Control, Strong, Elevated, Edge, Focus; the accent row is the `AccentFill*` and `AccentForeground`
+  family, not four tokens.
+- **A text field's focused border** is `AccentForeground`, and its selection `TextSelection`, through `TextControlBorderBrushFocused`
+  and `TextControlSelectionHighlightColor`; the focus ring on a button stays the neutral two-tone (D-D). The field's accent
+  *underline* in WinUI's own template is unchanged (a gradient brush).
+- The spec is `docs/architecture/design-system-v2/colour.md`; `DesignContrastGuardTests` holds every ratio it states.
+
+**2026-12-16 — design system v2, slice V3: button roles.**
+
+- **Supersedes "one button role by decision"** (rule 4 was read to mean no primary, secondary or danger button; a surface had no
+  need for one). Noto has five roles, each a style in `Buttons.xaml`: `PrimaryButtonStyle` (the accent fill, the one action a
+  surface is for), `SecondaryButtonStyle` (the control fill and a hairline), `SubtleButtonStyle` (no fill, no border),
+  `DestructiveButtonStyle` (the danger fill; the verb stays in the label, so it never rests on the red alone) and
+  `IconButtonStyle` (the subtle button as a 32px square), plus `HeaderToggleButtonStyle` for the icon that stays on. A surface
+  uses the role its action is, not a new style; a view's button names one (`DesignReuseGuardTests`). The old names
+  (`FolderPaneButtonStyle`, `HeaderButtonStyle`, the Settings wrappers) are aliases until the Settings page moves.
+- Buttons are 32 tall (`ControlHeightCompact`; 28 is `ControlHeightSmall`) with 12px of room each side, in the radius of the
+  scale (`RadiusControl`, 8; an icon button's `RadiusInner`, 4). Every state is a token and a disabled button keeps its shape. A
+  state change is an 83 ms colour fade (`MotionStateDuration`), not movement, so it is not gated on reduced motion.
+
 **2026-12-02 — the scroll bar (#328).**
 
 - **One `ScrollBar` style and template**, keyed `NotoScrollBarStyle` and also declared as
@@ -441,10 +492,10 @@ value is a token; nothing here adds a literal.
 - **The look**, modelled on Microsoft Sticky Notes (thinned 2026-12-02, #335). A rounded
   thumb `ScrollBarThumbWidth` (4) across at rest; faded to `ScrollBarThumbIdleOpacity` while
   the viewer is not being read (the framework's `NoIndicator`), a faint indicator; widened to
-  `ScrollBarThumbWidthExpanded` (8) in a stronger colour when the pointer is on the bar or it
+  `ScrollBarThumbWidthExpanded` (6) in a stronger colour when the pointer is on the bar or it
   is dragged. The track is transparent, there are no arrow buttons (the step buttons stay as
   collapsed parts), and a thumb is never shorter than `ScrollBarThumbMinLength` (30). The
-  strip it sits in is `ScrollBarThickness` (12), the widened thumb and its 4 px inset.
+  strip it sits in is `ScrollBarThickness` (7), the widened thumb and its 1 px inset.
 - **New colour roles**, in all three themes: `ScrollBarThumb` and `ScrollBarThumbHover`
   (each a Colour and a Brush), and `ScrollBarThumbIdleOpacity`. In Light and Dark they are
   the primary text colour at 50% and 70% alpha, so one pair reads on the sidebar, a card
@@ -454,23 +505,24 @@ value is a token; nothing here adds a literal.
   the pointer, fully opaque), no colour is Noto's, and the shape is the same.
 - **The page's margins and the bar (amended 2026-12-02, #335).** The bar is never drawn over
   a card, a row or a control. A page (the folder list, the note stack, Search, the Recycle
-  Bin, Settings, Welcome) has one margin, equal on its left and its right: `PagePadding`
-  (16,8,16,8), the widened thumb (8) and 4 on each side of it. Its viewer reaches into the
-  right margin by that much (`ScrollBleed`, margin 0,0,-16,0) and pads its content back by the
-  same (`ScrollInset`, padding 0,0,16,0), so the content ends where the page's content area
-  ends and the bar, drawn at the viewer's right edge, is in the margin: 4 px of page between
-  it and the content, 4 between it and the window's edge. **`ScrollBarGutter` is removed:**
+  Bin, Settings, Welcome) has one margin, equal on its left and its right: `PanePadding`
+  (8), the widened thumb (6) and 1 on each side of it. Its viewer reaches into the
+  right margin by that much (`ScrollBleed`, margin 0,0,-8,0) and pads its content back by the
+  same (`ScrollInset`, padding 0,0,8,0), so the content ends where the page's content area
+  ends and the bar, drawn at the viewer's right edge, is in the margin: 1 px of page between
+  it and the content, 1 between it and the window's edge. **`ScrollBarGutter` is removed:**
   it was one-sided (16 on the right of Settings alone), so every other page's bar was over
-  its content and no page had equal sides. `ScrollBarGapToContent` (4) is the token the
+  its content and no page had equal sides. `ScrollBarGapToContent` (1) is the token the
   guard holds the margin against. The three thickness tokens are one number written three
   times (a `Thickness` cannot reference a `Double`); `DesignSystemGuardTests` holds that they
-  agree and that the margin holds the widened bar and a gap each side. Note the sidebar's own
-  header (`PanePadding`, 8) is unchanged.
+  agree and that the margin holds the widened bar and a gap each side. A first
+  version had a margin of 16; 8 is kept because a wider margin read as wasted space.
 - **Auto-hide with the window (#335).** Like Sticky Notes' bar, every bar is fully hidden
   (opacity 0) while the Noto window is not the active window and comes back to the faint idle
   indicator, with the usual widening on the pointer, when it is active again. `MainWindow`'s
   `Activated` event (any state but `Deactivated` is active) calls
-  `ScrollBars.SetWindowActive(bool)` once; the behaviour tracks every bar it styles by weak
+  `ScrollBars.SetWindowActive(bool)` once, and so does the Settings window's, so the bars show while
+  either window is in front; the behaviour tracks every bar it styles by weak
   reference and fades the bar's visual opacity with a composition animation of
   `MotionSurfaceDuration` (the Fast motion role, 167 ms, read as `ContentMotion` reads it: no
   second number is kept; with Windows' "Animation effects" off the state is applied at once).

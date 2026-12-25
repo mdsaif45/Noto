@@ -15,13 +15,13 @@
         same by its length, so the step is never shown by colour alone), the step's title and one line under it, and
         what the step says in a card, the notes' own card language. The actions sit under the card: Skip on the left,
         apart from Back and the primary action, Next or Get started, on the right. The primary action is the only
-        button with a fill (FolderPaneButtonStyle); Back and Skip are subtle, the Back buttons' style. Tab order is
+        button with a fill (SecondaryButtonStyle); Back and Skip are subtle, the Back buttons' style. Tab order is
         document order, which is the visual order.
 
         Every visual value is a token.
     -->
 
-    <Grid Background="{ThemeResource SurfaceSidebarBrush}" Padding="{StaticResource PagePadding}">
+    <Grid Background="{ThemeResource SurfaceSidebarBrush}" Padding="{StaticResource PanePadding}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="{StaticResource ScrollBleed}" Padding="{StaticResource ScrollInset}" local:ScrollBars.Themed="True">
             <StackPanel
                 x:Name="WelcomeLayout"
@@ -99,7 +99,7 @@
                     <Button
                         x:Name="WelcomeNextButton"
                         Grid.Column="3"
-                        Style="{StaticResource FolderPaneButtonStyle}"
+                        Style="{StaticResource SecondaryButtonStyle}"
                         Content="Next"
                         Click="OnNextClick"
                         AutomationProperties.AutomationId="WelcomeNextButton"

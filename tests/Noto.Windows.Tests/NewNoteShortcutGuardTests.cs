@@ -45,7 +45,7 @@ public sealed class NewNoteShortcutGuardTests
         string keep = Regex.Match(pressed, @"if \(action == GlobalAction\.KeepOpen\)[\s\S]*?return;\s*\}").Value;
 
         Assert.Contains("preferences.SetEdge(preferences.Edge == WorkspaceEdge.Left ? WorkspaceEdge.Right : WorkspaceEdge.Left)", side, StringComparison.Ordinal);
-        Assert.Contains("_main?.RefreshSettings();", side, StringComparison.Ordinal);
+        Assert.Contains("_settingsWindow?.Page.Refresh();", side, StringComparison.Ordinal);
         Assert.Contains("_main?.SetPinned(!_coordinator.Pinned);", keep, StringComparison.Ordinal);
 
         foreach (string branch in new[] { side, keep })
@@ -64,7 +64,8 @@ public sealed class NewNoteShortcutGuardTests
         string pressed = Regex.Match(App, @"private void OnHotkeyPressed\(GlobalAction action, int messageTime\)[\s\S]*?\n    }\n").Value;
         string search = Regex.Match(pressed, @"if \(action == GlobalAction\.Search\)[\s\S]*?return;\s*\}").Value;
 
-        Assert.Contains("_coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime)", search, StringComparison.Ordinal);
+        // The launch is the helper's (ExclusiveFullScreenGuardTests): Search opens only when Noto was shown.
+        Assert.Contains("if (ShowForShortcut(action, messageTime))", search, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspaceRequest.Toggle", search, StringComparison.Ordinal);
         Assert.Contains("_main?.OpenSearchFromShortcut();", search, StringComparison.Ordinal);
 
@@ -78,7 +79,7 @@ public sealed class NewNoteShortcutGuardTests
         string pressed = Regex.Match(App, @"private void OnHotkeyPressed\(GlobalAction action, int messageTime\)[\s\S]*?\n    }\n").Value;
         string newNote = Regex.Match(pressed, @"if \(action is GlobalAction\.NewNote or GlobalAction\.NoteFromClipboard\)[\s\S]*?return;\s*\}").Value;
 
-        Assert.Contains("_coordinator.OnActivationRequested(WorkspaceRequest.Launch, messageTime)", newNote, StringComparison.Ordinal);
+        Assert.Contains("if (ShowForShortcut(action, messageTime))", newNote, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkspaceRequest.Toggle", newNote, StringComparison.Ordinal);
         Assert.Contains("_main?.NewNoteFromGlobalShortcut(fromClipboard: action == GlobalAction.NoteFromClipboard);", newNote, StringComparison.Ordinal);
 
@@ -86,7 +87,7 @@ public sealed class NewNoteShortcutGuardTests
         Assert.True(pressed.IndexOf("_hotkeySuspended", StringComparison.Ordinal) < pressed.IndexOf("GlobalAction.NewNote", StringComparison.Ordinal));
 
         string window = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.NewNoteShortcut.cs"));
-        Assert.Matches(@"DispatcherQueuePriority\.Low, \(\) =>\s*\{\s*string\? before = _stack\.Editing is \{ \} editing \? editing\.Value : null;\s*CreateNoteInOpenFolder\(content\);", window);
+        Assert.Matches(@"QueueNewNote\(\(\) =>\s*\{\s*string\? before = _stack\.Editing is \{ \} editing \? editing\.Value : null;\s*CreateNoteInOpenFolder\(content\);", window);
     }
 
     [Fact]
@@ -103,15 +104,21 @@ public sealed class NewNoteShortcutGuardTests
     }
 
     [Fact]
-    public void The_plus_buttons_menu_offers_a_new_note_and_one_from_the_clipboard_by_the_trays_path()
+    public void The_new_buttons_menu_offers_a_new_note_and_one_from_the_clipboard_by_the_trays_path()
     {
-        // #187 (B3, D43): a click still makes a note; its context menu (right-click, Shift+F10, Menu key, touch hold) adds
-        // New note from clipboard, through the very call the tray and the shortcut make.
+        // #187 (B3, D43), moved to the header with the bottom + buttons (D10): in a folder a click still makes a note, and the
+        // button's context menu (right-click, Shift+F10, Menu key, touch hold) adds New note from clipboard, through the very
+        // call the tray and the shortcut make. On the folder list the button makes a folder and has no menu.
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement button = XDocument.Load(SourcePath("src", "Noto.Windows", "MainWindow.xaml")).Descendants()
-            .Single(e => (string?)e.Attribute(x + "Name") == "NewNoteButton");
-        Assert.Equal("OnNewNoteClick", (string?)button.Attribute("Click"));
-        Assert.Contains("New note from clipboard", (string?)button.Attribute("AutomationProperties.HelpText"), StringComparison.Ordinal);
+            .Single(e => (string?)e.Attribute(x + "Name") == "NewItemButton");
+        Assert.Equal("OnNewItemClick", (string?)button.Attribute("Click"));
+        Assert.Equal("OnNewItemContextRequested", (string?)button.Attribute("ContextRequested"));
+
+        string main = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.xaml.cs"));
+        Assert.Matches(@"if \(NoteRoot\.Visibility == Visibility\.Visible\)\s*\{\s*CreateNoteInOpenFolder\(\);\s*\}\s*else if \(PaneRoot\.Visibility == Visibility\.Visible\)\s*\{\s*OnNewFolderClick\(sender, e\);", Method(main, "OnNewItemClick"));
+        Assert.Matches(@"if \(NoteRoot\.Visibility != Visibility\.Visible\)\s*\{\s*args\.Handled = true;", Method(main, "OnNewItemContextRequested"));
+        Assert.Contains("New note from clipboard", Method(main, "RefreshNewItem"), StringComparison.Ordinal);
 
         XElement menu = button.Elements().Single(e => e.Name.LocalName == "Button.ContextFlyout").Elements().Single();
         Assert.Equal("MenuFlyout", menu.Name.LocalName);
@@ -202,7 +209,7 @@ public sealed class NewNoteShortcutGuardTests
 
         // Only a choice makes a note, once the chooser has closed, through the shortcut's own path (placement, mode,
         // clipboard).
-        Assert.Matches(@"if \(chosen is \{ \} folder\)\s*\{\s*_ = DispatcherQueue\.TryEnqueueGuarded\(DispatcherQueuePriority\.Low, \(\) => NewNoteFromShortcut\(fromClipboard, into: folder\)\);", chooser);
+        Assert.Matches(@"if \(chosen is \{ \} folder\)\s*\{\s*QueueNewNote\(\(\) => NewNoteFromShortcut\(fromClipboard, into: folder\)\);", chooser);
         Assert.Single(Regex.Matches(chooser, @"NewNoteFromShortcut\(fromClipboard, into: "));
 
         // That path enters the chosen folder after leaving Settings, Search and the Recycle Bin, by Back's own way in.
