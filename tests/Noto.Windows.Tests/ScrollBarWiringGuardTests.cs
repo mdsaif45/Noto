@@ -50,7 +50,7 @@ public sealed class ScrollBarWiringGuardTests
         Assert.Contains("root.Loaded += OnRootLoaded;", Behaviour, StringComparison.Ordinal);
         Assert.Contains("if (root.IsLoaded)", Behaviour, StringComparison.Ordinal);
         Assert.Contains("root.LayoutUpdated += OnLayout;", Behaviour, StringComparison.Ordinal);
-        Assert.Contains("if (Apply(root) > 0 || ++passes >= MaxPasses)", Behaviour, StringComparison.Ordinal);
+        Assert.Contains("if (Apply(root) > 0 || (VisualTreeHelper.GetChildrenCount(root) > 0 && ++passes >= MaxPasses))", Behaviour, StringComparison.Ordinal);
         Assert.Contains("root.LayoutUpdated -= OnLayout;", Behaviour, StringComparison.Ordinal);
 
         // Pop-ups: a menu's presenter and a combo box's list are made after the event, so they are looked at again.
