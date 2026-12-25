@@ -290,8 +290,8 @@ function Colour-Count($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24
 function Bar-Strip($List, [double] $Scale, [IntPtr] $Hwnd = [IntPtr]::Zero) {
     <#
       A scroll bar thumb as drawn (22, #328, #335), in the right 7 DIP of a viewer's rectangle, which reaches into the page's
-      margin: on each of twelve rows the pixels there that differ from the page's surface (the outermost column, which the
-      thumb is inset from) are the thumb's; the row with the most is taken. Returns the fill, how many columns, their
+      margin: on each of twelve rows the pixels there that differ from the page's surface (the innermost column, the gap
+      beside the thumb) are the thumb's; the outermost column is the drawer's own rim; the row with the most is taken. Returns the fill, how many columns, their
       left-most and right-most x (screen), the width in DIP, the middle column's colour and every sampled pixel.
     #>
     $r = $List.Current.BoundingRectangle
@@ -301,8 +301,8 @@ function Bar-Strip($List, [double] $Scale, [IntPtr] $Hwnd = [IntPtr]::Zero) {
         foreach ($i in 1..12) {
             $y = [int]($r.Y + $r.Height * $i / 13) - $c.Top
             if ($y -lt 0 -or $y -ge $bmp.Height) { continue }
-            $fill = $bmp.GetPixel($right - 1, $y)
-            $xs = @(for ($x = $right - [int](7 * $Scale); $x -lt $right - 1; $x++) { if ((Distance $bmp.GetPixel($x, $y) $fill) -ge 20) { $x } })
+            $fill = $bmp.GetPixel($right - [int](7 * $Scale), $y)
+            $xs = @(for ($x = $right - [int](7 * $Scale) + 1; $x -lt $right - 1; $x++) { if ((Distance $bmp.GetPixel($x, $y) $fill) -ge 20) { $x } })
             $cols = @($xs | ForEach-Object { $bmp.GetPixel($_, $y) })
             if (-not $best -or $cols.Count -gt $best.Columns) {
                 $best = [pscustomobject]@{ Fill = $fill; Columns = $cols.Count; WidthDip = $cols.Count / $Scale; Row = $y + $c.Top
@@ -600,7 +600,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
             $controls = @($settings.FindAll($Scope::Descendants, [System.Windows.Automation.OrCondition]::new(
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
-                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 })
+                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.ClassName -ne 'RepeatButton' })   # not the scroll bar's own parts
             # Every setting is its own card (D16), the shortcut recorders' too, so no control is left out.
             $rights += @($controls | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
             if ($page -eq 'Sidebar') {
