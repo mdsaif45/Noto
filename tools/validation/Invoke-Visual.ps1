@@ -524,6 +524,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         Set-ColourStyle 'Fill'
         $s = Style-Cards
         $fillCard = if ($s.Blue) { Region-Stats $s.Blue.Current.BoundingRectangle }
+        # A selected card's accent edge is one pixel wide; the marker is three, so more than the card's height is a marker.
         $fillMarker = if ($s.Blue) { (Region-Stats $s.Blue.Current.BoundingRectangle $band).Accent } else { -1 }
         $fillText = if ($s.Blue -and $fillCard) { Text-Contrast $s.Blue.Current.BoundingRectangle $fillCard.Fill } else { 0 }
         $fillEdit = Edit-Fill
@@ -531,7 +532,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         Set-ColourStyle 'Background'
         $s = Style-Cards
         $backAgain = if ($s.Blue -and $s.Plain) { (Distance (Region-Stats $s.Blue.Current.BoundingRectangle).Fill (Region-Stats $s.Plain.Current.BoundingRectangle).Fill) } else { 0 }
-        Add-Result $run "26 ${theme}: in the Fill style the Blue card's fill pixel is the Blue fill (tolerance 3), also while it is edited, with no marker and its text at 4.5:1 or more; Background tints it again" ($fillCard -and (Distance $fillCard.Fill $wantFill) -le 3 -and $fillEdit -and (Distance $fillEdit $wantFill) -le 3 -and $fillMarker -eq 0 -and $fillText -ge 4.5 -and $storedFill -eq 'Fill' -and $backAgain -ge 6 -and (Stored-Style) -eq 'Background') "fill=$(if ($fillCard) { $fillCard.Fill.Name }) want=$($wantFill.Name) edited fill=$(if ($fillEdit) { $fillEdit.Name }) marker px=$fillMarker text contrast=$([Math]::Round($fillText, 2)) stored=$storedFill; background again: blue vs plain distance=$backAgain"
+        Add-Result $run "26 ${theme}: in the Fill style the Blue card's fill pixel is the Blue fill (tolerance 3), also while it is edited, with no marker and its text at 4.5:1 or more; Background tints it again" ($fillCard -and (Distance $fillCard.Fill $wantFill) -le 3 -and $fillEdit -and (Distance $fillEdit $wantFill) -le 3 -and $fillMarker -ge 0 -and $fillMarker -le $s.Blue.Current.BoundingRectangle.Height + 4 -and $fillText -ge 4.5 -and $storedFill -eq 'Fill' -and $backAgain -ge 6 -and (Stored-Style) -eq 'Background') "fill=$(if ($fillCard) { $fillCard.Fill.Name }) want=$($wantFill.Name) edited fill=$(if ($fillEdit) { $fillEdit.Name }) marker px=$fillMarker text contrast=$([Math]::Round($fillText, 2)) stored=$storedFill; background again: blue vs plain distance=$backAgain"
 
         # 4 - type hierarchy
         $title = Font-Size (Find-ById 'NoteFolderTitle'); $body = Font-Size (Find-ById 'NoteCountText')
