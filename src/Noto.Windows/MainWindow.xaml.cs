@@ -938,10 +938,12 @@ public sealed partial class MainWindow : Window
     /// <summary>Replaces the cards with <paramref name="notes"/>, the editing one marked.</summary>
     private void ShowCards(IReadOnlyList<Note> notes)
     {
+        // The full-length view belongs to the editing session, so it outlives the cards being made again (#326).
+        bool expanded = Notes.Any(card => card.IsEditing && card.IsExpanded && card.Id == _stack.Editing?.Value);
         Notes.Clear();
         foreach (Note note in notes)
         {
-            Notes.Add(new NoteCard(note, note.Id == _stack.Editing));
+            Notes.Add(new NoteCard(note, note.Id == _stack.Editing) { IsExpanded = expanded && note.Id == _stack.Editing });
         }
     }
 
