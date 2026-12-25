@@ -21,28 +21,13 @@ namespace Noto;
 /// </remarks>
 public sealed partial class MainWindow
 {
-    // Requests not done yet, in the order they came: before the folder list first loaded, and while a new note waits to be
-    // made in the folder open now (#400), which the next request could leave.
-    private readonly Queue<AutomationRequest> _automationWaiting = new();
-    private bool _automationReady;
+    // Requests wait here until the folder list has first loaded, and while a new note is still to be made (#400).
+    private readonly AutomationOrder _automation;
 
     /// <summary>
     /// Does what a link asks, once the folder list has first loaded and the requests before it are done.
     /// </summary>
-    internal void RunAutomation(AutomationRequest request)
-    {
-        _automationWaiting.Enqueue(request);
-        RunWaitingAutomation();
-    }
-
-    /// <summary>Does the waiting requests in order, up to one that has a note still to be made: that note's end goes on.</summary>
-    private void RunWaitingAutomation()
-    {
-        while (_automationReady && !_newNoteWaiting && _automationWaiting.TryDequeue(out AutomationRequest? request))
-        {
-            DoAutomation(request);
-        }
-    }
+    internal void RunAutomation(AutomationRequest request) => _automation.Add(request);
 
     /// <summary>
     /// One request. The Recycle Bin is left first, as the new-note shortcut leaves it; the welcome tour is left alone, being
@@ -101,11 +86,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The folder list has first loaded: what was waiting for it is done now, in order.</summary>
-    private void RunAutomationAtStart()
-    {
-        _automationReady = true;
-        RunWaitingAutomation();
-    }
+    private void RunAutomationAtStart() => _automation.Start();
 
     /// <summary>
     /// A note holding the link's text: in its folder, entered first, else where Ctrl+N would put it. Made by the new-note

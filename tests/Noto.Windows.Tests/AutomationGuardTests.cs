@@ -62,15 +62,16 @@ public sealed class AutomationGuardTests
         Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);\s*RunAutomationAtStart\(\);", Method(Main, "OnPaneFirstLoaded"));
 
         string run = Method(Automation, "DoAutomation");
-        Assert.Matches(@"_automationReady = true;\s*RunWaitingAutomation\(\);", Method(Automation, "RunAutomationAtStart"));
+        Assert.Contains("private void RunAutomationAtStart() => _automation.Start();", Automation, StringComparison.Ordinal);
 
-        // In order, one at a time (#400): a note is made a moment after its request, in the folder open then, so the requests
-        // after it wait until it is made. DoAutomation is reached no other way.
-        Assert.Matches(@"_automationWaiting\.Enqueue\(request\);\s*RunWaitingAutomation\(\);", Method(Automation, "RunAutomation"));
-        Assert.Contains("while (_automationReady && !_newNoteWaiting && _automationWaiting.TryDequeue(out AutomationRequest? request))", Method(Automation, "RunWaitingAutomation"), StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Count(Automation, @"\bDoAutomation\("));
+        // In order, and behind every note still to be made (#400): AutomationOrder's rules, tested in AutomationOrderTests.
+        // DoAutomation is reached no other way, and both places that queue a note go through it.
+        Assert.Contains("internal void RunAutomation(AutomationRequest request) => _automation.Add(request);", Automation, StringComparison.Ordinal);
+        Assert.Contains("_automation = new AutomationOrder(DoAutomation);", Main, StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(Automation, @"\bDoAutomation\("));
         string shortcut = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.NewNoteShortcut.cs"));
-        Assert.Matches(@"_newNoteWaiting = DispatcherQueue\.TryEnqueueGuarded\([\s\S]*?CreateNoteInOpenFolder\(content\);[\s\S]*?finally\s*\{\s*_newNoteWaiting = false;\s*RunWaitingAutomation\(\);", shortcut);
+        Assert.Matches(@"QueueNewNote\(\(\) =>\s*\{[\s\S]*?CreateNoteInOpenFolder\(content\);", shortcut);
+        Assert.Contains("_automation.QueueNote(work => DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => work()), make);", shortcut, StringComparison.Ordinal);
 
         // The welcome is the user's first steps: a link never interrupts it.
         Assert.True(run.IndexOf("if (WelcomeSurface is not null)", StringComparison.Ordinal) < run.IndexOf("switch (request)", StringComparison.Ordinal));

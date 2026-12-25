@@ -87,7 +87,7 @@ public sealed class NewNoteShortcutGuardTests
         Assert.True(pressed.IndexOf("_hotkeySuspended", StringComparison.Ordinal) < pressed.IndexOf("GlobalAction.NewNote", StringComparison.Ordinal));
 
         string window = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.NewNoteShortcut.cs"));
-        Assert.Matches(@"DispatcherQueuePriority\.Low, \(\) =>\s*\{\s*try\s*\{\s*string\? before = _stack\.Editing is \{ \} editing \? editing\.Value : null;\s*CreateNoteInOpenFolder\(content\);", window);
+        Assert.Matches(@"QueueNewNote\(\(\) =>\s*\{\s*string\? before = _stack\.Editing is \{ \} editing \? editing\.Value : null;\s*CreateNoteInOpenFolder\(content\);", window);
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public sealed class NewNoteShortcutGuardTests
 
         // Only a choice makes a note, once the chooser has closed, through the shortcut's own path (placement, mode,
         // clipboard).
-        Assert.Matches(@"if \(chosen is \{ \} folder\)\s*\{\s*_ = DispatcherQueue\.TryEnqueueGuarded\(DispatcherQueuePriority\.Low, \(\) => NewNoteFromShortcut\(fromClipboard, into: folder\)\);", chooser);
+        Assert.Matches(@"if \(chosen is \{ \} folder\)\s*\{\s*QueueNewNote\(\(\) => NewNoteFromShortcut\(fromClipboard, into: folder\)\);", chooser);
         Assert.Single(Regex.Matches(chooser, @"NewNoteFromShortcut\(fromClipboard, into: "));
 
         // That path enters the chosen folder after leaving Settings, Search and the Recycle Bin, by Back's own way in.
