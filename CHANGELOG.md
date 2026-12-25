@@ -138,12 +138,17 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- A picture below or inside a code block (three backticks) is no longer deleted a week later. Noto took it for a picture no
+  note uses (#398).
 - An empty note prints as a blank page and saves or copies as a blank picture. The words *Empty note* are only the
   card's placeholder on screen, and were being drawn on the paper and in the picture too (#302).
+- A new note, from a link, a command or a shortcut, is made in the folder it was asked for in, whatever link or command
+  comes right after it. Before, it could go in the wrong folder or not be made at all (#400).
 - While a game runs in exclusive full-screen, Noto's New note, New note from clipboard and Search shortcuts, and a
   link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
   but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,
   and files dropped on the Open Bar, are held back the same way (#304).
+- Choosing an export's folder while Settings is still backing up no longer closes Noto; it says that it is busy (#401).
 - When a note, folder or the Recycle Bin cannot be read or changed, the notice says it once, such as "Could not move
   the note.", and no longer repeats itself with an internal id after it. The cause goes to the trace for diagnosis.
   "Recycle Bin" is capitalised in the three notices that wrote it in lower case (#313).

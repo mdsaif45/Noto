@@ -76,6 +76,12 @@ public sealed class PortabilityGuardTests
         Assert.Matches(@"catch \(PortabilityException\)\s*\{\s*ShowNotice\(", work);
         Assert.Matches(@"finally\s*\{\s*_work = null;\s*SetRowsEnabled\(true\);", work);
 
+        // Work that began while a picker was open is said, not thrown (#401): the callers are async void, so an exception they
+        // do not catch ends Noto.
+        Assert.Contains("throw new PortabilityBusyException();", run, StringComparison.Ordinal);
+        Assert.Matches(@"catch \(PortabilityBusyException\)\s*\{\s*ShowNotice\(DataPortability\.BusyNotice\);", work);
+        Assert.Matches(@"catch \(PortabilityBusyException\)\s*\{\s*status\(string\.Empty\);\s*notice\(DataPortability\.BusyNotice\);", Code(Path.Join(Windows, "MainWindow.Portability.cs")));
+
         // A backup and an export save the note being edited first, so they hold what is on screen.
         Assert.Matches(@"public async Task<BackupCounts> Backup\([^)]*\)\s*\{\s*saveOpenNote\(\);", Portability);
 
