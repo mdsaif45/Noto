@@ -301,7 +301,7 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     Add-Result $run '8  Restore asks first, Cancel focused; cancelling restores nothing and stages nothing' ($null -ne $confirm -and $focus -eq 'Cancel' -and $result.Status -eq 'Nothing was restored.' -and (Snapshot) -eq $afterImport -and -not $staged) "dialog=$($null -ne $confirm) focus='$focus' status='$($result.Status)' staged=$staged"
 
     # 9 - cancel a running backup. 3,000 pictures can be backed up before Cancel is found and pressed: many more, as hard
-    # links (no disk of their own), taken away again after.
+    # links (no disk of their own), taken away again after. Cancel is pressed wherever it is: the page can have it out of view.
     $pictureFolder = Join-Path $script:data 'attachments'; Assert-UnderRun $run $pictureFolder
     $sources = @(Get-ChildItem $pictureFolder -File); $links = [System.Collections.Generic.List[string]]::new()
     foreach ($i in 1..12000) {
@@ -311,7 +311,7 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     $cancelled = Join-Path $out 'cancelled.notobackup'
     Press 'BackupButton'; $null = Answer-Dialog $cancelled
     $deadline = (Get-Date).AddSeconds(10)
-    while ((Get-Date) -lt $deadline) { $b = By-Id 'DataCancelButton'; if ($b -and -not $b.Current.IsOffscreen) { $b.GetCurrentPattern($Invoke).Invoke(); break }; Start-Sleep -Milliseconds 20 }
+    while ((Get-Date) -lt $deadline) { $b = By-Id 'DataCancelButton'; if ($b -and $b.Current.IsEnabled) { $b.GetCurrentPattern($Invoke).Invoke(); break }; Start-Sleep -Milliseconds 20 }
     $result = Wait-Result
     $left = @(Get-ChildItem $out -Filter 'cancelled*').Count
     foreach ($link in $links) { [System.IO.File]::Delete($link) }

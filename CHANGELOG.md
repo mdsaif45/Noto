@@ -12,6 +12,9 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Settings › Appearance › *Formatting toolbar* is now Above the selection (the default, as before), Below the selection
+  or Off. Below puts the bar under the selection's last line; when there is no room on the chosen side the bar takes
+  the other. The change applies on the next selection. A toolbar you had turned off stays off after the update (#316).
 - Settings › Appearance › *Note colour style* has a third choice, *Fill*: a coloured note is that colour as the whole
   card, in Light and Dark, with text that stays readable on it (4.5:1 or better, checked in CI) and no bar. The pointer
   shows on a filled card through a soft veil. Background stays the default, and high contrast keeps your own colours
