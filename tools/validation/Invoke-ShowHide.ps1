@@ -275,7 +275,8 @@ exit (Invoke-IsolatedRun $run -Title '#16 slice 5: show/hide' -Body {
 
     # 15 - chord during an inner-edge resize drag
     $e15 = Ev $noto
-    $x = $e15.FrameLeft + 3; $y = [int](($e15.FrameTop + $e15.FrameBottom) / 2)
+    # The grip is on the card (D10): the floating card is inset 8 DIP (DrawerFloatInset) from the window, and the room around it is not an edge.
+    $x = $e15.FrameLeft + [int](8 * [NotoVal.Win32]::GetDpiForWindow($noto.Hwnd) / 96) + 3; $y = [int](($e15.FrameTop + $e15.FrameBottom) / 2)
     $pt = New-Object NotoVal.Win32+POINT; $pt.X = $x; $pt.Y = $y
     if ([NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2) -ne $noto.Hwnd) { throw "refusing to drag at ($x,$y): it is not Noto's inner edge" }
     [void][NotoVal.Win32]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 200

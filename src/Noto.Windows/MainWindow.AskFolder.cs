@@ -176,7 +176,7 @@ public sealed partial class MainWindow
             Trace.WriteLine($"Noto.AskFolder outcome={(chosen is null ? "Cancelled" : "Chosen")}");
             if (chosen is { } folder)
             {
-                _ = DispatcherQueue.TryEnqueueGuarded(DispatcherQueuePriority.Low, () => NewNoteFromShortcut(fromClipboard, into: folder));
+                QueueNewNote(() => NewNoteFromShortcut(fromClipboard, into: folder));
             }
         };
 

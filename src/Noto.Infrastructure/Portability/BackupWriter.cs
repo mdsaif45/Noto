@@ -195,7 +195,10 @@ public static class BackupWriter
 }
 
 /// <summary>A backup, restore, export or import could not be done; nothing was changed.</summary>
-public sealed class PortabilityException(string message, Exception? inner = null) : Exception(message, inner);
+public class PortabilityException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>Another backup, restore, export or import is running, so this one did not start.</summary>
+public sealed class PortabilityBusyException() : PortabilityException("Another backup, restore, export or import is running.");
 
 /// <summary>Opening a database file that is not the live one: unpooled, so no handle outlives its use.</summary>
 internal static class Snapshots

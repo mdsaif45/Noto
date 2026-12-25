@@ -107,7 +107,7 @@ public sealed partial class MainWindow
             EnterSelectedFolder();
         }
 
-        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        QueueNewNote(() =>
         {
             string? before = _stack.Editing is { } editing ? editing.Value : null;
             CreateNoteInOpenFolder(content);
@@ -118,6 +118,13 @@ public sealed partial class MainWindow
             }
         });
     }
+
+    /// <summary>
+    /// Queues the making of a note, or a step that leads to it, at low priority. Links and command-line verbs wait for it
+    /// (#400), since one could leave the folder it goes in.
+    /// </summary>
+    private void QueueNewNote(Action make) =>
+        _automation.QueueNote(work => DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => work()), make);
 
     // The new note the clipboard is pasted into once its editor is realised (AttachEditor), when it is not yet.
     private string? _pendingPaste;
