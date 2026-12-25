@@ -84,6 +84,11 @@ public sealed partial class MainWindow
                 ? "There's nothing to export: it has no notes."
                 : string.Create(CultureInfo.CurrentCulture, $"Exported {DataPortability.Count(summary.Notes, "note")} to {Path.GetFileName(summary.Directory)}.{Missing(summary)}"));
         }
+        catch (PortabilityBusyException)
+        {
+            status(string.Empty);
+            notice(DataPortability.BusyNotice);
+        }
         catch (PortabilityException)
         {
             status(string.Empty);

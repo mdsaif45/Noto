@@ -50,9 +50,9 @@
        shown (the F17 case); Escape, losing activation and closing the Settings window cancel and give the chord back; every recording
        installs the keyboard observation once and removes it once; a restart keeps the new binding; the default is
        restored through the recorder
-    15 layout (#144): no setting reaches under the scroll bar (every group ends the bar's 16 DIP before the viewer's
-       edge); each drop-down's open list lines up with its field, never shifted or past the screen edge; a screenshot
-       of each open list
+    15 layout (#144, D16): no setting reaches under the scroll bar (every setting is its own card, 4 DIP short of the
+       viewer's edge, and its control ends inside the card's border and padding, 21 DIP short of it); each drop-down's
+       open list lines up with its field, never shifted or past the screen edge; a screenshot of each open list
     16 the note text (F13, #154): Settings stores a size (18) and a font (Georgia); a card's text is shown in them, as
        UI Automation reads it; Ctrl+= on the note list stores and shows the next size (20); Ctrl+- in the editor, which
        hands it on, the one before (18), in Georgia; then both are set back
@@ -135,7 +135,7 @@ $NoteId = '01J0000000000000000000N0S1'
 $AskFolderId = '01J0000000000000000000F0S2'
 $RunPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
-$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'activation.tray-icon.enabled', 'workspace.ctrl-enter-hides')
+$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'activation.tray-icon.enabled', 'workspace.ctrl-enter-hides', 'workspace.dock', 'appearance.theme-file', 'appearance.note-color-style', 'notes.new-mode', 'notes.recent-move-folders')
 
 # ---------------------------------------------------------------- helpers
 
@@ -203,7 +203,7 @@ $SettingsControls = @('ThemeFileSetting', 'InstallThemeButton', 'LaunchAtLoginSe
 $PageControls = [ordered]@{
     General = @('LaunchAtLoginSetting', 'OpenStartupAppsButton', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting')
     Sidebar = @('SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'NotificationIconSetting')
-    Appearance = @('ThemeSetting', 'InstallThemeButton', 'RevealThemeButton', 'RemoveThemeButton', 'ThemeFileSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting')
+    Appearance = @('ThemeSetting', 'ThemeFileSetting', 'InstallThemeButton', 'RevealThemeButton', 'RemoveThemeButton', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting')
     Editor = @('FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting')
     Shortcuts = @('HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'NewNoteHotkeyRecorder', 'ClipboardNoteHotkeySetting', 'ClipboardNoteHotkeyRecorder', 'SearchHotkeySetting', 'SearchHotkeyRecorder', 'ChangeSideHotkeySetting', 'ChangeSideHotkeyRecorder', 'KeepOpenHotkeySetting', 'KeepOpenHotkeyRecorder', 'CtrlEnterHidesSetting')
     Data = @('RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'DefaultBackupFolderButton', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'DataCancelButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting')
@@ -270,11 +270,15 @@ function Combo-Value([string] $Id) {
     if ($selection.Count) { $selection[0].Current.Name } else { '' }
 }
 function Choose([string] $Id, [string] $Name) {
-    <# Through UI Automation: expand, select the item by its name, collapse. No key or click involved. #>
+    <#
+      Through UI Automation: expand, select the item by its name, collapse. No key or click involved. Only a list item
+      counts: a switch now says On or Off in text beside it (D15), and 'Off' is also a choice.
+    #>
     $box = Find-ById $Id
+    $isItem = [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
     $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 400
-    $item = $box.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name))
-    if (-not $item) { $item = $AE::RootElement.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $noto.Pid))) }
+    $item = $box.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name), $isItem))
+    if (-not $item) { $item = $AE::RootElement.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new($isItem, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $noto.Pid))) }
     if (-not $item) { throw "no item '$Name' in $Id" }
     $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 300
     try { $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
@@ -523,17 +527,18 @@ try {
             To-FolderList; Open-Settings-ByButton; Start-Sleep -Milliseconds 400
             $scale = [NotoVal.Dpi]::GetDpiForWindow((Settings-Hwnd)) / 96.0
             $scroll = (Find-ById 'SettingsScroll').Current.BoundingRectangle
-            # Every control sits GroupPadding (12) inside its group, and the group must end before the scroll bar's
-            # 16 DIP: so no control's right edge passes the viewer's right edge less 28 DIP (1px rounding allowed).
-            $limit = $scroll.Right - (16 + 12) * $scale + 1
+            # Every setting is its own card (D16), ending SettingsScrollInset (4) before the viewer's right edge, and its
+            # control sits inside the card's border (1) and SettingCardPadding (16): so no control's right edge passes
+            # the viewer's right edge less 21 DIP (1px rounding allowed), clear of the scroll bar's 16.
+            $limit = $scroll.Right - (4 + 1 + 16) * $scale + 1
             # Each page in turn (#386): only the selected page is in the tree.
             $over = @(foreach ($page in $PageControls.Keys) {
                 Select-Page $page
                 $scroll = (Find-ById 'SettingsScroll').Current.BoundingRectangle
-                $limit = $scroll.Right - (16 + 12) * $scale + 1
+                $limit = $scroll.Right - (4 + 1 + 16) * $scale + 1
                 foreach ($id in $PageControls[$page]) { $e = Element $id; if ($e -and -not $e.Current.IsOffscreen -and $e.Current.BoundingRectangle.Right -gt $limit) { "$page/$id right=$($e.Current.BoundingRectangle.Right)" } }
             })
-            Add-Result $run '15 no setting reaches under the scroll bar, on any page: every group ends 16 DIP before the viewer edge' ($over.Count -eq 0) "viewer right=$($scroll.Right) limit=$limit scale=$scale over: $($over -join '; ')"
+            Add-Result $run '15 no setting reaches under the scroll bar, on any page: every control ends 21 DIP before the viewer edge (inset 4, card border 1, card padding 16)' ($over.Count -eq 0) "viewer right=$($scroll.Right) limit=$limit scale=$scale over: $($over -join '; ')"
             foreach ($id in 'SideSetting', 'EscapeSetting', 'ThemeSetting') {
                 $box = Find-ById $id; $field = $box.Current.BoundingRectangle
                 $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 500
@@ -612,7 +617,7 @@ try {
             Send-ToNoto @() 0x20
             if (-not (Until { (Note-Recorder-Status) -match '^Recording' })) { throw "the new-note recorder did not start again: '$(Note-Recorder-Status)'" }
             $m = Trace-Mark
-            Send-ActivationChord -AllowedForeground $noto.Hwnd
+            Send-ActivationChord -AllowedForeground (Settings-Hwnd)   # Settings is a window of its own (#386), and in front while recording
             $refused = Wait-Trace $m 'Noto\.Hotkey rebind outcome=Refused refusal=Noto .*action=NewNote'
             Add-Result $run '17 recording the show and hide chord is refused by name; J is kept' ($refused -and (Note-Recorder-Status) -match "already Noto's shortcut to show and hide" -and (Stored 'activation.new-note.binding') -eq 'Ctrl+Shift+Win+J' -and (Visible-Id 'SettingsRoot')) "status='$(Note-Recorder-Status)'; trace: $(Trace-Since $m)"
             Close-Settings
