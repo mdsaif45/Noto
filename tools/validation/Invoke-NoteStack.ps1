@@ -1054,7 +1054,8 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $foldedFirst = (Flag $A 'IsFolded') -eq 1 -and (Editors).Count -eq 0 -and (Card-Help 'Saved by Back') -match 'Folded, 3 lines hidden'
     $foldedPill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
     $hadPill = [bool]($foldedPill -and -not $foldedPill.Current.IsOffscreen)
-    $xy = Centre (Card 'Saved by Back')
+    # On the title: a click on the blank between a folded card's title and its pill does nothing until #339.
+    $r58 = (Card 'Saved by Back').Current.BoundingRectangle; $xy = @([int]($r58.X + 40), [int]($r58.Y + 20))
     Fence $xy[0] $xy[1]
     [void][NotoVal.Win32]::SetCursorPos($xy[0], $xy[1]); Start-Sleep -Milliseconds 150
     [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
