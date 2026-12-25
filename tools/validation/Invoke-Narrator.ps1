@@ -20,6 +20,13 @@
     N9  Search: the count, "1 result"
     N10 Settings: a control says its name and its state
 
+  When a step cannot find what it needs (the run was INVALID from 2026-11-17 with "no visible element 'FolderList'"),
+  the evidence is written into the run's folder before the run throws and before Narrator is stopped:
+  narrator-evidence-<label>.txt (the foreground window's title, class and process; Noto's window state; Narrator's
+  processes and their state; every top-level UI Automation element; the Narrator registry values), the UI
+  Automation tree of Noto's window (narrator-noto-tree-<label>.txt) and a screenshot (narrator-screen-<label>.png).
+  The first look for Noto's folder list after Narrator starts waits up to 60 s, not 10 s, and says how long it took.
+
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Narrator.ps1 -NotoExe <frozen Release>\Noto.exe
 #>
@@ -44,10 +51,47 @@ function Sql([string] $Text, [hashtable] $Parameters = @{}) {
     finally { $c.Close(); [Microsoft.Data.Sqlite.SqliteConnection]::ClearAllPools() }
 }
 function By-Id([string] $Id) { $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Save-NarratorEvidence([string] $Label) {
+    <# What the desktop looked like when a step failed: written before the throw, never throws itself. Returns the text file's name. #>
+    $name = "narrator-evidence-$Label.txt"
+    try {
+        $fg = Get-ForegroundInfo
+        $lines = [System.Collections.Generic.List[string]]::new()
+        $lines.Add("label: $Label   at: $(Get-Date -Format o)")
+        $lines.Add("foreground window: hwnd=$($fg.Hwnd) title='$($fg.Title)' class='$($fg.Class)' pid=$($fg.ProcessId) process=$($fg.Process)")
+        $lines.Add("noto: pid=$($script:noto.Pid) hwnd=$($script:noto.Hwnd) is the foreground window: $((Fg) -eq $script:noto.Hwnd)")
+        try { $lines.Add('noto window: ' + ((Get-WindowEvidence $script:noto) | ConvertTo-Json -Compress)) } catch { $lines.Add("noto window: unreadable ($($_.Exception.Message))") }
+        $lines.Add('narrator and assistive-technology processes:')
+        $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match 'Narrator|AtBroker|ScreenReader|SpeechRuntime' })
+        if (-not $procs) { $lines.Add('  none') }
+        foreach ($proc in $procs) {
+            $started = try { $proc.StartTime.ToString('o') } catch { 'unreadable' }
+            $lines.Add("  pid=$($proc.Id) name=$($proc.ProcessName) responding=$($proc.Responding) started=$started session=$($proc.SessionId) threads=$($proc.Threads.Count) mainWindow='$($proc.MainWindowTitle)'")
+        }
+        $lines.Add('narrator registry values (HKCU\Software\Microsoft\Narrator\NoRoam, read only):')
+        try { $lines.Add(('  ' + ((Get-ItemProperty 'HKCU:\Software\Microsoft\Narrator\NoRoam' -ErrorAction Stop | Select-Object * -ExcludeProperty PS* | ConvertTo-Json -Compress)))) } catch { $lines.Add("  unreadable ($($_.Exception.Message))") }
+        $lines.Add('top-level UI Automation elements:')
+        foreach ($e in @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition))) {
+            try {
+                $c = $e.Current; $r = $c.BoundingRectangle
+                $owner = (Get-Process -Id $c.ProcessId -ErrorAction SilentlyContinue).ProcessName
+                $lines.Add("  name='$($c.Name)' class='$($c.ClassName)' pid=$($c.ProcessId) process=$owner hwnd=$($c.NativeWindowHandle) offscreen=$($c.IsOffscreen) rect=$(if ($r.IsEmpty) { 'empty' } else { "$([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)" })")
+            }
+            catch { $lines.Add("  <unreadable: $($_.Exception.Message)>") }
+        }
+        Set-Content -LiteralPath (Join-Path $run.Root $name) -Value $lines -Encoding UTF8
+        try { $null = Write-UiaTree $run ($AE::FromHandle($script:noto.Hwnd)) "narrator-noto-tree-$Label.txt" -MaxDepth 8 } catch { Write-Host "  (no tree of Noto's window: $($_.Exception.Message))" }
+        try { $null = Save-ScreenShot $run "narrator-screen-$Label.png" } catch { Write-Host "  (no screenshot: $($_.Exception.Message))" }
+        Write-Host "  evidence: $(Join-Path $run.Root $name)"
+    }
+    catch { Write-Host "  (evidence not written: $($_.Exception.Message))" }
+    $name
+}
 function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
     while ((Get-Date) -lt $deadline) { $e = By-Id $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
-    throw "no visible element '$Id' within ${Seconds}s"
+    $evidence = Save-NarratorEvidence "no-$Id"
+    throw "no visible element '$Id' within ${Seconds}s (evidence: $evidence)"
 }
 function Rows([string] $List) { @((Find-ById $List).FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))) }
 function Fg { [NotoVal.Win32]::GetForegroundWindow() }
@@ -77,12 +121,13 @@ function Bring-Forward {
         if ((Fg) -eq $script:noto.Hwnd) { return }
         Start-Sleep -Milliseconds 1000
     }
+    $null = Save-NarratorEvidence 'no-hotkey'
     throw 'the hotkey did not bring Noto forward'
 }
 function Focus-On($Element) {
     <# Focus through UI Automation, which also brings Noto's window forward; Narrator speaks the focused element. #>
     $Element.SetFocus()
-    if (-not (Until { (Fg) -eq $script:noto.Hwnd } 5)) { throw 'Noto did not come forward' }
+    if (-not (Until { (Fg) -eq $script:noto.Hwnd } 5)) { $null = Save-NarratorEvidence 'no-focus'; throw 'Noto did not come forward' }
     Start-Sleep -Milliseconds 2500
 }
 function Narrator-Running { [bool](Get-Process Narrator -ErrorAction SilentlyContinue) }
@@ -115,15 +160,22 @@ try {
         $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $script:data
         Bring-Forward
         Start-Process narrator.exe
-        if (-not (Until { Narrator-Running } 15)) { Add-Invalid $run 'Narrator did not start'; return }
+        if (-not (Until { Narrator-Running } 15)) { $null = Save-NarratorEvidence 'no-narrator'; Add-Invalid $run 'Narrator did not start'; return }
         Start-Sleep -Seconds 8   # its start-up speech
+        # The fixed 8 s above is a guess at how long Narrator takes to settle; the process running says nothing of whether
+        # Noto's window is answering UI Automation yet. Wait for what the first step needs, and say how long it took
+        # (past 10 s, the old limit, the wait was the failure; if it never comes, the evidence says what was on screen).
+        $settle = [System.Diagnostics.Stopwatch]::StartNew()
+        $null = Find-ById 'FolderList' 60
+        $settled = [int]$settle.Elapsed.TotalSeconds
+        Write-Host "  Noto's folder list visible $settled s after the 8 s wait"
 
         # N1 - the folder list
         $rows = Rows 'FolderList'
         Focus-On $rows[1]; $homeSaid = Spoken
         Focus-On $rows[0]; $work = Spoken
         # #201: the state is in the phrase said with the row, not a later hint (Narrator reads no help text: measured).
-        Add-Result $run 'N1 folder list: a row says its name, and Pinned with it for the pinned one' ($work -match 'Work, Pinned' -and $homeSaid -match 'Home' -and $homeSaid -notmatch 'Pinned') "Work: '$work' | Home: '$homeSaid'"
+        Add-Result $run 'N1 folder list: a row says its name, and Pinned with it for the pinned one' ($work -match 'Work, Pinned' -and $homeSaid -match 'Home' -and $homeSaid -notmatch 'Pinned') "Work: '$work' | Home: '$homeSaid' | folder list visible $settled s after the start-up wait"
 
         # N3 - the card stack
         Focus-On (Rows 'FolderList')[0]

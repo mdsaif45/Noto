@@ -51,6 +51,24 @@ namespace NotoVal
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+        public delegate bool MonitorEnumProc(IntPtr m, IntPtr dc, ref RECT r, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorEnumProc p, IntPtr l);
+        [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr m, int type, out uint x, out uint y);
+
+        // Each attached display as { left, top, right, bottom, effective DPI (96 = 100%), 1 if primary }. Read-only.
+        public static int[][] Monitors()
+        {
+            var list = new List<int[]>();
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr m, IntPtr dc, ref RECT r, IntPtr l) =>
+            {
+                var mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); GetMonitorInfo(m, ref mi);
+                uint dx = 96, dy = 96;
+                try { if (GetDpiForMonitor(m, 0, out dx, out dy) != 0) dx = 96; } catch { dx = 96; }
+                list.Add(new int[] { r.Left, r.Top, r.Right, r.Bottom, (int)dx, (mi.dwFlags & 1) != 0 ? 1 : 0 });
+                return true;
+            }, IntPtr.Zero);
+            return list.ToArray();
+        }
 
         public static string Text(IntPtr h) { var sb = new StringBuilder(256); GetWindowText(h, sb, 256); return sb.ToString(); }
         public static IntPtr[] TopWindows(uint pid)
@@ -129,12 +147,34 @@ $VK = @{ CTRL = 0x11; ALT = 0x12; SHIFT = 0x10; LWIN = 0x5B; SPACE = 0x20; D = 0
 
 # ------------------------------------------------------------------ run context
 
+function Get-NotoProductVersion {
+    param([string] $Exe)
+    if (-not $Exe) { return $null }
+    try { (Get-Item -LiteralPath $Exe -ErrorAction Stop).VersionInfo.ProductVersion } catch { $null }
+}
+
+function Get-MachineInfo {
+    <#
+      What a run ran on, for results.json: the displays (count, bounds, DPI), the Windows build and the Noto exe's
+      product version. Read-only, and never fails a run: a part that cannot be read is left empty.
+    #>
+    param([string] $NotoExe)
+    $displays = try { @([NotoVal.Win32]::Monitors() | ForEach-Object { [pscustomobject]@{ Left = $_[0]; Top = $_[1]; Width = $_[2] - $_[0]; Height = $_[3] - $_[1]; Dpi = $_[4]; ScalePercent = [int][math]::Round($_[4] * 100 / 96); Primary = [bool]$_[5] } }) } catch { @() }
+    $build = try {
+        $v = [Environment]::OSVersion.Version
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop
+        "$($v.Major).$($v.Minor).$($v.Build).$($cv.UBR)"
+    } catch { [Environment]::OSVersion.VersionString }
+    [pscustomobject]@{ DisplayCount = $displays.Count; Displays = $displays; WindowsBuild = $build; NotoExe = $NotoExe; NotoVersion = (Get-NotoProductVersion $NotoExe) }
+}
+
 function New-ValidationRun {
-    param([Parameter(Mandatory)] [string] $Name)
+    <# -NotoExe records the exe's product version in results.json from the start; without it Start-Noto records it on its first call. #>
+    param([Parameter(Mandatory)] [string] $Name, [string] $NotoExe)
     $id = '{0}-{1:yyyyMMdd-HHmmss}-{2}' -f $Name, (Get-Date), ([guid]::NewGuid().ToString('N').Substring(0, 6))
     $root = Join-Path $script:Base $id
     New-Item -ItemType Directory $root -Force | Out-Null
-    [pscustomobject]@{ Id = $id; Root = $root; Started = [System.Collections.Generic.List[object]]::new(); Seen = [System.Collections.Generic.HashSet[int]]::new(); Results = [System.Collections.Generic.List[object]]::new(); Invalid = [System.Collections.Generic.List[string]]::new(); Controls = [System.Collections.Generic.List[object]]::new(); Desktop = $null }
+    [pscustomobject]@{ Id = $id; Root = $root; Started = [System.Collections.Generic.List[object]]::new(); Seen = [System.Collections.Generic.HashSet[int]]::new(); Results = [System.Collections.Generic.List[object]]::new(); Invalid = [System.Collections.Generic.List[string]]::new(); Controls = [System.Collections.Generic.List[object]]::new(); Desktop = $null; Machine = (Get-MachineInfo $NotoExe) }
 }
 
 function Assert-UnderRun {
@@ -163,13 +203,47 @@ function Complete-ValidationRun {
     param($Run, [string] $Title)
     $failed = @($Run.Results | Where-Object { -not $_.Pass })
     $verdict = if ($Run.Invalid.Count) { 'INVALID' } elseif ($failed.Count) { "$($failed.Count) FAILED" } else { 'ALL PASS' }
-    [pscustomobject]@{ Run = $Run.Id; Title = $Title; Verdict = $verdict; Invalid = @($Run.Invalid); Controls = @($Run.Controls); Results = @($Run.Results) } |
+    $machine = if ($Run.PSObject.Properties['Machine']) { $Run.Machine } else { $null }
+    [pscustomobject]@{ Run = $Run.Id; Title = $Title; Machine = $machine; Verdict = $verdict; Invalid = @($Run.Invalid); Controls = @($Run.Controls); Results = @($Run.Results) } |
         ConvertTo-Json -Depth 6 | Set-Content (Join-Path $Run.Root 'results.json')
     Write-Host "=== $Title"
     $refused = @($Run.Controls | Where-Object Refused).Count
     Write-Host "  $($Run.Results.Count) checks, $($failed.Count) failed, $($Run.Invalid.Count) invalid; negative controls refused $refused/$($Run.Controls.Count) -> $verdict"
     Write-Host "  evidence: $(Join-Path $Run.Root 'results.json')"
     if ($Run.Invalid.Count) { 2 } elseif ($failed.Count) { 1 } else { 0 }
+}
+
+function Get-ValidationSummary {
+    <#
+      A run's results.json as one object: Run, Title, Verdict, Checks, Failed, Invalid, ControlsRefused, ControlsTotal,
+      Machine, Evidence (the file) and FailureLines (a Markdown bullet for each failed check and invalid reason).
+      With -Markdown, a Markdown table instead (a header once, then a row for each path piped in). -Path may also be a
+      run root holding results.json. Returns $null for a path with no readable results.json.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory, ValueFromPipeline)] [string] $Path, [switch] $Markdown)
+    begin { $first = $true }
+    process {
+        $file = if (Test-Path -LiteralPath $Path -PathType Container) { Join-Path $Path 'results.json' } else { $Path }
+        $j = try { Get-Content -LiteralPath $file -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
+        if (-not $j) { return }
+        $prop = { param($o, $n) if ($o -and $o.PSObject.Properties[$n]) { $o.$n } }
+        $results = @(& $prop $j 'Results')
+        $controls = @(& $prop $j 'Controls')
+        $invalid = @(& $prop $j 'Invalid')
+        $failed = @($results | Where-Object { -not $_.Pass })
+        $cut = { param($t) $t = "$t" -replace '\s+', ' '; if ($t.Length -gt 200) { $t.Substring(0, 200) + '...' } else { $t } }
+        $summary = [pscustomobject]@{
+            Run = & $prop $j 'Run'; Title = & $prop $j 'Title'; Verdict = & $prop $j 'Verdict'
+            Checks = $results.Count; Failed = $failed.Count; Invalid = $invalid.Count
+            ControlsRefused = @($controls | Where-Object Refused).Count; ControlsTotal = $controls.Count
+            Machine = & $prop $j 'Machine'; Evidence = $file
+            FailureLines = @(@($invalid | ForEach-Object { '- INVALID: ' + (& $cut $_) }) + @($failed | ForEach-Object { '- FAIL `' + $_.Case + '`: ' + (& $cut $_.Detail) }))
+        }
+        if (-not $Markdown) { return $summary }
+        if ($first) { '| Run | Verdict | Checks | Failed | Invalid | Controls refused | Evidence |'; '|---|---|---:|---:|---:|---:|---|'; $first = $false }
+        '| {0} | {1} | {2} | {3} | {4} | {5}/{6} | {7} |' -f $summary.Run, $summary.Verdict, $summary.Checks, $summary.Failed, $summary.Invalid, $summary.ControlsRefused, $summary.ControlsTotal, ($file -replace '\|', '\|')
+    }
 }
 
 # ------------------------------------------------------------------ processes
@@ -254,6 +328,7 @@ function Start-Noto {
     #>
     param($Run, [Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $DataRoot, [switch] $KeepWelcome)
     Assert-UnderRun $Run $DataRoot
+    if ($Run.PSObject.Properties['Machine'] -and -not $Run.Machine.NotoVersion) { $Run.Machine.NotoExe = $Exe; $Run.Machine.NotoVersion = Get-NotoProductVersion $Exe }
     $fresh = -not (Test-Path (Join-Path $DataRoot 'noto.db'))
     $p = Start-ViaShell $Run -File $Exe -Arguments "--data-root=`"$DataRoot`"" -Marker "--data-root=`"$DataRoot`""
     $deadline = (Get-Date).AddSeconds(30); $h = [IntPtr]::Zero
@@ -455,7 +530,8 @@ function Set-ForegroundByKeyboard {
     Start-Sleep -Milliseconds 200
     $x = [int](($r.Left + $r.Right) / 2); $y = [int]($r.Top + 80)
     $pt = New-Object NotoVal.Win32+POINT; $pt.X = $x; $pt.Y = $y
-    if ([NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2) -ne $Target.Hwnd) { throw "refusing to click at ($x,$y): it is not the target window" }
+    $top = [NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2)
+    if ($top -ne $Target.Hwnd) { throw "refusing to click at ($x,$y): it is not the target window (in front there: '$([NotoVal.Win32]::Text($top))', hwnd $([int64]$top))" }
     [void][NotoVal.Win32]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 150
     [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 500
@@ -605,12 +681,23 @@ function Send-ShellChord {
 }
 
 function Enter-TempDesktop {
-    <# Every test runs on a fresh virtual desktop, so no click or keystroke can reach the developer's own windows. #>
+    <#
+      Every test runs on a fresh virtual desktop, so no click or keystroke can reach the developer's own windows.
+      The shell sometimes ignores the first Win+Ctrl+D (seen right after an unlock): up to 3 retries, 2 s apart. Each
+      round looks first, so a desktop that arrived late is taken, never doubled.
+    #>
     param($Run)
     $Run.Desktop = Get-DesktopState
-    Send-ShellChord $Run @($VK.LWIN, $VK.CTRL) $VK.D
-    $now = Get-DesktopState
-    if ($now.Current -eq $Run.Desktop.Current) { throw 'no temporary virtual desktop was created' }
+    $now = $Run.Desktop
+    for ($attempt = 0; $attempt -le 3; $attempt++) {
+        if ($attempt) { Write-Host "  no temporary virtual desktop yet; retry $attempt of 3"; Start-Sleep -Seconds 2 }
+        $now = Get-DesktopState
+        if ($now.Current -ne $Run.Desktop.Current) { break }
+        Send-ShellChord $Run @($VK.LWIN, $VK.CTRL) $VK.D
+        $now = Get-DesktopState
+        if ($now.Current -ne $Run.Desktop.Current) { break }
+    }
+    if ($now.Current -eq $Run.Desktop.Current) { throw 'no temporary virtual desktop was created (3 retries)' }
     $Run.Desktop | Add-Member -NotePropertyName Temp -NotePropertyValue $now.Current -Force
 }
 
@@ -669,6 +756,134 @@ function Invoke-IsolatedRun {
     Add-Result $Run 'hygiene: real data unchanged (harness view)' ($before.HarnessView -eq $after.HarnessView) $after.HarnessView
     Add-Result $Run 'hygiene: real data unchanged (shell view)' (($before.ShellView -eq $after.ShellView) -and [bool]$after.ShellView) $after.ShellView
     Complete-ValidationRun $Run $Title
+}
+
+# ------------------------------------------------------------------ dialogs and evidence
+
+if (-not ('NotoVal.DialogText' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+namespace NotoVal {
+    // The file dialog Windows hosts for Noto, in a process of its own whose controls offer UI Automation no patterns:
+    // its name box is given its text, and its button its click, by the controls' own messages.
+    public static class DialogText {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+        public static void Set(IntPtr edit, string text) { SendMessage(edit, 0x000C, IntPtr.Zero, text); }          // WM_SETTEXT
+        // Posted, never sent: a sent click runs the dialog's Save inside the sender's call, where its own COM call is
+        // refused ("an outgoing call cannot be made ... dispatching an input-synchronous call", measured).
+        public static void Click(IntPtr button) { PostMessage(button, 0x00F5, IntPtr.Zero, IntPtr.Zero); }           // BM_CLICK
+    }
+}
+'@
+}
+
+function Answer-Dialog {
+    <#
+      (This module runs under Set-StrictMode -Version Latest, where an empty @(...)[0] throws "Index was outside the bounds of
+      the array": every first-match lookup below is Select-Object -First 1, which is $null when nothing matches.)
+      A Windows file dialog: the path given to its name box and its own default button clicked, by the controls'
+      messages. No keys. Found by ownership (-OwnerHwnd: its root owner is Noto's window, as for the dialogs Noto opens)
+      or, for one the print system opens (Save Print Output As), by its exact title (-Title). Returns the dialog's name.
+      -Context is a scriptblock whose text is added to the failure message when no dialog appears.
+    #>
+    param(
+        [Parameter(Mandatory)] [string] $Path, [int] $Seconds = 15,
+        [IntPtr] $OwnerHwnd = [IntPtr]::Zero, [string] $Title = '', [int] $NotoPid = 0, [scriptblock] $Context = $null)
+    if ($OwnerHwnd -eq [IntPtr]::Zero -and -not $Title) { throw 'Answer-Dialog needs -OwnerHwnd or -Title to know which dialog is meant' }
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $AE = [System.Windows.Automation.AutomationElement]
+    $Scope = [System.Windows.Automation.TreeScope]
+    $CT = [System.Windows.Automation.ControlType]
+    $deadline = (Get-Date).AddSeconds($Seconds); $dialog = $null
+    while (-not $dialog -and (Get-Date) -lt $deadline) {
+        # Windows hosts the picker in a process of its own (measured): the dialog is Noto's by ownership, its root owner
+        # being Noto's window, never by being any dialog on screen.
+        $found = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, '#32770')))
+        $dialog = if ($Title) { $found | Where-Object { $_.Current.Name -eq $Title } | Select-Object -First 1 }
+                  else { $found | Where-Object { [NotoVal.Win32]::GetAncestor([IntPtr]$_.Current.NativeWindowHandle, 3) -eq $OwnerHwnd } | Select-Object -First 1 }
+        if (-not $dialog) { Start-Sleep -Milliseconds 200 }
+    }
+    if (-not $dialog) {
+        $seen = @($AE::RootElement.FindAll($Scope::Children, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.Name)[$($_.Current.ClassName)/pid $($_.Current.ProcessId)]" }) -join '; '
+        $extra = if ($Context) { try { & $Context } catch { "context failed: $($_.Exception.Message)" } } else { '' }
+        $which = if ($Title) { "titled '$Title'" } else { "owned by Noto (pid $NotoPid)" }
+        throw "no file dialog $which opened ($extra; windows: $seen)"
+    }
+    # The name box: inside the dialog's file name host (Save, Open), or the folder box (Select Folder). Never the
+    # address bar, which has the same id; another process's controls report as panes, so by id and value pattern.
+    $host_ = $dialog.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'FileNameControlHost'))
+    $scope_ = if ($host_) { $host_ } else { $dialog }
+    $box = $scope_.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+            Where-Object { $_.Current.AutomationId -in '1001', '1148', '1152' -and $_.Current.Name -notlike 'Address*' } | Select-Object -First 1
+    if (-not $box) {
+        $edits = @($dialog.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.AutomationId -match 'FileName|^1[0-9]{3}$|^1$' -or $_.Current.Name -match 'File name|Folder' } | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName)/'$($_.Current.AutomationId)'/'$($_.Current.Name)'" }) -join '; '
+        throw "the dialog '$($dialog.Current.Name)' has no name box (edits: $edits)"
+    }
+    [NotoVal.DialogText]::Set([IntPtr]$box.Current.NativeWindowHandle, $Path); Start-Sleep -Milliseconds 300
+
+    # The dialog's own default button: id 1, named for what it does. A file in the list can have id 1 too, so never by id alone.
+    $button = $dialog.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, '1')) |
+            Where-Object { $_.Current.ControlType -in $CT::Button, $CT::Pane -and $_.Current.Name -in 'Save', 'Open', 'Select Folder' } | Select-Object -First 1
+    if (-not $button) { throw "the dialog '$($dialog.Current.Name)' has no Save, Open or Select Folder button" }
+    $name = $dialog.Current.Name
+    [NotoVal.DialogText]::Click([IntPtr]$button.Current.NativeWindowHandle)
+    $name
+}
+
+function Get-ForegroundInfo {
+    <# The foreground window as the desktop sees it: handle, title, class, owning process. Never throws. #>
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $h = [NotoVal.Win32]::GetForegroundWindow(); $p = 0; [void][NotoVal.Win32]::GetWindowThreadProcessId($h, [ref]$p)
+    $class = try { [System.Windows.Automation.AutomationElement]::FromHandle($h).Current.ClassName } catch { '?' }
+    [pscustomobject]@{ Hwnd = [int64]$h; Title = [NotoVal.Win32]::Text($h); Class = $class; ProcessId = [int]$p; Process = (Get-Process -Id $p -ErrorAction SilentlyContinue).ProcessName }
+}
+
+function Write-UiaTree {
+    <#
+      Dumps the raw UI Automation tree below $Root (an element) into $Name under the run: one line per element with its
+      control type, name, automation id, class, supported patterns, bounding rectangle, enabled and offscreen state,
+      process and window handle. -Header lines go first. Bounded in depth and size; an element that cannot be read is
+      shown as such, never fatal. Returns the file's path.
+    #>
+    param([Parameter(Mandatory)] $Run, [Parameter(Mandatory)] $Root, [Parameter(Mandatory)] [string] $Name, [string[]] $Header = @(), [int] $MaxDepth = 14, [int] $MaxNodes = 4000)
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $path = Join-Path $Run.Root $Name; Assert-UnderRun $Run $path
+    $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($h in $Header) { $lines.Add($h) }
+    $visit = $null
+    $visit = {
+        param($e, [int] $depth)
+        if ($lines.Count -ge $MaxNodes) { return }
+        try {
+            $c = $e.Current
+            $patterns = try { (@($e.GetSupportedPatterns()) | ForEach-Object { $_.ProgrammaticName -replace 'Identifiers\.Pattern$|Pattern$', '' }) -join ',' } catch { '?' }
+            $r = $c.BoundingRectangle
+            $rect = if ($r.IsEmpty) { 'empty' } else { "$([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)" }
+            $label = ($c.Name -replace '\s+', ' ').Trim()
+            $lines.Add(('{0}{1} name=''{2}'' id=''{3}'' class=''{4}'' patterns=[{5}] rect={6} enabled={7} offscreen={8} pid={9} hwnd={10}' -f ('  ' * $depth), ($c.ControlType.ProgrammaticName -replace '^ControlType\.', ''), $label, $c.AutomationId, $c.ClassName, $patterns, $rect, $c.IsEnabled, $c.IsOffscreen, $c.ProcessId, $c.NativeWindowHandle))
+        }
+        catch { $lines.Add(('{0}<unreadable: {1}>' -f ('  ' * $depth), $_.Exception.Message)); return }
+        if ($depth -ge $MaxDepth) { return }
+        for ($child = $walker.GetFirstChild($e); $child; $child = $walker.GetNextSibling($child)) { & $visit $child ($depth + 1) }
+    }
+    & $visit $Root 0
+    if ($lines.Count -ge $MaxNodes) { $lines.Add("<stopped at $MaxNodes lines>") }
+    Set-Content -LiteralPath $path -Value $lines -Encoding UTF8
+    $path
+}
+
+function Save-ScreenShot {
+    <# The screen (or, with -Rect, the rectangle: a UI Automation bounding rectangle) as it is now, as a PNG under the run. #>
+    param([Parameter(Mandatory)] $Run, [Parameter(Mandatory)] [string] $Name, $Rect = $null)
+    Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+    $path = Join-Path $Run.Root $Name; Assert-UnderRun $Run $path
+    $b = if ($Rect -and -not $Rect.IsEmpty) { [System.Drawing.Rectangle]::new([int]$Rect.X, [int]$Rect.Y, [Math]::Max(1, [int]$Rect.Width), [Math]::Max(1, [int]$Rect.Height)) } else { [System.Windows.Forms.SystemInformation]::VirtualScreen }
+    $bmp = [System.Drawing.Bitmap]::new($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png) }
+    finally { $g.Dispose(); $bmp.Dispose() }
+    $path
 }
 
 Export-ModuleMember -Function * -Variable VK
