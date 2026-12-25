@@ -68,6 +68,12 @@
           BorderFocusInner    outer stroke and a light inner one in Light, the reverse in
                               Dark, so the ring is visible on every fill, the accent
                               included. In high contrast, WindowText and Window.
+          ScrollBarThumb      The scroll bar's thumb (#328): the primary text colour as an overlay,
+                              so it reads on any surface, a card's tint included, at rest (Thumb)
+                              and under the pointer (ThumbHover, stronger); ThumbIdleOpacity is
+                              how much of it shows while the viewer is not being read, a low-
+                              contrast indicator. In high contrast, WindowText, Highlight under
+                              the pointer, and fully opaque: the user's own colours.
           SurfaceInput,       First instantiations of ADR-011's declared Input surface and
           TextDanger          Danger roles (M2-1's text input and validation message).
           InteractionPressed, Two more declared roles a button needs: Pressed is not
@@ -245,6 +251,8 @@
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <!-- The editor's own text menu (#327): opaque, so the acrylic behind it, which follows the window's pinned Dark, never shows. -->
+            <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
@@ -356,6 +364,13 @@
             <SolidColorBrush x:Key="Note5MarkerBrush" Color="#C2387F" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="#408B949E" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="#6E7781" />
+
+            <!-- The scroll bar's thumb (#328): see the roles above. -->
+            <Color x:Key="ScrollBarThumbColor">#801A1A1A</Color>
+            <Color x:Key="ScrollBarThumbHoverColor">#B31A1A1A</Color>
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#801A1A1A" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#B31A1A1A" />
+            <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
 
             <!-- Drawer, 2026-12-16: the floating card's rim (a translucent ring, so it holds on any wallpaper) and its shadow. -->
             <Color x:Key="BorderRimColor">#29000000</Color>
@@ -514,6 +529,7 @@
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
@@ -623,6 +639,13 @@
             <SolidColorBrush x:Key="Note5MarkerBrush" Color="#EC6CB0" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="#1F8B949E" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="#8B949E" />
+
+            <!-- The scroll bar's thumb (#328): see the roles above. -->
+            <Color x:Key="ScrollBarThumbColor">#80F2F2F2</Color>
+            <Color x:Key="ScrollBarThumbHoverColor">#B3F2F2F2</Color>
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="#80F2F2F2" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#B3F2F2F2" />
+            <x:Double x:Key="ScrollBarThumbIdleOpacity">0.5</x:Double>
 
             <!-- Drawer, 2026-12-16: the floating card's rim (a translucent ring, so it holds on any wallpaper) and its shadow. -->
             <Color x:Key="BorderRimColor">#2BFFFFFF</Color>
@@ -780,6 +803,7 @@
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
@@ -887,6 +911,13 @@
             <StaticResource x:Key="Note6MarkerColor" ResourceKey="SystemColorWindowTextColor" />
             <SolidColorBrush x:Key="Note6TintBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
             <SolidColorBrush x:Key="Note6MarkerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+
+            <!-- The scroll bar's thumb (#328): see the roles above. -->
+            <StaticResource x:Key="ScrollBarThumbColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="ScrollBarThumbHoverColor" ResourceKey="SystemColorHighlightColor" />
+            <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <x:Double x:Key="ScrollBarThumbIdleOpacity">1</x:Double>
 
             <!-- Drawer, 2026-12-16: the floating card's rim is WindowText, 1px; the shadow is never drawn in high contrast. -->
             <StaticResource x:Key="BorderRimColor" ResourceKey="SystemColorWindowTextColor" />

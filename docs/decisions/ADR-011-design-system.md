@@ -122,7 +122,8 @@ wired correctly — only that no deferred reference has been rendered yet.
 > families; there is no Elevation group. Surfaces are Window, Sidebar, Card (with hover
 > and selected), Input, Code and Scrim; there is no Floating, Overlay or Dialog surface,
 > and no Success, Warning or Info colour (Danger is a text colour). The component styles
-> are `ListRow`, `FolderRow`, `NoteRow`, `FolderPane`, buttons and the Settings controls;
+> are `ListRow`, `FolderRow`, `NoteRow`, `FolderPane`, buttons, the scroll bar and the
+> Settings controls;
 > the note card is built in `Noto.Windows`, and the rest of the component list is not
 > built. Each theme (Light, Dark, HighContrast) has the same keys.
 
@@ -484,6 +485,32 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
 - The six switch keys WinUI animates as colours stay colour aliases; a theme
   writes their values instead (ADR-023's amendment).
 
+**2026-12-02 — popups take Noto's theme (#327).**
+
+- **Why a popup can be in the wrong theme.** The window's content is pinned Dark
+  (ADR-007, F2) and the chosen theme is set one level down, on the drawer. A menu
+  or flyout the framework shows at an element is drawn in that element's theme,
+  so Noto's own menus follow the drawer. The editor's right-click and selection
+  menus are the framework's text command bar, built by the controls layer, and
+  were drawn in the window content's theme: dark grey over a light card.
+- **One place.** `PopupTheme.Themed()` is called on every flyout Noto builds in
+  code (menus, `Flyout`s, the editor's context and selection flyouts), and from
+  the `Opening` handler of a flyout declared in XAML. When the flyout has opened,
+  the open popup holding its presenter (`FlyoutPresenter`, `MenuFlyoutPresenter`
+  or `CommandBar`) is set to the theme of the element it was shown at. A new
+  flyout that skips it fails `PopupThemeGuardTests`.
+- **The theme, not the note's colour.** A menu is neutral over a coloured card.
+  Only flyout presenters are set: a popup declared in XAML (the format toolbar)
+  follows its tree, and an explicit theme would stop it following a theme change
+  while open. High contrast is unchanged: its brushes are the system colours
+  whatever theme is requested.
+- **Tooltips and ComboBox lists** are not built by Noto. A ComboBox list is in
+  the control's own tree and was measured in the chosen theme (Invoke-Visual case
+  14); a tooltip is the framework's and is not measured yet.
+- **Verification.** `PopupThemeGuardTests` holds the source facts;
+  `Invoke-Visual.ps1` case 24 samples the editor's right-click menu in Light and
+  Dark.
+
 **2026-12-15 — design system v2, slice V2: Noto's own blue is the accent (D9).**
 
 - **Supersedes the 2026-10-19 accent amendment** (*the selection indicator is the user's system accent … No Noto accent colour
@@ -516,6 +543,85 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
 - Buttons are 32 tall (`ControlHeightCompact`; 28 is `ControlHeightSmall`) with 12px of room each side, in the radius of the
   scale (`RadiusControl`, 8; an icon button's `RadiusInner`, 4). Every state is a token and a disabled button keeps its shape. A
   state change is an 83 ms colour fade (`MotionStateDuration`), not movement, so it is not gated on reduced motion.
+
+**2026-12-02 — the scroll bar (#328).**
+
+- **One `ScrollBar` style and template**, keyed `NotoScrollBarStyle` and also declared as
+  the implicit style (an unkeyed style based on it), in `Styles/ScrollBar.xaml`, merged by
+  `Generic.xaml` after WinUI's. The implicit style was meant to reach every `ScrollViewer`,
+  `ListView`, `RichEditBox` and menu, framework templates included, because an implicit
+  style in a later dictionary replaces the framework's; but the owner still saw the
+  framework's bar on the note stack and Settings, and whether a bar made inside a framework
+  template resolves it, against the framework's own unkeyed `ScrollBar` style, is not
+  something the code can prove. So **nothing relies on it** (amended 2026-12-02): the
+  `ScrollBars` behaviour (`Noto.Windows/ScrollBars.cs`) sets `NotoScrollBarStyle` as a local
+  value on every `ScrollBar` it finds under a surface's root (`local:ScrollBars.Themed="True"`
+  on the note stack, the folder list, Settings, Search, the Recycle Bin, Welcome and the
+  editor host), idempotently, on load and on the root's layout passes until a bar exists,
+  because a scroller's bars come from its template. Menus and combo boxes pop up outside
+  those roots and are handed the same walk when they open. A guard test scans every view's
+  `ScrollViewer` and list and fails if one is not under such a root. No view declares a bar
+  or a style for one. The style is not based on the framework's; it keeps the framework's part names, state groups
+  and state names (`CommonStates`, `ScrollingIndicatorStates`, `ConsciousStates`), which
+  the framework's `ScrollBar` looks up and drives by name, and
+  `DesignSystemGuardTests` reads them from the restored Windows App SDK package, so none
+  is guessed. The bar is not a tab stop and its peers are the framework's: UI Automation's
+  Scroll and RangeValue patterns and the keyboard are unchanged.
+- **The look**, modelled on Microsoft Sticky Notes (thinned 2026-12-02, #335). A rounded
+  thumb `ScrollBarThumbWidth` (4) across at rest; faded to `ScrollBarThumbIdleOpacity` while
+  the viewer is not being read (the framework's `NoIndicator`), a faint indicator; widened to
+  `ScrollBarThumbWidthExpanded` (6) in a stronger colour when the pointer is on the bar or it
+  is dragged. The track is transparent, there are no arrow buttons (the step buttons stay as
+  collapsed parts), and a thumb is never shorter than `ScrollBarThumbMinLength` (30). The
+  strip it sits in is `ScrollBarThickness` (7), the widened thumb and its 1 px inset.
+- **New colour roles**, in all three themes: `ScrollBarThumb` and `ScrollBarThumbHover`
+  (each a Colour and a Brush), and `ScrollBarThumbIdleOpacity`. In Light and Dark they are
+  the primary text colour at 50% and 70% alpha, so one pair reads on the sidebar, a card
+  and a coloured card alike; `DesignSystemGuardTests` holds 3:1 against every surface a
+  bar is drawn over (WCAG 1.4.11). The idle indicator is fainter by design and is not
+  measured. In high contrast they map to system colours (`WindowText`, `Highlight` under
+  the pointer, fully opaque), no colour is Noto's, and the shape is the same.
+- **The page's margins and the bar (amended 2026-12-02, #335).** The bar is never drawn over
+  a card, a row or a control. A page (the folder list, the note stack, Search, the Recycle
+  Bin, Settings, Welcome) has one margin, equal on its left and its right: `PanePadding`
+  (8), the widened thumb (6) and 1 on each side of it. Its viewer reaches into the
+  right margin by that much (`ScrollBleed`, margin 0,0,-8,0) and pads its content back by the
+  same (`ScrollInset`, padding 0,0,8,0), so the content ends where the page's content area
+  ends and the bar, drawn at the viewer's right edge, is in the margin: 1 px of page between
+  it and the content, 1 between it and the window's edge. **`ScrollBarGutter` is removed:**
+  it was one-sided (16 on the right of Settings alone), so every other page's bar was over
+  its content and no page had equal sides. `ScrollBarGapToContent` (1) is the token the
+  guard holds the margin against. The three thickness tokens are one number written three
+  times (a `Thickness` cannot reference a `Double`); `DesignSystemGuardTests` holds that they
+  agree and that the margin holds the widened bar and a gap each side. A first
+  version had a margin of 16; 8 is kept because a wider margin read as wasted space.
+- **Auto-hide with the window (#335).** Like Sticky Notes' bar, every bar is fully hidden
+  (opacity 0) while the Noto window is not the active window and comes back to the faint idle
+  indicator, with the usual widening on the pointer, when it is active again. `MainWindow`'s
+  `Activated` event (any state but `Deactivated` is active) calls
+  `ScrollBars.SetWindowActive(bool)` once, and so does the Settings window's, so the bars show while
+  either window is in front; the behaviour tracks every bar it styles by weak
+  reference and fades the bar's visual opacity with a composition animation of
+  `MotionSurfaceDuration` (the Fast motion role, 167 ms, read as `ContentMotion` reads it: no
+  second number is kept; with Windows' "Animation effects" off the state is applied at once).
+  The template's own state animations drive the thumb's opacity, a child, so the two do not
+  meet.
+  It is idempotent, a bar made later takes the current state when first styled, and it is for
+  the UI thread only. In high contrast the bars are never hidden. The XAML `Window.Activated`
+  event is used, the signal `MainWindow` already observes for deactivation, rather than the
+  coordinator's process-wide `WM_ACTIVATEAPP`; that it fires while Noto is shown behind another
+  window is for `Invoke-Visual.ps1` case 22 to show.
+- **Decided, not built:** no scroll bar inside a note (#326); this style is the page's.
+- **The editing card.** The editing card is 10 lines tall and nothing draws a bar inside
+  a note (#326); the page (the stack, Settings, every scrolled surface) has the one thin bar.
+  The editor host takes the behaviour too, so a bar that is ever shown inside a card is the
+  same style.
+- **Verification.** Guard tests hold the source facts (the tokens, the symmetric margins on
+  each page, the `Activated` wiring); `Invoke-Visual.ps1` case 22 holds the pixels, on the
+  note stack and on Settings: the thumb at rest is the design system's colour over what is
+  behind it, is at most 8 px wide and is not the framework's, lies right of every card or
+  row pixel, the left and right margins are equal within 1 px, and with another window in
+  front it is gone (sampled before and after). A failure prints the sampled pixels.
 
 ---
 

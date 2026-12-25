@@ -114,7 +114,7 @@ The MUST rows within reach close with the Open Bar. The SHOULD rows begin in a n
 | 26 | Sort a folder's notes | #242 | C10 | Manual (default), Name, Created or Modified, per folder (schema v6). Pinned first. Sorting is a view, so Manual restores the user's order |
 | 27 | Ask which folder for a shortcut note | #243 | B6, J9 | Off by default. A keyboard-first chooser for the global shortcuts only; Ctrl+N and + never ask |
 | 28 | Move a checked task to the bottom | #244 | D23 | Off by default. Within its own list at its own level, nested items with it, one undo step |
-| 29 | A default colour for new notes, and chips off | #245 | J24, F14, J18 | Every creation path uses the default colour; duplicates and imports keep their own |
+| 29 | A default colour for new notes, and chips off | #245 | J24, F14, J18 | Every creation path uses the default colour (Random from #341); duplicates and imports keep their own |
 | 30 | Printing: research | #246 | B21, G25, I6 | `PrintManagerInterop` + `PrintDocument` from the read view's renderer, at 0 bytes. The feature is #248 |
 
 **Merging, batches 5 and 6:** every PR is waiting for its runtime harness. The desktop preflight is blocked while a

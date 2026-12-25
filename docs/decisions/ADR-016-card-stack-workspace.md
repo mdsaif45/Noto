@@ -62,8 +62,9 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 |---|---|---|
 | Inactive | read view: the whole note; first line only when folded | default |
 | Focused | read view + focus ring; the card is the list's focused item | Tab into the stack, Up/Down, Esc from Editing |
-| Editing | the editor host, caret placed | click, Enter or F2 on a focused card, Ctrl+N (new card) |
+| Editing | the editor host, caret placed | click, Enter or F2 on a focused card, Ctrl+N (new card). Left by Esc, by choosing another card, by Back and the other commands that save first, and by **a press anywhere else in the drawer** (below) |
 
+- **A press outside the card being edited leaves editing (#325, 2026-12-02).** A left press (a touch or pen contact is one) on the empty stack below the cards, the header, the folder header or the list's bottom bar saves the card and shows its read view: the same save and the same leave as Esc, and a failed save keeps the card editing with its notice. A press inside the card does nothing new: its editor, its bar's buttons, the Format and Colour menus and flyouts, its context menu, the "+ N lines" pill, a drag that starts in it, and the stack's scroll bar. A press on another card is that card's click (it edits it, saving this one first). The press, not the release, decides: the click's own command (New note, Back) runs after it. The card is not placed in a sorted folder by the click (§4, #242): the next read places it, as it does after a click on another card. Settings, Search, the Recycle Bin, the welcome tour and the picture preview cover the stack, and a press on them leaves the card editing underneath. Double-click folding (B12) and drag reorder are unchanged.
 - **One card is Editing at a time.** Entering Editing on another card leaves the current one, which saves first: the existing save-on-leave rule. Since P2.1, typed text is also written while the user types (ADR-017 §8).
 - Editing a folded card unfolds it, and the unfold is persisted: one rule, no hidden "temporarily unfolded" state. This is provisional until SideNotes' behaviour is observed; it can change without touching the domain.
   - **Amended 2026-12-02 (#323):** the unfold is also shown the moment editing starts. `NoteStackSession.BeginEdit` unfolds the note in the store and in the session; the window then sets the card's own `IsFolded` to false in `MainWindow.SetEditing`, the one place a card starts editing (`EditCard` is the only caller of `BeginEdit`; a new note, a move, a drop and a pin rebuild the cards from the session, which already holds the unfold). The card's "+ N lines" pill, its fold chevron, its read text and its row's state (name and help text) follow that one property, so a card being edited never shows as folded, and after Escape it reads its whole text.
@@ -120,7 +121,7 @@ The **read view** has the same kind of seam: one method builds a card's body fro
 
 ### 6. Pointer
 
-- Clicking a card edits it. Single-click versus double-click (J7) applies to **folders** only: a note does not "open", it is edited in place. The Settings description changes from "Folders and notes" to "Folders" in P1.3.
+- Clicking a card edits it; a press outside the card being edited, inside the drawer, leaves it (§2, #325). Single-click versus double-click (J7) applies to **folders** only: a note does not "open", it is edited in place. The Settings description changes from "Folders and notes" to "Folders" in P1.3.
 - Right-click opens the context menu.
 - Drag reorders (P1.9).
 

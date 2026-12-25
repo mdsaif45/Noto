@@ -232,7 +232,9 @@ public sealed class DesignStateGuardTests
         Assert.Contains("ControlFasterAnimationDuration", tokens, StringComparison.Ordinal);
 
         string[] allowed = ["BrushTransition", "ColorAnimation", "ScalarTransition"];
-        var files = Directory.EnumerateFiles(Path.Join(DesignSystem, "Styles"), "*.xaml").Concat(Directory.EnumerateFiles(Path.GetDirectoryName(MainWindowPath)!, "*.xaml"));
+        var files = Directory.EnumerateFiles(Path.Join(DesignSystem, "Styles"), "*.xaml").Concat(Directory.EnumerateFiles(Path.GetDirectoryName(MainWindowPath)!, "*.xaml"))
+            // The scroll bar's thumb widens and fades by the framework's own states (#328): its values are held by its own tests.
+            .Where(f => Path.GetFileName(f) != "ScrollBar.xaml");
         var failures = new List<string>();
         int transitions = 0;
 

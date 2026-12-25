@@ -19,7 +19,7 @@
         but draws invisibly; ImageMarks draws the pictures. Neither takes input: a click reaches the editor, which
         toggles the task it hit. Both follow the editor's own scroll (their shifts) and are clipped to it (EditorRoot).
     -->
-    <Grid x:Name="EditorRoot">
+    <Grid x:Name="EditorRoot" local:ScrollBars.Themed="True">
         <local:EditorBox
             x:Name="NoteEditor"
             Style="{StaticResource NoteEditorStyle}"
