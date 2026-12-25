@@ -185,7 +185,7 @@ public sealed class NoteColourGuardTests
         Assert.Equal(names.IndexOf("NoteColorStyleSetting") + 1, names.IndexOf("NewNoteColorSetting"));
 
         string code = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));
-        Assert.Contains("NewNoteColorSetting.SelectedItem = NewNoteColorSetting.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == preferences.NewNoteColor);", Body(code, "ShowStored"), StringComparison.Ordinal);
+        Assert.Contains("NewNoteColorSetting.SelectedItem = NewNoteColorSetting.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string ?? NewNoteColour.None) == preferences.NewNoteColor);", Body(code, "ShowStored"), StringComparison.Ordinal);
         Assert.Contains("Write(p => NewNoteColorSetting.SelectedItem is ComboBoxItem item && p.SetNewNoteColor(item.Tag as string));", code, StringComparison.Ordinal);
 
         // From the first frame and whenever it changes; the one creation path (Ctrl+N, the + button, the card menu, the
