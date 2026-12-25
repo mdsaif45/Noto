@@ -77,7 +77,7 @@ $Work = '01J0000000000000000000F051'; $HomeFolder = '01J0000000000000000000F052'
 $Harbour = '01J00000000000000000000P01'; $Hills = '01J00000000000000000000P02'
 $Notes = @(
     @('01J00000000000000000000V01', $Work, "## Weekly sync`n`n**Attendees:** Priya, Tom, me`n`n- [ ] Tom: fix the *startup* crash`n- [x] book the room`n`nSee [the RFC](https://example.com/rfc) and ``release.md``.", 1, $null),
-    @('01J00000000000000000000V02', $Work, "Project plan`n`nMilestones, owners and the release date. https://example.com/plan`n`nBrand red: #E81123.", 0, $null),
+    @('01J00000000000000000000V02', $Work, "Project plan`nBrand red: #E81123.`n`nMilestones, owners and the release date. https://example.com/plan", 0, $null),
     @('01J00000000000000000000V04', $Work, "Trip photos`n![The harbour at dusk](attachments/$Harbour.png)`nThe harbour at dusk, from the hill path.`n![The hills](attachments/$Hills.png)", 0, $null),
     @('01J00000000000000000000V06', $Work, "Reading list`n- Piranesi`n- The Dispossessed`n`n- Middlemarch", 0, $null),
     @('01J00000000000000000000V03', $HomeFolder, "# Groceries`n- [ ] milk`n- [x] bread`n- [ ] **coffee**", 0, $null),
