@@ -236,6 +236,8 @@
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <!-- The editor's own text menu (#327): opaque, so the acrylic behind it, which follows the window's pinned Dark, never shows. -->
+            <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
@@ -501,6 +503,7 @@
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />
@@ -763,6 +766,7 @@
             <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
             <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
             <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="TextSecondaryBrush" />

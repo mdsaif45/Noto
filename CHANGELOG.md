@@ -12,6 +12,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
+  view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
 - A new note now starts in a random one of the six colours, never the one the folder's newest note has, so two notes in
   a row differ. Settings › Appearance › *New note colour* has a new choice, *Random*, which is the default. *None* and a
   named colour work as before, and a choice you already made is kept (#341).
@@ -141,6 +143,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu
+  and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
 - A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer
   stay beside the editor, its name no longer says "Folded", and after Escape the card shows the whole note instead of
   its title only (#323).
