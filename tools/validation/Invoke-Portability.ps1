@@ -300,11 +300,11 @@ exit (Invoke-IsolatedRun $run -Title 'Data portability (ADR-020)' -Body {
     $staged = Test-Path (Join-Path $script:data 'restore-staging')
     Add-Result $run '8  Restore asks first, Cancel focused; cancelling restores nothing and stages nothing' ($null -ne $confirm -and $focus -eq 'Cancel' -and $result.Status -eq 'Nothing was restored.' -and (Snapshot) -eq $afterImport -and -not $staged) "dialog=$($null -ne $confirm) focus='$focus' status='$($result.Status)' staged=$staged"
 
-    # 9 - cancel a running backup. The seeded pictures back up in 0.3 s, too soon to press Cancel: more of them, as hard
+    # 9 - cancel a running backup. 3,000 pictures can be backed up before Cancel is found and pressed: many more, as hard
     # links (no disk of their own), taken away again after.
     $pictureFolder = Join-Path $script:data 'attachments'; Assert-UnderRun $run $pictureFolder
     $sources = @(Get-ChildItem $pictureFolder -File); $links = [System.Collections.Generic.List[string]]::new()
-    foreach ($i in 1..3000) {
+    foreach ($i in 1..12000) {
         $link = Join-Path $pictureFolder ('01J0000000Q{0:D15}.png' -f $i)
         $null = New-Item -ItemType HardLink -Path $link -Target $sources[$i % $sources.Count].FullName; $links.Add($link)
     }
