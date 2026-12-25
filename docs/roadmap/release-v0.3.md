@@ -197,7 +197,7 @@ setting (#293) is designed and not built.
 |---|---|---|
 | Edge activation: Open Bar, Hot Side, drag to reveal | #185 | **Done** (batches 4 and 5), after ADR-007 was amended |
 | Topmost over exclusive full-screen | #186 | **Decided 2026-11-30** (#289): ADR-007 says Noto does nothing over an exclusive full-screen app. The code is #287, merged as #297 on 2026-12-01 and run against a test application (`Invoke-ShowHide` case 22); a real game is still the owner's check |
-| Dock mode | #203 | After #153's two-monitor half |
+| Dock mode | #203 | **Built in v0.4, opt-in, not runtime-validated** (ADR-007 §4, amended 2026-12-15); #153's two-monitor half is still not run |
 
 ## Carried from v0.2: the owner's checks
 

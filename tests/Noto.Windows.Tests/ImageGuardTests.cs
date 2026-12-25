@@ -252,7 +252,8 @@ public sealed class ImageGuardTests
         Assert.Matches(@"_previewClosing && e\.Key is VirtualKey\.Escape or VirtualKey\.Space\)\s*\{\s*ClosePreview\(\);", Body(Preview, "OnPictureKeyUp"));
         string close = Body(Preview, "ClosePreview");
         Assert.Matches(@"!back\.Focus\(FocusState\.Programmatic\)\)\s*\{\s*MoveFocusToNotes\(\);\s*\}\s*PreviewSurface\.Visibility = Visibility\.Collapsed;\s*PreviewImage\.Source = null;", close);
-        Assert.Matches(@"SettingsSurface\?\.CancelRecording\(\);\s*ClosePreview\(\);", Main);
+        // Nor does it stay open over a drawer the user has left: losing activation closes it (#268).
+        Assert.Matches(@"WindowActivationState\.Deactivated\)\s*\{\s*ClosePreview\(\);", Main);
     }
 
     [Fact]

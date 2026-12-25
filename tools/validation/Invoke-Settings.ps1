@@ -1,7 +1,7 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-  Slice 1 settings: the settings surface, driven through the real UI, with each change's live effect, persistence
+  Slice 1 settings: the Settings window (#386), driven through the real UI, with each change's live effect, persistence
   across a restart, the corrupt-value fallback and the keyboard-only path.
 
 .DESCRIPTION
@@ -13,19 +13,23 @@
   isolated database, Noto's trace (Noto.Settings / Noto.Workspace / Noto.Hotkey / Noto.Login lines, never values a
   user typed), and a screenshot per theme for the visual review.
 
-    1  entry: Ctrl+, from the folder list opens Settings with focus inside it; Escape (default) goes back, focus
-       restored; the header button opens it and Back closes it; from the note list and from the editor it returns to
-       the same surface, the editor's unsaved text intact (Ctrl+, from inside the editor's text opens it once, and
-       the editor's typing, selection and Ctrl+W are unchanged); through each entry, twice, UI Automation has one
-       SettingsRoot named Settings holding each control once, focus on Back, and after each close none of it, the
-       held element offscreen, the next open a new element
-    2  keyboard only: Tab visits every control in visual order and cycles back; Space toggles; Alt+Down, Down,
-       Enter changes a ComboBox; Escape leaves
+    1  entry: Ctrl+, from the folder list opens Settings in its own window, titled "Noto Settings" (the drawer's
+       title is exactly "Noto"), focus on its page list, the drawer untouched; Escape closes the window, focus
+       where it was; the header button opens it, a second open focuses the one window, and the title bar's close
+       closes it; from the note list and from the editor the drawer is as it was, the editor's unsaved text intact
+       (Ctrl+, from inside the editor's text opens it once, and the editor's typing, selection and Ctrl+W are
+       unchanged); through each entry, twice, UI Automation has one SettingsRoot named Settings in the Settings
+       window, each page holding its own controls once and none of another page's, and after each close none of it,
+       the held element offscreen, the next open the same window again (it is hidden by its close, never rebuilt); the page list names the seven pages, and the last
+       page is shown when it is opened again
+    2  keyboard only, page by page: on each of the seven pages Tab visits every control in visual order and the next
+       Tab returns to the page list; Down in the list moves to the next page and stays in it; Space toggles; Alt+Down,
+       Down, Enter changes a ComboBox; Escape closes the window
     3  theme: Dark, Light, then System, each applied at once (the framework's ActualTheme), stored by name;
        a screenshot of each
     4  side: Left re-docks the shown drawer at once (flush with the work area's left edge), Right back
-    5  Escape key: Do nothing keeps Settings; Hide Noto hides; Go back only leaves Settings and then does nothing at
-       the folder list; the default restored
+    5  Escape key: in the Settings window Escape closes it in every mode and never touches the drawer; on the drawer's
+       folder list the stored behaviour applies (Do nothing, Hide Noto, Go back only); the default restored
     6  hide when I click elsewhere: off -> activating another app leaves Noto shown; on -> it hides
     7  single click: on -> one click enters a folder and one opens a note, and a double click opens no note it was
        not aimed at; off -> one click only selects, a double click enters
@@ -42,7 +46,8 @@
        another process legitimately holds reaches the recorder all the same (observed below every application's
        shortcuts while recording), is refused, announced, nothing changes, the recorder is idle again and the current
        chord still works; a different, free chord then records and registers while the other process still holds
-       its own; Escape, losing activation and closing Settings cancel and give the chord back; every recording
+       its own; the show and hide chord pressed with Settings in front is ignored while recording and the drawer stays
+       shown (the F17 case); Escape, losing activation and closing the Settings window cancel and give the chord back; every recording
        installs the keyboard observation once and removes it once; a restart keeps the new binding; the default is
        restored through the recorder
     15 layout (#144): no setting reaches under the scroll bar (every group ends the bar's 16 DIP before the viewer's
@@ -62,7 +67,7 @@
        chord is released (the clipboard restored after)
     19 the search shortcut (F21, #159): off by default; turned on, Ctrl+Shift+Win+F is registered; pressed from
        another app with Noto on the folder list: Noto in front with Search open and its box focused; pressed with
-       Settings open: Settings is left and Search is open; turned off, the chord is released
+       Settings open: Search opens in the drawer and the Settings window stays open; turned off, the chord is released
     20 where a new note goes (#188, B5, J8): At the bottom by default; At the top is stored and applied at once; in the
        folder, Ctrl+N makes a note that is first in the folder (stored order and the note list's first card, edited);
        then At the bottom again
@@ -73,7 +78,7 @@
        registered; from another app with Noto hidden: K pins and S moves it to the left edge (stored), and Noto stays
        hidden and the other app in front; shown again, it is docked left and pinned; from another app with Noto shown
        behind it: S re-docks it right at once, K unpins it, neither takes the foreground or hides it; pressed with
-       Settings open and in front: Side shows the new edge, Noto stays in front; turned off, both chords are released
+       Settings open and in front: Side shows the new edge, the Settings window stays in front; turned off, both chords are released
     23 Hot Side (#185, A4): both edge reveals off by default and no pointer hook; Hot Side turned on installs the hook
        at once and is stored; with Noto hidden, the real pointer (absolute moves, which reach low-level hooks as
        SetCursorPos does not) brought to the docked edge's middle and left resting shows Noto, docked (whether it
@@ -81,7 +86,8 @@
        leaves Noto hidden. The pointer is never clicked, and only moved on the display Noto docks to
     24 Open Bar (#185 part 2, A3): Off by default with no bar window, its drop switch on; Always shown creates the bar
        at once (stored), hidden while Noto is shown; with Noto hidden it is shown at the docked edge of the work area,
-       narrow and only part of the edge's height (found by its title among Noto's own windows); one real click on it
+       narrow and only part of the edge's height (found by its title among Noto's own windows); with Settings still open
+       and the drawer hidden (D6) the bar is not shown until Settings closes; one real click on it
        (only once the window under the pointer is the bar) shows Noto docked, through a launch, and the bar goes;
        Off destroys the window at once and none appears with Noto hidden. Whether the click's show took the
        foreground is recorded, not asserted
@@ -91,9 +97,13 @@
        pressed again, Escape closes the chooser and makes nothing, Noto still shown and in front; both set back off
     26 Ctrl+Enter hides Noto (#255, A11, G13): off by default, and off Ctrl+Enter on a card does what it always did
        (edits it; Noto stays shown); turned on, it is stored, Ctrl+Enter on a card hides Noto through the one dismissal,
-       and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; set back off
+       and Ctrl+Enter in a note, the caret on plain text after typing, hides Noto with the typed text saved; in the
+       Settings window Ctrl+Enter hides nothing; set back off
     27 a chord Noto uses in its own window is refused (#272): recording Ctrl+B for show and hide is refused by name
        ("Ctrl+B is Noto's bold shortcut"), the stored binding is unchanged
+    29 Help: About Noto (#315): the version shown equals the frozen Noto.exe's product version; Copy version leaves
+       "Noto <version>, Windows <build>" on the clipboard and says so; Open logs folder says "There are no logs yet."
+       and creates nothing while the logs folder is absent, then opens an Explorer window on it once it is there
     30 a new note gets a random colour (#341, J24): New note colour reads Random on a fresh install with nothing
        stored; in a fresh folder, 8 notes made with Ctrl+N each store a ColorKey from note1 to note6, at least 3
        colours appear and no two notes in a row share one; chosen None (stored as the empty string), 3 more notes
@@ -131,7 +141,7 @@ $ColourFolderId = '01J0000000000000000000F0S3'
 $ColourNoteId = '01J0000000000000000000N0S3'
 $RunPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
 $ApprovedPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
-$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'workspace.ctrl-enter-hides')
+$Declared = @('activation.hotkey.enabled', 'activation.hotkey.binding', 'workspace.edge', 'workspace.width', 'workspace.escape', 'workspace.hide-on-deactivation', 'workspace.single-click-open', 'workspace.open-last-folder', 'workspace.recent-folders', 'appearance.theme', 'appearance.note-font', 'appearance.note-size', 'appearance.new-note-color', 'appearance.color-chips', 'appearance.line-height', 'appearance.paragraph-spacing', 'editor.format-toolbar', 'editor.file-links', 'editor.color-copy-format', 'importing.picture', 'importing.text-file', 'importing.recycle-files', 'editor.paste-code-block', 'editor.checked-tasks-to-bottom', 'backup.automatic', 'backup.frequency', 'backup.folder', 'onboarding.welcome', 'activation.new-note.enabled', 'activation.new-note.binding', 'activation.clipboard-note.enabled', 'activation.clipboard-note.binding', 'activation.search.enabled', 'activation.search.binding', 'activation.change-side.enabled', 'activation.change-side.binding', 'activation.keep-open.enabled', 'activation.keep-open.binding', 'notes.new-placement', 'activation.hot-side.enabled', 'activation.drag-reveal.enabled', 'exporting.picture-background', 'exporting.picture-margins', 'exporting.picture-shape', 'exporting.picture-footer', 'notes.ask-folder', 'activation.open-bar.mode', 'activation.open-bar-drop.enabled', 'activation.tray-icon.enabled', 'workspace.ctrl-enter-hides')
 
 # ---------------------------------------------------------------- helpers
 
@@ -150,7 +160,18 @@ function Until([scriptblock] $Condition, [int] $Seconds = 5) {
     while ((Get-Date) -lt $deadline) { if (& $Condition) { return $true }; Start-Sleep -Milliseconds 100 }
     [bool](& $Condition)
 }
-function Element([string] $Id) { $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Settings-Hwnd {
+    <# The Settings window (#386), found by its own title, "Noto Settings", never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function Find-In([IntPtr] $Hwnd, [string] $Id) { $AE::FromHandle($Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
+function Element([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open: every id is in one of them. #>
+    $e = Find-In $noto.Hwnd $Id
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = Find-In $s $Id } }
+    $e
+}
 function Visible-Id([string] $Id) { $e = Element $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
 function Show-Id([string] $Id) {
     <#
@@ -158,6 +179,7 @@ function Show-Id([string] $Id) {
       further down: a control that is there but scrolled out of view is brought into it, as a person would scroll, by
       the page's own scroll pattern in steps from the top (never by focus). Whether it is in view at the end.
     #>
+    if ($PageOf.ContainsKey($Id) -and -not (Element $Id)) { Select-Page $PageOf[$Id] }
     if (Visible-Id $Id) { return $true }
     $scroll = Element 'SettingsScroll'
     if (-not ((Element $Id) -and $scroll)) { return $false }
@@ -168,6 +190,8 @@ function Show-Id([string] $Id) {
     $false
 }
 function Find-ById([string] $Id, [int] $Seconds = 10) {
+    # Only the selected page is in the tree: a control on another page is brought up by selecting its page first.
+    if ($PageOf.ContainsKey($Id) -and -not (Element $Id)) { $null = Show-Id $Id }
     if (-not (Until { Visible-Id $Id } $Seconds) -and -not (Show-Id $Id)) { throw "no visible element '$Id' within ${Seconds}s" }
     # Seen as visible, then a moment later not found: the page's automation tree can be rebuilt under a lookup right
     # after Settings opens (seen after case 22's restarts). One short wait for it to come back, never a silent null.
@@ -180,15 +204,54 @@ function Items([string] $ListId) {
     @((Find-ById $ListId).FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)))
 }
 function Count-In($Under, [string] $Id) { @($Under.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id))).Count }
-$SettingsControls = @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton')
+$SettingsControls = @('ThemeFileSetting', 'InstallThemeButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'NotificationIconSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'BackupFolderButton', 'CopyVersionButton', 'OpenLogsButton')
+# The seven pages (#386, D1) and the controls on each, in visual order. Only the selected page's panel is in UI Automation's tree.
+$PageControls = [ordered]@{
+    General = @('LaunchAtLoginSetting', 'OpenStartupAppsButton', 'HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting')
+    Sidebar = @('SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'NotificationIconSetting')
+    Appearance = @('ThemeSetting', 'InstallThemeButton', 'RevealThemeButton', 'RemoveThemeButton', 'ThemeFileSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting')
+    Editor = @('FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting')
+    Shortcuts = @('HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'NewNoteHotkeyRecorder', 'ClipboardNoteHotkeySetting', 'ClipboardNoteHotkeyRecorder', 'SearchHotkeySetting', 'SearchHotkeyRecorder', 'ChangeSideHotkeySetting', 'ChangeSideHotkeyRecorder', 'KeepOpenHotkeySetting', 'KeepOpenHotkeyRecorder', 'CtrlEnterHidesSetting')
+    Data = @('RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'DefaultBackupFolderButton', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'DataCancelButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting')
+    About = @('ShowWelcomeButton', 'CopyVersionButton', 'OpenLogsButton')
+}
+$PageOf = @{}
+foreach ($page in $PageControls.Keys) { foreach ($id in $PageControls[$page]) { $PageOf[$id] = $page } }
+foreach ($id in 'HotkeyMessage', 'HotkeyRecorderStatus', 'NewNoteHotkeyRecorderStatus') { $PageOf[$id] = 'Shortcuts' }
+foreach ($id in 'AboutVersionText', 'AboutStatusText') { $PageOf[$id] = 'About' }
+function Select-Page([string] $Page) {
+    <# Chooses a page in the Settings window's list through UI Automation (its items are named for their page): no key or click involved. #>
+    $nav = Element 'SettingsNav'
+    if (-not $nav) { throw 'Settings is not open' }
+    $item = $nav.FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Page))
+    if (-not $item) { throw "no Settings page named '$Page'" }
+    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
+}
+function Focus-Key {
+    <# The focused element's id; a page-list entry has none of its own, so it is named for the list. #>
+    $f = $AE::FocusedElement
+    if ($f.Current.AutomationId) { $f.Current.AutomationId } elseif ($f.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem -and [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($f).Current.AutomationId -eq 'SettingsNav') { 'SettingsNav' } else { '' }
+}
 function Settings-Wrong {
     <# What is wrong with the open page as UI Automation has it: one SettingsRoot named Settings, each control exactly once in the window and inside it. Empty when nothing. #>
-    $window = $AE::FromHandle($noto.Hwnd)
+    $hwnd = Settings-Hwnd
+    if ($hwnd -eq [IntPtr]::Zero) { return 'no Settings window' }
+    $window = $AE::FromHandle($hwnd)
     $roots = Count-In $window 'SettingsRoot'
     if ($roots -ne 1) { return "SettingsRoot x$roots" }
     $root = Element 'SettingsRoot'
     if ($root.Current.Name -ne 'Settings') { return "SettingsRoot named '$($root.Current.Name)'" }
-    @($SettingsControls | Where-Object { (Count-In $window $_) -ne 1 -or (Count-In $root $_) -ne 1 } | ForEach-Object { "$_ not once inside" }) -join ', '
+    if ((Count-In $AE::FromHandle($noto.Hwnd) 'SettingsRoot') -ne 0) { return 'a SettingsRoot is left in the drawer' }
+    # Each page, chosen in turn, holds its own controls exactly once and none of another page's.
+    $wrong = @()
+    foreach ($page in $PageControls.Keys) {
+        Select-Page $page
+        foreach ($id in $SettingsControls) {
+            $expected = if ($PageOf[$id] -eq $page) { 1 } else { 0 }
+            if ((Count-In $window $id) -ne $expected -or (Count-In $root $id) -ne $expected) { $wrong += "$id not $expected on $page" }
+        }
+    }
+    $wrong -join ', '
 }
 function Settings-Focusable {
     <# Every control on the open page a keyboard can reach, by id, as UI Automation reports it: what the Tab sequence must name. #>
@@ -201,7 +264,7 @@ function Explorer-Windows([string] $Uri, [switch] $Close) {
     if ($LASTEXITCODE -ne 0) { throw "explorer-windows.ps1 failed: $out" }
     [int]@($out)[-1]
 }
-function Settings-Left { @(@('SettingsRoot') + $SettingsControls | Where-Object { (Count-In $AE::FromHandle($noto.Hwnd) $_) -ne 0 }) -join ', ' }
+function Settings-Left { @(@('SettingsRoot') + $SettingsControls | Where-Object { Element $_ }) -join ', ' }
 function Focused { $f = $AE::FocusedElement; "$($f.Current.ControlType.ProgrammaticName)|id=$($f.Current.AutomationId)|name=$($f.Current.Name)" }
 function Focused-Id { $AE::FocusedElement.Current.AutomationId }
 function Is-On([string] $Id) { (Find-ById $Id).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' }
@@ -233,7 +296,7 @@ function Text-Of($Element) {
 }
 function Stored([string] $Key) { Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT Value FROM Settings WHERE Key = $k' -Parameters @{ '$k' = $Key } }
 function Send-ToNoto([int[]] $Mods, [int] $Key) {
-    if ((Fg) -ne $noto.Hwnd) { throw 'refusing keys: Noto is not the foreground window' }
+    if ((Fg) -ne $noto.Hwnd -and (Fg) -ne (Settings-Hwnd)) { throw 'refusing keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds 600
@@ -262,21 +325,29 @@ function Click-At([int] $X, [int] $Y, [switch] $Double) {
     Start-Sleep -Milliseconds 900
 }
 function Centre($Element) { $r = $Element.Current.BoundingRectangle; @([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) }
-function Open-Settings-ByKeys { Send-ToNoto @(0x11) 0xBC; $null = Find-ById 'SettingsRoot' }
-function Close-Settings-ByBack { (Find-ById 'SettingsBackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); if (-not (Until { -not (Visible-Id 'SettingsRoot') })) { throw 'Back did not leave Settings' } }
+function Open-Settings-ByKeys { Send-ToNoto @(0x11) 0xBC; $null = Find-ById 'SettingsRoot'; $null = Until { (Fg) -eq (Settings-Hwnd) } 5 }
+function Close-Settings {
+    <# What the title bar's close button does: WM_CLOSE to the Settings window. The drawer is not asked for anything, and the application goes on. #>
+    $h = Settings-Hwnd
+    if ($h -ne [IntPtr]::Zero) { [void][NotoVal.Win32]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+    if (-not (Until { (Settings-Hwnd) -eq [IntPtr]::Zero })) { throw 'closing did not remove the Settings window' }
+    # Activation goes back to the drawer where it is shown: recorded by the cases that care, not required here.
+    $null = Until { (Fg) -eq $noto.Hwnd } 3
+}
 function To-FolderList {
-    if (Visible-Id 'SettingsRoot') { Close-Settings-ByBack }
+    if ((Settings-Hwnd) -ne [IntPtr]::Zero) { Close-Settings }
     if (Visible-Id 'BackButton') { (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500 }
     $null = Find-ById 'FolderList'
 }
-function Open-Settings-ByButton { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot' }
+function Open-Settings-ByButton { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot'; $null = Until { (Fg) -eq (Settings-Hwnd) } 5 }
 function Windows-AppTheme {
     $v = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction SilentlyContinue
     if ($null -eq $v -or $v.AppsUseLightTheme -ne 0) { 'Light' } else { 'Dark' }
 }
 function High-Contrast { $f = (Get-ItemProperty 'HKCU:\Control Panel\Accessibility\HighContrast' -Name Flags -ErrorAction SilentlyContinue).Flags; [bool]($f -and ([int]$f -band 1)) }
-function Screenshot([string] $Name) {
-    $r = New-Object NotoVal.Win32+RECT; [void][NotoVal.Win32]::GetWindowRect($noto.Hwnd, [ref]$r)
+function Screenshot([string] $Name, [IntPtr] $Hwnd = [IntPtr]::Zero) {
+    if ($Hwnd -eq [IntPtr]::Zero) { $Hwnd = $noto.Hwnd }
+    $r = New-Object NotoVal.Win32+RECT; [void][NotoVal.Win32]::GetWindowRect($Hwnd, [ref]$r)
     $bmp = [System.Drawing.Bitmap]::new([Math]::Max(1, $r.Right - $r.Left), [Math]::Max(1, $r.Bottom - $r.Top))
     try { $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size); $g.Dispose(); $path = Join-Path $run.Root "$Name.png"; $bmp.Save($path); $path } finally { $bmp.Dispose() }
 }
@@ -354,7 +425,8 @@ function New-Note-By([int] $Key, [string] $Label) {
 function Note-Recorder-Status { $e = Element 'NewNoteHotkeyRecorderStatus'; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
 function Recorder-Status { $e = Element 'HotkeyRecorderStatus'; if ($e -and -not $e.Current.IsOffscreen) { $e.Current.Name } else { '' } }
 function Recorder-Start {
-    if (-not (Visible-Id 'SettingsRoot')) { Open-Settings-ByButton }
+    # The recorder is the Settings window's (#386): it listens only while that window is in front.
+    if ((Fg) -ne (Settings-Hwnd)) { Noto-Front 'recorder'; Open-Settings-ByButton }
     $null = Show-Id 'NewNoteHotkeySetting'; (Find-ById 'HotkeyRecorder').SetFocus(); Start-Sleep -Milliseconds 200
     Send-ToNoto @() 0x20   # Space selects the recorder
     if (-not (Until { (Recorder-Status) -match '^Recording' })) { throw "the recorder did not start: '$(Recorder-Status)'" }
@@ -455,18 +527,24 @@ try {
         # ------------------------------------------------ 15 layout: the scroll bar's room, the drop-down lists
         if (Want 15) {
             To-FolderList; Open-Settings-ByButton; Start-Sleep -Milliseconds 400
-            $scale = [NotoVal.Dpi]::GetDpiForWindow($noto.Hwnd) / 96.0
+            $scale = [NotoVal.Dpi]::GetDpiForWindow((Settings-Hwnd)) / 96.0
             $scroll = (Find-ById 'SettingsScroll').Current.BoundingRectangle
             # Every control sits GroupPadding (12) inside its group, and the group must end before the scroll bar's
             # 16 DIP: so no control's right edge passes the viewer's right edge less 28 DIP (1px rounding allowed).
             $limit = $scroll.Right - (16 + 12) * $scale + 1
-            $over = @($SettingsControls | ForEach-Object { $e = Element $_; if ($e -and -not $e.Current.IsOffscreen -and $e.Current.BoundingRectangle.Right -gt $limit) { "$_ right=$($e.Current.BoundingRectangle.Right)" } })
-            Add-Result $run '15 no setting reaches under the scroll bar: every group ends 16 DIP before the viewer edge' ($over.Count -eq 0) "viewer right=$($scroll.Right) limit=$limit scale=$scale over: $($over -join '; ')"
+            # Each page in turn (#386): only the selected page is in the tree.
+            $over = @(foreach ($page in $PageControls.Keys) {
+                Select-Page $page
+                $scroll = (Find-ById 'SettingsScroll').Current.BoundingRectangle
+                $limit = $scroll.Right - (16 + 12) * $scale + 1
+                foreach ($id in $PageControls[$page]) { $e = Element $id; if ($e -and -not $e.Current.IsOffscreen -and $e.Current.BoundingRectangle.Right -gt $limit) { "$page/$id right=$($e.Current.BoundingRectangle.Right)" } }
+            })
+            Add-Result $run '15 no setting reaches under the scroll bar, on any page: every group ends 16 DIP before the viewer edge' ($over.Count -eq 0) "viewer right=$($scroll.Right) limit=$limit scale=$scale over: $($over -join '; ')"
             foreach ($id in 'SideSetting', 'EscapeSetting', 'ThemeSetting') {
                 $box = Find-ById $id; $field = $box.Current.BoundingRectangle
                 $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 500
                 $items = @($AE::RootElement.FindAll($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $noto.Pid))) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Top -ge $field.Top - 400 * $scale -and $_.Current.ClassName -eq 'ComboBoxItem' })
-                $shot = Screenshot "15-open-$id"
+                $shot = Screenshot "15-open-$id" (Settings-Hwnd)
                 $left = ($items | ForEach-Object { $_.Current.BoundingRectangle.Left } | Measure-Object -Minimum).Minimum
                 $right = ($items | ForEach-Object { $_.Current.BoundingRectangle.Right } | Measure-Object -Maximum).Maximum
                 try { $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch { }
@@ -475,7 +553,7 @@ try {
                 $aligned = $items.Count -gt 0 -and $left -ge $field.Left - 1 -and $right -le $field.Right + 1
                 Add-Result $run "15 $id's open list lines up with its field" $aligned "field=$($field.Left)..$($field.Right) items=$left..$right count=$($items.Count) scale=$scale shot=$shot"
             }
-            Close-Settings-ByBack
+            Close-Settings
         }
 
         # ------------------------------------------------ 16 the note text's font and size (F13, #154)
@@ -485,7 +563,7 @@ try {
             Choose 'NoteSizeSetting' '18'
             Choose 'NoteFontSetting' 'Georgia'
             $stored = "$(Stored 'appearance.note-size')|$(Stored 'appearance.note-font')"
-            Close-Settings-ByBack
+            Close-Settings
             $row = (Items 'FolderList')[0]; $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 300
             Send-ToNoto @(0x11) 0x28   # Ctrl+Down: into the folder, where the seeded note's card is
             $card = (Items 'NoteList')[0]
@@ -504,7 +582,7 @@ try {
             Choose 'NoteSizeSetting' '14'
             Choose 'NoteFontSetting' 'Default'
             $storedDefault = Stored 'appearance.note-font'
-            Close-Settings-ByBack
+            Close-Settings
             Add-Result $run '16 Settings shows Default for a new data root, and Default can be chosen again' ($shownAtFirst -eq 'Default' -and [string]::IsNullOrEmpty($storedDefault)) "shown at first='$shownAtFirst' stored after choosing Default='$storedDefault'"
         }
 
@@ -517,7 +595,7 @@ try {
             $m = Trace-Mark; Set-Toggle 'NewNoteHotkeySetting' $true
             $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=NewNote') -and -not (Note-Chord-Free $VkN) -and (Stored 'activation.new-note.enabled') -eq 'true'
             Add-Result $run '17 off by default; turned on, Ctrl+Shift+Win+N is registered and stored' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
 
             $before = Note-Count
             $made = New-Note-By $VkN '17 list'
@@ -543,7 +621,7 @@ try {
             Send-ActivationChord -AllowedForeground $noto.Hwnd
             $refused = Wait-Trace $m 'Noto\.Hotkey rebind outcome=Refused refusal=Noto .*action=NewNote'
             Add-Result $run '17 recording the show and hide chord is refused by name; J is kept' ($refused -and (Note-Recorder-Status) -match "already Noto's shortcut to show and hide" -and (Stored 'activation.new-note.binding') -eq 'Ctrl+Shift+Win+J' -and (Visible-Id 'SettingsRoot')) "status='$(Note-Recorder-Status)'; trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
 
             $before = Note-Count
             $made = New-Note-By $VkJ '17 J'
@@ -553,7 +631,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             $m = Trace-Mark; Set-Toggle 'NewNoteHotkeySetting' $false
             Add-Result $run '17 turned off, the chord is released' ((Wait-Trace $m 'Noto\.Hotkey enabled=False registered=False action=NewNote') -and (Note-Chord-Free $VkJ) -and (Stored 'activation.new-note.enabled') -eq 'false') "trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
         }
 
         # ------------------------------------------------ 18 the note-from-clipboard shortcut (F18, #157)
@@ -567,7 +645,7 @@ try {
                 $m = Trace-Mark; Set-Toggle 'ClipboardNoteHotkeySetting' $true
                 $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=NoteFromClipboard') -and -not (Note-Chord-Free $VkV)
                 Add-Result $run '18 off by default; turned on, Ctrl+Shift+Win+V is registered' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
-                Close-Settings-ByBack
+                Close-Settings
 
                 $text = "Clipboard note $($run.Id)"
                 Set-Clipboard -Value $text
@@ -593,7 +671,7 @@ try {
                 To-FolderList; Open-Settings-ByButton
                 $m = Trace-Mark; Set-Toggle 'ClipboardNoteHotkeySetting' $false
                 Add-Result $run '18 turned off, the chord is released' ((Wait-Trace $m 'Noto\.Hotkey enabled=False registered=False action=NoteFromClipboard') -and (Note-Chord-Free $VkV)) "trace: $(Trace-Since $m)"
-                Close-Settings-ByBack
+                Close-Settings
             }
             finally { if ($null -ne $saved) { Set-Clipboard -Value $saved } else { Set-Clipboard -Value $null } }
         }
@@ -607,7 +685,7 @@ try {
             $m = Trace-Mark; Set-Toggle 'SearchHotkeySetting' $true
             $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=Search') -and -not (Note-Chord-Free $VkF)
             Add-Result $run '19 off by default; turned on, Ctrl+Shift+Win+F is registered' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
 
             $null = Set-ForegroundByKeyboard $target
             Ctrl '19 list before' $noto.Hwnd
@@ -621,16 +699,17 @@ try {
             $null = Set-ForegroundByKeyboard $target
             Ctrl '19 settings before' $noto.Hwnd
             Send-NoteChord $target.Hwnd $VkF
-            $open = Until { (Fg) -eq $noto.Hwnd -and (Visible-Id 'SearchRoot') -and -not (Visible-Id 'SettingsRoot') -and (Focused-Id) -eq 'SearchBox' } 5
-            Add-Result $run '19 pressed with Settings open: Settings is left, Search open and focused' $open "front=$((Fg) -eq $noto.Hwnd) search=$(Visible-Id 'SearchRoot') settings=$(Visible-Id 'SettingsRoot') focus=$(Focused-Id)"
+            $open = Until { (Fg) -eq $noto.Hwnd -and (Visible-Id 'SearchRoot') -and (Visible-Id 'SettingsRoot') -and (Focused-Id) -eq 'SearchBox' } 5
+            Add-Result $run '19 pressed with Settings open: Search opens in the drawer and the Settings window stays open (#386)' $open "front=$((Fg) -eq $noto.Hwnd) search=$(Visible-Id 'SearchRoot') settings=$(Visible-Id 'SettingsRoot') focus=$(Focused-Id)"
             Send-ToNoto @() 0x1B
             $null = Until { -not (Visible-Id 'SearchRoot') }
+            Close-Settings
 
             Noto-Front '19 off'
             To-FolderList; Open-Settings-ByButton
             $m = Trace-Mark; Set-Toggle 'SearchHotkeySetting' $false
             Add-Result $run '19 turned off, the chord is released' ((Wait-Trace $m 'Noto\.Hotkey enabled=False registered=False action=Search') -and (Note-Chord-Free $VkF)) "trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
         }
 
         # ------------------------------------------------ 20 where a new note goes (#188)
@@ -641,7 +720,7 @@ try {
             $m = Trace-Mark; Choose 'NewNotePlacementSetting' 'At the top'
             $applied = (Wait-Trace $m 'Noto\.Settings applied key=notes\.new-placement') -and (Stored 'notes.new-placement') -eq 'Top'
             Add-Result $run '20 At the bottom by default; At the top is stored and applied at once' ($shownAtFirst -eq 'At the bottom' -and $applied) "shown at first='$shownAtFirst' stored=$(Stored 'notes.new-placement') trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
 
             $row = (Items 'FolderList')[0]; $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 300
             Send-ToNoto @(0x11) 0x28   # Ctrl+Down: into the folder, which holds at least the seeded note
@@ -660,7 +739,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             Choose 'NewNotePlacementSetting' 'At the bottom'
             Add-Result $run '20 At the bottom chosen again is stored' ((Stored 'notes.new-placement') -eq 'Bottom') ''
-            Close-Settings-ByBack
+            Close-Settings
         }
         # ------------------------------------------------ 21 the change-side and keep-open shortcuts (#198)
         if (Want 21) {
@@ -671,7 +750,7 @@ try {
             $m = Trace-Mark; Set-Toggle 'ChangeSideHotkeySetting' $true; Set-Toggle 'KeepOpenHotkeySetting' $true
             $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=ChangeSide') -and (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=KeepOpen') -and -not (Note-Chord-Free $VkS) -and -not (Note-Chord-Free $VkK)
             Add-Result $run '21 off by default; turned on, Ctrl+Shift+Win+S and K are registered' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
 
             # Hidden: another app in front hides Noto (hide when I click elsewhere is on by default).
             $null = Set-ForegroundByKeyboard $target
@@ -701,15 +780,15 @@ try {
             # In front, with Settings open: Side follows the shortcut.
             Noto-Front '21 settings'
             To-FolderList; Open-Settings-ByButton
-            Send-NoteChord $noto.Hwnd $VkS
-            $shows = (Until { (Combo-Value 'SideSetting') -eq 'Left' -and (Test-DockedAt (Ev) 'Left') }) -and (Fg) -eq $noto.Hwnd -and (Visible-Id 'SettingsRoot')
-            Send-NoteChord $noto.Hwnd $VkS
+            Send-NoteChord (Settings-Hwnd) $VkS
+            $shows = (Until { (Combo-Value 'SideSetting') -eq 'Left' -and (Test-DockedAt (Ev) 'Left') }) -and (Fg) -eq (Settings-Hwnd) -and (Visible-Id 'SettingsRoot')
+            Send-NoteChord (Settings-Hwnd) $VkS
             $back = (Until { (Combo-Value 'SideSetting') -eq 'Right' -and (Test-DockedAt (Ev) 'Right') }) -and (Stored 'workspace.edge') -eq 'Right'
-            Add-Result $run '21 pressed with Settings open: Side shows each new edge, Noto stays in front' ($shows -and $back) "left shown=$shows right shown=$back side=$(Combo-Value 'SideSetting') front=$((Fg) -eq $noto.Hwnd)"
+            Add-Result $run '21 pressed with Settings open and in front: Side shows each new edge, the Settings window stays in front and open' ($shows -and $back) "left shown=$shows right shown=$back side=$(Combo-Value 'SideSetting') settings in front=$((Fg) -eq (Settings-Hwnd))"
 
             $m = Trace-Mark; Set-Toggle 'ChangeSideHotkeySetting' $false; Set-Toggle 'KeepOpenHotkeySetting' $false
             Add-Result $run '21 turned off, both chords are released' ((Wait-Trace $m 'Noto\.Hotkey enabled=False registered=False action=ChangeSide') -and (Wait-Trace $m 'Noto\.Hotkey enabled=False registered=False action=KeepOpen') -and (Note-Chord-Free $VkS) -and (Note-Chord-Free $VkK)) "trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
         }
 
 
@@ -722,14 +801,14 @@ try {
             $entered = Until { Visible-Id 'BackButton' }
             Open-Settings-ByButton
             $default = -not (Is-On 'OpenLastFolderSetting')
-            Close-Settings-ByBack
+            Close-Settings
             Restart-Noto
             $listed = (Until { Visible-Id 'FolderList' } 10) -and -not (Visible-Id 'BackButton')
             Add-Result $run '22 off by default: a restart starts on the folder list though a folder was open' ($entered -and $default -and $listed -and (Stored 'workspace.recent-folders') -eq $FolderId) "entered=$entered default=$default listed=$listed recent=$(Stored 'workspace.recent-folders')"
 
             Open-Settings-ByButton
             Set-Toggle 'OpenLastFolderSetting' $true
-            Close-Settings-ByBack
+            Close-Settings
             Restart-Noto
             $opened = Until { Visible-Id 'BackButton' } 10
             $title = if ($opened) { (Find-ById 'NoteFolderTitle').Current.Name } else { '' }
@@ -743,7 +822,7 @@ try {
 
             Open-Settings-ByButton
             Set-Toggle 'OpenLastFolderSetting' $false
-            Close-Settings-ByBack
+            Close-Settings
             # The restarts above leave the new Noto behind the target app: the cases after this one type into it.
             Noto-Front '22 end'
         }
@@ -758,7 +837,7 @@ try {
             $mark = Trace-Mark; Set-Toggle 'HotSideSetting' $true
             $on = (Wait-Trace $mark 'Noto\.Edge hook installed=True') -and (Wait-Trace $mark 'Noto\.Edge configured hotSide=True drag=False side=Right') -and (Stored 'activation.hot-side.enabled') -eq 'True'
             Add-Result $run '23 both edge reveals off by default with no hook; Hot Side on installs the hook at once and is stored' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $mark)"
-            Close-Settings-ByBack
+            Close-Settings
 
             # Hidden: another app in front hides Noto (hide when I click elsewhere is on by default).
             Pointer-Away
@@ -776,7 +855,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             $mark = Trace-Mark; Set-Toggle 'HotSideSetting' $false
             $removed = (Wait-Trace $mark 'Noto\.Edge hook removed') -and (Stored 'activation.hot-side.enabled') -eq 'False'
-            Close-Settings-ByBack
+            Close-Settings
             $null = Set-ForegroundByKeyboard $target
             $hidden = Until { -not (Ev).WsVisible }
             $mark = Trace-Mark
@@ -800,7 +879,20 @@ try {
             $bar = Open-Bar
             $hiddenWhileShown = $bar -and -not [NotoVal.Win32]::IsWindowVisible($bar)
             Add-Result $run '24 Off by default with no bar window; Always shown creates it at once, stored, hidden while Noto is shown' ($offByDefault -and $on -and $hiddenWhileShown) "off by default=$offByDefault bar=$bar hiddenWhileShown=$hiddenWhileShown trace: $(Trace-Since $mark)"
-            Close-Settings-ByBack
+            if ($bar) {
+                # D6 (#386): an open Settings window counts as Noto shown, so with the drawer hidden the bar waits, and comes when Settings closes.
+                Pointer-Away
+                $null = Set-ForegroundByKeyboard $target
+                $drawerHidden = Until { -not (Ev).WsVisible }
+                Start-Sleep -Milliseconds 600
+                $waits = -not [NotoVal.Win32]::IsWindowVisible($bar) -and (Settings-Hwnd) -ne [IntPtr]::Zero
+                Close-Settings
+                $comes = Until { [NotoVal.Win32]::IsWindowVisible($bar) } 3
+                Add-Result $run '24 with the drawer hidden and Settings still open the bar is not shown; it is shown once Settings closes' ($drawerHidden -and $waits -and $comes) "drawer hidden=$drawerHidden bar waits=$waits bar after close=$comes"
+                Noto-Front '24 back'
+                To-FolderList; Open-Settings-ByButton
+            }
+            Close-Settings
             if (-not $bar) { return }
 
             # Hidden: another app in front hides Noto (hide when I click elsewhere is on by default), and the bar appears.
@@ -829,7 +921,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             $mark = Trace-Mark; Choose 'OpenBarSetting' 'Off'
             $removed = (Wait-Trace $mark 'Noto\.OpenBar removed') -and (Stored 'activation.open-bar.mode') -eq 'Off' -and -not [NotoVal.Win32]::IsWindow($bar)
-            Close-Settings-ByBack
+            Close-Settings
             $null = Set-ForegroundByKeyboard $target
             $hidden = Until { -not (Ev).WsVisible }
             Start-Sleep -Milliseconds 500
@@ -854,7 +946,7 @@ try {
             $m = Trace-Mark; Set-Toggle 'NewNoteHotkeySetting' $true
             $on = (Stored 'notes.ask-folder') -eq 'True' -and (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=NewNote')
             Add-Result $run '25 off by default; turned on, it is stored' ($offByDefault -and $on) "off by default=$offByDefault stored=$(Stored 'notes.ask-folder') trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
 
             # From another app: the chooser, focused, every folder listed, the recently opened first, the count said.
             $null = Set-ForegroundByKeyboard $target
@@ -900,7 +992,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             Set-Toggle 'AskFolderSetting' $false
             Set-Toggle 'NewNoteHotkeySetting' $false
-            Close-Settings-ByBack
+            Close-Settings
         }
 
         # ------------------------------------------------ 26 Ctrl+Enter hides Noto (#255, A11, G13)
@@ -908,7 +1000,7 @@ try {
             Noto-Front '26'
             To-FolderList; Open-Settings-ByButton
             $offByDefault = -not (Is-On 'CtrlEnterHidesSetting')
-            Close-Settings-ByBack
+            Close-Settings
             function To-Card {
                 <# Into the folder by Ctrl+Down, focus on its first card, nothing being edited. #>
                 To-FolderList
@@ -929,7 +1021,10 @@ try {
             To-FolderList; Open-Settings-ByButton
             Set-Toggle 'CtrlEnterHidesSetting' $true
             $stored = (Stored 'workspace.ctrl-enter-hides') -eq 'True'
-            Close-Settings-ByBack
+            # In the Settings window (#386) Ctrl+Enter is not the drawer's: it hides nothing.
+            $m = Trace-Mark; Send-ToNoto @(0x11) 0x0D
+            Add-Result $run '26 on: Ctrl+Enter in the Settings window hides nothing' ((Ev).WsVisible -and (Trace-Since $m) -notmatch 'request=Dismiss') "trace: $(Trace-Since $m)"
+            Close-Settings
             To-Card
             $onCard = (Focused) -match 'ListItem'
             $m = Trace-Mark; Send-ToNoto @(0x11) 0x0D
@@ -955,7 +1050,7 @@ try {
             Noto-Front '26 end'
             To-FolderList; Open-Settings-ByButton
             Set-Toggle 'CtrlEnterHidesSetting' $false
-            Close-Settings-ByBack
+            Close-Settings
         }
 
         # ------------------------------------------------ 27 a window chord is refused (#272)
@@ -967,7 +1062,50 @@ try {
             Send-ToNoto @($VK.CTRL) 0x42   # Ctrl+B
             $refused = Wait-Trace $m 'Noto\.Hotkey rebind outcome=Refused refusal=Noto .*to=Ctrl\+B .*action=ShowHide'
             Add-Result $run "27 recording Ctrl+B for show and hide is refused by name; the stored binding stays $before" ($refused -and (Recorder-Status) -match "Ctrl\+B is Noto's bold shortcut" -and (Stored 'activation.hotkey.binding') -eq $before) "status='$(Recorder-Status)' stored=$(Stored 'activation.hotkey.binding') trace: $(Trace-Since $m)"
-            Close-Settings-ByBack
+            Close-Settings
+        }
+
+        # ------------------------------------------------ 29 Help: About Noto (#315)
+        if (Want 29) {
+            Noto-Front '29'
+            To-FolderList; Open-Settings-ByButton
+            $product = (Get-Item $NotoExe).VersionInfo.ProductVersion
+            $null = Show-Id 'OpenLogsButton'
+            $shown = (Element 'AboutVersionText').Current.Name
+            Add-Result $run '29 About Noto shows the version, equal to the frozen Noto.exe product version, with no path' ($shown -eq "Version $product" -and $shown.Contains('\') -eq $false -and $shown.Contains('/') -eq $false) "shown='$shown' product='$product'"
+
+            $saved = Get-Clipboard -Raw
+            try {
+                Set-Clipboard -Value 'before'
+                $null = Show-Id 'CopyVersionButton'
+                (Find-ById 'CopyVersionButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $want = "Noto $product, Windows $([Environment]::OSVersion.Version.ToString(3))"
+                $copied = Until { (Get-Clipboard -Raw) -eq $want } 10
+                $said = Until { (Element 'AboutStatusText').Current.Name -eq 'Copied the version.' } 5
+                Add-Result $run '29 Copy version leaves Noto <version>, Windows <build> on the clipboard and says it was copied' ($copied -and $said) "clipboard='$(Get-Clipboard -Raw)' wanted='$want'"
+            }
+            finally { if ($null -ne $saved) { Set-Clipboard -Value $saved } else { Set-Clipboard -Value $null } }
+
+            # Before anything has been logged there is no logs folder, and the button makes none.
+            $logs = Join-Path $data 'logs'
+            if (-not (Test-Path $logs)) {
+                $null = Show-Id 'OpenLogsButton'
+                (Find-ById 'OpenLogsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                $notice = Until { (Visible-Id 'SettingsNoticeText') -and (Element 'SettingsNoticeText').Current.Name -eq 'There are no logs yet.' } 5
+                Add-Result $run '29 Open logs folder with no logs folder says so and creates nothing' ($notice -and -not (Test-Path $logs)) "notice=$notice exists=$(Test-Path $logs)"
+                New-Item -ItemType Directory -Path $logs | Out-Null   # the harness makes it, standing in for the log's first write
+            }
+
+            $uri = ([Uri]::new($logs)).AbsoluteUri.TrimEnd('/')
+            $existing = Explorer-Windows $uri
+            $null = Show-Id 'OpenLogsButton'
+            (Find-ById 'OpenLogsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $opened = Until { (Explorer-Windows $uri) -gt $existing } 15
+            Add-Result $run '29 Open logs folder opens an Explorer window on the logs folder' $opened "uri=$uri"
+            $null = Explorer-Windows $uri -Close
+            Start-Sleep -Milliseconds 800
+            Noto-Front '29 back'
+            Close-Settings
         }
 
         # ------------------------------------------------ 30 a new note gets a random colour (#341)
@@ -1025,44 +1163,63 @@ try {
         }
 
         # ------------------------------------------------ 1 entry, back, focus restored
+        # ------------------------------------------------ 1 entry: its own window, the drawer untouched (#386)
         if (Want 1) {
             To-FolderList
             $row = (Items 'FolderList')[0]; $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $row.SetFocus(); Start-Sleep -Milliseconds 300
             $before = Focused
             $m = Trace-Mark; Open-Settings-ByKeys
-            $inside = Until { (Focused-Id) -in @('SettingsBackButton', 'LaunchAtLoginSetting', 'HideOnDeactivationSetting') }
-            Add-Result $run '1  Ctrl+, on the folder list opens Settings, focus inside it' ((Visible-Id 'SettingsRoot') -and -not (Visible-Id 'FolderList') -and $inside -and (Trace-Since $m) -match 'Noto\.Settings opened') "focus=$(Focused); trace: $(Trace-Since $m)"
+            $win = Settings-Hwnd
+            $inside = Until { (Focus-Key) -eq 'SettingsNav' }
+            $title = if ($win -ne [IntPtr]::Zero) { [NotoVal.Win32]::Text($win) } else { '' }
+            Add-Result $run '1  Ctrl+, on the folder list opens Settings in its own window ("Noto Settings", not the drawer''s "Noto"), focus on its page list, the drawer untouched' ($win -ne [IntPtr]::Zero -and $win -ne $noto.Hwnd -and $title -eq 'Noto Settings' -and (Visible-Id 'SettingsRoot') -and (Visible-Id 'FolderList') -and $inside -and (Trace-Since $m) -match 'Noto\.Settings opened') "title='$title' focus=$(Focused); trace: $(Trace-Since $m)"
             Send-ToNoto @() 0x1B
-            $back = Until { (Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot') }
-            $restored = Until { (Focused) -eq $before }
-            Add-Result $run '1  Escape (default) goes back to the folder list, focus restored' ($back -and $restored) "before=$before after=$(Focused)"
+            $closed = Until { (Settings-Hwnd) -eq [IntPtr]::Zero }
+            $restored = Until { (Fg) -eq $noto.Hwnd -and (Focused) -eq $before }
+            Add-Result $run '1  Escape closes the window (never the application); the drawer is as it was, focus on what had it' ($closed -and (Visible-Id 'FolderList') -and (Ev).WsVisible -and $restored -and (Trace-Since $m) -match 'Noto\.Settings closed') "before=$before after=$(Focused) front=$((Fg) -eq $noto.Hwnd)"
 
             Open-Settings-ByButton
-            Add-Result $run '1  the header Settings button opens it' (Visible-Id 'SettingsRoot') ''
-            Close-Settings-ByBack
-            Add-Result $run '1  Back closes it, back to the folder list' ((Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot')) ''
+            Add-Result $run '1  the header Settings button opens it' ((Visible-Id 'SettingsRoot') -and (Visible-Id 'FolderList')) ''
+            $m = Trace-Mark; Open-Settings-ByButton; Open-Settings-ByKeys
+            Add-Result $run '1  opening it again focuses the one window: no second window, no second "opened"' (@([NotoVal.Win32]::TopWindows([uint32]$noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' }).Count -eq 1 -and (Trace-Since $m) -notmatch 'Noto\.Settings opened') "trace: $(Trace-Since $m)"
+            Close-Settings
+            Add-Result $run '1  closing it by its title bar leaves the drawer shown on the folder list' ((Visible-Id 'FolderList') -and (Ev).WsVisible -and -not (Visible-Id 'SettingsRoot')) ''
 
             # The page itself is the element UI Automation and a screen reader find (measured: an id on its inner grid
-            # never reached the tree). Each open builds a new page and each close removes all of it.
+            # never reached the tree). The window is made once (D3) and its close hides it: the same window every time, none of it in the tree while hidden.
             $previous = $null
             foreach ($entry in 'Ctrl+,', 'header', 'Ctrl+,', 'header') {
                 if ($entry -eq 'header') { Open-Settings-ByButton } else { Open-Settings-ByKeys }
                 $root = Element 'SettingsRoot'
                 $wrong = Settings-Wrong
-                $fresh = $null -eq $previous -or -not [System.Windows.Automation.Automation]::Compare($root, $previous)
-                $focus = Until { (Focused-Id) -eq 'SettingsBackButton' }
-                Add-Result $run "1  $entry opens one SettingsRoot named Settings, each control once inside it, a new element, focus on Back" (-not $wrong -and $fresh -and $focus) "wrong=[$wrong] fresh=$fresh focus=$(Focused)"
-                Send-ToNoto @() 0x1B
+                $win = Settings-Hwnd
+                $fresh = $null -eq $previous -or (Settings-Hwnd) -eq $previous   # the same window each time
+                Select-Page 'General'
+                Add-Result $run "1  $entry opens one SettingsRoot named Settings in the Settings window, each control once on its own page, always the same window (kept, not rebuilt)" (-not $wrong -and $fresh) "wrong=[$wrong] fresh=$fresh"
+                Close-Settings
                 $gone = Until { -not (Settings-Left) }
-                Add-Result $run '1  closing removes the page and every control from UI Automation; the held element is offscreen' ($gone -and $root.Current.IsOffscreen -and (Visible-Id 'FolderList')) "left=[$(Settings-Left)]"
-                $previous = $root
+                Add-Result $run '1  closing hides the window: no control of it is in UI Automation''s tree (the window stays in the process list, hidden), the held element offscreen' ($gone -and $root.Current.IsOffscreen -and (Visible-Id 'FolderList')) "left=[$(Settings-Left)]"
+                $previous = $win
             }
+
+            # The page list: seven pages, a real selection, one level-2 title each, the last page kept for the session.
+            Open-Settings-ByButton
+            $nav = Find-ById 'SettingsNav'
+            $names = @($nav.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)) | ForEach-Object { $_.Current.Name })
+            Add-Result $run '1  the page list names the seven pages in order' (($names -join ',') -eq (@($PageControls.Keys) -join ',')) "pages=$($names -join ',')"
+            Select-Page 'Shortcuts'
+            Close-Settings
+            Open-Settings-ByButton
+            $selected = @((Find-ById 'SettingsNav').GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection())
+            Add-Result $run '1  the last page is the one shown when it is opened again, in the same session' ($selected.Count -eq 1 -and $selected[0].Current.Name -eq 'Shortcuts') "selected=$($selected | ForEach-Object { $_.Current.Name })"
+            Select-Page 'General'
+            Close-Settings
 
             $row = (Items 'FolderList')[0]; $row.SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @(0x11) 0x28   # Ctrl+Down: enter the folder
             $null = Find-ById 'NoteList'
             Open-Settings-ByKeys; Send-ToNoto @() 0x1B
-            Add-Result $run '1  from the note list, Settings returns to the note list' ((Until { Visible-Id 'NoteList' }) -and -not (Visible-Id 'SettingsRoot')) ''
+            Add-Result $run '1  from the note list, Settings opens beside it and Escape closes it: the note list is still showing' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Visible-Id 'NoteList')) ''
 
             $note = (Items 'NoteList')[0]; $note.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $note.SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x0D       # Enter: open the note
@@ -1075,11 +1232,11 @@ try {
             $shown = Until { Visible-Id 'SettingsRoot' }
             $opens = ([regex]::Matches((Trace-Since $m), 'Noto\.Settings opened')).Count
             $wrong = Settings-Wrong
-            $focus = Until { (Focused-Id) -eq 'SettingsBackButton' }
-            Add-Result $run '1  Ctrl+, with focus in the editor opens Settings once: one page, focus on Back' ($inEditor -and $shown -and $opens -eq 1 -and -not $wrong -and $focus -and -not (Visible-Id 'NoteEditor')) "inEditor=$inEditor opens=$opens wrong=[$wrong] focus=$(Focused); trace: $(Trace-Since $m)"
-            if ($shown) { Send-ToNoto @() 0x1B }
+            Add-Result $run '1  Ctrl+, with focus in the editor opens Settings once; the editor and its unsaved text are untouched in the drawer' ($inEditor -and $shown -and $opens -eq 1 -and -not $wrong -and (Visible-Id 'NoteEditor')) "inEditor=$inEditor opens=$opens wrong=[$wrong]; trace: $(Trace-Since $m)"
+            Close-Settings
             $kept = (Find-ById 'NoteEditor').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
-            Add-Result $run '1  from the editor, Settings returns to the editor, text intact, focus in it' ((Until { (Focused-Id) -eq 'NoteEditor' }) -and $kept -eq $text) "focus=$(Focused) intact=$($kept -eq $text)"
+            Add-Result $run '1  after Settings closes, the editor has the text intact' ($kept -eq $text) "intact=$($kept -eq $text)"
+            (Find-ById 'NoteEditor').SetFocus(); Start-Sleep -Milliseconds 300
 
             # The editor's own keys are its own: typing, a Shift selection replaced by typing, Backspace.
             Send-ToNoto @(0x11) 0x23; Send-ToNoto @() 0x41; Send-ToNoto @() 0x42; Send-ToNoto @(0x10) 0x25; Send-ToNoto @() 0x43; Send-ToNoto @() 0x08
@@ -1094,25 +1251,45 @@ try {
             To-FolderList   # leaving the editor saves the text
         }
 
-        # ------------------------------------------------ 2 keyboard only
+        # ------------------------------------------------ 2 keyboard only, page by page
         if (Want 2) {
             Noto-Front '2'
             To-FolderList; (Items 'FolderList')[0].SetFocus(); Start-Sleep -Milliseconds 200
             Open-Settings-ByKeys
-            $null = Until { (Focused-Id) -ne '' }
+            $null = Until { (Focused-Id) -ne '' -or (Focus-Key) -ne '' }
             $login = Login-Expected
-            $expected = @('SettingsBackButton') + $(if ($login -ne 'WindowsDisabled') { @('LaunchAtLoginSetting') } else { @('OpenStartupAppsButton') }) +
-                @('HideOnDeactivationSetting', 'SingleClickSetting', 'OpenLastFolderSetting', 'NewNotePlacementSetting', 'NewNoteModeSetting', 'AskFolderSetting', 'SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'ThemeSetting', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting', 'FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting', 'HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeySetting', 'SearchHotkeySetting', 'ChangeSideHotkeySetting', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting', 'RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting', 'ShowWelcomeButton', 'SearchButton', 'SettingsButton', 'PinToggle', 'SettingsBackButton')
-            # The sequence must name every keyboard-reachable control on the page, so a control added to the page without
-            # being added here fails by name instead of as a sequence that merely ends early.
-            $page = @($expected | Where-Object { $_ -notin 'SearchButton', 'SettingsButton', 'PinToggle' } | Sort-Object -Unique)
-            $reachable = Settings-Focusable
-            $unnamed = @($reachable | Where-Object { $_ -notin $page }); $absent = @($page | Where-Object { $_ -notin $reachable })
-            Add-Result $run '2  the expected Tab sequence names every keyboard-reachable control on the page' ($unnamed.Count -eq 0 -and $absent.Count -eq 0) "not in the sequence=[$($unnamed -join ',')] not reachable=[$($absent -join ',')]"
-            # One press per step: the last returns to the first control, which is the cycle.
-            $seen = @(Focused-Id)
-            for ($i = 1; $i -lt $expected.Count; $i++) { Send-ToNoto @() 0x09; $seen += Focused-Id }
-            Add-Result $run '2  Tab visits every control in visual order and cycles back' ((($seen -join ',') -eq ($expected -join ','))) "seen=$($seen -join ','); expected=$($expected -join ',')"
+            # The Tab sequence of each page, in visual order, from the page list: the controls that can take the keyboard
+            # (a shortcut's recorder only while its shortcut is on), and back to the list. Start with Windows' row is
+            # its switch, or the button to Startup apps where Windows has turned it off.
+            $order = @{}
+            foreach ($page in $PageControls.Keys) {
+                $order[$page] = @($PageControls[$page] | Where-Object {
+                    $_ -notin 'RevealThemeButton', 'RemoveThemeButton', 'DefaultBackupFolderButton', 'DataCancelButton', 'NewNoteHotkeyRecorder', 'ClipboardNoteHotkeyRecorder', 'SearchHotkeyRecorder', 'ChangeSideHotkeyRecorder', 'KeepOpenHotkeyRecorder' -and
+                    -not ($_ -eq 'LaunchAtLoginSetting' -and $login -eq 'WindowsDisabled') -and -not ($_ -eq 'OpenStartupAppsButton' -and $login -ne 'WindowsDisabled')
+                })
+            }
+            foreach ($page in $PageControls.Keys) {
+                Select-Page $page
+                $expected = @($order[$page])
+                # The sequence must name every keyboard-reachable control on the page, so a control added to it without being
+                # added here fails by name instead of as a sequence that merely ends early.
+                $reachable = Settings-Focusable | Where-Object { $_ -ne 'SettingsNav' -and $PageOf.ContainsKey($_) }
+                $unnamed = @($reachable | Where-Object { $_ -notin $expected }); $absent = @($expected | Where-Object { $_ -notin $reachable })
+                Add-Result $run "2  the $page page's Tab sequence names every keyboard-reachable control on it" ($unnamed.Count -eq 0 -and $absent.Count -eq 0) "not in the sequence=[$($unnamed -join ',')] not reachable=[$($absent -join ',')]"
+                (Find-ById $expected[0]).SetFocus(); Start-Sleep -Milliseconds 200
+                $seen = @(Focus-Key)
+                for ($i = 1; $i -lt $expected.Count; $i++) { Send-ToNoto @() 0x09; $seen += Focus-Key }
+                Send-ToNoto @() 0x09
+                $around = Focus-Key
+                Add-Result $run "2  ${page}: Tab visits every control in visual order, and the next Tab goes back to the page list" (($seen -join ',') -eq ($expected -join ',') -and $around -eq 'SettingsNav') "seen=$($seen -join ','); expected=$($expected -join ','); after the last=$around"
+            }
+
+            # The page list by the arrow keys: Down moves to the next page and keeps the keyboard in the list.
+            Select-Page 'General'
+            $nav = (Find-ById 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'General')); $nav.SetFocus(); Start-Sleep -Milliseconds 200
+            Send-ToNoto @() 0x28
+            $page = (@((Find-ById 'SettingsNav').GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()))[0].Current.Name
+            Add-Result $run '2  Down in the page list moves to the next page, and the keyboard stays in the list' ($page -eq 'Sidebar' -and (Focus-Key) -eq 'SettingsNav') "page=$page focus=$(Focus-Key)"
 
             (Find-ById 'HideOnDeactivationSetting').SetFocus(); Start-Sleep -Milliseconds 200
             $was = Is-On 'HideOnDeactivationSetting'
@@ -1128,7 +1305,7 @@ try {
             Choose 'ThemeSetting' 'Use Windows setting'
             (Find-ById 'HideOnDeactivationSetting').SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
-            Add-Result $run '2  Escape leaves Settings by keyboard' ((Until { Visible-Id 'FolderList' }) -and -not (Visible-Id 'SettingsRoot')) ''
+            Add-Result $run '2  Escape closes the window by keyboard' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Visible-Id 'FolderList')) ''
         }
 
         # ------------------------------------------------ 3 theme
@@ -1139,7 +1316,8 @@ try {
                 $m = Trace-Mark; Choose 'ThemeSetting' $t.Item
                 $applied = Wait-Trace $m "Noto\.Settings theme=$($t.Name) actual=$($t.Actual)"
                 $shot = Screenshot "theme-$($t.Name)"
-                Add-Result $run "3  theme $($t.Name): applied at once (ActualTheme $($t.Actual)), stored by name" ($applied -and (Stored 'appearance.theme') -eq $t.Name) "stored=$(Stored 'appearance.theme') screenshot=$shot; trace: $(Trace-Since $m)"
+                $shotSettings = Screenshot "theme-$($t.Name)-settings" (Settings-Hwnd)
+                Add-Result $run "3  theme $($t.Name): applied at once (ActualTheme $($t.Actual)), stored by name" ($applied -and (Stored 'appearance.theme') -eq $t.Name) "stored=$(Stored 'appearance.theme') screenshot=$shot settings window=$shotSettings; trace: $(Trace-Since $m)"
             }
         }
 
@@ -1156,28 +1334,39 @@ try {
 
         # ------------------------------------------------ 5 Escape key
         if (Want 5) {
+            # The stored Escape behaviour is the drawer's (#386, ADR-007): Escape in the Settings window closes it in every
+            # mode and never touches the drawer; on the drawer's folder list the stored behaviour applies as before.
             Noto-Front '5'
             if (-not (Visible-Id 'SettingsRoot')) { Open-Settings-ByButton }
             Choose 'EscapeSetting' 'Do nothing'
             (Find-ById 'HotkeyEnabledSetting').SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
-            Add-Result $run '5  Do nothing: Escape leaves Settings open' ((Visible-Id 'SettingsRoot') -and (Ev).WsVisible -and (Stored 'workspace.escape') -eq 'None') ''
+            Add-Result $run '5  Do nothing: Escape still closes the Settings window, and the drawer stays shown' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Ev).WsVisible -and (Stored 'workspace.escape') -eq 'None') ''
+            Noto-Front '5 drawer'
+            To-FolderList; (Items 'FolderList')[0].SetFocus(); Start-Sleep -Milliseconds 200
+            Send-ToNoto @() 0x1B
+            Add-Result $run '5  Do nothing: Escape on the drawer''s folder list does nothing' ((Ev).WsVisible -and (Visible-Id 'FolderList')) ''
 
-            Choose 'EscapeSetting' 'Hide Noto'
+            Open-Settings-ByButton; Choose 'EscapeSetting' 'Hide Noto'
             (Find-ById 'HotkeyEnabledSetting').SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
-            Add-Result $run '5  Hide Noto: Escape hides the workspace' (Until { -not (Ev).WsVisible }) ''
+            Add-Result $run '5  Hide Noto: Escape in the Settings window closes only it; the drawer is not hidden' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Ev).WsVisible) ''
+            Noto-Front '5 drawer'
+            To-FolderList; (Items 'FolderList')[0].SetFocus(); Start-Sleep -Milliseconds 200
+            Send-ToNoto @() 0x1B
+            Add-Result $run '5  Hide Noto: Escape on the drawer hides the workspace' (Until { -not (Ev).WsVisible }) ''
             Noto-Front '5 re-show'
 
-            Choose 'EscapeSetting' 'Go back only'
-            (Find-ById 'HotkeyEnabledSetting').SetFocus(); Start-Sleep -Milliseconds 200
+            Open-Settings-ByButton; Choose 'EscapeSetting' 'Go back only'
+            Close-Settings
+            Noto-Front '5 drawer'
+            To-FolderList; (Items 'FolderList')[0].SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
-            $atList = Until { Visible-Id 'FolderList' }
-            Send-ToNoto @() 0x1B
-            Add-Result $run '5  Go back only: Escape leaves Settings, then does nothing at the folder list' ($atList -and (Ev).WsVisible -and (Visible-Id 'FolderList')) ''
+            Add-Result $run '5  Go back only: Escape at the drawer''s folder list does nothing' ((Ev).WsVisible -and (Visible-Id 'FolderList')) ''
 
             Open-Settings-ByButton; Choose 'EscapeSetting' 'Go back, then hide'
             Add-Result $run '5  the default is restored' ((Stored 'workspace.escape') -eq 'LeaveFolderOrHide') ''
+            Close-Settings
         }
 
         # ------------------------------------------------ 6 hide when I click elsewhere
@@ -1200,7 +1389,7 @@ try {
             Noto-Front '7'
             if (-not (Visible-Id 'SettingsRoot')) { Open-Settings-ByButton }
             Set-Toggle 'SingleClickSetting' $true
-            Close-Settings-ByBack
+            Close-Settings
             $xy = Centre (Items 'FolderList')[0]; Click-At $xy[0] $xy[1]
             $entered = Until { Visible-Id 'NoteList' }
             $xy = Centre (Items 'NoteList')[0]; Click-At $xy[0] $xy[1]
@@ -1211,7 +1400,7 @@ try {
             $entered = Until { Visible-Id 'NoteList' }; $editing = Visible-Id 'NoteEditor'
             Add-Result $run '7  on: a double click enters the folder and opens no note it was not aimed at' ($entered -and -not $editing) "entered=$entered editing=$editing"
 
-            To-FolderList; Open-Settings-ByButton; Set-Toggle 'SingleClickSetting' $false; Close-Settings-ByBack
+            To-FolderList; Open-Settings-ByButton; Set-Toggle 'SingleClickSetting' $false; Close-Settings
             $xy = Centre (Items 'FolderList')[0]; Click-At $xy[0] $xy[1]
             $stayed = -not (Until { Visible-Id 'NoteList' } 1)
             Click-At $xy[0] $xy[1] -Double
@@ -1328,9 +1517,10 @@ try {
 
             Open-Settings-ByButton
             $m = Trace-Mark; Recorder-Start
-            Send-ActivationChord -AllowedForeground $noto.Hwnd
-            $ignored = (Wait-Trace $m 'Noto\.Hotkey pressed ignored=recording') -and (Ev).WsVisible -and (Fg) -eq $noto.Hwnd -and (Recorder-Status) -match '^Recording'
-            Add-Result $run '14 recording suspends the current chord: a press is ignored, Settings stays' ($ignored -and (Trace-Since $m) -match 'Noto\.Hotkey suspended=True') "status='$(Recorder-Status)'; trace: $(Trace-Since $m)"
+            # The press goes while the Settings window is in front: it is Noto in front (#386), so the chord is ignored and the drawer is not hidden (F17).
+            Send-ActivationChord -AllowedForeground (Settings-Hwnd)
+            $ignored = (Wait-Trace $m 'Noto\.Hotkey pressed ignored=recording') -and (Ev).WsVisible -and (Fg) -eq (Settings-Hwnd) -and (Recorder-Status) -match '^Recording'
+            Add-Result $run '14 recording suspends the current chord: a press with Settings in front is ignored, the drawer stays shown, Settings stays' ($ignored -and (Trace-Since $m) -match 'Noto\.Hotkey suspended=True') "status='$(Recorder-Status)'; trace: $(Trace-Since $m)"
 
             Send-ToNoto @($VK.CTRL, $VK.ALT, $VK.LWIN) $VkNew
             $rebound = Wait-Trace $m 'Noto\.Hotkey rebind outcome=Rebound .*to=Ctrl\+Alt\+Win\+F9 registered=True'
@@ -1369,8 +1559,8 @@ try {
 
             Noto-Front '14 close'
             $m = Trace-Mark; Recorder-Start
-            (Find-ById 'SettingsBackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            Add-Result $run '14 closing Settings while recording cancels and gives the chord back' ((Wait-Trace $m 'Noto\.Settings closed') -and (Wait-Trace $m 'suspended=False') -and (Trace-Since $m) -match 'recorder-keys removed' -and (Shown-By $VkFree '14 after close')) "trace: $(Trace-Since $m)"
+            Close-Settings
+            Add-Result $run '14 closing the Settings window while recording cancels and gives the chord back' ((Wait-Trace $m 'Noto\.Settings closed') -and (Wait-Trace $m 'suspended=False') -and (Trace-Since $m) -match 'recorder-keys removed' -and (Shown-By $VkFree '14 after close')) "trace: $(Trace-Since $m)"
 
             # Six recordings in this process: each installed the observation once and removed it once, none left behind.
             $lines = @($log.Lines($noto.Pid) | Select-Object -Skip $observed)

@@ -91,7 +91,7 @@ This is the whole list, in every section. The schema (`docs/themes/noto-theme.sc
 | `quote` | `TextQuote` (new, §7) | opaque |
 | `checkmark` | `TaskMark` (new, §7) | opaque |
 | `danger` | `TextDanger` | opaque |
-| `accent` | `SelectionIndicator` (the selected row's pill, the edited card's edge) and the native accent keys Noto maps (§7) | opaque |
+| `accent` | `AccentForeground` and `SelectionIndicator` (the selected row's pill, the edited card's edge, a focused field's border) and, through the fill it derives (`AccentFill`, its hover and pressed, `TextOnAccent`, `TextSelection`), the on switch (§7; amended 2026-12-15, end of this ADR) | opaque |
 | `border` | `BorderSubtle` | kept |
 | `highlight` | `Mark` | flattened over `card` |
 | `highlightText` | `MarkText` | opaque |
@@ -143,26 +143,27 @@ Secondary text is held to 4.5:1, not 3:1: WCAG makes no exception for it, it is 
 
 ### 6. Applying a theme at run time
 
-**Noto changes the colour of the brushes it already has.** At start, before any theme, Noto records the colour of every brush §2 can reach in Colors.xaml's Light and Dark dictionaries. Applying a theme sets `SolidColorBrush.Color` on those same brush objects, Light's from the light section and Dark's from the dark; choosing Default sets the recorded colours back.
+**Noto changes the colour of the brushes it already has.** At start, before any theme, Noto records the colour of every brush §2 can reach in Colors.xaml's Light and Dark dictionaries, **reading only brush entries, which carry their colour as a literal** (below). Applying a theme sets `SolidColorBrush.Color` on those same brush objects, Light's from the light section and Dark's from the dark; choosing Default sets the recorded colours back.
 
 This works with everything that is already true:
 - **Light/Dark keeps working.** Each theme dictionary has its own brush objects (ADR-011, *brushes per theme*), so the light ones carry the light section and the drawer's `RequestedTheme` still picks between them.
 - **High contrast is untouched by construction.** The HighContrast dictionary's brushes are never written.
 - **Every consumer follows,** whatever its kind of reference: a `ThemeResource` in a view, a style setter, a template, a flyout or menu (popups are outside the drawer's element tree), and the aliases inside Colors.xaml (`TextControlForeground` and the others are `StaticResource`s of the same brush object). A brush is a dependency object; setting its colour repaints what uses it.
-- **No `StaticResource` trap.** Nothing is added to or removed from a dictionary, nothing is re-resolved, and no dictionary is reparsed. ADR-011's 0xC0000C04 failure is about resolving keys; this resolves none.
+- **The reads resolve nothing, so they are right in any Windows mode.** A managed read of a dictionary entry that *names* another (`Color="{StaticResource SurfaceInputColor}"`, or a colour alias) resolves that reference in the **application's** theme, Windows' app mode, not its dictionary's, and caches the answer on the one object every consumer shares (measured on a Dark Windows: Light's drop-down drawn Dark's surface; the mirror, a Light Windows with a Dark Noto theme, would colour Dark's). So in Light and Dark every brush in Colors.xaml carries a **literal** colour (the accent shades alone stay `ThemeResource`, the same in every theme), a guard test holds each literal equal to its colour entry, and the recording never reads a colour entry or an alias: Noto's own colour for a switch alias is its role's brush colour. Noto traces what it recorded (`Noto.Theme own light.card=… dark.card=…`) so a harness checks it against Colors.xaml.
+- **No `StaticResource` trap.** Brushes are changed in place; the only entries Noto writes to or removes from a dictionary are the six switch colours (below), in the application's own Light and Dark theme dictionaries, never in Colors.xaml's. Nothing is re-resolved by Noto, and no dictionary is reparsed. ADR-011's 0xC0000C04 failure is about resolving keys; this resolves none.
 - **No flash.** The theme is read and applied before the window is first shown.
 
 What #269 must also do, because they read colours outside bindings:
 - **The editor** restyles after a theme is applied, the same path `ActualThemeChanged` takes, since its `EditorPalette` is a snapshot.
 - **The read view** renders its cards again, so every run and highlighter takes the new colours.
-- **Colour-typed aliases become brush aliases.** A few native-control keys in Colors.xaml alias a *colour* (`ToggleSwitchFillOffPointerOver` → `InteractionHoverColor`); a colour is a value copied when parsed, so it would not follow. They alias the brush instead.
+- **Colour-typed aliases become brush aliases.** A few native-control keys in Colors.xaml alias a *colour* (`ToggleSwitchFillOffPointerOver` → `InteractionHoverColor`); a colour is a value copied when parsed, so it would not follow. They alias the brush instead, except the six the switch template animates as colours (*Amendment: as built*): for those Noto writes the theme's colour under the same key in the application's own theme dictionaries.
 
 **Theme files are read at start and when chosen in Settings, never watched.** An edit to an installed file shows at the next start, or when the theme is chosen again (choose Default, then it). That is all an author needs, and it needs no watcher, no debounce and no partly-written file.
 
 ### 7. Two new tokens and the accent
 
 - **`TextQuote`** and **`TaskMark`** join ADR-011's text group, in all three dictionaries. Light and Dark: the same values as `TextSecondary`, so Noto's own look does not change. High contrast: `SystemColorGrayTextColor`, as `TextSecondary`. The read view's quotes and task boxes, and the editor's quotes and checkbox overlay, use them instead of the markup brush. ADR-011 rule 4 is met: a surface (a theme's quote and checkmark colours) needs them.
-- **`accent`**, when a theme sets it, replaces the Windows accent in `SelectionIndicatorBrush`, and #269 maps the native accent keys Noto's surfaces show (a toggle that is on, a focused input's underline) to that brush in Light and Dark, so one accent shows everywhere. Not set, everything is the Windows accent, as today.
+- **`accent`**, when a theme sets it, replaces the Windows accent in `SelectionIndicatorBrush` *(amended 2026-12-15: it replaces Noto's own blue; see the end)*, and #269 maps the native accent keys Noto's surfaces show (a toggle that is on, a focused input's underline) to that brush in Light and Dark, so one accent shows everywhere. Not set, everything is the Windows accent, as today.
 
 ### 8. Install, choose and manage (F7, J22)
 
@@ -267,6 +268,8 @@ A theme can come from any web page. It is data, and only data:
 | **Accent-only themes** | Too small for F4–F5. |
 | **An override dictionary on the drawer's content** (`WorkspaceContent.Resources.ThemeDictionaries`) | Reaches only elements under the drawer: flyouts, menus and dialogs are outside its tree. Style setters and Colors.xaml's own aliases resolve in their own dictionaries and would keep the old brushes, so each alias would have to be copied into the override. |
 | **Replacing Colors.xaml's dictionaries with new brush objects** | Elements already hold the old brushes; they re-resolve only on a theme change, so it needs a Light/Dark flip to show, which flashes. |
+| **Materialise the brushes through probe elements first** (a tree with `RequestedTheme` Light and Dark and `ThemeResource` backgrounds, loaded, then read) | Keeps the brushes' references, but a `ThemeResource` lookup finds only the first Colors.xaml instance, so the other merged instances are never resolved and still read in the application's theme; it needs a live tree and a load before the first read (a start-up ordering that cannot be argued from documented behaviour), and its result can be seen only at run time. |
+| **Read Noto's own colours from Colors.xaml's XML, or defer the read until a theme is chosen** | The colours alone are not the point: the live brush objects have to be read to be set, and reading one that names a colour is what resolves it in the wrong theme; deferring moves the read to the moment a theme is chosen, and Default then has nothing recorded to restore. |
 | **Refuse a failing theme at load too** | A theme that worked yesterday would vanish after an edit, at a start where nobody chose anything. |
 | **Fix failing colours automatically** (lighten or darken until they pass) | Changes the author's colours in ways they did not choose and cannot predict. A fallback to Noto's own is honest and visible. |
 | **Allow alpha on the background** | The window is see-through, so text would sit on the desktop. Translucency is ADR-007's root `Opacity`. |
@@ -287,3 +290,30 @@ Revisit if:
 - a surface needs a token §2 cannot reach, or a theme needs fonts or sizes (a non-goal today);
 - WinUI gains supported per-window translucency, which would change §5's answer for the background;
 - WCAG's contrast model is replaced (WCAG 3's APCA), which would change §4's numbers, not its structure.
+
+---
+
+## Amendment: as built (#269)
+
+Where #269 could not do exactly what this ADR says, or chose between options it allows:
+
+- **The six switch aliases stay colours** (§6, rule 6). `ToggleSwitchFillOffPointerOver`, `…FillOffPressed`, `…FillOffDisabled`, `…StrokeOffPointerOver`, `…StrokeOffPressed` and `…StrokeOffDisabled` are animated by WinUI's switch template as colours (a `ColorKeyFrame`); given a brush the switch draws no outline (measured, held by `DesignSystemGuardTests`). They stay colour aliases, and the theme's colour is written under those six keys in the application's own Light and Dark theme dictionaries instead, which win over Colors.xaml's; replacing an alias in Colors.xaml's dictionary itself throws at start-up (a `COMException`, measured on the Dark dictionary), so it is never written, and Default removes the override. A switch templated after a theme is applied (Settings is built each time it opens) takes it; one already on screen keeps the old colour until Settings is opened again. Every other alias a theme reaches names the brush.
+- **Colors.xaml is merged several times** (each style dictionary merges what it uses), so the brushes of *every* instance of it are recorded and set alike. Only brushes and entries a theme set are written back for Default, so a brush no theme reached (the Windows accent's) keeps its own `ThemeResource`. **Known limit:** once a theme that sets `accent` has been applied, the three accent brushes (`SelectionIndicatorBrush`, `ToggleSwitchFillOnPointerOver`, `ToggleSwitchFillOnPressed`) hold a literal colour for the rest of the session: writing `SolidColorBrush.Color` from code replaces the `ThemeResource` the brush was parsed with, and WinUI 3 has no API to put a `ThemeResource` reference back on a property from code (`ClearValue` gives the default colour, not the reference). Default therefore sets them to the accent shade recorded at start, which is right until the user changes the Windows accent in that same session; it then shows at the next start. Skipping them on Default would be worse: the theme's accent would stay. A theme that never sets `accent` never touches them, and they follow Windows as ever.
+- **The shared-brush assumption** (*Consequences*) is checked at run time, not assumed: each apply traces `shared=True|False`, whether the drawer's own background is one of the very brushes set. `Invoke-Visual.ps1` case 20 asserts `shared=True`.
+- **The start-up read is made safe by literals, not by ordering** (§6). Light and Dark brushes in Colors.xaml carry `Color="#rrggbb"`, not `{StaticResource XColor}`, because a managed read resolves a named colour in the application's theme and caches it on the shared brush (found by bisecting the constructor at run time: skipping the Light loop cured a Dark Windows' dark Light drop-down, skipping only the colour-alias reads did not). The cost is each colour written twice (the colour entry, which aliases and tests use, and the brush); `DesignSystemGuardTests` holds them equal. The switch aliases are never read: their own colour is the role's brush colour. Still read from managed code and not literal: the three accent brushes (`ThemeResource` of a Windows accent shade, taken to be the same in both themes; unverified, see `Invoke-Visual.ps1` 21 and 14). The start-up trace `Noto.Theme own …` carries the recorded window, card and text colours of Light and Dark for the harness.
+- **The accent** reaches `SelectionIndicatorBrush` and an on switch (`ToggleSwitchFillOn`, and its pointer-over and pressed fills at WinUI's 0.9 and 0.8). **A focused input's underline is not mapped**: WinUI draws it with a gradient brush (`TextControlElevationBorderFocusedBrush`) whose stops cannot follow a brush; it stays the Windows accent.
+- **The accent is measured only when a theme sets it** (§4): otherwise it is the user's Windows accent, not a theme's or Noto's to measure, as `DesignSystemGuardTests` already treats it.
+- **A property that can't be read at load** (wrong type or format) counts as a fallback: the notice is the fallback one.
+- **Note colour names** follow the drawer's mode: a theme's light names in Light, its dark names in Dark.
+- **The editor's task checkbox** was drawn in the primary text; it now takes `TaskMark` (the secondary text under Default), as the read view's task boxes always did.
+- **The schema is read from `docs/themes` by the test** that holds it equal to the parser's property list, not embedded: nothing at run time reads it.
+
+## Amendment: Noto's own blue is the accent (2026-12-15, design system v2 slice V2)
+
+ADR-011's 2026-12-15 amendment makes Noto's own blue the default accent in Light and Dark. This replaces the accent text of §2, §7 and the *as built* notes above that say "the Windows accent":
+
+- **`accent`, not set:** Noto's own blue, fixed in Colors.xaml (`AccentForeground` and `SelectionIndicator`, #0F6CBD Light and #60A5FA Dark, and the fill `AccentFill`, #0F6CBD and #2D6EF5). Set: that colour is the ink, and **the fill**: `ThemePalette.Resolve` derives `accentFill` (the accent), `accentHover` and `accentPressed` (8 % and 16 % toward the colour opposite the text), `onAccent` (white or black, whichever reads better: at least 4.58:1 on any accent) and `selection` (the fill at 35 % alpha). They are brushes ThemeColors sets (`AccentFill*Brush`, `TextOnAccent*Brush`, `TextSelectionBrush`), and the on switch is an alias of them, so it follows the theme. No brush is a `ThemeResource` of a Windows accent shade, so **the known limit of the three accent brushes above no longer exists**: Default sets back exactly what was recorded, and the accent is a literal in both themes (`DesignSystemGuardTests` holds it).
+- **The accent is measured by the same table as before** (§4: on the background and on the selected row, 3:1), when a theme sets it, and now also for Noto's own (`accent: true` in the guard). Table additions for the derived pairs are not made: `ThemePalette.Measure` is unchanged by this slice, so every shipped theme file still resolves (`ThemePaletteTests`).
+- **Derived keys.** When a theme sets the background, card or text, `ThemePalette.Resolve` also derives `selectedHover`, `selectedPressed`, `control`, `controlHover`, `controlPressed`, `controlDisabled`, `borderControl`, `borderElevated` and `edge`, and ThemeColors sets their brushes. `ThemeFile.ColourKeys` and the schema are untouched: no new theme property.
+- **Not themeable, by design:** `DangerFill*`, `TextOnDanger*`, `BorderFocus*`, `SearchMatch*`, `SurfaceScrim`; `DesignSystemGuardTests.Every_colour_key_is_themeable_or_declared_not` makes a new colour key say which it is.
+- **A focused field's border** (`TextControlBorderBrushFocused`) is `AccentForeground`, so it follows `accent`. WinUI's own accent *underline* remains the gradient brush it was.
