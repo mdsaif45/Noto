@@ -275,6 +275,55 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void Every_note_fill_keeps_text_readable_also_under_the_hover_veil_and_high_contrast_never_fills()
+    {
+        // The Fill style (2026-12-02): the note colour as the whole card. The primary, secondary and link text, and the
+        // text a hovered card takes, each keep 4.5:1 (WCAG 1.4.3) on every fill in Light and Dark, and on the fill under
+        // the translucent veil a filled card shows under the pointer (the card's own hover fill is hidden by the fill).
+        // A fill is opaque; the veil is translucent.
+        string[] texts = ["TextPrimaryColor", "TextSecondaryColor", "TextLinkColor", "InteractionTextColor"];
+        var failures = new List<string>();
+
+        foreach (string theme in new[] { "Light", "Dark" })
+        {
+            var colours = ThemeDictionary(theme);
+            var veil = ColourOf(colours, "NoteFillHoverColor");
+            Assert.True(veil.A is > 0 and < 255, $"{theme} NoteFillHoverColor must be translucent");
+
+            for (int n = 1; n <= 6; n++)
+            {
+                var fill = ColourOf(colours, $"Note{n}FillColor");
+                Assert.Equal(255, fill.A);
+
+                foreach (string text in texts)
+                {
+                    foreach ((string name, ThemeColor back) in new[] { ("fill", fill), ("fill under the veil", veil.Over(fill)) })
+                    {
+                        double ratio = ThemeColor.Contrast(ColourOf(colours, text), back);
+
+                        if (ratio < 4.5)
+                        {
+                            failures.Add($"{theme} {text} on Note{n} {name}: {ratio:F2}");
+                        }
+                    }
+                }
+            }
+        }
+
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+
+        // High contrast: the user's colours win. Nothing is filled and no veil is drawn.
+        var hc = ThemeDictionary("HighContrast");
+
+        for (int n = 1; n <= 6; n++)
+        {
+            Assert.Equal("0", (string?)hc.Elements().Single(e => KeyOf(e) == $"Note{n}FillBrush").Attribute("Opacity"));
+        }
+
+        Assert.Equal("0", (string?)hc.Elements().Single(e => KeyOf(e) == "NoteFillHoverBrush").Attribute("Opacity"));
+    }
+
+    [Fact]
     public void High_contrast_draws_the_design_systems_own_colours_and_the_framework_adds_no_backplate()
     {
         // Measured on the frozen Release build: with the framework's automatic high-contrast adjustment left on, a
@@ -614,6 +663,9 @@ public sealed class DesignSystemGuardTests
         ["ElevationShadowColor"] = "the floating drawer's shadow is fixed translucent black; a theme's colour would not read as depth (D10)",
         ["SearchMatchColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
         ["SearchMatchTextColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
+        ["NoteFillHoverColor"] = "a translucent veil over any note colour: black in Light, white in Dark (ADR-011, #331)",
+        ["InteractionOverlayHoverColor"] = "translucent over whatever a button sits on: a theme's text and background keep the mode, so the shade still moves toward the text (ADR-011, #324)",
+        ["InteractionOverlayPressedColor"] = "translucent over whatever a button sits on (ADR-011, #324)",
         ["ScrollBarThumbColor"] = "translucent over whatever the page is: a theme's text and background keep the mode, so it still reads (ADR-011, #328)",
         ["ScrollBarThumbHoverColor"] = "translucent over whatever the page is (ADR-011, #328)",
         ["DangerFillColor"] = "a destructive fill is red in every theme; a theme could not make it read as destructive (colour.md section 6.2)",
@@ -639,7 +691,8 @@ public sealed class DesignSystemGuardTests
             .Where(e => e.Name.LocalName == "Color" || ((string?)e.Attribute("ResourceKey"))?.EndsWith("Color", StringComparison.Ordinal) == true)
             .Select(KeyOf).OfType<string>()
             .Where(k => k.EndsWith("Color", StringComparison.Ordinal) && !SystemKey.IsMatch(k))
-            .Where(k => !Regex.IsMatch(k, @"^Note\dTintColor$|^Note\dMarkerColor$"))
+            // Note1Fill to Note6Fill are Noto's own in every theme (ADR-011, #331): the theme schema has a tint and a marker per note colour.
+            .Where(k => !Regex.IsMatch(k, @"^Note\d(Tint|Marker|Fill)Color$"))
             .ToList();
 
         var unclaimed = colours.Where(k => !themeable.Contains(k) && !NotThemeable.ContainsKey(k)).ToList();
@@ -966,13 +1019,60 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void The_interaction_overlays_are_the_text_colour_at_8_and_14_percent_and_read_on_every_surface_and_note_colour()
+    {
+        // #324: a control with no fill of its own hovers as a shade of what is behind it, so a coloured card's button is not a grey
+        // box. The glyph over it keeps 3:1 (WCAG 1.4.11) on every surface, and on each note's tint over the card's fills.
+        string[] cards = ["SurfaceCardColor", "SurfaceCardHoverColor", "SurfaceCardSelectedColor"];
+        var failures = new List<string>();
+
+        foreach (string theme in LightAndDark)
+        {
+            XElement colours = ThemeDictionary(theme);
+            ThemeColor text = ColourOf(colours, "TextPrimaryColor"), glyph = ColourOf(colours, "InteractionTextColor");
+
+            foreach ((string role, int alpha) in new[] { ("InteractionOverlayHoverColor", 0x14), ("InteractionOverlayPressedColor", 0x24) })
+            {
+                ThemeColor overlay = ColourOf(colours, role);
+                Assert.Equal(text with { A = (byte)alpha }, overlay);
+
+                foreach (string surface in cards.Concat(["SurfaceWindowColor", "SurfaceSidebarColor", "SurfaceInputColor"]))
+                {
+                    ThemeColor under = ColourOf(colours, surface);
+                    Check(surface, under);
+                    for (int n = 1; n <= 6 && cards.Contains(surface); n++)
+                    {
+                        Check($"Note{n} over {surface}", ColourOf(colours, $"Note{n}TintColor").Over(under));
+                    }
+                }
+
+                void Check(string what, ThemeColor under)
+                {
+                    if (ThemeColor.Contrast(glyph, overlay.Over(under)) is var ratio and < 3)
+                    {
+                        failures.Add($"{theme} {role} on {what}: {ratio:F2}");
+                    }
+                }
+            }
+        }
+
+        XElement hc = ThemeDictionary("HighContrast");
+        foreach (string role in new[] { "InteractionOverlayHover", "InteractionOverlayPressed" })
+        {
+            Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Color"));
+            Assert.Equal("SystemColorHighlightColor", Target(hc, $"{role}Brush"));
+        }
+        Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    [Fact]
     public void Hover_and_press_set_the_text_that_belongs_on_their_fill_in_every_template()
     {
         // In high contrast the hover and pressed fills are Highlight; text left as WindowText on Highlight is the
         // pairing the OS never makes. Every template sets InteractionText with the fill. The fill is a step of one of the
         // colour spec's ladders (section 2), hover and pressed from the same one, with the ink that belongs on it: a row
-        // takes the Interaction ladder; a neutral button (Secondary, Subtle, Icon, the icon toggle) takes the button step,
-        // which is a step from a control's fill and from the sidebar; Primary takes the accent family and Destructive the
+        // takes the Interaction ladder; a neutral button with a fill (Secondary) takes the button step; one with none (Subtle,
+        // Icon, the icon toggle) lays the overlays on what it sits on, a coloured card included (#324); Primary takes the accent family and Destructive the
         // danger family, each with the text that reads on it (V3); a card takes its own (SurfaceCardHover), which high contrast
         // also makes Highlight.
         var failures = new List<string>();
@@ -982,6 +1082,7 @@ public sealed class DesignSystemGuardTests
         [
             ("{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}", InteractionInk),
             ("{ThemeResource ButtonHoverBrush}", "{ThemeResource ButtonPressedBrush}", InteractionInk),
+            ("{ThemeResource InteractionOverlayHoverBrush}", "{ThemeResource InteractionOverlayPressedBrush}", InteractionInk),
             ("{ThemeResource AccentFillHoverBrush}", "{ThemeResource AccentFillPressedBrush}", "{ThemeResource TextOnAccentHoverBrush}"),
             ("{ThemeResource DangerFillHoverBrush}", "{ThemeResource DangerFillPressedBrush}", "{ThemeResource TextOnDangerHoverBrush}"),
         ];
