@@ -102,7 +102,7 @@
     59  #325: a real left click on the stack's gutter beside the list, on the list bar's count and on the folder's title, while
         a card is edited with new text, saves that text (store) and leaves editing: no editor, the card shows its read
         view under its new title. A click on the card bar's empty gap, in the card's row beside the bar, leaves the card
-        editing with its text and saves nothing
+        editing with its text
     58  #323: a card folded, then edited by a click: while its editor is shown it has no "+ N lines" pill and its state no
         longer says "Folded", and the note is stored unfolded; after Escape the card reads unfolded (no pill, no "Folded")
 
@@ -1083,8 +1083,8 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $gap = @([int]($cardRect.X + 14), [int]($barRect.Y + $barRect.Height / 2))   # the card's row, left of its bar
     Set-EditorText 'Saved by Click 1'
     Click-At $gap[0] $gap[1]
-    $inside = (Editors).Count -eq 1 -and (Editor-Value) -eq 'Saved by Click 1' -and (Stored $A) -eq 'Saved by Back'
-    Add-Result $run '59 a click in the card''s own row beside its bar leaves the card editing with its text, nothing saved' $inside "editors=$((Editors).Count) editor='$(Editor-Value)' db='$(Stored $A)'"
+    $inside = (Editors).Count -eq 1 -and (Editor-Value) -eq 'Saved by Click 1'   # (stored or not is the autosave's, a moment after typing)
+    Add-Result $run '59 a click in the card''s own row beside its bar leaves the card editing with its text' $inside "editors=$((Editors).Count) editor='$(Editor-Value)' db='$(Stored $A)'"
     $targets = [ordered]@{
         'the gutter beside the list' = @([int]($listRect.X - 3), [int]($listRect.Y + $listRect.Height / 2))
         'the list bar''s count' = (Centre (Find-ById 'NoteCountText'))
@@ -1102,6 +1102,9 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         Add-Result $run "59 a click on $place saves the card being edited and shows its read view" ((Editors).Count -eq 0 -and (Stored $A) -eq $text -and [bool](Card $text)) "editors=$((Editors).Count) db='$(Stored $A)' read card=$([bool](Card $text))"
     }
     Edit-Card $title
+    Set-EditorText 'Saved by Back'
+    Send-ToNoto @() 0x1B
+
     # 58 - #323: a folded card that starts editing is unfolded in its view too: no pill, no folded name, stored unfolded
     Edit-Card 'Saved by Back'
     Set-EditorText "Saved by Back`rmilk`r`reggs`rbread"
