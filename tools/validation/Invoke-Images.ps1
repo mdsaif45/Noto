@@ -264,7 +264,7 @@ function Card([string] $Title) {
     Start-Sleep -Milliseconds 700
     $card
 }
-function Edit-Note([string] $Title) {
+function Edit-Note([string] $Title, [switch] $TenLines) {
     $card = Card $Title
     $card.SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @() 0x0D 1500
@@ -272,7 +272,7 @@ function Edit-Note([string] $Title) {
     # A note is edited at 10 lines (#326), and RichEdit gives no rectangle for text below them: these checks measure text
     # and pictures anywhere in the note, so a longer one is shown at full length.
     $more = By-Id 'CardExpandButton'
-    if ($more -and -not $more.Current.IsOffscreen) { $more.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
+    if ($more -and -not $more.Current.IsOffscreen -and -not $TenLines) { $more.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
 }
 function Leave-Editor { Send-ToNoto @() 0x1B 900 }
 function Caret-End { Send-ToNoto @(0x11) 0x23 300 }
@@ -366,7 +366,7 @@ exit (Invoke-IsolatedRun $run -Title 'Images (ADR-019)' -Body {
     Leave-Editor
 
     # 15 - a note taller than the stack: the picture follows the card's own scroll, clipped to the card
-    Edit-Note 'Scrolled'
+    Edit-Note 'Scrolled' -TenLines   # what it checks is the scrolling inside the card
     Caret-End; Start-Sleep -Milliseconds 1200
     $editorRect = (Editor).Current.BoundingRectangle
     $box = Red-Box (Editor)
