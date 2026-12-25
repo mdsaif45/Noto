@@ -11,7 +11,8 @@
   recorded INVALID, its Noto is stopped and the next case runs. No case starts after 6.5 minutes.
 
     DS-1       two requests waiting together (the owner's UI thread is held while both are handed over, which is a busy
-               Noto): --new-note --folder Alpha, then a) --new-note --folder Beta, b) --folders. Each note is in its folder
+               Noto): --new-note --folder Alpha, then a) --new-note --folder Beta, b) --folders. Each note is in its folder.
+               c) --folders, then the new-note shortcut before the first note is made: both notes are in Alpha
     notes-ui-4 Settings open, Dark, a theme file (docs/themes/example.nototheme) chosen: the caption is the page's colour
     notes-ui-5 the welcome skipped on an empty workspace: focus is on the empty state's New folder button
     WIN-5      Settings maximised, closed, opened again: the size it had before, not maximised
@@ -24,7 +25,7 @@
     DS-5       a restore confirmed while the database is locked and the open note is unsaved: no restore stays armed, and
                work done after that is still there after the next close and start
 
-  Input is UI Automation; the only keys are the show and hide chord and one Shift+F10 (DS-3), the only clicks are on the
+  Input is UI Automation; the only keys are the show and hide chord, the new-note chord (DS-1) and one Shift+F10 (DS-3), the only clicks are on the
   run's target app and Settings' title bar, all fenced. DS-2 and DS-3 write -PictureMegabytes of generated pictures and delete
   them. WIN-10 changes the desktop's work area: as in Invoke-Dock.ps1 it is recorded first, checked at the end, and
   given back if it was not. A Noto that crashes in DS-3 leaves its small noto-backup-* folder in %TEMP%.
@@ -353,6 +354,42 @@ function Two-Requests([string] $Label, [string[]] $Second, [int] $Notes) {
     Add-Result $run $Label $ok "$detail; trace: $(Trace-Like 'Automation')"
 }
 
+function Shortcut-Between {
+    <# As Two-Requests, with the new-note chord pressed while both wait: two notes are then to be made before --folders may leave. #>
+    $free = [NotoVal.Win32]::RegisterHotKey([IntPtr]::Zero, 0x5652, 0x400E, 0x4E)
+    if (-not $free) { throw 'Ctrl+Shift+Win+N is already held on this machine' }
+    [void][NotoVal.Win32]::UnregisterHotKey([IntPtr]::Zero, 0x5652)
+    Setting 'activation.new-note.enabled' 'True'
+    Begin-Noto
+    if (-not (Until { (Trace-Like 'Noto\.Hotkey .*registered.*action=NewNote') } 5)) { throw "the new-note shortcut was not registered: $(Trace-Like 'Hotkey')" }
+    $first = "AAA $([guid]::NewGuid().ToString('N').Substring(0, 6))"
+    $owner = 0; $thread = [int][NotoVal.Win32]::GetWindowThreadProcessId($noto.Hwnd, [ref]$owner)
+    $null = Set-ForegroundByKeyboard $target
+    [NotoVal.Instance]::SuspendThreadId($thread)
+    try {
+        $codes = foreach ($extra in @(@('--new-note', $first, '--folder', 'Alpha'), @('--folders'))) {
+            $p = Launch $extra
+            if (-not $p.WaitForExit(15000)) { throw 'a second launch did not hand its request over' }
+            $p.ExitCode
+        }
+        if ((Fg) -ne $target.Hwnd) { throw 'refusing to send the new-note chord: the target app is not in front' }
+        $mods = 0x11, 0x10, 0x5B
+        [NotoVal.Win32]::Keys(@($mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk(0x4E, $false), [NotoVal.Win32]::Vk(0x4E, $true)) + @(0x5B, 0x10, 0x11 | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) }))
+        Start-Sleep -Milliseconds 300
+    }
+    finally { [NotoVal.Instance]::ResumeThreadId($thread) }
+    if (@($codes | Where-Object { $_ -ne 0 }).Count) { throw "a second launch was not handed over (exit codes $($codes -join ','))" }
+    $order = 'Noto\.Automation run verb=|Noto\.Hotkey pressed action=NewNote'
+    if (-not (Until { @($log.Lines($noto.Pid) | Where-Object { $_ -match $order }).Count -ge 3 } 10)) { throw "the two requests and the shortcut were not all run: $(Trace-Like $order)" }
+    Start-Sleep -Milliseconds 1500
+    $lines = @($log.Lines($noto.Pid) | Where-Object { $_ -match $order })
+    if ($lines[-1] -notmatch 'verb=ShowFolders') { throw "the shortcut came after --folders was done, so nothing was tested: $($lines -join ' | ')" }
+    $in = Folder-Of $first
+    $alpha = [int](Scalar 'SELECT COUNT(*) FROM Notes n JOIN Folders f ON f.Id = n.FolderId WHERE f.Name = ''Alpha'' AND n.DeletedAt IS NULL')
+    $all = [int](Scalar 'SELECT COUNT(*) FROM Notes WHERE DeletedAt IS NULL')
+    Add-Result $run 'DS-1c --new-note, --folders and the new-note shortcut waiting together: both notes are made in Alpha' ($in -eq 'Alpha' -and $alpha -eq 2 -and $all -eq 2) "the link's note is in: $in; notes in Alpha=$alpha, in all=$all; trace: $($lines -join ' | ')"
+}
+
 $log = [NotoVal.DebugLog]::new()
 $code = 1
 try {
@@ -386,6 +423,7 @@ try {
             Case 'DS-1' -Form 'b' {
                 Two-Requests 'DS-1b --new-note then --folders waiting together: the note is made, in the folder it named' @('--folders') 1
             }
+            Case 'DS-1' -Form 'c' { Shortcut-Between }
 
             Case 'notes-ui-4' {
                 $themes = Join-Path $data 'themes'; New-Item -ItemType Directory $themes -Force | Out-Null
