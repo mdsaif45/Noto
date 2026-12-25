@@ -1157,6 +1157,7 @@ try {
             Add-Result $run '30 None (stored as the empty string): 3 new notes store no colour (NULL)' ($noneStored -eq '' -and $after.Count -eq 11 -and $nulls.Count -eq 3 -and @($nulls | Where-Object { $_ -ne 'NULL' }).Count -eq 0) "stored='$noneStored' colours=$($after -join ',')"
 
             To-FolderList; Open-Settings-ByButton
+            Add-Result $run '30 None is shown when Settings is opened again' ((Combo-Value 'NewNoteColorSetting') -eq 'None') "shown='$(Combo-Value 'NewNoteColorSetting')'"
             Choose 'NewNoteColorSetting' 'Random'
             Add-Result $run '30 Random chosen again is stored by name' ((Stored 'appearance.new-note-color') -eq 'random') "stored='$(Stored 'appearance.new-note-color')'"
             Close-Settings-ByBack
