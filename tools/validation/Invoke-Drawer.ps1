@@ -24,8 +24,8 @@
        Escape in an inline input cancels the input and never hides; entering a folder by Ctrl+Down (with a note, and
        empty) puts keyboard focus on the note surface (a row in the note list, or Back when it is empty), so Escape
        goes back to the folder list
-       6d (F5, #148): with folders the name box is hidden; + opens it, Enter makes the folder and hides it again; the
-       header's search button opens Search
+       6d (F5, #148; #393): with folders the name box is hidden; New in the header, named "New folder" there, opens
+       it, Enter makes the folder and hides it again; the header's search button opens Search
     7  Ctrl+W on each surface -> hidden; unsaved text saved once first; a failed save keeps Noto shown
     8  losing activation with unsaved text -> saved, then hidden; a failed save keeps Noto shown, focus not taken back
     9  an inner-edge resize dragged across another window -> not a deactivation; still shown, docked, wider
@@ -68,6 +68,7 @@ if (-not ('NotoVal.Drawer' -as [type])) {
 [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int index);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, IntPtr extra);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder name, int max);
+[DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
 '@
 }
 
@@ -283,7 +284,7 @@ function Focus-Shell {
         $fgPid = 0; [void][NotoVal.Win32]::GetWindowThreadProcessId((Fg), [ref]$fgPid)
         if ($fgPid -eq (Get-ShellPid)) { return }
     } }
-    throw 'could not make the shell the foreground with a desktop click'
+    Set-ShellForeground $run   # the desktop is covered by another application's layer
 }
 
 # ---------------------------------------------------------------- run
@@ -438,7 +439,9 @@ try {
         Bring-NotoForward
         To-Surface 'FolderList'
         $e9 = Ev $noto
-        $x = $e9.FrameLeft + 3; $y = [int](($e9.FrameTop + $e9.FrameBottom) / 2)
+        # The undocked drawer is a card inset from the window by DrawerFloatInset (8 DIP, Tokens.xaml; #393), and its 6 DIP
+        # resize grip is on the card's edge, not in the transparent room outside it: 3 DIP into the grip.
+        $x = $e9.FrameLeft + [int][Math]::Round((8 + 3) * [NotoVal.Drawer]::GetDpiForWindow($noto.Hwnd) / 96.0); $y = [int](($e9.FrameTop + $e9.FrameBottom) / 2)
         if ((Root-At $x $y) -ne $noto.Hwnd) { throw "refusing to drag at ($x,$y): it is not Noto's inner edge" }
         [void][NotoVal.Win32]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 200
         [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
@@ -697,11 +700,12 @@ try {
             Add-Result $run "21 round $r`: a click on a minimized Noto's taskbar button -> a landed activation, reconciled: restored, docked, in front" ((Is-Shown-Docked $e) -and $e.IsForeground -and $tr -match 'request=Activated action=Restore [^|]*landed=True') "$(Show-State $e); trace: $tr"
         }
 
-        # 6d - F5 (#148): with folders, the name box is hidden; + opens it with the keyboard in it, a name and Enter make
-        # the folder and hide the box again; the header's search button opens Search as Ctrl+F does
+        # 6d - F5 (#148): with folders, the name box is hidden; New in the header (#393: the bottom + is gone), which on the
+        # folder list makes a folder, opens it with the keyboard in it, a name and Enter make the folder and hide the box again; the header's search button opens Search as Ctrl+F does
         To-Surface 'FolderList'
         $hiddenAtStart = -not (Present 'FolderNameInput')
-        (Find-ById 'NewFolderButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500
+        $new = Find-ById 'NewItemButton'; $newName = $new.Current.Name
+        $new.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500
         $opened = (Present 'FolderNameInput') -and (Focused-Desc) -match '\|FolderNameInput\|'
         $openedFocus = Focused-Desc
         $name = "plus folder $([guid]::NewGuid().ToString('N').Substring(0, 6))"
@@ -709,7 +713,7 @@ try {
         Send-ToNoto @() 0x0D
         $made = Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT COUNT(*) FROM Folders WHERE Name = $n AND DeletedAt IS NULL' -Parameters @{ '$n' = $name }
         $hiddenAfter = -not (Present 'FolderNameInput')
-        Add-Result $run '6  + opens the hidden name box, the keyboard in it; Enter makes the folder and hides the box again' ($hiddenAtStart -and $opened -and [int]$made -eq 1 -and $hiddenAfter) "hidden at start=$hiddenAtStart opened=$opened focus=$openedFocus made=$made hidden after=$hiddenAfter"
+        Add-Result $run '6  New (named New folder) opens the hidden name box, the keyboard in it; Enter makes the folder and hides the box again' ($newName -eq 'New folder' -and $hiddenAtStart -and $opened -and [int]$made -eq 1 -and $hiddenAfter) "button='$newName' hidden at start=$hiddenAtStart opened=$opened focus=$openedFocus made=$made hidden after=$hiddenAfter"
         (Find-ById 'SearchButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
         $searchFocus = Focused-Desc
         Add-Result $run '6  the header''s search button opens Search, the keyboard in its box, as Ctrl+F does' ((Present 'SearchBox') -and $searchFocus -match '\|SearchBox\|') "focus=$searchFocus"

@@ -13,7 +13,7 @@
   and a system setting this script never changes: its guards are DesignSystemGuardTests'.
 
   For each theme (Light is 1-6, Dark 7-12), then 13:
-     1  the top 8 pixel rows are the workspace's own surface, not a light strip
+     1  the top 8 pixel rows inside the floating card's rim are the workspace's own surface, not a light strip
      2  folder rows are one height; the selected row has the accent pill and a fill off the sidebar, the other neither
      3  note cards: one gap between each, every card the same width and left edge
      4  type: the surface title is the heading size, a step above the body
@@ -104,7 +104,7 @@ function By-Id([string] $Id) {
     $e
 }
 # The Settings controls this script uses, and their pages (#386): only the selected page is in the tree.
-$VisualPageOf = @{ ThemeSetting = 'Appearance'; ThemeFileSetting = 'Appearance'; NoteColorStyleSetting = 'Appearance'; NewNoteColorSetting = 'Appearance'; ColorChipsSetting = 'Appearance'; LineHeightSetting = 'Appearance'; SideSetting = 'Sidebar' }
+$VisualPageOf = @{ ThemeSetting = 'Appearance'; ThemeFileSetting = 'Appearance'; NoteColorStyleSetting = 'Appearance'; NewNoteColorSetting = 'Appearance'; ColorChipsSetting = 'Appearance'; LineHeightSetting = 'Appearance'; ParagraphSpacingSetting = 'Appearance'; SideSetting = 'Sidebar' }
 function Select-SettingsPage([string] $Page) {
     <# Chosen through UI Automation, the page list's items being named for their page. #>
     $nav = By-Id 'SettingsNav'
@@ -174,20 +174,24 @@ function Shot([string] $Name, [IntPtr] $Hwnd = [IntPtr]::Zero) {
 }
 function Top-Edge {
     <#
-      The largest channel difference between any pixel of the 8 rows below the top and the surface 40 rows down, across
-      the middle of the window. Row 0 is the drawer's own 1 px top border (F2, #145), so it is left out.
+      The largest channel difference between any pixel of the 8 rows below the card's top and the surface under the
+      header's buttons, across the middle of the window. Not docked, the drawer is a card inside the window (D10):
+      DrawerFloatInset (8 DIP) of see-through room comes first, then the card's own 1 DIP rim, both left out. The
+      surface is read 44 DIP into the card, in the header's bottom padding (8 of padding, 32 of buttons, 8 of padding).
     #>
     $c = Capture-Window; $bmp = $c.Bitmap
     try {
+        $dpi = [NotoVal.Capture]::GetDpiForWindow($script:noto.Hwnd) / 96.0
+        $card = [int][Math]::Round(8 * $dpi); $first = $card + [int][Math]::Ceiling($dpi); $below = $card + [int][Math]::Round(44 * $dpi)
         $worst = 0
         for ($x = [int]($bmp.Width * 0.2); $x -lt [int]($bmp.Width * 0.8); $x += 4) {
-            $surface = $bmp.GetPixel($x, 40)
-            for ($y = 1; $y -le 8; $y++) {
+            $surface = $bmp.GetPixel($x, $below)
+            for ($y = $first; $y -lt $first + 8; $y++) {
                 $p = $bmp.GetPixel($x, $y)
                 $worst = [Math]::Max($worst, [Math]::Max([Math]::Abs($p.R - $surface.R), [Math]::Max([Math]::Abs($p.G - $surface.G), [Math]::Abs($p.B - $surface.B))))
             }
         }
-        $s = $bmp.GetPixel([int]($bmp.Width / 2), 40); $t = $bmp.GetPixel([int]($bmp.Width / 2), 2)
+        $s = $bmp.GetPixel([int]($bmp.Width / 2), $below); $t = $bmp.GetPixel([int]($bmp.Width / 2), $first + 1)
         [pscustomobject]@{ Worst = $worst; Surface = '#{0:X2}{1:X2}{2:X2}' -f $s.R, $s.G, $s.B; Top = '#{0:X2}{1:X2}{2:X2}' -f $t.R, $t.G, $t.B }
     }
     finally { $bmp.Dispose() }
@@ -230,9 +234,9 @@ function Switch-Track($Element) {
     <#
       An "on" switch's track as drawn (its accent pixels inside the element): whether its rounded ends are both whole
       (at the track's top row, the two ends are inset alike: a clipped end is square) and how far its right end stands
-      from the element's right edge.
+      from the element's right edge. Switches are in the Settings window (#386), so that window is the one captured.
     #>
-    $c = Capture-Window; $bmp = $c.Bitmap
+    $c = Capture-Window (Settings-Hwnd); $bmp = $c.Bitmap
     try {
         $r = $Element.Current.BoundingRectangle
         $x0 = [int]$r.X - $c.Left; $x1 = [int]($r.X + $r.Width) - $c.Left; $y0 = [int]$r.Y - $c.Top; $y1 = [int]($r.Y + $r.Height) - $c.Top
@@ -330,7 +334,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $folders = Items (Find-ById 'FolderList')
         $folders[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
         $edge = Top-Edge
-        Add-Result $run "$($base + 1)  ${theme}: the top 8 pixel rows are the workspace's own surface" ($edge.Worst -le $Tolerance) "worst channel difference=$($edge.Worst) (tolerance $Tolerance) top=$($edge.Top) surface=$($edge.Surface)"
+        Add-Result $run "$($base + 1)  ${theme}: the top 8 pixel rows inside the card's rim are the workspace's own surface" ($edge.Worst -le $Tolerance) "worst channel difference=$($edge.Worst) (tolerance $Tolerance) top=$($edge.Top) surface=$($edge.Surface)"
 
         # 2 - folder rows and the selected state (selected by the list, not focused, so no focus ring)
         $heights = @($folders | ForEach-Object { [int]$_.Current.BoundingRectangle.Height })
@@ -498,8 +502,8 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
                     Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 })
-            $rows = @($controls | Where-Object { $_.Current.Name -ne 'Change' })   # the shortcut row's Change sits inside its own box
-            $rights += @($rows | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
+            # Every setting is its own card (D16), the shortcut recorders' too, so no control is left out.
+            $rights += @($controls | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
             if ($page -eq 'Sidebar') {
                 $side = Find-ById 'SideSetting'
                 $side.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 600
@@ -509,7 +513,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
             }
             # ... and, as drawn, an "on" switch is whole (both rounded ends) and its track ends at that edge: the element's
             # box alone measured flush while the template clipped the track's end (the visual refresh's review).
-            $on = @($rows | Where-Object { try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' } catch { $false } })
+            $on = @($controls | Where-Object { try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On' } catch { $false } })
             $tracks += @($on | ForEach-Object { Switch-Track $_ })
         }
         $spread = if ($rights.Count) { ($rights | Measure-Object -Maximum).Maximum - ($rights | Measure-Object -Minimum).Minimum } else { -1 }
