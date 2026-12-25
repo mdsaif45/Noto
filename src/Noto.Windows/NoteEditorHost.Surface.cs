@@ -46,6 +46,8 @@ public sealed partial class NoteEditorHost
 
         if (ApplySurface() && Note is not null)
         {
+            // A key typed just before, not read back yet, would be lost: a long note is restyled by setting its text again.
+            Flush();
             RestyleAll();
         }
     }
