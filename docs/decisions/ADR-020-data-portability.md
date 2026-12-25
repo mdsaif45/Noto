@@ -55,7 +55,7 @@ Restore replaces the workspace. It is destructive, so it is built to be safe:
    - the database opens and passes `integrity_check`.
    Any failure is reported by kind (*corrupted*, *incomplete*, *made by a newer Noto*, *not a Noto backup*) and nothing changes.
 2. **Confirm.** A dialog names the backup's date and counts, says the current notes will be replaced, and defaults to Cancel.
-3. **Back up what is there now** (§2) into `backups\before-restore-<stamp>.notobackup`, so a mistaken restore is itself undoable.
+3. **Back up what is there now** (§2) into `backups\before-restore-<stamp>.notobackup`, so a mistaken restore is itself undoable. *Dated note (2026-12-24, #399):* the user can go on working while it is written, so it is taken again until nothing changed during it. When the note being edited cannot be saved, or the restart is cancelled for that reason, the staged backup and its marker are dropped: a restore that did not restart Noto never happens at a later start.
 4. **Stage:** the validated database and images are extracted into `restore-staging\` under the data root, then a marker, `restore-pending.json`, is written last.
 5. **Restart.** Noto quits through its one end (the window's `Closed`): at the end of `ReleaseResources`, once the database and the single-instance claim are let go, `Relaunch` starts Noto's own executable again, passing on only the data root (never `--login`, so the restored workspace is shown), and the process ends.
 6. **Apply at start**, after the single-instance claim and before the database is opened — the one point at which no connection exists:

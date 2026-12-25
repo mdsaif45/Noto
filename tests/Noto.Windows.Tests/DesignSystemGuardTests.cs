@@ -1107,14 +1107,7 @@ public sealed class DesignSystemGuardTests
             .ToHashSet();
 
         Assert.True(contract.All(names.Contains), "Missing: " + string.Join(", ", contract.Where(id => !names.Contains(id))));
-        // The two bottom + buttons moved into the header as NewItemButton (D10). The scripts still look the old ids up
-        // (Invoke-Drawer.ps1, Invoke-NoteStack.ps1) and move in a change of their own; until then these two are tolerated.
-        // A retired id is gone from the window, and is no longer tolerated once no script looks it up.
-        string[] retired = ["NewFolderButton", "NewNoteButton"];
-        Assert.All(retired, id => Assert.DoesNotContain(id, names));
-        Assert.All(retired, id => Assert.True(lookedUp.Contains(id), $"{id} is no longer looked up by the harness: remove it from the retired list."));
-        Assert.Contains("NewItemButton", names);
-        Assert.True(lookedUp.Where(id => !retired.Contains(id)).All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !retired.Contains(id) && !names.Contains(id))));
+        Assert.True(lookedUp.All(names.Contains), "The harness looks up ids the window lacks: " + string.Join(", ", lookedUp.Where(id => !names.Contains(id))));
         Assert.True(contract.All(id => scripts.Contains($"'{id}'", StringComparison.Ordinal)), "A contract id is no longer used by the harness; update the list.");
     }
 
