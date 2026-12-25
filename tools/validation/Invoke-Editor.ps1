@@ -872,8 +872,6 @@ exit (Invoke-IsolatedRun $run -Title 'The markdown editor (ADR-017)' -Body {
     $belowOk = $null -ne $below29 -and $(if ($roomBelow29) { $below29.Top -ge $sel29.Y + $sel29.Height - 1 } else { $below29.Bottom -le $sel29.Y + 1 })
     $offOk = $null -eq $seen29['Off rect']
     Add-Result $run '29 Formatting toolbar placement: Above (default) puts the bar above the selection, Below puts its top under the selection''s bottom, Off shows none; stored as Above, Below, Off' ($seen29['Above the selection'] -eq 'Above' -and $seen29['Below the selection'] -eq 'Below' -and $seen29['Off'] -eq 'Off' -and $aboveOk -and $belowOk -and $offOk) "stored=$($seen29['Above the selection'])/$($seen29['Below the selection'])/$($seen29['Off']) above: $($seen29['Above the selection bar']) room=$roomAbove29; below: $($seen29['Below the selection bar']) room=$roomBelow29; off: $($seen29['Off bar'])"
-    Set-EditorText 'A plain note with no markup at all.'   # as the cases after this one expect it
-    Send-ToNoto @() 0x1B 900
     # 28b - opt-in (-PrintPdf): the note printed to "Microsoft Print to PDF", the file written under the run
     if ($PrintPdf) {
         $pdfOut = Join-Path $run.Root 'printed-note.pdf'; Assert-UnderRun $run $pdfOut
