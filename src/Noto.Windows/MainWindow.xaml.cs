@@ -157,6 +157,9 @@ public sealed partial class MainWindow : Window
         // editor the first click opened, which handles it.
         NoteList.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnNoteListPointerPressed), handledEventsToo: true);
 
+        // A press outside the card being edited leaves editing (#325).
+        AttachClickOutside();
+
         // Files dropped on a folder or the stack are imported (F9, #152).
         AttachDropTargets();
 
@@ -218,6 +221,9 @@ public sealed partial class MainWindow : Window
 
         Activated += (_, e) =>
         {
+            // The scroll bars are hidden while this window is not the active one and come back when it is (#335).
+            ScrollBars.SetWindowActive(e.WindowActivationState != WindowActivationState.Deactivated);
+
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
                 // The picture preview does not stay open over a drawer the user has left (#268).
@@ -1733,6 +1739,19 @@ public sealed partial class MainWindow : Window
         _unsavedSince = 0;
     }
 
+    /// <summary>The card's Format menu opens: it takes Noto's theme as every popup does (#327).</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "A XAML event handler is an instance method.")]
+    private void OnFormatMenuOpening(object sender, object e)
+    {
+        if (sender is FlyoutBase menu)
+        {
+            _ = menu.Themed();
+        }
+    }
+
+    /// <summary>A menu declared in XAML takes the scroll bar's style when it opens (a short window scrolls it), as ScrollBars.Watch does for one made in code.</summary>
+    private void OnMenuOpened(object sender, object e) => ScrollBars.ApplyToOpenPopups(WorkspaceContent);
+
     /// <summary>
     /// The card's Format menu: the same commands as the editor's keys, run on its selection, then the editor has focus
     /// again so typing goes on where it was.
@@ -2207,8 +2226,8 @@ public sealed partial class MainWindow : Window
     /// <summary>The mode a new note starts in (#195, D28): set by the composition root, and again when Settings changes it.</summary>
     internal NoteMode NewNoteMode { get; set; }
 
-    /// <summary>The colour a new note starts with, or none (#245, J24): set by the composition root, and again when Settings changes it.</summary>
-    internal string? NewNoteColor { get; set; }
+    /// <summary>The colour setting a new note starts with: Random, none or a palette key (#245, #341, J24). Set by the composition root, and again when Settings changes it.</summary>
+    internal string NewNoteColor { get; set; } = NewNoteColour.Random;
 
     /// <summary>
     /// Creates a note at the configured placement beside the selected card and edits it (parity B1, B5). The card
@@ -2325,7 +2344,8 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         NoteList.SelectedItem = card;
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
         menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.End)));
         menu.Items.Add(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()));
         menu.Items.Add(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)));
@@ -2440,7 +2460,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
         foreach (MenuFlyoutItemBase item in MoveDestinations(id))
         {
             menu.Items.Add(item);
@@ -2528,7 +2549,7 @@ public sealed partial class MainWindow : Window
         body.Children.Add(refusal);
         body.Children.Add(move);
 
-        var flyout = new Flyout { Content = body };
+        var flyout = new Flyout { Content = body }.Themed();
 
         void Refuse(string message)
         {
@@ -2655,7 +2676,8 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         FolderList.SelectedItem = folder;
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
         menu.Items.Add(MenuItem("Open", "Ctrl+Down", EnterSelectedFolder));
         menu.Items.Add(MenuItem("Rename", "F2", BeginRename));
         menu.Items.Add(MenuItem("Copy link", string.Empty, () => CopyFolderLink(folder.Id)));
@@ -2948,7 +2970,8 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void OnNoteListMenuClick(object sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight };
+        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
+        ScrollBars.Watch(menu);
         menu.Items.Add(MenuItem("Fold all", "Ctrl+Alt+Shift+Left", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true)));
         menu.Items.Add(MenuItem("Unfold all", "Ctrl+Alt+Shift+Right", () => FoldAll(folded: false), _stack.CanFoldAll(folded: false)));
         menu.Items.Add(new MenuFlyoutSeparator());
@@ -3042,7 +3065,8 @@ public sealed partial class MainWindow : Window
     {
         if (sender is FrameworkElement { DataContext: NoteCard card } button)
         {
-            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight };
+            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
+            ScrollBars.Watch(menu);
 
             foreach (MenuFlyoutItemBase item in ColorItems(card))
             {
@@ -3492,7 +3516,7 @@ public sealed partial class MainWindow : Window
         body.Children.Add(message);
         body.Children.Add(buttons);
 
-        var flyout = new Flyout { Content = body };
+        var flyout = new Flyout { Content = body }.Themed();
         cancel.Click += (_, _) => flyout.Hide();
         delete.Click += (_, _) =>
         {

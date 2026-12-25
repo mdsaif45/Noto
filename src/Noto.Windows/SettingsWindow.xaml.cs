@@ -168,6 +168,10 @@ public sealed partial class SettingsWindow : Window
     {
         bool active = e.WindowActivationState != WindowActivationState.Deactivated;
 
+        // The bars of both windows show while either is in front (#335). Windows deactivates the old window first, so the last
+        // of the two events a switch between them raises says "active".
+        ScrollBars.SetWindowActive(active);
+
         // The recorder never listens while Noto is not in front: losing activation cancels it (Slice 1).
         if (!active)
         {

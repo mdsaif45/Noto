@@ -150,7 +150,8 @@ public sealed partial class RecycleBinPage : UserControl
         args.Handled = true;
         RecycleBinList.SelectedItem = item;
 
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
 
         if (item.Entry.CanRestore)
         {

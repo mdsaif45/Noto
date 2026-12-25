@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Noto.Core.Folders;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -18,6 +19,11 @@ public sealed partial class MainWindow
     /// </summary>
     private void OnNewNoteMenuOpening(object sender, object e)
     {
+        if (sender is FlyoutBase menu)
+        {
+            _ = menu.Themed();
+        }
+
         try
         {
             DataPackageView clipboard = Clipboard.GetContent();
