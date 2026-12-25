@@ -151,6 +151,7 @@ public sealed partial class RecycleBinPage : UserControl
         RecycleBinList.SelectedItem = item;
 
         var menu = new MenuFlyout().Themed();
+        ScrollBars.Watch(menu);
 
         if (item.Entry.CanRestore)
         {

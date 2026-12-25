@@ -27,6 +27,7 @@
     -->
 
     <Grid x:Name="SettingsLayout"
+          local:ScrollBars.Themed="True"
           Background="{ThemeResource SurfaceSidebarBrush}"
           Padding="{StaticResource PanePadding}"
           ColumnSpacing="{StaticResource SpaceL}"
@@ -74,7 +75,7 @@
             local:Accessible.Announces="True"
             AutomationProperties.LiveSetting="Assertive" />
 
-        <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="{StaticResource SettingsScrollInset}">
+        <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="{StaticResource ScrollBleed}" Padding="{StaticResource ScrollInset}" local:ScrollBars.Themed="True">
             <StackPanel Spacing="{StaticResource SpaceXL}">
 
                 <!-- GENERAL -->

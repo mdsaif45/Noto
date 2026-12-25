@@ -147,7 +147,7 @@
                         AutomationProperties.AcceleratorKey="Control+N">
                         <FontIcon Glyph="&#xE70F;" FontSize="{StaticResource IconSize}" />
                         <Button.ContextFlyout>
-                            <MenuFlyout Opening="OnNewNoteMenuOpening">
+                            <MenuFlyout Opening="OnNewNoteMenuOpening" Opened="OnMenuOpened">
                                 <MenuFlyoutItem Text="New note" KeyboardAcceleratorTextOverride="Ctrl+N" Click="OnNewNoteClick" />
                                 <MenuFlyoutItem x:Name="NewNoteFromClipboardItem" Text="New note from clipboard" Click="OnNewNoteFromClipboardClick" />
                             </MenuFlyout>
@@ -372,6 +372,9 @@
 
                 <ListView
                     x:Name="FolderList"
+                    local:ScrollBars.Themed="True"
+                    Margin="{StaticResource ScrollBleed}"
+                    Padding="{StaticResource ScrollInset}"
                     Grid.Row="4"
                     ItemsSource="{x:Bind Folders}"
                     ItemContainerStyle="{StaticResource FolderRowStyle}"
@@ -607,6 +610,9 @@
                 -->
                 <ListView
                     x:Name="NoteList"
+                    local:ScrollBars.Themed="True"
+                    Margin="{StaticResource ScrollBleed}"
+                    Padding="{StaticResource ScrollInset}"
                     Grid.Row="2"
                     ItemsSource="{x:Bind Notes}"
                     ItemContainerStyle="{StaticResource NoteCardStyle}"
@@ -747,7 +753,7 @@
                                         AutomationProperties.Name="Format">
                                         <FontIcon Glyph="&#xE8D2;" FontSize="{StaticResource IconSize}" />
                                         <Button.Flyout>
-                                            <MenuFlyout Placement="TopEdgeAlignedRight" Opening="OnFormatMenuOpening">
+                                            <MenuFlyout Placement="TopEdgeAlignedRight" Opening="OnFormatMenuOpening" Opened="OnMenuOpened">
                                                 <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick" />
                                                 <MenuFlyoutItem Text="Italic" Tag="Italic" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnFormatClick" />
                                                 <MenuFlyoutItem Text="Underline" Tag="Underline" KeyboardAcceleratorTextOverride="Ctrl+U" Click="OnFormatClick" />
