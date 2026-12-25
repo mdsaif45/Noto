@@ -556,7 +556,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $base += 6
     }
 
-    Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 14) ($shots -join ' ')
+    Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 16) ($shots -join ' ')
 
     # 20 - #269: a theme file. Seeded the way the harness seeds settings: copied into this run's data root only.
     $themes = Join-Path $script:data 'themes'; Assert-UnderRun $run $themes

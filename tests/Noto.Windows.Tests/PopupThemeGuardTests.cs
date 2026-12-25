@@ -91,6 +91,13 @@ public sealed partial class PopupThemeGuardTests
         Assert.Contains("element is FlyoutPresenter or MenuFlyoutPresenter or CommandBar", helper, StringComparison.Ordinal);
         Assert.Contains("child.RequestedTheme = theme;", helper, StringComparison.Ordinal);
 
+        // The text menu's acrylic follows the window content, pinned Dark, so it is taken away and the menu is opaque.
+        Assert.Contains("bar.SystemBackdrop = null;", helper, StringComparison.Ordinal);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        string[] behind = XDocument.Load(SourcePath("src", "Noto.UI", "Themes", "Colors.xaml")).Descendants()
+            .Where(e => (string?)e.Attribute(x + "Key") == "CommandBarFlyoutBackground").Select(e => (string?)e.Attribute("ResourceKey") ?? string.Empty).ToArray();
+        Assert.Equal(["SurfaceFloatingBrush", "SurfaceFloatingBrush", "SurfaceFloatingBrush"], behind);
+
         // Never the note's colour: a menu is neutral over a coloured card.
         Assert.DoesNotContain("NotePalette", helper, StringComparison.Ordinal);
 

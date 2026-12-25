@@ -59,8 +59,51 @@ internal static class PopupTheme
         {
             child.RequestedTheme = theme;
             themed++;
+
+            if (child is CommandBarFlyoutCommandBar bar)
+            {
+                RoundOpaque(bar);
+            }
         }
 
         Trace.WriteLine($"Noto.Popup theme={theme} flyout={sender.GetType().Name} themed={themed}");
+    }
+
+    /// <summary>
+    /// The text menu without its acrylic: that is drawn in the window content's theme, pinned Dark, whatever theme the menu
+    /// is given, so Light's black text was on dark glass. Its background is Noto's opaque floating surface instead
+    /// (CommandBarFlyoutBackground, Colors.xaml), on two grids of the framework's template that have square corners, because
+    /// the acrylic was what rounded them: they take the menu's own radius.
+    /// </summary>
+    private static void RoundOpaque(CommandBarFlyoutCommandBar bar)
+    {
+        bar.SystemBackdrop = null;
+
+        void Round()
+        {
+            IEnumerable<DependencyObject> roots = VisualTreeHelper.GetOpenPopupsForXamlRoot(bar.XamlRoot).Select(popup => popup.Child).Prepend(bar);
+
+            foreach (Grid grid in roots.SelectMany(Descendants).OfType<Grid>().Where(g => g.Name is "ContentRoot" or "OverflowContentRoot"))
+            {
+                grid.CornerRadius = bar.CornerRadius;
+            }
+        }
+
+        // The overflow, where the commands are, is a pop-up of the bar's own and can open after the menu has.
+        Round();
+        _ = bar.DispatcherQueue.TryEnqueueGuarded(Round);
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject node)
+    {
+        yield return node;
+
+        for (int i = 0, count = VisualTreeHelper.GetChildrenCount(node); i < count; i++)
+        {
+            foreach (DependencyObject below in Descendants(VisualTreeHelper.GetChild(node, i)))
+            {
+                yield return below;
+            }
+        }
     }
 }
