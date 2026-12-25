@@ -1142,7 +1142,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             $shownAtFirst = Combo-Value 'NewNoteColorSetting'
             $storedAtFirst = Stored 'appearance.new-note-color'
-            Close-Settings-ByBack
+            Close-Settings
             Add-Result $run '30 New note colour reads Random with nothing stored' ($shownAtFirst -eq 'Random' -and $null -eq $storedAtFirst) "shown='$shownAtFirst' stored='$storedAtFirst'"
 
             Make-TrialNotes 8
@@ -1155,7 +1155,7 @@ try {
             To-FolderList; Open-Settings-ByButton
             Choose 'NewNoteColorSetting' 'None'
             $noneStored = Stored 'appearance.new-note-color'
-            Close-Settings-ByBack
+            Close-Settings
             Make-TrialNotes 3
             $after = @((Trial-Colours) -split ',')
             $nulls = @($after | Select-Object -Skip 8)
@@ -1165,7 +1165,7 @@ try {
             Add-Result $run '30 None is shown when Settings is opened again' ((Combo-Value 'NewNoteColorSetting') -eq 'None') "shown='$(Combo-Value 'NewNoteColorSetting')'"
             Choose 'NewNoteColorSetting' 'Random'
             Add-Result $run '30 Random chosen again is stored by name' ((Stored 'appearance.new-note-color') -eq 'random') "stored='$(Stored 'appearance.new-note-color')'"
-            Close-Settings-ByBack
+            Close-Settings
         }
 
         # ------------------------------------------------ 1 entry, back, focus restored
