@@ -20,12 +20,11 @@
        click then shows it again: the icon never hides Noto
     6  a double click while hidden -> shown once; a second selection, if Windows delivers one, finds it in front
        and does nothing
-    7  the menu's rows in each state: hidden, minimized, behind; pinned is checked; by right click and by Shift+F10
+    7  the menu's rows in each state: hidden, minimized, behind; the retired rows (Hide, Keep Noto open, Start with
+       Windows) are absent; by right click and by Shift+F10
     8  the menu dismissed by Escape and by a click on another app -> nothing changes; no Noto window left in front
-    9  menu Show while hidden, minimized and behind; menu Hide while behind, with unsaved text saved first, and with a
-       failed save kept shown with its notice
-    10 menu Keep Noto open: the header follows, losing activation no longer hides, a second choice unpins, and a
-       relaunch starts unpinned
+    9  menu Show while hidden and minimized
+    10 (retired 2026-12-15: the tray no longer has Keep Noto open; the header's pin is Invoke-Drawer's)
     11 menu Quit: clean exit with the icon, mutex and pipe gone; unsaved text saved; a failed save keeps Noto open and
        shows it (restored from minimized) with its notice; Quit again discards and exits
     12 TaskbarCreated sent to the icon's window -> re-added once, nothing else changes
@@ -35,11 +34,15 @@
        has exactly one icon
     15 startup: the icon clicked the moment it appears never hides Noto
     16 a killed Noto: what remains in the overflow is recorded (measured, not asserted)
-    18 menu Settings... while hidden (Slice 1) -> shown in front with Settings open; Escape returns to the folder list
+    18 menu Settings... while hidden (Slice 1, #386) -> the Settings window opens in front, the drawer is not shown; Escape closes it
     19 menu New note from clipboard while hidden (F18, #157), the clipboard holding text -> shown in front, a new note
        in the folder holding exactly that text, its editor focused (the clipboard restored after)
     17 (-ExplorerRestart, run last) a real Explorer restart -> the icon comes back once; Noto's pid, presence and pin
        are unchanged; no workspace request is made
+    20 the notification-area switch (TR1, Settings): the default has the icon; switched off while running -> the icon is
+       gone, the hidden window stays, Noto still answers its global shortcut and a second launch; switched on -> the
+       icon is back; started with it off -> no icon at launch; (-ExplorerRestart) with it off, restarting Explorer does
+       not bring the icon back, and switched on again it returns
   Throughout: while the workspace is hidden, no Noto window may be the foreground window or hold keyboard focus.
 
 .EXAMPLE
@@ -67,12 +70,13 @@ public static class Tray {
     [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
     /// Whether the shell knows an icon for this window and id.
     public static bool IconExists(IntPtr hwnd) { var n = new NII(); n.cbSize = (uint)Marshal.SizeOf(n); n.hWnd = hwnd; n.uID = 1; RECT r; return Shell_NotifyIconGetRect(ref n, out r) == 0; }
-    /// The open menu's four rows: "Show=E Hide=D KeepOpen=EC Quit=E" (E enabled, D disabled, C checked, - absent).
+    /// The open menu's rows by command id: "Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-"
+    /// (E enabled, D disabled, C checked, - absent). The last three were retired from the menu on 2026-12-15; ids unchanged.
     public static string MenuRows(IntPtr menuWindow) {
         IntPtr h = SendMessage(menuWindow, 0x01E1, IntPtr.Zero, IntPtr.Zero);   // MN_GETHMENU
         if (h == IntPtr.Zero) return "no-menu";
-        string[] names = { "Show", "Hide", "KeepOpen", "Quit" }; var sb = new StringBuilder();
-        for (uint id = 1; id <= 4; id++) {
+        string[] names = { "Show", "Hide", "KeepOpen", "Quit", "StartWithWindows", "Settings", "NoteFromClipboard" }; uint[] order = { 1, 7, 6, 4, 2, 3, 5 }; var sb = new StringBuilder();
+        foreach (uint id in order) {
             uint s = GetMenuState(h, id, 0);
             string v = s == 0xFFFFFFFF ? "-" : (((s & 3) != 0) ? "D" : "E") + (((s & 8) != 0) ? "C" : "");
             sb.Append(names[id - 1]).Append('=').Append(v).Append(' ');
@@ -231,7 +235,7 @@ function Menu-Over-Hidden([string] $Label, [switch] $Mouse) {
     Add-Result $run $Label ([bool]$rows -and (Is-Hidden $e)) "rows=$rows error='$err' $(Show-State $e); trace: $(Trace-Since $m)"
     $rows
 }
-function Choose([string] $Letter) { Keys-ToNotoMenu ([int][char]$Letter.ToUpperInvariant()) }   # the rows' access keys: S, H, K, Q
+function Choose([string] $Letter) { Keys-ToNotoMenu ([int][char]$Letter.ToUpperInvariant()) }   # the rows' access keys: S, C, E, Q
 
 function Ctrl([string] $Label, [IntPtr] $Away) {
     $neg = Test-NegativeControl $run $Away
@@ -255,13 +259,31 @@ function Noto-Front {
 }
 function Hide-Noto { Noto-Front; Send-ActivationChord -AllowedForeground $noto.Hwnd; if (-not (Is-Hidden (Wait-For { param($e) -not $e.WsVisible }))) { throw 'the hotkey did not hide Noto' } }
 
-function Find-ById([string] $Id, [int] $Seconds = 10) {
+function Settings-Hwnd {
+    <# The Settings window (#386), by its own title, "Noto Settings": never the drawer's exact "Noto". Zero when it is not open. #>
+    $h = [NotoVal.Win32]::TopWindows([uint32]$noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+    if ($h) { $h } else { [IntPtr]::Zero }
+}
+function Element([string] $Id) {
+    <# Under the drawer's window, else under the Settings window when it is open. #>
     $cond = [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)
+    $e = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, $cond)
+    if (-not $e) { $s = Settings-Hwnd; if ($s -ne [IntPtr]::Zero) { $e = $AE::FromHandle($s).FindFirst($Scope::Descendants, $cond) } }
+    $e
+}
+function Close-Settings {
+    <# What the title bar's close button does: WM_CLOSE to the Settings window. #>
+    $h = Settings-Hwnd
+    if ($h -ne [IntPtr]::Zero) { [void][NotoVal.Win32]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) }
+    $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and (Settings-Hwnd) -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 100 }
+    if ((Settings-Hwnd) -ne [IntPtr]::Zero) { throw 'closing did not remove the Settings window' }
+}
+function Find-ById([string] $Id, [int] $Seconds = 10) {
     $deadline = (Get-Date).AddSeconds($Seconds)
-    while ((Get-Date) -lt $deadline) { $e = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, $cond); if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
+    while ((Get-Date) -lt $deadline) { $e = Element $Id; if ($e -and -not $e.Current.IsOffscreen) { return $e }; Start-Sleep -Milliseconds 200 }
     throw "no visible element '$Id' within ${Seconds}s"
 }
-function Visible-Id([string] $Id) { $e = $AE::FromHandle($noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)); [bool]($e -and -not $e.Current.IsOffscreen) }
+function Visible-Id([string] $Id) { $e = Element $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
 function First-Item([string] $ListId) {
     $cond = [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
     $list = Find-ById $ListId; $deadline = (Get-Date).AddSeconds(10)
@@ -270,7 +292,7 @@ function First-Item([string] $ListId) {
 }
 function Select-AndFocus($Item) { $Item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $Item.SetFocus(); Start-Sleep -Milliseconds 300 }
 function Send-ToNoto([int[]] $Mods, [int] $Key) {
-    if ((Fg) -ne $noto.Hwnd) { throw 'refusing keys: Noto is not the foreground window' }
+    if ((Fg) -ne $noto.Hwnd -and (Fg) -ne (Settings-Hwnd)) { throw 'refusing keys: neither the drawer nor the Settings window is the foreground window' }
     $rev = [int[]]$Mods.Clone(); [array]::Reverse($rev)
     [NotoVal.Win32]::Keys(@(@($Mods | ForEach-Object { [NotoVal.Win32]::Vk($_, $false) }) + @([NotoVal.Win32]::Vk($Key, $false), [NotoVal.Win32]::Vk($Key, $true)) + @($rev | ForEach-Object { [NotoVal.Win32]::Vk($_, $true) })))
     Start-Sleep -Milliseconds 700
@@ -301,6 +323,36 @@ function Start-Fresh([hashtable] $Settings = @{}) {
     $script:noto | Add-Member -NotePropertyName Tray -NotePropertyValue (Tray-Window $script:noto) -Force
     $script:noto | Add-Member -NotePropertyName Start -NotePropertyValue ((Get-Process -Id $script:noto.Pid).StartTime.ToFileTime()) -Force
     if (-not $script:noto.Tray) { throw 'Noto has no tray window' }
+}
+
+function Scroll-To([string] $Id) {
+    <# A row below the fold is brought into view by the page's own scroll pattern, in steps from the top; never by focus. #>
+    # The notification-area switch is on the Sidebar page (#386); only the selected page is in the tree.
+    if (-not (Visible-Id $Id) -and $Id -eq 'NotificationIconSetting') {
+        $item = (Find-ById 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Sidebar'))
+        $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
+    }
+    if (Visible-Id $Id) { return }
+    $scroll = Element 'SettingsScroll'
+    if (-not $scroll) { throw 'the settings page has no scroll area' }
+    foreach ($percent in 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100) {
+        $scroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, $percent); Start-Sleep -Milliseconds 300
+        if (Visible-Id $Id) { return }
+    }
+    throw "'$Id' could not be scrolled into view"
+}
+function Notification-Icon-Switch($Set = $null) {
+    <# TR1: opens Settings by its header button, reads the notification-area switch, sets it when asked (UI Automation, no key or click), and closes the Settings window (#386). Returns what the switch showed after. #>
+    Noto-Front
+    if (-not (Visible-Id 'SettingsRoot')) { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot' }
+    Scroll-To 'NotificationIconSetting'
+    $toggle = (Find-ById 'NotificationIconSetting').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+    if ($null -ne $Set -and (($toggle.Current.ToggleState -eq 'On') -ne [bool]$Set)) { $toggle.Toggle(); Start-Sleep -Milliseconds 800 }
+    $on = $toggle.Current.ToggleState -eq 'On'
+    Close-Settings
+    $left = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $left) { $left = (Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
+    if (-not $left) { throw 'closing did not leave the drawer on the folder list' }
+    $on
 }
 
 # ---------------------------------------------------------------- run
@@ -398,19 +450,16 @@ try {
             Close-Flyout
             Hide-Noto; Target-Front
             $rows = Open-Menu -Mouse; Keys-ToNotoMenu 0x1B
-            Add-Result $run '7  menu, hidden (right click): Show, Keep open, Quit; not Hide' ($rows -eq 'Show=E Hide=D KeepOpen=E Quit=E') $rows
+            Add-Result $run '7  menu, hidden (right click): Show, New note from clipboard, Settings, Quit; no Hide, Keep open or Start with Windows' ($rows -eq 'Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-') $rows
             Close-Flyout
             Noto-Front; $null = Invoke-Minimize $noto; Target-Front
             $rows = Open-Menu; Keys-ToNotoMenu 0x1B
-            Add-Result $run '7  menu, minimized (Shift+F10): Show, Keep open, Quit; not Hide' ($rows -eq 'Show=E Hide=D KeepOpen=E Quit=E') $rows
+            Add-Result $run '7  menu, minimized (Shift+F10): the same four rows' ($rows -eq 'Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-') $rows
             Close-Flyout
-            Noto-Front
-            (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 300
-            Target-Front
+            Noto-Front; Target-Front
             $rows = Open-Menu; Keys-ToNotoMenu 0x1B
-            Add-Result $run '7  menu, behind and pinned: all four; Keep open checked' ($rows -eq 'Show=E Hide=E KeepOpen=EC Quit=E') $rows
+            Add-Result $run '7  menu, behind: Show enabled, the same four rows' ($rows -eq 'Show=E NoteFromClipboard=E Settings=E Quit=E Hide=- KeepOpen=- StartWithWindows=-') $rows
             Close-Flyout
-            Noto-Front; (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 300
         }
 
         if (Want 8) {
@@ -453,47 +502,9 @@ try {
             $e = Wait-For { param($e) $e.IsForeground }
             Add-Result $run '9  menu Show while minimized -> restored, in front' ((Is-Front $e) -and (Trace-Since $m) -match 'request=Launch action=Restore') "$(Show-State $e); trace: $(Trace-Since $m)"
 
-            Start-Fresh @{ 'workspace.hide-on-deactivation' = 'False' }
-            Open-Editor
-            $text = "hidden from the tray $([guid]::NewGuid().ToString('N').Substring(0, 6))"; Set-Editor $text
-            Target-Front
-            $m = Trace-Mark; $null = Open-Menu; Choose 'H'
-            $e = Wait-For { param($e) -not $e.WsVisible }
-            Add-Result $run '9  menu Hide while behind with unsaved text -> saved, then hidden (a dismissal)' ((Is-Hidden $e) -and (Row 'Content') -eq $text -and (Trace-Since $m) -match 'request=Dismiss action=Hide') "content saved=$((Row 'Content') -eq $text); trace: $(Trace-Since $m)"
-            Never-Hidden-Active '9  after menu Hide'
-            # Hide leaves the shell in front with the overflow still open; a click elsewhere may only dismiss it.
-            Close-Flyout
-
-            Noto-Front; Bin-Note; Set-Editor "cannot be saved $([guid]::NewGuid().ToString('N').Substring(0, 6))"
-            Target-Front
-            $m = Trace-Mark; $null = Open-Menu; Choose 'H'
-            Start-Sleep -Milliseconds 800
-            $e = Ev
-            Add-Result $run '9  menu Hide with a failed save -> kept shown, with the notice' ($e.WsVisible -and (Notice) -match 'recycle bin') "$(Show-State $e) notice='$(Notice)'; trace: $(Trace-Since $m)"
-            Add-Result $run '9  ... and the icon window is not left in front' ((Fg) -ne $noto.Tray) "fg pid $(FgPid)"
-            Restore-Note
+            # Menu Hide and Keep Noto open left the menu on 2026-12-15 (the owner's decision); case 10 is retired with them.
             Close-Flyout
             Start-Fresh
-        }
-
-        if (Want 10) {
-            Close-Flyout
-            Noto-Front; Target-Front
-            $m = Trace-Mark; $null = Open-Menu; Choose 'K'
-            Close-Flyout
-            Noto-Front
-            Add-Result $run '10 Keep Noto open from the tray -> the header shows it pinned' ((Pin-State) -eq 'On' -and (Trace-Since $m) -match 'Noto\.Workspace pinned=True') "pin=$(Pin-State); trace: $(Trace-Since $m)"
-            Target-Front
-            $e = Wait-For { param($e) -not $e.WsVisible } 2
-            Add-Result $run '10 pinned from the tray, losing activation no longer hides' ($e.WsVisible) "$(Show-State $e)"
-            $rows = Open-Menu; Choose 'K'
-            Close-Flyout
-            Noto-Front
-            Add-Result $run '10 a second choice unpins; the menu showed it checked' ((Pin-State) -eq 'Off' -and $rows -match 'KeepOpen=EC') "pin=$(Pin-State) rows=$rows"
-            Noto-Front; $null = Open-Menu; Choose 'K'; Close-Flyout
-            Start-Fresh
-            Noto-Front
-            Add-Result $run '10 pinned at exit, a relaunch starts unpinned' ((Pin-State) -eq 'Off') "pin=$(Pin-State)"
         }
 
         if (Want 11) {
@@ -596,13 +607,15 @@ try {
             Hide-Noto; Target-Front
             Ctrl '18 settings-hidden before' $noto.Hwnd
             $m = Trace-Mark; $null = Open-Menu; Choose 'E'   # S&ettings...: its access key, S being Show's
-            $e = Wait-For { param($e) $e.IsForeground }
             $open = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $open) { $open = Visible-Id 'SettingsRoot'; Start-Sleep -Milliseconds 100 }
-            Add-Result $run '18 menu Settings... while hidden -> shown in front with Settings open' ((Is-Front $e) -and $open -and (Trace-Since $m) -match 'Noto\.Tray command=Settings' -and (Trace-Since $m) -match 'request=Launch action=Show' -and (Trace-Since $m) -match 'Noto\.Settings opened') "$(Show-State $e); trace: $(Trace-Since $m)"
+            $e = Ev
+            # #386 (ADR-014): the tray's Settings opens the window and nothing else: the drawer stays hidden, and no launch is made.
+            Add-Result $run '18 menu Settings... while hidden -> the Settings window opens in front, the drawer stays hidden' ((Is-Hidden $e) -and $open -and (Fg) -eq (Settings-Hwnd) -and (Trace-Since $m) -match 'Noto\.Tray command=Settings' -and (Trace-Since $m) -notmatch 'request=Launch' -and (Trace-Since $m) -match 'Noto\.Settings opened') "$(Show-State $e); trace: $(Trace-Since $m)"
             Ctrl '18 settings-hidden after' $target.Hwnd
             Send-ToNoto @() 0x1B
-            $back = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $back) { $back = (Visible-Id 'FolderList') -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
-            Add-Result $run '18 Escape leaves Settings for the folder list' $back ''
+            $back = $false; $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not $back) { $back = (Settings-Hwnd) -eq [IntPtr]::Zero -and -not (Visible-Id 'SettingsRoot'); Start-Sleep -Milliseconds 100 }
+            $windows = @([NotoVal.Win32]::TopWindows([uint32]$noto.Pid) | Where-Object { [NotoVal.Win32]::IsWindowVisible($_) })
+            Add-Result $run '18 Escape closes the Settings window; the drawer is still hidden, and with Settings closed no Noto window is visible' ($back -and (Is-Hidden (Ev)) -and $windows.Count -eq 0) "visible windows=$($windows.Count)"
             Close-Flyout
         }
 
@@ -632,6 +645,48 @@ try {
             Close-Flyout
         }
 
+        if (Want 20) {
+            Close-Flyout
+            Start-Fresh
+            $t = Trace-Of $noto.Pid
+            Add-Result $run '20 default: the icon is there, added at launch, and the switch reads on' ([NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray added=True' -and $t -match 'shown=True' -and (Icon-Count) -eq 1 -and (Notification-Icon-Switch) -eq $true) "trace: $t"
+            Close-Flyout
+
+            $m = Trace-Mark; $pid0 = $noto.Pid
+            $now = Notification-Icon-Switch $false
+            $t = Trace-Since $m
+            Add-Result $run '20 switched off while running -> the switch reads off, the icon is deleted, nothing restarted' ($now -eq $false -and -not [NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray icon shown=False added=False' -and (Get-Process -Id $pid0 -ErrorAction SilentlyContinue)) "trace: $t"
+            $icons = Icon-Count
+            Add-Result $run '20 ... no icon named Noto in the overflow or the taskbar; the hidden tray window is still there' ($icons -eq 0 -and [NotoVal.Win32]::IsWindow($noto.Tray) -and -not [NotoVal.Win32]::IsWindowVisible($noto.Tray)) "icons=$icons"
+            Close-Flyout
+
+            Hide-Noto; Noto-Front
+            Add-Result $run '20 ... the global shortcut still hides and shows Noto' (Is-Front (Ev)) "$(Show-State (Ev))"
+            Hide-Noto; Target-Front
+            $m = Trace-Mark
+            $view = [NotoVal.ShellLaunch]::DesktopViewDispatch(); $view.Application.ShellExecute($NotoExe, "--data-root=`"$data`"", $run.Root, 'open', 1)
+            $e = Wait-For { param($e) $e.WsVisible } 10
+            Start-Sleep -Seconds 1
+            Add-Result $run '20 ... a second launch while hidden shows Noto; one process; still no icon' ($e.WsVisible -and @(Get-Process -Name Noto).Count -eq 1 -and -not [NotoVal.Tray]::IconExists($noto.Tray)) "processes=$(@(Get-Process -Name Noto).Count); trace: $(Trace-Since $m)"
+
+            $m = Trace-Mark
+            $now = Notification-Icon-Switch $true
+            $t = Trace-Since $m
+            Add-Result $run '20 switched on while running -> the icon is back, once, with no restart' ($now -eq $true -and [NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray icon shown=True added=True' -and (Icon-Count) -eq 1 -and (Get-Process -Id $pid0 -ErrorAction SilentlyContinue)) "trace: $t"
+            Close-Flyout
+
+            Start-Fresh @{ 'activation.tray-icon.enabled' = 'False' }
+            $t = Trace-Of $noto.Pid
+            $icons = Icon-Count
+            Add-Result $run '20 started with the switch off -> no icon is added at launch; the hidden tray window exists' (-not [NotoVal.Tray]::IconExists($noto.Tray) -and $t -match 'Noto\.Tray added=False' -and $t -match 'shown=False' -and [NotoVal.Win32]::IsWindow($noto.Tray) -and $icons -eq 0) "icons=$icons; trace: $t"
+            Close-Flyout
+            Noto-Front
+            Add-Result $run '20 ... and Noto answers its global shortcut; the switch reads off' ((Is-Front (Ev)) -and (Notification-Icon-Switch) -eq $false) "$(Show-State (Ev))"
+
+            Start-Fresh @{ 'activation.tray-icon.enabled' = 'True' }
+            Close-Flyout
+        }
+
         if (Want 16) {
             Close-Flyout
             Stop-Process -Id $noto.Pid -Force; Start-Sleep -Seconds 1
@@ -656,6 +711,27 @@ try {
             Add-Result $run '17 ... same Noto process, still hidden, no new instance, no workspace request' ((Get-Process -Id $pid0 -ErrorAction SilentlyContinue) -and @(Get-Process -Name Noto).Count -eq 1 -and (Is-Hidden (Ev)) -and $t -notmatch 'request=(Launch|Toggle|Dismiss)|action=(Show|Hide|Restore|Focus)') "$(Show-State (Ev))"
             Noto-Front
             Add-Result $run '17 ... and still unpinned' ((Pin-State) -eq $pin0) "pin=$(Pin-State)"
+
+            if (Want 20) {
+                # TR1: with the icon off, an Explorer restart must not bring it back; switched on again it returns.
+                Close-Flyout
+                $null = Notification-Icon-Switch $false
+                Hide-Noto; Target-Front
+                $m = Trace-Mark; $pid0 = $noto.Pid; $shell0 = Get-ShellPid
+                Stop-Process -Id $shell0 -Force
+                $deadline = (Get-Date).AddSeconds(60)
+                while ((Get-Date) -lt $deadline -and ((Get-ShellPid) -in 0, $shell0 -or [NotoVal.Win32]::FindWindow('Shell_TrayWnd', [NullString]::Value) -eq [IntPtr]::Zero)) { Start-Sleep -Milliseconds 500 }
+                if ((Get-ShellPid) -in 0, $shell0) { throw 'Explorer did not come back within 60 s' }
+                Start-Sleep -Seconds 10
+                $t = Trace-Since $m
+                $icons = Icon-Count
+                Add-Result $run '20 icon off, Explorer restarted -> no icon is added again; same process, still hidden' ($t -notmatch 'readded' -and -not [NotoVal.Tray]::IconExists($noto.Tray) -and $icons -eq 0 -and (Get-Process -Id $pid0 -ErrorAction SilentlyContinue) -and (Is-Hidden (Ev))) "icons=$icons; trace: $t; $(Show-State (Ev))"
+                Close-Flyout
+                $null = Notification-Icon-Switch $true
+                $icons = Icon-Count
+                Add-Result $run '20 ... switched on again -> the icon is back, once' ([NotoVal.Tray]::IconExists($noto.Tray) -and $icons -eq 1) "icons=$icons; trace: $(Trace-Since $m)"
+                Close-Flyout
+            }
         }
     }
 }

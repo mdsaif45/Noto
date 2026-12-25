@@ -84,6 +84,9 @@ Manager, a cleaner or the user is reported as it is, and is never put back.
 
 ### The tray row
 
+> **Retired 2026-12-15 (the owner's decision).** The tray menu no longer has this row; Settings has the only switch. What
+> follows describes the row as it was, and the rules still hold for the Settings switch.
+
 | State | "Start Noto with Windows" | Choosing it |
 |---|---|---|
 | OFF | enabled, unchecked | registers this executable, then reads the state again |

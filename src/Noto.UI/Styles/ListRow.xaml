@@ -53,17 +53,7 @@
                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                               TextWrapping="NoWrap" />
 
-            <Border x:Name="SelectionIndicator"
-                    Margin="{StaticResource SelectionIndicatorMargin}"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center"
-                    Width="{StaticResource SelectionIndicatorWidth}"
-                    Height="{StaticResource SelectionIndicatorHeight}"
-                    CornerRadius="{StaticResource RadiusIndicator}"
-                    Background="{ThemeResource SelectionIndicatorBrush}"
-                    Opacity="0" />
-
-            <!-- Drawn last, over the row, so it stays visible on a selected
+            <!-- Drawn over the row, so it stays visible on a selected
                  row, where a background-only cue would be lost. -->
             <Border x:Name="FocusRing"
                     BorderBrush="{ThemeResource BorderFocusBrush}"
@@ -74,6 +64,18 @@
                         BorderThickness="{StaticResource BorderThicknessFocusInner}"
                         CornerRadius="{StaticResource RadiusSmall}" />
             </Border>
+
+            <!-- The pill: 3 by 16, flush to the row's left edge and centred (design system v2, D18), drawn after the ring so a
+                 selected row with keyboard focus still shows it. -->
+            <Border x:Name="SelectionIndicator"
+                    Margin="{StaticResource SelectionIndicatorMargin}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    Width="{StaticResource SelectionIndicatorWidth}"
+                    Height="{StaticResource SelectionIndicatorHeight}"
+                    CornerRadius="{StaticResource RadiusIndicator}"
+                    Background="{ThemeResource SelectionIndicatorBrush}"
+                    Opacity="0" />
 
             <VisualStateManager.VisualStateGroups>
 
