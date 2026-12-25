@@ -61,8 +61,17 @@ public sealed class AutomationGuardTests
         Assert.Matches(@"if \(automation is not null\)\s*\{\s*main\.RunAutomation\(automation\);\s*\}", App);
         Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);\s*RunAutomationAtStart\(\);", Method(Main, "OnPaneFirstLoaded"));
 
-        string run = Method(Automation, "RunAutomation");
-        Assert.True(run.IndexOf("if (!_automationReady)", StringComparison.Ordinal) < run.IndexOf("switch (request)", StringComparison.Ordinal));
+        string run = Method(Automation, "DoAutomation");
+        Assert.Contains("private void RunAutomationAtStart() => _automation.Start();", Automation, StringComparison.Ordinal);
+
+        // In order, and behind every note still to be made (#400): AutomationOrder's rules, tested in AutomationOrderTests.
+        // DoAutomation is reached no other way, and both places that queue a note go through it.
+        Assert.Contains("internal void RunAutomation(AutomationRequest request) => _automation.Add(request);", Automation, StringComparison.Ordinal);
+        Assert.Contains("_automation = new AutomationOrder(DoAutomation);", Main, StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(Automation, @"\bDoAutomation\("));
+        string shortcut = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.NewNoteShortcut.cs"));
+        Assert.Matches(@"QueueNewNote\(\(\) =>\s*\{[\s\S]*?CreateNoteInOpenFolder\(content\);", shortcut);
+        Assert.Contains("_automation.QueueNote(work => DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => work()), make);", shortcut, StringComparison.Ordinal);
 
         // The welcome is the user's first steps: a link never interrupts it.
         Assert.True(run.IndexOf("if (WelcomeSurface is not null)", StringComparison.Ordinal) < run.IndexOf("switch (request)", StringComparison.Ordinal));
@@ -71,7 +80,7 @@ public sealed class AutomationGuardTests
     [Fact]
     public void Each_request_goes_through_the_path_the_window_already_has()
     {
-        string run = Method(Automation, "RunAutomation");
+        string run = Method(Automation, "DoAutomation");
 
         Assert.Contains("case AutomationRequest.NewNote note:", run, StringComparison.Ordinal);
         Assert.Contains("NewNoteFromShortcut(content: request.Text);", Method(Automation, "NewNoteFromAutomation"), StringComparison.Ordinal);

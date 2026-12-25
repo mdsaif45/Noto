@@ -30,6 +30,8 @@
             ClipboardCopyFormat="PlainText"
             MarkupBrush="{ThemeResource TextSecondaryBrush}"
             LinkBrush="{ThemeResource TextLinkBrush}"
+            QuoteBrush="{ThemeResource TextQuoteBrush}"
+            TaskBrush="{ThemeResource TaskMarkBrush}"
             CodeSurfaceBrush="{ThemeResource SurfaceCodeBrush}"
             MarkBrush="{ThemeResource MarkBrush}"
             MarkTextBrush="{ThemeResource MarkTextBrush}"
@@ -56,29 +58,31 @@
                     <Button
                         x:Name="ToolbarBold"
                         Tag="Bold"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Bold (Ctrl+B)"
+                        AutomationProperties.AcceleratorKey="Control+B"
                         AutomationProperties.Name="Bold">
                         <FontIcon Glyph="&#xE8DD;" FontSize="{StaticResource IconSize}" />
                     </Button>
                     <Button
                         x:Name="ToolbarItalic"
                         Tag="Italic"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Italic (Ctrl+I)"
+                        AutomationProperties.AcceleratorKey="Control+I"
                         AutomationProperties.Name="Italic">
                         <FontIcon Glyph="&#xE8DB;" FontSize="{StaticResource IconSize}" />
                     </Button>
                     <Button
                         x:Name="ToolbarHighlight"
                         Tag="Highlight"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
@@ -89,55 +93,60 @@
                     <Button
                         x:Name="ToolbarStrikethrough"
                         Tag="Strikethrough"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Strikethrough (Ctrl+Shift+E)"
+                        AutomationProperties.AcceleratorKey="Control+Shift+E"
                         AutomationProperties.Name="Strikethrough">
                         <FontIcon Glyph="&#xEDE0;" FontSize="{StaticResource IconSize}" />
                     </Button>
                     <Button
                         x:Name="ToolbarUnderline"
                         Tag="Underline"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Underline (Ctrl+U)"
+                        AutomationProperties.AcceleratorKey="Control+U"
                         AutomationProperties.Name="Underline">
                         <FontIcon Glyph="&#xE8DC;" FontSize="{StaticResource IconSize}" />
                     </Button>
                     <Button
                         x:Name="ToolbarLink"
                         Tag="Link"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Link (Ctrl+K)"
+                        AutomationProperties.AcceleratorKey="Control+K"
                         AutomationProperties.Name="Link">
                         <FontIcon Glyph="&#xE71B;" FontSize="{StaticResource IconSize}" />
                     </Button>
                     <Button
                         x:Name="ToolbarCode"
                         Tag="Code"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Code (Ctrl+E)"
+                        AutomationProperties.AcceleratorKey="Control+E"
                         AutomationProperties.Name="Code">
                         <FontIcon Glyph="&#xE943;" FontSize="{StaticResource IconSize}" />
                     </Button>
                     <Button
                         x:Name="ToolbarBullets"
                         Tag="Bullets"
-                        Style="{StaticResource HeaderButtonStyle}"
+                        Style="{StaticResource IconButtonStyle}"
                         IsTabStop="False"
                         AllowFocusOnInteraction="False"
                         Click="OnToolbarClick"
                         ToolTipService.ToolTip="Bulleted list (Ctrl+L)"
+                        AutomationProperties.AcceleratorKey="Control+L"
                         AutomationProperties.Name="Bulleted list">
                         <FontIcon Glyph="&#xE8FD;" FontSize="{StaticResource IconSize}" />
                     </Button>

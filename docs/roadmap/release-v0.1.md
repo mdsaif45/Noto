@@ -29,7 +29,7 @@ This is the release path to a published v0.1, and what follows it. A box is tick
    - checks the version and the CHANGELOG;
    - builds the installer from `main`;
    - creates a **draft** GitHub release with `Noto.App-win-Setup.exe`, the package and the feed attached.
-5. [ ] **Publish:** the owner reads the draft and publishes it. Publishing creates the tag `v0.1.0`. Not done as of 2026-11-30: the draft stays a draft.
+5. [ ] **Publish:** the owner reads the draft and publishes it. Publishing creates the tag `v0.1.0`. Not done as of 2026-11-30: the draft stays a draft. What to do with it, and how releases are cut from now on, is in [ADR-024](../decisions/ADR-024-release-process.md), *Where this starts* and *Open decisions* (D2).
 
 ## After the release (owner)
 

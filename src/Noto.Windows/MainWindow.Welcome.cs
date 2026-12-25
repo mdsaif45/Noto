@@ -7,7 +7,7 @@ using Windows.System;
 
 namespace Noto;
 
-/// <summary>The welcome (ADR-021): opened at the first start of a new workspace, and from Settings > Help.</summary>
+/// <summary>The welcome (ADR-021): opened at the first start of a new workspace, and from Settings > About.</summary>
 public sealed partial class MainWindow
 {
     // The surface the welcome was opened from, and what had focus there: where leaving it goes back to.
@@ -31,7 +31,7 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Opens the welcome over whichever surface is showing, which keeps its state, and puts focus on its primary
-    /// action. Already open (Settings was opened from it): Settings is left and the welcome is in front again.
+    /// action. Already open: focus goes to its primary action. Settings, a window of its own (#386), is never over it.
     /// </summary>
     internal void OpenWelcome()
     {
@@ -42,13 +42,11 @@ public sealed partial class MainWindow
 
         if (WelcomeSurface is { } open)
         {
-            CloseSettings();
             open.FocusPrimary();
             return;
         }
 
-        UIElement from = SettingsSurface is { } settings ? settings
-            : RecycleBinSurface is { } bin ? bin
+        UIElement from = RecycleBinSurface is { } bin ? bin
             : SearchSurface is { } search ? search
             : NoteRoot.Visibility == Visibility.Visible ? NoteRoot
             : PaneRoot;
@@ -94,7 +92,6 @@ public sealed partial class MainWindow
         Control restore = _welcomeReturnFocus is { IsLoaded: true, Visibility: Visibility.Visible } previous
             ? previous
             : back == NoteRoot ? NoteList
-            : back is SettingsPage settings ? settings.HelpButton
             : Folders.Count > 0 ? FolderList
             : FolderNameInput;
 
@@ -103,8 +100,6 @@ public sealed partial class MainWindow
         _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => restore.Focus(FocusState.Programmatic));
         Trace.WriteLine("Noto.Welcome closed");
     }
-
-    private void OnSettingsWelcomeRequested(object? sender, EventArgs e) => OpenWelcome();
 
     private void OnWelcomeEnded(object? sender, WelcomeState outcome)
     {

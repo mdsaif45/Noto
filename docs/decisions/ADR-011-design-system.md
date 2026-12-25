@@ -379,6 +379,15 @@ value is a token; nothing here adds a literal.
   - The stack, Settings and the Recycle Bin each have a Back icon button and
     one `SurfaceTitleStyle` title (Heading size, SemiBold, ellipsis). The
     stack's "‹ Folder" text button became that pair.
+  - **Amended 2026-12-15 (#386):** this no longer covers Settings. It is its
+    own window (ADR-007, "The Settings window"): the title bar names it
+    ("Noto Settings"), there is no Back button, and each page has one level-2
+    title in `SurfaceTitleStyle`. Its page list is a `ListView` of
+    `FolderRowStyle` rows, so rest, hover, pressed, selected (the accent pill
+    and the fill) and the focus ring are the shared list-row template's, from
+    the existing selection and interaction tokens; the only new token is the
+    list's width, `SettingsNavWidth`. Rules 1 and 3 hold for it unchanged: no
+    literals, and a visible focus on every interactive element.
   - The header shows the application's name in `AppTitleStyle` (caption,
     secondary), read once as the window title, not again by a screen reader.
 - **Dark is deeper.** The sidebar is `#202020` (was `#272727`), so a `#2D2D2D`
@@ -459,8 +468,54 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
   the built-ins; Noto's own colours pass it, so the fallback still ends.
 - **Verification.** `Invoke-Visual.ps1` case 23 hovers the card bar's Colour
   button on a Blue card, in Light and Dark, and reads the pixel at the button's
-  corner against the tint beside it: a small shade, not the flat grey. Pending a
-  desktop run.
+  corner against the tint beside it: a small shade, not the flat grey.
+- **With design system v2 (slice V3).** The subtle and icon buttons share a
+  template of their own, `SubtleButtonTemplate`, whose states are the overlays;
+  `ButtonTemplate` stays the Secondary button's, with the `ButtonHover` and
+  `ButtonPressed` step. The header toggle takes the overlays while it is off and
+  V3's selected ladder while it is on.
+
+**2026-11-25 — theme files, as built (#269).**
+
+- **An on switch takes the accent through `SelectionIndicator`**
+  (`ToggleSwitchFillOn*`), as WinUI draws it otherwise; in high contrast,
+  WinUI's own Highlight and ButtonFace. A focused input's underline stays the
+  Windows accent (ADR-023's amendment).
+- The six switch keys WinUI animates as colours stay colour aliases; a theme
+  writes their values instead (ADR-023's amendment).
+
+**2026-12-15 — design system v2, slice V2: Noto's own blue is the accent (D9).**
+
+- **Supersedes the 2026-10-19 accent amendment** (*the selection indicator is the user's system accent … No Noto accent colour
+  exists*) and the 2026-11-25 line that an on switch takes the accent through `SelectionIndicator`. Noto's own blue is the default
+  accent in Light and Dark: `AccentFill` (#0F6CBD Light, #2D6EF5 Dark) behind `TextOnAccent`, `AccentForeground` and
+  `SelectionIndicator` as ink (#0F6CBD, #60A5FA). No brush in Light or Dark names a `SystemAccentColor*` shade any more. On the
+  owner's PC the Windows accent is grey, so a switch that was on and a selected row read grey; a fixed accent is measured.
+  A theme file that sets `accent` still wins (ADR-023). Windows' accent as an opt-in setting is later work (#368). In high contrast
+  the accent is Highlight (fill) and Hotlight (ink): the system's colours.
+- **A colour and state ladder.** The control ladder (`SurfaceControl`, `…Hover`, `…Pressed`, `…Disabled`) a button or
+  drop-down is filled with, so hover and pressed are a step from rest in Dark as in Light; `SurfaceFloating`; the border ladder
+  (Subtle, Control 3:1, Strong, Elevated, Edge, Focus); text on a fill (`TextOnAccent`, `TextOnDanger`) and the selection fill
+  (`TextSelection`); a fixed red `DangerFill`. `TextDisabled` and Dark's `BorderSubtle` change value. The Borders row of the
+  token table is Subtle, Control, Strong, Elevated, Edge, Focus; the accent row is the `AccentFill*` and `AccentForeground`
+  family, not four tokens.
+- **A text field's focused border** is `AccentForeground`, and its selection `TextSelection`, through `TextControlBorderBrushFocused`
+  and `TextControlSelectionHighlightColor`; the focus ring on a button stays the neutral two-tone (D-D). The field's accent
+  *underline* in WinUI's own template is unchanged (a gradient brush).
+- The spec is `docs/architecture/design-system-v2/colour.md`; `DesignContrastGuardTests` holds every ratio it states.
+
+**2026-12-16 — design system v2, slice V3: button roles.**
+
+- **Supersedes "one button role by decision"** (rule 4 was read to mean no primary, secondary or danger button; a surface had no
+  need for one). Noto has five roles, each a style in `Buttons.xaml`: `PrimaryButtonStyle` (the accent fill, the one action a
+  surface is for), `SecondaryButtonStyle` (the control fill and a hairline), `SubtleButtonStyle` (no fill, no border),
+  `DestructiveButtonStyle` (the danger fill; the verb stays in the label, so it never rests on the red alone) and
+  `IconButtonStyle` (the subtle button as a 32px square), plus `HeaderToggleButtonStyle` for the icon that stays on. A surface
+  uses the role its action is, not a new style; a view's button names one (`DesignReuseGuardTests`). The old names
+  (`FolderPaneButtonStyle`, `HeaderButtonStyle`, the Settings wrappers) are aliases until the Settings page moves.
+- Buttons are 32 tall (`ControlHeightCompact`; 28 is `ControlHeightSmall`) with 12px of room each side, in the radius of the
+  scale (`RadiusControl`, 8; an icon button's `RadiusInner`, 4). Every state is a token and a disabled button keeps its shape. A
+  state change is an 83 ms colour fade (`MotionStateDuration`), not movement, so it is not gated on reduced motion.
 
 ---
 
