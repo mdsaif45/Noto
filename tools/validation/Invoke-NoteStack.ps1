@@ -1140,20 +1140,19 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $listTopAfter = $list60.Current.VerticalScrollPercent
     Add-Result $run '60 the mouse wheel over the editor moves the note (line 1 leaves the view, line 4 or a later one appears) and not the stack' ($firstBefore -and $firstGone -and $laterShown -and $listTopAfter -eq $listTop) "line 1 in view before=$firstBefore gone after=$firstGone a later line shown=$laterShown stack scroll=$([Math]::Round($listTop, 2))->$([Math]::Round($listTopAfter, 2))"
 
-    # at the end of the note the wheel is the stack's: with the note scrolled to its end, the last line is at the same
-    # place in the editor before and after (the stack moves it up, so the bottom row is the one that stays on screen)
+    # at the end of the note the wheel is the stack's: with the note scrolled to its end, the last line is as far
+    # above the card's bar before and after. One notch: three take the whole card out of view, and its lines with it.
     Send-ToNoto @(0x11) 0x23   # Ctrl+End
     Start-Sleep -Milliseconds 400
     $last60 = Line60 'L40'
-    $offsetBefore = $last60.Y - $editorBox.Y
+    $offsetBefore = $last60.Y - (Find-ById 'CardColorButton').Current.BoundingRectangle.Y
     $listBefore = $list60.Current.VerticalScrollPercent
     Fence $over[0] $over[1]
     [void][NotoVal.Win32]::SetCursorPos($over[0], $over[1]); Start-Sleep -Milliseconds 200
-    foreach ($notch in 1..3) { [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 250 }
-    Start-Sleep -Milliseconds 600
+    [NotoVal.Win32]::mouse_event(0x0800, 0, 0, [uint32]([uint32]::MaxValue - 119), [IntPtr]::Zero); Start-Sleep -Milliseconds 850
     $listAfter = $list60.Current.VerticalScrollPercent
     $lastAfter = Line60 'L40'
-    $noteKept = $last60 -and $lastAfter -and [Math]::Abs(($lastAfter.Y - (Editor60).Current.BoundingRectangle.Y) - $offsetBefore) -le 1
+    $noteKept = $last60 -and $lastAfter -and [Math]::Abs(($lastAfter.Y - (Find-ById 'CardColorButton').Current.BoundingRectangle.Y) - $offsetBefore) -le 1
     Add-Result $run '60 the mouse wheel over the editor at the end of the note scrolls the stack, and the note keeps its lines' ($listAfter -ne $listBefore -and $noteKept) "stack scroll=$([Math]::Round($listBefore, 2))->$([Math]::Round($listAfter, 2)) note kept its lines=$noteKept"
 
     # typing at the last line keeps the caret visible
@@ -1192,7 +1191,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $freshThere = [bool]($freshButton -and -not $freshButton.Current.IsOffscreen -and $freshButton.Current.IsEnabled -and $freshButton.Current.Name -eq 'Show full note')
     Send-ToNoto @() 0x1B
     Add-Result $run '60 the card of a one-line note, edited again, has the expand button, collapsed (Show full note)' $freshThere "present, enabled and Show full note=$freshThere"
-    Add-Result $run '60 the card of a one-line note offers no expand button when edited again' $freshHidden "hidden=$freshHidden"
+
     # 59 - #325: a press in the drawer outside the card being edited saves it and shows its read view; one in the card does not
     # The stack holds 43 cards, so it has no empty space below them: the places outside the cards are the gutter between the
     # list and the drawer's edge (the pane's padding), the list bar's count and the folder's title.
