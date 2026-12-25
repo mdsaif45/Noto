@@ -486,8 +486,10 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $colourButton = Find-ById 'CardColorButton'
         $b = $colourButton.Current.BoundingRectangle
         $cx = [int]($b.X + $b.Width / 2); $cy = [int]($b.Y + $b.Height / 2)
-        [void][NotoVal.Win32]::SetCursorPos($cx + 3, $cy + 3); Start-Sleep -Milliseconds 150
-        [void][NotoVal.Win32]::SetCursorPos($cx, $cy); [NotoVal.Win32]::mouse_event(1, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 500
+        # Real, relative moves: the pointer set in place (SetCursorPos) is no movement to WinUI, and nothing hovers.
+        [void][NotoVal.Win32]::SetCursorPos($cx - 6, $cy)
+        foreach ($i in 1..6) { [NotoVal.Win32]::mouse_event(1, 1, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+        Start-Sleep -Milliseconds 500
         $hovered = Window-Pixel ([int]($b.X + 5 * $scale)) ([int]($b.Y + 5 * $scale))
         $rest = Window-Pixel ([int]($b.X - 6 * $scale)) ([int]($b.Y + 5 * $scale))
         $flat = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xEA, 0xEA, 0xEA) } else { [System.Drawing.Color]::FromArgb(255, 0x42, 0x42, 0x42) }
