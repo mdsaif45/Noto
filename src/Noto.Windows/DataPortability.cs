@@ -96,7 +96,7 @@ internal sealed class DataPortability(
 
             return check.Written;
         }
-        catch (InvalidOperationException)
+        catch (PortabilityBusyException)
         {
             // Other work began between the check and the start: the next check takes it.
             return false;
@@ -214,12 +214,16 @@ internal sealed class DataPortability(
         return (await picker.PickSingleFolderAsync())?.Path;
     }
 
+    /// <summary>What is said when work could not start because other work runs: it can begin while a picker is open (#401).</summary>
+    internal const string BusyNotice = "Noto is still backing up, restoring, exporting or importing. Try again when it has finished.";
+
     /// <summary>Runs <paramref name="work"/> off the UI thread, one at a time; the caller awaits it on the UI thread.</summary>
+    /// <exception cref="PortabilityBusyException">Other work is running: nothing was started.</exception>
     private async Task<T> Run<T>(Func<T> work)
     {
         if (Interlocked.Exchange(ref _busy, 1) != 0)
         {
-            throw new InvalidOperationException("Another backup, restore, export or import is running.");
+            throw new PortabilityBusyException();
         }
 
         try

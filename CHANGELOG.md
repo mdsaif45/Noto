@@ -148,6 +148,7 @@ format or behavior. Breaking changes are always called out explicitly.
   link or command sent by starting Noto again, now do nothing, like the show and hide shortcut: before, Noto stayed hidden
   but a note was still made or a link still run out of sight. The tray menu's New note from clipboard and Settings,
   and files dropped on the Open Bar, are held back the same way (#304).
+- Choosing an export's folder while Settings is still backing up no longer closes Noto; it says that it is busy (#401).
 - When a note, folder or the Recycle Bin cannot be read or changed, the notice says it once, such as "Could not move
   the note.", and no longer repeats itself with an internal id after it. The cause goes to the trace for diagnosis.
   "Recycle Bin" is capitalised in the three notices that wrote it in lower case (#313).
