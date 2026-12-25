@@ -498,6 +498,12 @@ internal static unsafe partial class NativeMethods
     // A window kept off the screen while it is shown: DWM draws nothing of it (F2, #145).
     internal const int DWMWA_CLOAK = 13;
 
+    // The caption and frame DWM draws round a window with Windows' own title bar (#386): the mode its buttons and text
+    // are drawn in, and the caption's own colour. The colour needs Windows 11; Windows 10 ignores it and keeps the mode.
+    internal const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    internal const int DWMWA_CAPTION_COLOR = 35;
+    internal const int DWMWA_COLOR_DEFAULT = unchecked((int)0xFFFFFFFF);
+
     [LibraryImport("dwmapi.dll")]
     internal static partial int DwmSetWindowAttribute(nint hwnd, int dwAttribute, in int pvAttribute, int cbAttribute);
 
@@ -900,4 +906,28 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool UnhookWinEvent(nint hWinEventHook);
+
+    // Dock mode (#203, ADR-007 §4): the screen edge reserved as an application desktop toolbar.
+    internal const uint ABM_NEW = 0;
+    internal const uint ABM_REMOVE = 1;
+    internal const uint ABM_QUERYPOS = 2;
+    internal const uint ABM_SETPOS = 3;
+    internal const uint ABE_LEFT = 0;
+    internal const uint ABE_RIGHT = 2;
+    internal const nint ABN_FULLSCREENAPP = 2;
+    internal const nint ABN_POSCHANGED = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct APPBARDATA
+    {
+        public uint cbSize;
+        public nint hWnd;
+        public uint uCallbackMessage;
+        public uint uEdge;
+        public RECT rc;
+        public nint lParam;
+    }
+
+    [LibraryImport("shell32.dll")]
+    internal static partial nuint SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
 }

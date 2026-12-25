@@ -1,7 +1,8 @@
 name: Build artifacts
 
 # The installer and release packages (ADR-008), by tools/packaging/New-Release.ps1: a self-contained publish packed by
-# Velopack. Unsigned: no certificate yet, so Windows SmartScreen warns on the installer's first run.
+# Velopack. Then the portable zip of that publish and SHA256SUMS.txt over every file. All of it is one artifact.
+# Unsigned: no certificate yet, so Windows SmartScreen warns on the installer's first run.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +15,11 @@ on:
       version:
         type: string
         required: true
+      ref:
+        description: Commit to build (release.yml passes the commit it validated); empty builds the caller's own
+        type: string
+        required: false
+        default: ''
     outputs:
       artifact-name:
         description: Name of the uploaded artifact
@@ -28,6 +34,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -36,7 +44,26 @@ jobs:
 
       - name: Build the installer
         shell: pwsh
-        run: tools/packaging/New-Release.ps1 -Version '${{ inputs.version }}'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: tools/packaging/New-Release.ps1 -Version $env:VERSION
+
+      - name: Portable zip and checksums
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # The zip is the self-contained publish New-Release.ps1 leaves behind, Noto.exe at its root. SHA256SUMS.txt
+          # lists every other file in the artifact, one "<sha256>  <name>" per line (sha256sum -c reads it).
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $out = (Resolve-Path 'artifacts/release').Path
+          $zip = Join-Path $out "Noto-$env:VERSION-win-x64-portable.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path 'artifacts/publish/win-x64').Path, $zip, 'Optimal', $false)
+          $lines = Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          }
+          [IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS.txt'), (($lines -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
+          Get-Content (Join-Path $out 'SHA256SUMS.txt')
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7

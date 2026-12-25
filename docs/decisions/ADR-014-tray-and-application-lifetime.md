@@ -114,7 +114,7 @@ repeated across events seconds apart. The receive time is read with
   Start Noto with Windows   ✓ when registered                              -> ADR-015
   ───────
   New note from clipboard   always                                         -> a launch, then a note (F18)
-  Settings…                 always                                         -> a launch, with Settings open
+  Settings…                 always                                         -> opens or focuses the Settings window (the drawer is not shown)
   ───────
   Quit Noto          always                                                -> the close path
 ```
@@ -122,6 +122,11 @@ repeated across events seconds apart. The receive time is read with
 > **Dated note (2026-11-30).** The menu when this was written was Show, Hide, Keep Noto open and Quit. The
 > diagram above is the menu on `main`: Run at login (ADR-015), **New note from clipboard** (#157) and
 > **Settings…** were added later.
+>
+> **Dated note (2026-12-15, #386).** Settings is its own window now (ADR-007, "The Settings window"), so
+> **Settings…** no longer shows the drawer: it opens the window, or focuses it, and nothing else. Over an exclusive
+> full-screen application it is ignored, as a show is (ADR-007, #287). Closing the Settings window never ends the
+> application: only the drawer's close does (below).
 
 - **Opened by** a right-click, Shift+F10 or the menu key (`WM_CONTEXTMENU`).
   Enter and Space on the icon arrive as `NIN_SELECT`.
@@ -302,6 +307,26 @@ tray does not depend on run at login.
   Identity by window is the cost of not using a GUID while unsigned.
 - **The icon was a placeholder at first;** #95 replaced it with Noto's own.
 
+## Dated note: the icon's switch (2026-12-01, TR1)
+
+The settings surface arrived, and with it the first reconsideration criterion below: *Show the Noto icon in the
+notification area* (Settings › Sidebar, `activation.tray-icon.enabled`, on by default; parity J1, principle 7). This
+note describes what was built. It changes none of the decisions above.
+
+- **The switch is the icon only.** Off deletes the icon (`NIM_DELETE`); on adds it again (`NIM_ADD`, then
+  `NIM_SETVERSION`). It is applied at once, with no restart. Started with the switch off, the icon is never added.
+- **The hidden window stays.** It is created whatever the switch says: the session messages (the save before the
+  session ends), `TaskbarCreated`, the ignored `WM_CLOSE` and the Quit path are exactly as above. A guard test pins
+  that the switch reaches only the icon's add and delete.
+- **`TaskbarCreated` follows the switch.** While the icon is off, an Explorer restart does not add it; while it is on,
+  it is deleted and added as before.
+- **The menu and the icon's selection are unchanged** whenever the icon is on.
+- **Reaching Noto with the icon off:** its global shortcut, and starting it again (ADR-013's hand-off, which shows it).
+  A shown or minimized Noto also keeps its taskbar button; a hidden one has none (ADR-007 §4). Nothing prevents turning
+  off the shortcut as well; starting Noto again always works.
+- **Validation:** unit and guard tests are in the repository; the runtime check is `Invoke-Tray.ps1` case 20 and is
+  not yet run.
+
 ## Future reconsideration criteria
 
 - **Noto is signed with a stable install path (#5, ADR-008):** a GUID identity
@@ -309,4 +334,4 @@ tray does not depend on run at login.
 - **Windows changes overflow activation,** or an icon on the taskbar itself is
   measured not to take activation: reconsider the toggle for that case only.
 - **The settings surface arrives:** the tray toggle (J1) and #16's "each
-  activation surface can be turned off".
+  activation surface can be turned off". (Done 2026-12-01: see the dated note above.)

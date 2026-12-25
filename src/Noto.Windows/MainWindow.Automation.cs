@@ -21,34 +21,26 @@ namespace Noto;
 /// </remarks>
 public sealed partial class MainWindow
 {
-    // Requests that arrived before the folder list first loaded, done once it has.
-    private readonly List<AutomationRequest> _automationWaiting = [];
-    private bool _automationReady;
+    // Requests wait here until the folder list has first loaded, and while a new note is still to be made (#400).
+    private readonly AutomationOrder _automation;
 
     /// <summary>
-    /// Does what a link asks, once the folder list has first loaded. Settings and the Recycle Bin are left first, as the
-    /// new-note shortcut leaves them; the welcome tour is left alone, being the user's first steps, so a link that
-    /// arrives during it is refused.
+    /// Does what a link asks, once the folder list has first loaded and the requests before it are done.
     /// </summary>
-    internal void RunAutomation(AutomationRequest request)
-    {
-        if (!_automationReady)
-        {
-            _automationWaiting.Add(request);
-            return;
-        }
+    internal void RunAutomation(AutomationRequest request) => _automation.Add(request);
 
+    /// <summary>
+    /// One request. The Recycle Bin is left first, as the new-note shortcut leaves it; the welcome tour is left alone, being
+    /// the user's first steps, so a link that arrives during it is refused.
+    /// </summary>
+    private void DoAutomation(AutomationRequest request)
+    {
         string verb = request.GetType().Name;
 
         if (WelcomeSurface is not null)
         {
             Trace.WriteLine($"Noto.Automation refused reason=Welcome verb={verb}");
             return;
-        }
-
-        if (SettingsSurface is not null)
-        {
-            CloseSettings();
         }
 
         if (RecycleBinSurface is not null)
@@ -94,17 +86,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The folder list has first loaded: what was waiting for it is done now, in order.</summary>
-    private void RunAutomationAtStart()
-    {
-        _automationReady = true;
-
-        foreach (AutomationRequest request in _automationWaiting)
-        {
-            RunAutomation(request);
-        }
-
-        _automationWaiting.Clear();
-    }
+    private void RunAutomationAtStart() => _automation.Start();
 
     /// <summary>
     /// A note holding the link's text: in its folder, entered first, else where Ctrl+N would put it. Made by the new-note
@@ -159,7 +141,7 @@ public sealed partial class MainWindow
         }
         catch (StorageException ex)
         {
-            ShowNotice($"Could not create the folder: {ex.Message}");
+            ShowNotice(FailureNotice.Could("create the folder", ex));
         }
     }
 

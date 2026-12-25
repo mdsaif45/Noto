@@ -51,12 +51,16 @@ public sealed class MotionGuardTests
         Assert.DoesNotContain("redock: true", reverse, StringComparison.Ordinal);
         Assert.DoesNotMatch("MoveAndResize|Redock|redock: true", Body(Coordinator, "OnExitCompleted"));
 
-        // What moves is the whole drawer, its background with it.
-        Assert.Contains("Motion = new ContentMotion(WorkspaceContent);", Main, StringComparison.Ordinal);
+        // What moves is the whole drawer, the card and its shadow (D10): the root, as wide as the window. What is clipped
+        // is the card, inside it, so the shadow beside the card is not under that clip.
+        Assert.Contains("Motion = new ContentMotion(WorkspaceRoot, WorkspaceContent);", Main, StringComparison.Ordinal);
         XElement root = Named(MainXaml, "WorkspaceRoot");
-        XElement drawer = root.Elements(Xaml + "Grid").Single();
-        Assert.Equal("WorkspaceContent", (string?)drawer.Attribute(X + "Name"));
+        Assert.Equal(["DrawerShadowHost", "WorkspaceContent"], root.Elements(Xaml + "Grid").Select(g => (string)g.Attribute(X + "Name")!).ToArray());
+        XElement drawer = Named(MainXaml, "WorkspaceContent");
         Assert.Equal("{ThemeResource SurfaceSidebarBrush}", (string?)drawer.Attribute("Background"));
+        Assert.Equal("False", (string?)Named(MainXaml, "DrawerShadowHost").Attribute("IsHitTestVisible"));
+        Assert.Contains("_card.SizeChanged", Body(Motion, "ClipToCorners"), StringComparison.Ordinal);
+        Assert.DoesNotContain("VisualOf(_drawer).Clip", Motion, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -89,17 +93,26 @@ public sealed class MotionGuardTests
         Assert.Matches(@"if \(e\.DidSizeChange \|\| e\.DidPositionChange\)\s*\{\s*Place\(\);", app);
         Assert.Contains("DockGeometry.ResizeGrip(docked.Edge,", app, StringComparison.Ordinal);
 
-        // The owner's choice (2026-11-10): flush, with the inner corners rounded and a 1 px border on the inner edge,
-        // top and bottom. Drawn on the drawer (a border over it, and a clip on its own visual), so it slides with it.
+        // The card's shape, drawn on the drawer (a border over it, and a clip on its own visual), so it slides with it.
+        // The owner's 2026-11-10 choice, flush with the inner corners rounded, is superseded for the undocked drawer by
+        // decision D10 (2026-12-16): a floating card. Docked it is flush and bare (DrawerPresentationGuardTests).
         Assert.Matches(@"void Place\(\)\s*\{\s*window\.ShapeDrawer\(docked\.Edge\);", app);
         XElement edge = Named(MainXaml, "DrawerEdge");
         Assert.Equal("WorkspaceContent", (string?)edge.Parent!.Attribute(X + "Name"));
         Assert.Equal("False", (string?)edge.Attribute("IsHitTestVisible"));
-        string shape = Body(Main, "ShapeDrawer");
-        Assert.Contains("new Thickness(1, 1, 0, 1) : new Thickness(0, 1, 1, 1)", shape, StringComparison.Ordinal);
-        Assert.Contains("new CornerRadius(r, 0, 0, r) : new CornerRadius(0, r, r, 0)", shape, StringComparison.Ordinal);
-        Assert.Contains("Motion.ClipToInnerCorners(edge, r);", shape, StringComparison.Ordinal);
-        Assert.Contains("VisualOf(_drawer)", Body(Motion, "ApplyClip"), StringComparison.Ordinal);
+        // The edge is the topmost child: Search, the Recycle Bin, the welcome and the picture stage are added to this grid in
+        // code after it, and painted over it below the header (the owner saw the left border half gone in Search). Its layer
+        // is the token's, 100, and no other layer in the drawer reaches it.
+        Assert.Equal("{StaticResource ZIndexDrawerEdge}", (string?)edge.Attribute("Canvas.ZIndex"));
+        Assert.Equal("100", (string?)Tokens.Descendants(X + "Int32").Single(t => (string?)t.Attribute(X + "Key") == "ZIndexDrawerEdge"));
+        // ... in its own colour key, BorderRim: a translucent ring (white in Dark, black in Light), not the divider's
+        // BorderSubtle or an opaque grey, so it holds against any wallpaper (D10).
+        Assert.Equal("{ThemeResource BorderRimBrush}", (string?)edge.Attribute("BorderBrush"));
+        string shape = Body(Main, "ApplyShape");
+        Assert.Contains("DrawerShape.For(_flush,", shape, StringComparison.Ordinal);
+        Assert.Contains("Motion.ClipToCorners(shape.Radius);", shape, StringComparison.Ordinal);
+        Assert.Contains("DrawerEdge.CornerRadius = new CornerRadius(shape.Radius);", shape, StringComparison.Ordinal);
+        Assert.Contains("VisualOf(_card)", Body(Motion, "ApplyClip"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +165,7 @@ public sealed class MotionGuardTests
         Assert.Matches(@"case HideStep\.Animate:[\s\S]*motion\.Exit\(docked\.Edge, \(\) => OnExitCompleted\(generation\)\)", hide);
         Assert.DoesNotMatch(@"case HideStep\.Animate:[^;]*AppWindow\.Hide", hide);
         // Hidden, it says so (F22: a hidden Noto gives back the memory it is not using).
-        Assert.Matches(@"case HideStep\.HideNow:\s*window\.AppWindow\.Hide\(\);\s*Hidden\?\.Invoke\(this, EventArgs\.Empty\);\s*break;", Body(Coordinator, "OnExitCompleted"));
+        Assert.Matches(@"case HideStep\.HideNow:\s*HideWindow\(\);\s*Hidden\?\.Invoke\(this, EventArgs\.Empty\);\s*break;", Body(Coordinator, "OnExitCompleted"));
         Assert.Matches(@"case HideStep\.Restore:\s*motion\.Enter\(docked\.Edge, fromCurrent: true\);", Body(Coordinator, "OnExitCompleted"));
     }
 
@@ -217,11 +230,9 @@ public sealed class MotionGuardTests
         (string Method, string Surface, bool Forward)[] sites =
         [
             ("EnterSelectedFolder", "NoteRoot", true),
-            ("OpenSettings", "page", true),
             ("OpenRecycleBin", "page", true),
             ("LeaveFolder", "PaneRoot", false),
             ("CloseRecycleBin", "PaneRoot", false),
-            ("CloseSettings", "back", false),
         ];
 
         foreach (var (method, surface, forward) in sites)

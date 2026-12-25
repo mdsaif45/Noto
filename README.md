@@ -12,6 +12,9 @@ Native, local-first, keyboard-first, and quiet.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/mdsaif45/Noto?include_prereleases&label=release)](https://github.com/mdsaif45/Noto/releases/latest)
 
+**[Website](https://mdsaif45.github.io/Noto/)** · a tour of Noto, with a short film and a drawer you can try in the browser
+
+
 </div>
 
 ---
