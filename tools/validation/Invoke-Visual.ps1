@@ -33,8 +33,12 @@
     26  per theme: Settings' Note colour style set to Fill (2026-12-02), live: the Blue card's fill pixel is the Blue
         fill (Light #D6E9FB, Dark #12304D; tolerance 3), it keeps no marker, its text reads on it at 4.5:1, and the
         card being edited is the same fill; back to Background, it is tinted again
+    24  per theme: the editor's right-click menu (#327, the framework's text menu) is drawn in that theme, sampled
+        with the same popup-fill helper as 14
     19  per theme: Settings' New note colour set to Blue (#245), Ctrl+N makes a blue note; Show colour chips off hides
         that note's #ff0000 chip live, its text read as written; on again, the chip is back; both settings put back
+    23  per theme: hovering the card bar's Colour button on a Blue card (#324) draws a small shade of the card's tint (the
+        text colour at 8 %), not the flat grey hover fill: read at the button's corner against the tint beside it
     14  per theme: a folder's context menu and a Settings drop-down list are drawn in that theme (F2: the window's
         content is pinned Dark under a see-through window, and the chosen theme is set on the drawer below it)
     20  a theme file (#269, ADR-023): docs/themes/example.nototheme ("Harbour") seeded into the isolated data root's
@@ -44,6 +48,11 @@
     21  Noto's own colours as recorded at start-up (trace `Noto.Theme own ...`: the window, card and text of Light and
         of Dark) are Colors.xaml's, whatever Windows' app mode is: Light's card FFFFFF, Dark's 2D2D2D. A read of the
         dictionaries in the application's theme would record the app mode's colours in both (#269, ADR-023 section 6)
+    22  per theme: the scroll bar is the design system's own, thin and in the page's right margin (#328, #335): on the note
+        stack (a folder of many cards) AND on Settings (scrolled, so it needs a bar), the thumb, idle, is the custom thumb
+        colour (the overlay at its idle opacity over what is behind it), at most 6 DIP wide (4 at rest) and not the
+        framework's; it is right of every card and control; on the stack, with another window in front the thumb is gone,
+        and back in front it returns
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Visual.ps1 -NotoExe <path>\Noto.exe
@@ -78,6 +87,7 @@ $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $TP = [System.Windows.Automation.TextPattern]
 $Work = '01J0000000000000000000F051'; $HomeFolder = '01J0000000000000000000F052'; $OldFolder = '01J0000000000000000000F053'
+$ManyFolder = '01J0000000000000000000F054'   # 22 (#328): forty cards, so the stack scrolls and its scroll bar is on screen
 # ULIDs: Crockford base32, no I, L, O or U.
 $Harbour = '01J00000000000000000000P01'; $Hills = '01J00000000000000000000P02'
 $Notes = @(
@@ -143,6 +153,14 @@ function Find-ById([string] $Id, [int] $Seconds = 10) {
     throw "no visible element '$Id' within ${Seconds}s"
 }
 function Items($List) { @($List.FindAll($Scope::Children, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem)) | Where-Object { -not $_.Current.IsOffscreen }) }
+function Enter-Folder([string] $Title) {
+    <# Selects the folder row titled $Title (by its selection pattern, never by position: which folder is selected carries over from the case before), focuses it and enters its stack (Ctrl+Down). #>
+    $row = @(Items (Find-ById 'FolderList') | Where-Object { (Get-RowTitle $_.Current.Name) -eq $Title })[0]
+    if (-not $row) { throw "no folder row '$Title'" }
+    $row.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
+    $row.SetFocus(); Start-Sleep -Milliseconds 300
+    Send-ToNoto @(0x11) 0x28 1200
+}
 function Send-ToNoto([int[]] $Mods, [int] $Key, [int] $Wait = 600) {
     $front = [NotoVal.Win32]::GetForegroundWindow()
     if ($front -ne $script:noto.Hwnd -and $front -ne (Settings-Hwnd)) { throw 'refusing to send keys: neither the drawer nor the Settings window is the foreground window' }
@@ -207,6 +225,7 @@ function Region-Stats($Rect, [int] $Band = 0) {
       Inside a screen rectangle (or only its left $Band pixels): how many pixels are a saturated colour (the accent;
       Noto's own surfaces and text are grey), and the most common grey fill.
     #>
+    if ([double]::IsInfinity($Rect.X)) { return $null }   # not on screen: the check fails, the run goes on
     $c = Capture-Window; $bmp = $c.Bitmap
     try {
         $x0 = [Math]::Max(0, [int]$Rect.X - $c.Left); $y0 = [Math]::Max(0, [int]$Rect.Y - $c.Top)
@@ -263,8 +282,17 @@ function Popup-Fill([string] $ClassName, [switch] $Right) {
     <# The fill of the last open popup item of that class, read off the screen: a popup is not in the window's capture. #>
     $items = @($AE::RootElement.FindAll($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::ClassNameProperty, $ClassName), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:noto.Pid))) | Where-Object { -not $_.Current.IsOffscreen })
     if (-not $items.Count) { return $null }
-    $r = $items[-1].Current.BoundingRectangle
-    Screen-Pixel ([int]$(if ($Right) { $r.Right - 6 } else { $r.Left + 4 })) ([int]($r.Top + $r.Height / 2))
+    # The most common of the items' own pixels: one item can be laid out but not drawn (a text menu's own overflow).
+    $pixels = @($items | ForEach-Object { $_.Current.BoundingRectangle } | Where-Object { -not [double]::IsInfinity($_.X) -and $_.Width -gt 0 } | ForEach-Object {
+            Screen-Pixel ([int]$(if ($Right) { $_.Right - 6 } else { $_.Left + 4 })) ([int]($_.Top + $_.Height / 2)) })
+    ($pixels | Group-Object { $_.ToArgb() } | Sort-Object Count -Descending | Select-Object -First 1).Group[0]
+}
+function Screen-Shot([string] $Name) {
+    <# The drawer and the 400 px left of it as the screen shows them, popups included. #>
+    $r = $AE::FromHandle($script:noto.Hwnd).Current.BoundingRectangle; $left = [Math]::Max(0, [int]$r.X - 400)
+    $b = New-Object System.Drawing.Bitmap ([int]($r.X + $r.Width) - $left), ([int]$r.Height)
+    try { $g = [System.Drawing.Graphics]::FromImage($b); try { $g.CopyFromScreen($left, [int]$r.Y, 0, 0, $b.Size) } finally { $g.Dispose() }; $b.Save((Join-Path $run.Root "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png) } finally { $b.Dispose() }
+    "$Name.png"
 }
 function Colour-Count($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24) {
     <# How many pixels inside a screen rectangle are within $Tolerance of a colour (a swatch, F14). #>
@@ -277,6 +305,64 @@ function Colour-Count($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24
         $n
     }
     finally { $bmp.Dispose() }
+}
+function Bar-Strip($List, [double] $Scale, [IntPtr] $Hwnd = [IntPtr]::Zero) {
+    <#
+      A scroll bar thumb as drawn (22, #328, #335), in the right 7 DIP of a viewer's rectangle, which reaches into the page's
+      margin: on each of twelve rows the pixels there that differ from the page's surface (the innermost column, the gap
+      beside the thumb) are the thumb's; the outermost column is the drawer's own rim; the row with the most is taken. Returns the fill, how many columns, their
+      left-most and right-most x (screen), the width in DIP, the middle column's colour and every sampled pixel.
+    #>
+    $r = $List.Current.BoundingRectangle
+    $c = Capture-Window $Hwnd; $bmp = $c.Bitmap
+    try {
+        $right = [int]($r.X + $r.Width) - $c.Left; $best = $null
+        foreach ($i in 1..12) {
+            $y = [int]($r.Y + $r.Height * $i / 13) - $c.Top
+            if ($y -lt 0 -or $y -ge $bmp.Height) { continue }
+            $fill = $bmp.GetPixel($right - [int](7 * $Scale), $y)
+            $xs = @(for ($x = $right - [int](7 * $Scale) + 1; $x -lt $right - 1; $x++) { if ((Distance $bmp.GetPixel($x, $y) $fill) -ge 20) { $x } })
+            $cols = @($xs | ForEach-Object { $bmp.GetPixel($_, $y) })
+            if (-not $best -or $cols.Count -gt $best.Columns) {
+                $best = [pscustomobject]@{ Fill = $fill; Columns = $cols.Count; WidthDip = $cols.Count / $Scale; Row = $y + $c.Top
+                    Left = $(if ($xs.Count) { $xs[0] + $c.Left }); Right = $(if ($xs.Count) { $xs[-1] + $c.Left })
+                    Colour = $(if ($cols.Count) { $cols[[int][Math]::Floor($cols.Count / 2)] })
+                    Pixels = ($cols | ForEach-Object { '#{0:X2}{1:X2}{2:X2}' -f $_.R, $_.G, $_.B }) -join ' ' }
+            }
+        }
+        $best
+    }
+    finally { $bmp.Dispose() }
+}
+function Hex($Colour) { if ($Colour) { '#{0:X2}{1:X2}{2:X2}' -f $Colour.R, $Colour.G, $Colour.B } else { 'none' } }
+function Blend([System.Drawing.Color] $Fill, [int] $Over, [double] $Alpha) {
+    [System.Drawing.Color]::FromArgb(255, [int]($Fill.R * (1 - $Alpha) + $Over * $Alpha), [int]($Fill.G * (1 - $Alpha) + $Over * $Alpha), [int]($Fill.B * (1 - $Alpha) + $Over * $Alpha))
+}
+function Bar-Check([string] $Where, [string] $Theme, $Strip, [double] $ContentRight) {
+    <#
+      22: one surface's idle thumb. Its colour is the design system's (#1A1A1A in Light, #F2F2F2 in Dark, at alpha 0x80, at the
+      idle opacity 0.5, over the fill: within 14 of that) and not the framework's (ControlStrongFill: black 45% in Light, white
+      55% in Dark: at least 20 away); it is at most 6 DIP wide (4 at rest); and it is right of every card or control.
+    #>
+    $custom = if ($Strip) { Blend $Strip.Fill $(if ($Theme -eq 'Light') { 0x1A } else { 0xF2 }) (0.5 * 0x80 / 255.0) }
+    $framework = if ($Strip) { if ($Theme -eq 'Light') { Blend $Strip.Fill 0 (0x72 / 255.0) } else { Blend $Strip.Fill 255 (0x8B / 255.0) } }
+    $ok = [bool]($Strip -and $Strip.Columns -gt 0 -and $Strip.WidthDip -le 6 -and $Strip.Colour -and (Distance $Strip.Colour $custom) -le 14 -and (Distance $Strip.Colour $framework) -ge 20)
+    Add-Result $run "22 ${Theme}: ${Where}: the scroll bar thumb, idle, is the custom thumb colour and at most 6 DIP wide" $ok "columns=$($Strip.Columns) middle colour=$(Hex $Strip.Colour) expected=$(Hex $custom) framework=$(Hex $framework) fill=$(Hex $Strip.Fill) pixels=[$($Strip.Pixels)]"
+    Add-Result $run "22 ${Theme}: ${Where}: the thumb is in the right margin, over no card or control" ([bool]($Strip -and $Strip.Columns -gt 0 -and $ContentRight -gt 0 -and $Strip.Left -ge $ContentRight)) "thumb x=$($Strip.Left)..$($Strip.Right) content ends at $ContentRight"
+}
+function Hide-Check([string] $Where, [string] $Theme, $List, $Before, [double] $Scale) {
+    <#
+      22 (#335): the bars follow the window's activation. Another window of this run takes the foreground: the thumb is gone.
+      Noto is then brought forward again and the thumb is back. Noto stays shown behind it: the run turns hiding off.
+    #>
+    $null = Set-ForegroundByKeyboard $script:target
+    Start-Sleep -Milliseconds 800
+    $shown = [NotoVal.Win32]::IsWindowVisible($script:noto.Hwnd)
+    $away = Bar-Strip $List $Scale
+    Bring-Forward
+    Start-Sleep -Milliseconds 800
+    $back = Bar-Strip $List $Scale
+    Add-Result $run "22 ${Theme}: ${Where}: with another window in front the thumb is gone; back in front it returns" ([bool]($shown -and $Before.Columns -gt 0 -and $away -and $away.Columns -eq 0 -and $back.Columns -gt 0)) "Noto still shown=$shown; columns before=$($Before.Columns) away=$($away.Columns) back=$($back.Columns)"
 }
 function In-Theme([string] $Theme, $Pixel) { if (-not $Pixel) { return $false }; $l = ($Pixel.R + $Pixel.G + $Pixel.B) / 3; if ($Theme -eq 'Light') { $l -gt 180 } else { $l -lt 90 } }
 function Distance([System.Drawing.Color] $a, [System.Drawing.Color] $b) { [Math]::Max([Math]::Abs($a.R - $b.R), [Math]::Max([Math]::Abs($a.G - $b.G), [Math]::Abs($a.B - $b.B))) }
@@ -312,7 +398,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
 
     $now = [DateTimeOffset]::UtcNow.ToString('O')
     $order = 0
-    foreach ($folder in @(@($Work, 'Work', 1, $null), @($HomeFolder, 'Home', 0, $null), @($OldFolder, 'Old projects', 0, $now))) {
+    foreach ($folder in @(@($Work, 'Work', 1, $null), @($HomeFolder, 'Home', 0, $null), @($ManyFolder, 'Many cards', 0, $null), @($OldFolder, 'Old projects', 0, $now))) {
         $order++
         Sql $script:data "INSERT INTO Folders (Id, Name, SortOrder, IsPinned, CreatedAt, UpdatedAt, DeletedAt) VALUES (`$f, `$n, `$s, `$p, `$t, `$t, `$d)" @{ '$f' = $folder[0]; '$n' = $folder[1]; '$s' = $order; '$p' = $folder[2]; '$t' = $now; '$d' = [object]$folder[3] ?? [DBNull]::Value }
     }
@@ -320,6 +406,11 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $order++
         $deleted = if ($note[4]) { $now } else { [DBNull]::Value }
         Sql $script:data "INSERT INTO Notes (Id, FolderId, Content, SortOrder, IsPinned, CreatedAt, UpdatedAt, DeletedAt) VALUES (`$n, `$f, `$c, `$s, `$p, `$t, `$t, `$d)" @{ '$n' = $note[0]; '$f' = $note[1]; '$c' = $note[2]; '$s' = $order; '$p' = $note[3]; '$t' = $now; '$d' = $deleted }
+    }
+    # 22 (#328): forty short cards in their own folder: the stack overflows, so its scroll bar is on screen.
+    foreach ($n in 1..40) {
+        $order++
+        Sql $script:data "INSERT INTO Notes (Id, FolderId, Content, SortOrder, IsPinned, CreatedAt, UpdatedAt, DeletedAt) VALUES (`$n, `$f, `$c, `$s, 0, `$t, `$t, NULL)" @{ '$n' = ('01J00000000000000000000M{0:D2}' -f $n); '$f' = $ManyFolder; '$c' = ("Card {0:D2}`n`nA short card, one of forty, so the stack scrolls." -f $n); '$s' = $order; '$t' = $now }
     }
     # F7 (#150): one card coloured Blue (note3), for case 15.
     Sql $script:data "UPDATE Notes SET ColorKey = 'note3' WHERE Id = '01J00000000000000000000V02'"
@@ -331,6 +422,8 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
     foreach ($theme in 'Light', 'Dark') {
         $t = $theme.ToLower()
         Set-NotoSetting $run -Exe $NotoExe -DataRoot $script:data -Key 'appearance.theme' -Value $theme
+        # 22 (#335) needs Noto left shown behind another window: hiding on deactivation off (as Invoke-ShowHide.ps1 does for its toggle cases).
+        Set-NotoSetting $run -Exe $NotoExe -DataRoot $script:data -Key 'workspace.hide-on-deactivation' -Value 'False'
         $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $script:data
         Bring-Forward
         $scale = [NotoVal.Capture]::GetDpiForWindow($script:noto.Hwnd) / 96.0
@@ -363,10 +456,30 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $shots += Shot "$t-recycle-bin"
         Send-ToNoto @() 0x1B 1000
 
+        # 22 - #328, #335: the scroll bar is the design system's own, thin, in the page's right margin and hidden with the
+        # window: in a folder of forty cards, and on Settings' longest page, in its own window. Left alone for a few seconds,
+        # its thumb is a thin line right of every card and control, in Noto's colour and not the framework's.
+        Enter-Folder 'Many cards'
+        $list = Find-ById 'NoteList'; $manyCards = @(Items $list)
+        Start-Sleep -Seconds 4
+        $strip = Bar-Strip $list $scale
+        $card = $manyCards[0].Current.BoundingRectangle
+        Bar-Check "the note stack ($($manyCards.Count) visible cards)" $theme $strip ($card.X + $card.Width)
+        Hide-Check 'the note stack' $theme $list $strip $scale
+
+        Send-ToNoto @(0x11) 0xBC 1400
+        $null = Find-ById 'ThemeSetting'   # Appearance: the longest page
+        $settingsScroll = By-Id 'SettingsScroll'
+        $settingsPattern = $settingsScroll.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        $settingsPattern.SetScrollPercent(-1, 30); Start-Sleep -Seconds 4
+        $setting = (Find-ById 'NoteFontSetting').Current.BoundingRectangle
+        Bar-Check "Settings (scrollable: $($settingsPattern.Current.VerticallyScrollable))" $theme (Bar-Strip $settingsScroll $scale (Settings-Hwnd)) ($setting.X + $setting.Width)
+        Send-ToNoto @() 0x1B 900
+        Bring-Forward
+        (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
+
         # 3 - note cards
-        $folders = Items (Find-ById 'FolderList')
-        $folders[0].SetFocus(); Start-Sleep -Milliseconds 300
-        Send-ToNoto @(0x11) 0x28 1200
+        Enter-Folder 'Work'   # the folder that holds the seeded 'Project plan' and 'Weekly sync' (cases 15 to 18), not whichever is first or still selected
         $cards = Items (Find-ById 'NoteList')
         $rects = @($cards | ForEach-Object { $_.Current.BoundingRectangle })
         $gaps = @(for ($i = 1; $i -lt $rects.Count; $i++) { [int]($rects[$i].Y - ($rects[$i - 1].Y + $rects[$i - 1].Height)) })
@@ -533,6 +646,31 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $s = Style-Cards
         $backAgain = if ($s.Blue -and $s.Plain) { (Distance (Region-Stats $s.Blue.Current.BoundingRectangle).Fill (Region-Stats $s.Plain.Current.BoundingRectangle).Fill) } else { 0 }
         Add-Result $run "26 ${theme}: in the Fill style the Blue card's fill pixel is the Blue fill (tolerance 3), also while it is edited, with no marker and its text at 4.5:1 or more; Background tints it again" ($fillCard -and (Distance $fillCard.Fill $wantFill) -le 3 -and $fillEdit -and (Distance $fillEdit $wantFill) -le 3 -and $fillMarker -ge 0 -and $fillMarker -le $s.Blue.Current.BoundingRectangle.Height + 2 * $band -and $fillText -ge 4.5 -and $storedFill -eq 'Fill' -and $backAgain -ge 6 -and (Stored-Style) -eq 'Background') "fill=$(if ($fillCard) { $fillCard.Fill.Name }) want=$($wantFill.Name) edited fill=$(if ($fillEdit) { $fillEdit.Name }) marker px=$fillMarker text contrast=$([Math]::Round($fillText, 2)) stored=$storedFill; background again: blue vs plain distance=$backAgain"
+        # 23 - #324: the card bar's Colour button, hovered on a Blue card, is a shade of the card's tint (the text colour
+        # at 8 %), not the flat grey the interaction hover fill is. The rest colour is read just left of the button (the
+        # card's tint, in the same row), the hover colour at the button's top-left corner, inside its rounded corner.
+        function Window-Pixel([int] $X, [int] $Y) {
+            $c = Capture-Window
+            try { $c.Bitmap.GetPixel($X - $c.Left, $Y - $c.Top) } finally { $c.Bitmap.Dispose() }
+        }
+        $blueCard = $cards | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Project plan' } | Select-Object -First 1
+        if ($blueCard) { try { $blueCard.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView(); Start-Sleep -Milliseconds 400 } catch { }; $blueCard.SetFocus(); Start-Sleep -Milliseconds 300; Send-ToNoto @() 0x0D 1200 }
+        $colourButton = Find-ById 'CardColorButton'
+        $b = $colourButton.Current.BoundingRectangle
+        $cx = [int]($b.X + $b.Width / 2); $cy = [int]($b.Y + $b.Height / 2)
+        # Real, relative moves: the pointer set in place (SetCursorPos) is no movement to WinUI, and nothing hovers.
+        [void][NotoVal.Win32]::SetCursorPos($cx - 6, $cy)
+        foreach ($i in 1..6) { [NotoVal.Win32]::mouse_event(1, 1, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+        Start-Sleep -Milliseconds 500
+        $hovered = Window-Pixel ([int]($b.X + 5 * $scale)) ([int]($b.Y + 5 * $scale))
+        $rest = Window-Pixel ([int]($b.X - 6 * $scale)) ([int]($b.Y + 5 * $scale))
+        $flat = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xEA, 0xEA, 0xEA) } else { [System.Drawing.Color]::FromArgb(255, 0x42, 0x42, 0x42) }
+        $step = (Distance $hovered $rest)
+        $shifted = if ($theme -eq 'Light') { ($hovered.R + $hovered.G + $hovered.B) -lt ($rest.R + $rest.G + $rest.B) } else { ($hovered.R + $hovered.G + $hovered.B) -gt ($rest.R + $rest.G + $rest.B) }
+        $keepsHue = ($rest.B - $rest.R) -ge 20 -and ($hovered.B - $hovered.R) -ge 0.6 * ($rest.B - $rest.R)
+        Add-Result $run "23 ${theme}: a hovered card-bar button on a Blue card is a small shade of the card's tint, not the flat grey hover fill" ($blueCard -and $step -ge 6 -and $step -le 30 -and $shifted -and $keepsHue -and (Distance $hovered $flat) -ge 12) "rest=#$('{0:X2}{1:X2}{2:X2}' -f $rest.R, $rest.G, $rest.B) hovered=#$('{0:X2}{1:X2}{2:X2}' -f $hovered.R, $hovered.G, $hovered.B) step=$step (6 to 30) flat grey=#$('{0:X2}{1:X2}{2:X2}' -f $flat.R, $flat.G, $flat.B) distance to it=$(Distance $hovered $flat)"
+        Send-ToNoto @() 0x1B 900   # leave the editor, saving
+        $cards = Items (Find-ById 'NoteList')
 
         # 4 - type hierarchy
         $title = Font-Size (Find-ById 'NoteFolderTitle'); $body = Font-Size (Find-ById 'NoteCountText')
@@ -545,6 +683,14 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $share = Edge-Accent $edited
         Add-Result $run "$($base + 5)  ${theme}: the edited card takes the accent on its edge" ($share -ge 0.8) ("accent share of the top edge={0:P0}" -f $share)
         $shots += Shot "$t-editor"
+
+        # 24 - #327: the editor's own right-click menu (the framework's text menu, opened by Shift+F10 in the edited text)
+        # is drawn in the chosen theme, not the pinned-Dark window content's
+        Send-ToNoto @(0x10) 0x79 800
+        $editorMenuFill = Popup-Fill 'AppBarButton'
+        $shots += Screen-Shot "$t-editor-menu"
+        Send-ToNoto @() 0x1B 500
+        Add-Result $run "24 ${theme}: the editor's right-click menu is drawn in $theme" (In-Theme $theme $editorMenuFill) "fill=$(if ($editorMenuFill) { $editorMenuFill.Name } else { 'no menu' })"
         Send-ToNoto @() 0x1B 900
 
         # the image-rich note, scrolled into view
@@ -563,7 +709,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
             $controls = @($settings.FindAll($Scope::Descendants, [System.Windows.Automation.OrCondition]::new(
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
-                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 })
+                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.ClassName -ne 'RepeatButton' })   # not the scroll bar's own parts
             # Every setting is its own card (D16), the shortcut recorders' too, so no control is left out.
             $rights += @($controls | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
             if ($page -eq 'Sidebar') {
@@ -598,7 +744,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $base += 6
     }
 
-    Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 14) ($shots -join ' ')
+    Add-Result $run '13 every surface captured in both themes (for review)' ($shots.Count -eq 16) ($shots -join ' ')
 
     # 20 - #269: a theme file. Seeded the way the harness seeds settings: copied into this run's data root only.
     $themes = Join-Path $script:data 'themes'; Assert-UnderRun $run $themes

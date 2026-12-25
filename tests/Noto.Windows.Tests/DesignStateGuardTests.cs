@@ -232,7 +232,9 @@ public sealed class DesignStateGuardTests
         Assert.Contains("ControlFasterAnimationDuration", tokens, StringComparison.Ordinal);
 
         string[] allowed = ["BrushTransition", "ColorAnimation", "ScalarTransition"];
-        var files = Directory.EnumerateFiles(Path.Join(DesignSystem, "Styles"), "*.xaml").Concat(Directory.EnumerateFiles(Path.GetDirectoryName(MainWindowPath)!, "*.xaml"));
+        var files = Directory.EnumerateFiles(Path.Join(DesignSystem, "Styles"), "*.xaml").Concat(Directory.EnumerateFiles(Path.GetDirectoryName(MainWindowPath)!, "*.xaml"))
+            // The scroll bar's thumb widens and fades by the framework's own states (#328): its values are held by its own tests.
+            .Where(f => Path.GetFileName(f) != "ScrollBar.xaml");
         var failures = new List<string>();
         int transitions = 0;
 
@@ -308,13 +310,12 @@ public sealed class DesignStateGuardTests
             }
         }
 
-        Assert.Equal(["ButtonTemplate", "DestructiveButtonTemplate", "PrimaryButtonTemplate"], Templates.Where(t => (string?)t.Attribute("TargetType") == "Button").Select(KeyOf).OfType<string>().Order().ToArray());
+        Assert.Equal(["ButtonTemplate", "DestructiveButtonTemplate", "PrimaryButtonTemplate", "SubtleButtonTemplate"], Templates.Where(t => (string?)t.Attribute("TargetType") == "Button").Select(KeyOf).OfType<string>().Order().ToArray());
         Assert.Equal(["ToggleButtonTemplate"], Templates.Where(t => (string?)t.Attribute("TargetType") == "ToggleButton").Select(KeyOf).OfType<string>().ToArray());
 
-        string neutral = KeyOf(TemplateOf("SecondaryButtonStyle"))!;
-        Assert.Equal("ButtonTemplate", neutral);
-        Assert.Equal(neutral, KeyOf(TemplateOf("SubtleButtonStyle")));
-        Assert.Equal(neutral, KeyOf(TemplateOf("IconButtonStyle")));
+        Assert.Equal("ButtonTemplate", KeyOf(TemplateOf("SecondaryButtonStyle")));
+        Assert.Equal("SubtleButtonTemplate", KeyOf(TemplateOf("SubtleButtonStyle")));
+        Assert.Equal("SubtleButtonTemplate", KeyOf(TemplateOf("IconButtonStyle")));
         Assert.Equal("PrimaryButtonTemplate", KeyOf(TemplateOf("PrimaryButtonStyle")));
         Assert.Equal("DestructiveButtonTemplate", KeyOf(TemplateOf("DestructiveButtonStyle")));
         Assert.Equal("ToggleButtonTemplate", KeyOf(TemplateOf("HeaderToggleButtonStyle")));

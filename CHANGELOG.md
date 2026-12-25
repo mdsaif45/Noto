@@ -16,6 +16,11 @@ format or behavior. Breaking changes are always called out explicitly.
   card, in Light and Dark, with text that stays readable on it (4.5:1 or better, checked in CI) and no bar. The pointer
   shows on a filled card through a soft veil. Background stays the default, and high contrast keeps your own colours
   (#331).
+- Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
+  view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
+- A new note now starts in a random one of the six colours, never the one the folder's newest note has, so two notes in
+  a row differ. Settings › Appearance › *New note colour* has a new choice, *Random*, which is the default. *None* and a
+  named colour work as before, and a choice you already made is kept (#341).
 - The drawer looks different. Not docked, it floats as a rounded card with a little room around it, a thin light rim
   and a soft shadow; docked, it sits flush against the screen edge with square corners, no border and no shadow, and
   switching Dock changes the look at once. New is now the first icon in the header (a new folder on the folder list, a
@@ -113,9 +118,20 @@ format or behavior. Breaking changes are always called out explicitly.
   the installed Noto registers the link for the current user (#192).
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
   in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
+- One thin scroll bar everywhere the drawer scrolls (the note stack, the folder list, Settings, Search, the Recycle Bin,
+  menus): a rounded thumb 4 px wide that fades to a faint indicator when you are not reading and widens to 6 px under
+  the pointer or while dragged, with no arrow buttons or track. It lives in the page's right margin, never over a card,
+  a row or a setting, and the margin is the same on the left and on the right. Like Sticky Notes' bar it is fully hidden
+  while the Noto window is not the active window and comes back when it is. It reads on Light, Dark and coloured cards;
+  in high contrast it is your own colours and never hidden. Keyboard and screen-reader scrolling are unchanged. It is
+  set on every bar by name, so it no longer depends on how WinUI picks a style for a bar inside a list or a page (#328, #335).
 
 ### Changed
 
+- Hovering or pressing an icon button (the card's Colour, Format, Fold and Delete, the header buttons, the formatting
+  toolbar) now shades whatever is behind it, a few per cent toward the text colour, instead of drawing a flat grey box.
+  On a coloured card the button's box is a darker (Dark: lighter) shade of the card's colour. List rows, filled buttons
+  and High Contrast look as before (#324).
 - Settings opens in its own window, with a list of pages on the left (General, Sidebar, Appearance, Editor, Shortcuts, Data and
   About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
   closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
@@ -144,6 +160,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 - A coloured note is its colour while you edit it, too: the editor no longer draws a plain card-coloured box inside the
   tint (#331).
+- The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu
+  and flyout Noto opens, that one and the selection menu included, now takes the theme you chose in Settings (#327).
 - A folded note you start editing is now unfolded on its card too: the "+ N lines" pill and the fold chevron no longer
   stay beside the editor, its name no longer says "Folded", and after Escape the card shows the whole note instead of
   its title only (#323).

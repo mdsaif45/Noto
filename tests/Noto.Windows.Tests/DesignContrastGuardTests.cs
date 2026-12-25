@@ -106,13 +106,13 @@ public sealed class DesignContrastGuardTests
         XElement buttons = Load(Path.Join(DesignSystem, "Styles", "Buttons.xaml")).Root!;
         XElement Style(string key) => buttons.Elements(Xaml + "Style").Single(s => KeyOf(s) == key);
         XElement Template(string key) => buttons.Elements(Xaml + "ControlTemplate").Single(t => KeyOf(t) == key);
-        XElement neutral = Template("ButtonTemplate"), toggle = Template("ToggleButtonTemplate");
+        XElement neutral = Template("ButtonTemplate"), subtle = Template("SubtleButtonTemplate"), toggle = Template("ToggleButtonTemplate");
         XElement primary = Template("PrimaryButtonTemplate"), destructive = Template("DestructiveButtonTemplate");
 
         (string Name, string AtRest, string Hover, string Pressed)[] ladders =
         [
             ("secondary button", Brush(Setter(Style("SecondaryButtonStyle"), "Background")), Fill(neutral, "PointerOver"), Fill(neutral, "Pressed")),
-            ("subtle button, on the sidebar", "SurfaceSidebarBrush", Fill(neutral, "PointerOver"), Fill(neutral, "Pressed")),
+            ("subtle button, on the sidebar", "SurfaceSidebarBrush", Fill(subtle, "PointerOver"), Fill(subtle, "Pressed")),
             ("icon toggle, on the sidebar", "SurfaceSidebarBrush", Fill(toggle, "PointerOver"), Fill(toggle, "Pressed")),
             ("primary button", Brush(Setter(Style("PrimaryButtonStyle"), "Background")), Fill(primary, "PointerOver"), Fill(primary, "Pressed")),
             ("destructive button", Brush(Setter(Style("DestructiveButtonStyle"), "Background")), Fill(destructive, "PointerOver"), Fill(destructive, "Pressed")),
@@ -129,9 +129,11 @@ public sealed class DesignContrastGuardTests
         {
             foreach ((string name, string rest, string hover, string pressed) in ladders)
             {
-                double up = ThemeColor.Contrast(Wired(theme, hover), Wired(theme, rest));
-                double down = ThemeColor.Contrast(Wired(theme, pressed), Wired(theme, hover));
-                if (Wired(theme, hover) == Wired(theme, rest) || up < 1.08 || down < 1.08)
+                // A translucent step (the overlays of a button with no fill) is measured laid over what it rests on.
+                ThemeColor at = Wired(theme, rest), over = Wired(theme, hover).Over(at), press = Wired(theme, pressed).Over(at);
+                double up = ThemeColor.Contrast(over, at);
+                double down = ThemeColor.Contrast(press, over);
+                if (over == at || up < 1.08 || down < 1.08)
                 {
                     failures.Add($"{theme} {name}: rest to hover {up:F3}, hover to pressed {down:F3} (needs 1.08)");
                 }

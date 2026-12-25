@@ -19,7 +19,7 @@
         but draws invisibly; ImageMarks draws the pictures. Neither takes input: a click reaches the editor, which
         toggles the task it hit. Both follow the editor's own scroll (their shifts) and are clipped to it (EditorRoot).
     -->
-    <Grid x:Name="EditorRoot">
+    <Grid x:Name="EditorRoot" local:ScrollBars.Themed="True">
         <!--
             The theme's card colour and each note colour's tint and fill, for the host's own theme: brushes bound by
             ThemeResource, as the editor's other brushes are, so a theme switch updates them. Never drawn or announced;

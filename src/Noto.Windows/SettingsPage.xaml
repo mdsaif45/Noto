@@ -27,6 +27,7 @@
     -->
 
     <Grid x:Name="SettingsLayout"
+          local:ScrollBars.Themed="True"
           Background="{ThemeResource SurfaceSidebarBrush}"
           Padding="{StaticResource PanePadding}"
           ColumnSpacing="{StaticResource SpaceL}"
@@ -74,7 +75,7 @@
             local:Accessible.Announces="True"
             AutomationProperties.LiveSetting="Assertive" />
 
-        <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="{StaticResource SettingsScrollInset}">
+        <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="{StaticResource ScrollBleed}" Padding="{StaticResource ScrollInset}" local:ScrollBars.Themed="True">
             <StackPanel Spacing="{StaticResource SpaceXL}">
 
                 <!-- GENERAL -->
@@ -530,8 +531,8 @@
                         </Grid>
 
                         <!--
-                            #245 (J24): the colour a new note starts with, by the names the card's menu uses. None has
-                            no tag: it is stored as no colour.
+                            #245, #341 (J24): the colour a new note starts with, by the names the card's menu uses. Random,
+                            the default, is stored as "random"; None is stored as the empty tag, no colour.
                         -->
                         <Grid Style="{StaticResource SettingRowStyle}">
                             <Grid.ColumnDefinitions>
@@ -540,7 +541,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="{StaticResource SpaceXS}" VerticalAlignment="Center">
                                 <TextBlock Text="New note colour" Style="{StaticResource SettingLabelStyle}" />
-                                <TextBlock Text="A note's own colour is in its menu, under Colour." Style="{StaticResource SettingDescriptionStyle}" />
+                                <TextBlock Text="Random gives each new note a colour of its own. A note's own colour is in its menu, under Colour." Style="{StaticResource SettingDescriptionStyle}" />
                             </StackPanel>
                             <ComboBox
                                 x:Name="NewNoteColorSetting"
@@ -548,8 +549,9 @@
                                 Style="{StaticResource SettingComboBoxStyle}"
                                 SelectionChanged="OnNewNoteColorChanged"
                                 AutomationProperties.Name="New note colour"
-                                AutomationProperties.HelpText="A note's own colour is in its menu, under Colour.">
-                                <ComboBoxItem Content="None" />
+                                AutomationProperties.HelpText="Random gives each new note a colour of its own. A note's own colour is in its menu, under Colour.">
+                                <ComboBoxItem Content="Random" Tag="random" />
+                                <ComboBoxItem Content="None" Tag="" />
                                 <ComboBoxItem Content="Yellow" Tag="note1" />
                                 <ComboBoxItem Content="Green" Tag="note2" />
                                 <ComboBoxItem Content="Blue" Tag="note3" />
