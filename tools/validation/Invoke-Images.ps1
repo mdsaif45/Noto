@@ -269,6 +269,10 @@ function Edit-Note([string] $Title) {
     $card.SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @() 0x0D 1500
     $null = Editor
+    # A note is edited at 10 lines (#326), and RichEdit gives no rectangle for text below them: these checks measure text
+    # and pictures anywhere in the note, so a longer one is shown at full length.
+    $more = By-Id 'CardExpandButton'
+    if ($more -and -not $more.Current.IsOffscreen) { $more.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
 }
 function Leave-Editor { Send-ToNoto @() 0x1B 900 }
 function Caret-End { Send-ToNoto @(0x11) 0x23 300 }
