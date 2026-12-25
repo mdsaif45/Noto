@@ -7,7 +7,7 @@ namespace Noto.Windows.Tests;
 /// <summary>
 /// A note saved or copied as a picture (#254; I4, J31 to J34), checked in source. Its geometry is Core's
 /// (<c>NotePictureExportTests</c>); its settings, the settings guard's; at run time, Copy as picture is Invoke-Images.ps1
-/// case 19's. The save dialog is not driven by the harness, so this is its check.
+/// case 19's and Save as picture, through Windows' Save dialog, case 20's. This is the check of the wiring.
 /// </summary>
 public sealed class NotePictureGuardTests
 {

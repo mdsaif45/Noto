@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -44,6 +45,32 @@ public sealed class FoldPillGuardTests
         Assert.Equal("Fold (Ctrl+Alt+Left or Alt+Shift+Left)", (string?)fold.Attribute("ToolTipService.ToolTip"));
         Assert.Equal("Control+Alt+Left or Alt+Shift+Left", (string?)fold.Attribute("AutomationProperties.AcceleratorKey"));
         Assert.Contains("FoldCard(card.Id, folded: true);", Handler("OnFoldCardClick"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_card_that_starts_editing_is_unfolded_in_its_view_through_the_one_place_it_starts()
+    {
+        // #323: BeginEdit unfolds the note in the store and the session; the card's own view model is told in
+        // SetEditing, so the pill and the chevron (bound to IsFolded) are gone before the editor shows.
+        string editing = Handler("SetEditing");
+        Assert.Matches(@"if \(editing && card\.IsFolded\)\s*\{\s*ShowFolded\(card, folded: false\);\s*\}\s*card\.IsEditing = editing;", editing);
+
+        // The row's state follows with it, as Fold's does: both go through the one helper.
+        Assert.Matches(@"card\.IsFolded = folded;\s*if \(NoteList\.ContainerFromItem\(card\) is ListViewItem container\)\s*\{\s*Accessible\.SetRowState\(container, card\.HelpText\);", Handler("ShowFolded"));
+        Assert.Contains("ShowFolded(card, folded);", Handler("FoldCard"), StringComparison.Ordinal);
+
+        // Every way a card starts editing is one of two: EditCard (BeginEdit, then SetEditing), or a rebuild of the
+        // cards from the session (new note, move, drop, pin), which carries the session's fold.
+        Assert.Single(Regex.Matches(Window, @"_stack\.BeginEdit\("));
+        Assert.Matches(@"_stack\.BeginEdit\(NoteId\.From\(id\)\);[\s\S]*?SetEditing\(id, true\);\s*StartEditor\(id, caret\);", Handler("EditCard"));
+        Assert.Single(Regex.Matches(Window, @"SetEditing\([^)]*true\)"));
+        Assert.Contains("new NoteCard(note, note.Id == _stack.Editing)", Handler("ShowCards"), StringComparison.Ordinal);
+
+        // The pill and the chevron show for a folded card only: IsFolded drives both, so one change hides both.
+        Assert.Contains("public Visibility FoldedMarkerVisibility => IsFolded ? Visibility.Visible : Visibility.Collapsed;", Card, StringComparison.Ordinal);
+        Assert.Contains("public int HiddenLines => IsFolded ?", Card, StringComparison.Ordinal);
+        Assert.Matches(@"Changed\(nameof\(FoldedMarkerVisibility\)\);", Card);
+        Assert.Matches(@"Changed\(nameof\(UnfoldPillVisibility\)\);", Card);
     }
 
     private static XElement Named(string name) => Template.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);
