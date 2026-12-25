@@ -929,10 +929,12 @@ public sealed partial class MainWindow : Window
     /// <summary>Replaces the cards with <paramref name="notes"/>, the editing one marked.</summary>
     private void ShowCards(IReadOnlyList<Note> notes)
     {
+        // The full-length view belongs to the editing session, so it outlives the cards being made again (#326).
+        bool expanded = Notes.Any(card => card.IsEditing && card.IsExpanded && card.Id == _stack.Editing?.Value);
         Notes.Clear();
         foreach (Note note in notes)
         {
-            Notes.Add(new NoteCard(note, note.Id == _stack.Editing));
+            Notes.Add(new NoteCard(note, note.Id == _stack.Editing) { IsExpanded = expanded && note.Id == _stack.Editing });
         }
     }
 
@@ -1273,6 +1275,7 @@ public sealed partial class MainWindow : Window
         // is made on the next tick, so the click is painted first. The stack already edits the new card, so a click or key
         // in between acts on it; the old editor is gone, and nothing reads it back.
         _editor = null;
+        _pendingCaretAt = null;   // Search sets it for this switch, after this returns
         _switch = new CardSwitch(from, PositionOf(id), id, started, _lastSave, _lastUnload);
         _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => FinishSwitch(id, caret));
     }
@@ -1286,9 +1289,24 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // A search result opened over a card being edited: its caret goes to the match, which StartEditor would forget. Taken
+        // before the editor is made, which would use it up.
+        int? at = _pendingCaretAt;
         long loading = Stopwatch.GetTimestamp();
         SetEditing(id, true);
         StartEditor(id, caret);
+
+        if (at is { } match)
+        {
+            if (_editor is { } host && host.Note?.Value == id)
+            {
+                host.PlaceCaretAt(match);
+            }
+            else
+            {
+                _pendingCaretAt = match;
+            }
+        }
 
         if (_switch is { } s && s.ToId == id)
         {
@@ -1367,6 +1385,9 @@ public sealed partial class MainWindow : Window
         if (Notes.FirstOrDefault(n => n.Id == editing.Value) is { } card)
         {
             card.Content = stored;
+
+            // Editing unfolded the note when it began; a card left before its editor was made is told only now (#337).
+            card.IsFolded = false;
         }
 
         SetEditing(editing.Value, false);
