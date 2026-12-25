@@ -95,7 +95,9 @@ public static class ScrollBars
         int passes = 0;
         void OnLayout(object? sender, object e)
         {
-            if (Apply(root) > 0 || ++passes >= MaxPasses)
+            // A list on a hidden surface has no template yet, and layout anywhere in the window comes here: such a pass is not
+            // counted, or the note stack would be given up on before its folder is first opened.
+            if (Apply(root) > 0 || (VisualTreeHelper.GetChildrenCount(root) > 0 && ++passes >= MaxPasses))
             {
                 root.LayoutUpdated -= OnLayout;
             }
