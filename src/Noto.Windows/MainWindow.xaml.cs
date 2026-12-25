@@ -148,16 +148,9 @@ public sealed partial class MainWindow : Window
         FolderList.ContainerContentChanging += OnRowContainerContentChanging;
         NoteList.ContainerContentChanging += OnRowContainerContentChanging;
 
-<<<<<<< HEAD
-=======
-        // A double-click on a card folds or unfolds it (B12, #190). Handled events too: the second press lands in the
-        // editor the first click opened, which handles it.
-        NoteList.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnNoteListPointerPressed), handledEventsToo: true);
-
         // A press outside the card being edited leaves editing (#325).
         AttachClickOutside();
 
->>>>>>> feat/card-transitions
         // Files dropped on a folder or the stack are imported (F9, #152).
         AttachDropTargets();
 
