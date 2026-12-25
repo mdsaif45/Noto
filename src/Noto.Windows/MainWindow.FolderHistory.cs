@@ -61,7 +61,7 @@ public sealed partial class MainWindow
     /// </summary>
     private MenuFlyout RecentFoldersMenu()
     {
-        var menu = new MenuFlyout();
+        var menu = new MenuFlyout().Themed();
         ScrollBars.Watch(menu);
         IReadOnlyList<Folder> recent = OtherRecentFolders();
 
