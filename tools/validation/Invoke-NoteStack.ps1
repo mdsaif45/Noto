@@ -1060,7 +1060,8 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     function Editor60 { Editors | Select-Object -First 1 }
     function Line60([string] $Needle) {
         $range = (Editor60).GetCurrentPattern($TP60::Pattern).DocumentRange.FindText($Needle, $false, $false)
-        if ($range) { @($range.GetBoundingRectangles()) | Select-Object -First 1 }
+        # RichEdit may refuse the rectangle of a line scrolled out of view (0x8000FFFF, seen 2026-12-26): that line is not in view.
+        if ($range) { try { @($range.GetBoundingRectangles()) | Select-Object -First 1 } catch { $null } }
     }
     function InView60($Rect) {
         $e = (Editor60).Current.BoundingRectangle
