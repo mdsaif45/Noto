@@ -1062,7 +1062,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     # list and the drawer's edge (the pane's padding), the list bar's count and the folder's title.
     Edit-Card 'Saved by Back'
     $cardRect = (Card 'Saved by Back').Current.BoundingRectangle
-    $barRect = (Find-ById 'CardBar').Current.BoundingRectangle
+    $barRect = (Find-ById 'CardColorButton').Current.BoundingRectangle   # the bar is a panel, which UI Automation does not list
     $listRect = (Find-ById 'NoteList').Current.BoundingRectangle
     $gap = @([int]($cardRect.X + 14), [int]($barRect.Y + $barRect.Height / 2))   # the card's row, left of its bar
     Set-EditorText 'Saved by Click 1'
