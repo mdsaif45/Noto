@@ -276,9 +276,9 @@ public sealed class EditorHostGuardTests
     }
 
     [Fact]
-    public void A_note_taller_than_the_stack_scrolls_in_its_card_with_its_checkboxes_and_pictures()
+    public void A_note_longer_than_ten_lines_scrolls_in_its_card_with_its_checkboxes_and_pictures()
     {
-        // The stack caps the editor's height (NoteStackGuardTests); RichEdit's own scroller then moves the text. RichEdit's
+        // The editor is capped at 10 lines (EditHeightGuardTests); RichEdit's own scroller then moves the text. RichEdit's
         // client coordinates are the document's (measured: the same at every offset), so the overlays are placed in them,
         // through the parent and not their own shifted canvas, and shifted by the scroll; a pointer adds it; a caret shown
         // on the card subtracts it.

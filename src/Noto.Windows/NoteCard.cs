@@ -35,6 +35,8 @@ public sealed class NoteCard : INotifyPropertyChanged
     private bool _isFolded;
     private string? _colorKey;
     private NoteMode _mode;
+    private bool _isExpanded;
+    private bool _canExpand;
 
     /// <summary>Required by the XAML type activator (see <see cref="FolderListItem"/>).</summary>
     public NoteCard()
@@ -155,8 +157,63 @@ public sealed class NoteCard : INotifyPropertyChanged
             _isEditing = value;
             Changed(nameof(IsEditing));
             Changed(nameof(IsReading));
+
+            // The full-length view belongs to the editing session (#326): a card that is left shows its read view, and
+            // the next time it is edited it starts at 10 lines again.
+            if (!value)
+            {
+                IsExpanded = false;
+                CanExpand = false;
+            }
         }
     }
+
+    /// <summary>
+    /// Whether the card being edited shows its note at full length rather than 10 lines (#326). The editing session's,
+    /// never stored; the card keeps it across its editor being made again (a recycled container), and the editor
+    /// reports it as the button changes it.
+    /// </summary>
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (_isExpanded == value)
+            {
+                return;
+            }
+
+            _isExpanded = value;
+            Changed(nameof(IsExpanded));
+            Changed(nameof(ExpandGlyph));
+            Changed(nameof(ExpandName));
+        }
+    }
+
+    /// <summary>Whether the note is longer than 10 lines, so the card's bar offers to expand it: hidden, not disabled, otherwise.</summary>
+    public bool CanExpand
+    {
+        get => _canExpand;
+        set
+        {
+            if (_canExpand == value)
+            {
+                return;
+            }
+
+            _canExpand = value;
+            Changed(nameof(CanExpand));
+            Changed(nameof(ExpandVisibility));
+        }
+    }
+
+    public Visibility ExpandVisibility => CanExpand ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Segoe Fluent Icons: FullScreen (expand), BackToWindow (collapse).</summary>
+    public string ExpandGlyph => IsExpanded ? "\uE73F" : "\uE740";
+
+    /// <summary>The button's tooltip and accessible name: what pressing it does now.</summary>
+    public string ExpandName => IsExpanded ? $"Show {NoteText.CollapsedLines} lines" : "Show full note";
 
     /// <summary>The read view shows while the card is not being edited.</summary>
     public bool IsReading => !IsEditing;

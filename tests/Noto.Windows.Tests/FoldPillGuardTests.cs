@@ -64,7 +64,7 @@ public sealed class FoldPillGuardTests
         Assert.Single(Regex.Matches(Window, @"_stack\.BeginEdit\("));
         Assert.Matches(@"_stack\.BeginEdit\(NoteId\.From\(id\)\);[\s\S]*?SetEditing\(id, true\);\s*StartEditor\(id, caret\);", Handler("EditCard"));
         Assert.Single(Regex.Matches(Window, @"SetEditing\([^)]*true\)"));
-        Assert.Contains("new NoteCard(note, note.Id == _stack.Editing)", Handler("ShowCards"), StringComparison.Ordinal);
+        Assert.Matches(@"string\? editing = _stack\.Editing is \{ \} current \? current\.Value : null;[\s\S]*?new NoteCard\(note, note\.Id\.Value == editing\)", Handler("ShowCards"));
 
         // The pill and the chevron show for a folded card only: IsFolded drives both, so one change hides both.
         Assert.Contains("public Visibility FoldedMarkerVisibility => IsFolded ? Visibility.Visible : Visibility.Collapsed;", Card, StringComparison.Ordinal);
