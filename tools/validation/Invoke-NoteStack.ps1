@@ -23,12 +23,12 @@
         with its text, a notice, no navigation; Escape fails the same way; the editor usable; once it can, it saves
     10  Tab and Shift+Tab: out of the editor and back, the text intact
     11  Ctrl+Alt+Backspace in the editor: binned; focus stays in the stack
-    12  Shift+F10 on a card: the card menu, with Move up and Move down between Mode and Move to top; Escape closes it
+    12  Shift+F10 on a card: the card menu, with the four moves under Reorder; Escape closes it
     13  Ctrl+, from the editor opens the Settings window (#386) beside it, the editor untouched; Escape closes the window: the editor has its unsaved text and the focus
     14  Ctrl+W while editing: saved, hidden; shown again: still editing that card
     15  Back while editing: saved; the folder list, focus on the folder
-    16  the folder list still works: Shift+F10 (Open, Rename, Copy link, Duplicate, New folder, Pin, Move up, Move down,
-        Move to top, Move to bottom, Export as Markdown, Delete); Ctrl+N focuses the name box
+    16  the folder list still works: Shift+F10 (Open, Rename, New folder, Pin, Reorder, Duplicate, Copy link,
+        Export as Markdown, Delete); Ctrl+N focuses the name box
     17  the header's New button (#393) is named for its surface, "New folder" on the folder list, where Shift+F10 on it
         opens no menu, and "New note" in a folder; Back is named
     18  closing while editing: saved, a clean exit
@@ -234,6 +234,10 @@ function Menu-Item([string] $Name) {
 }
 function Expand([string] $Name) { (Menu-Item $Name).GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 600 }
 function Choose([string] $Name) { (Menu-Item $Name).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 900 }
+function Close-Menu {
+    <# Escape closes an open sub-menu first, then the menu under it. Sent only while a menu is open: with none, Escape hides Noto. #>
+    for ($i = 0; $i -lt 3 -and @(Menu-Items).Count -gt 0; $i++) { Send-ToNoto @() 0x1B; Start-Sleep -Milliseconds 300 }
+}
 function Pick([string] $Name) {
     <# A menu item that may be a radio item (the colours, F7): Invoke when it is offered, otherwise Toggle, which is what a
        radio menu item offers; either way its Click runs, as a press does. #>
@@ -457,7 +461,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @(0x10) 0x79
     $menu = Menu-Items
     Send-ToNoto @() 0x1B
-    Add-Result $run '12 Shift+F10 opens the card menu; Escape closes it' (($menu -join ',') -eq 'Edit,New note,Duplicate,Move to,Pin,Fold,Colour,Mode,Move up,Move down,Move to top,Move to bottom,Export as Markdown…,Print…,Save as picture…,Copy as picture,Move to the Recycle Bin' -and (Menu-Items).Count -eq 0 -and (Focused) -match 'ListItem') "menu=$($menu -join ',') after=$((Menu-Items).Count) focus=$(Focused)"
+    Add-Result $run '12 Shift+F10 opens the card menu; Escape closes it' (($menu -join ',') -eq 'Edit,New note,Duplicate,Pin,Fold,Colour,Mode,Move to,Reorder,Copy as picture,Save as picture…,Export as Markdown…,Print…,Move to the Recycle Bin' -and (Menu-Items).Count -eq 0 -and (Focused) -match 'ListItem') "menu=$($menu -join ',') after=$((Menu-Items).Count) focus=$(Focused)"
 
     # 13 - Settings and back while editing
     Send-ToNoto @() 0x0D
@@ -489,7 +493,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $menu = Menu-Items
     Send-ToNoto @() 0x1B
     Send-ToNoto @(0x11) 0x4E
-    Add-Result $run '16 folder menu (Open, Rename, Copy link, New folder); Ctrl+N focuses the name box' (($menu -join ',') -eq 'Open,Rename,Copy link,Duplicate,New folder,Pin,Move up,Move down,Move to top,Move to bottom,Export as Markdown…,Delete' -and (Focused) -match 'id=FolderNameInput') "menu=$($menu -join ',') focus=$(Focused)"
+    Add-Result $run '16 folder menu (Open, Rename, Copy link, New folder); Ctrl+N focuses the name box' (($menu -join ',') -eq 'Open,Rename,New folder,Pin,Reorder,Duplicate,Copy link,Export as Markdown…,Delete' -and (Focused) -match 'id=FolderNameInput') "menu=$($menu -join ',') focus=$(Focused)"
 
     # 17 - named actions: on the list + makes a folder and New note a note; in a folder New note and Back
     $onList = (Find-ById 'NewFolderButton').Current.Name; $noteOnList = (Find-ById 'FoldersNewNoteButton').Current.Name
@@ -639,9 +643,11 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     # 33 - Move to top and Move to bottom from the card menu
     (Card 'Filler 12').SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     Choose 'Move to top'
     $top = (Order)[0]; $focusTop = Focused-Name
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     Choose 'Move to bottom'
     $bottom = (Order)[-1]
     Add-Result $run '33 Move to top, then Move to bottom, from the card menu; focus follows' ($top -eq 'Filler 12' -and $focusTop -eq 'Filler 12' -and $bottom -eq 'Filler 12' -and (Focused-Name) -eq 'Filler 12') "top=$top bottom=$bottom focus=$(Focused)"
@@ -663,8 +669,9 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     # 35 - at an edge the menu's move is disabled
     (Cards)[0].SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     $topEnabled = Menu-Enabled 'Move to top'; $bottomEnabled = Menu-Enabled 'Move to bottom'
-    Send-ToNoto @() 0x1B
+    Close-Menu
     Add-Result $run '35 on the first card, Move to top is disabled and Move to bottom is not' (-not $topEnabled -and $bottomEnabled) "top=$topEnabled bottom=$bottomEnabled"
 
     # 36 - folders: Ctrl+Alt+Shift+Down, the menu's Move to top, and Ctrl+Down still enters
@@ -673,6 +680,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @(0x11, 0x12, 0x10) 0x28
     $afterKey = (Folder-Rows) -join ','; $keyFocus = Focused-Name
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     Choose 'Move to top'
     $afterMenu = (Folder-Rows) -join ','
     Send-ToNoto @(0x11) 0x28
@@ -1021,8 +1029,9 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @(0x11, 0x12, 0x10) 0x26   # Ctrl+Alt+Shift+Up
     $refused = Notice
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     $topOffered = Menu-Enabled 'Move to top'
-    Send-ToNoto @() 0x1B
+    Close-Menu
     Add-Result $run '54 sorted, Ctrl+Alt+Shift+Up is refused with the reason and writes nothing; Move to top is disabled' ($refused -eq 'Sorted by name: choose Manual to arrange notes yourself' -and (Orders) -eq $ordersBefore -and -not $topOffered) "notice='$refused' orders kept=$((Orders) -eq $ordersBefore) top offered=$topOffered"
 
     $menuButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 600
@@ -1054,12 +1063,14 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $order55 = Order
     (Cards)[1].SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     Choose 'Move up'
     $after55 = Order
     (Cards)[0].SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @(0x10) 0x79
+    Expand 'Reorder'
     $upEnabled = Menu-Enabled 'Move up'
-    Send-ToNoto @() 0x1B
+    Close-Menu
     Add-Result $run '55 Move up on the second card puts it first in the store; Move up is disabled on the first card' ($after55[0] -eq $order55[1] -and $after55[1] -eq $order55[0] -and -not $upEnabled) "before=$($order55[0..1] -join '|') after=$($after55[0..1] -join '|') up enabled on first=$upEnabled"
 
     # 57 - #274 (G26): Alt+P pins and unpins a card, from its editor with the unsaved text kept, and a folder
