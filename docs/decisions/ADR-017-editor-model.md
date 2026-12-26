@@ -327,6 +327,14 @@ So §4's "it grows with its text inside the card; the stack scrolls" changes to:
 > notch (`NoteEditorHost.Height.cs`). The overlays follow the scroll by one shift as before.
 > The measurements above stand for the expanded view, which is as tall as the note, so it is as slow per keystroke as the
 > card was before the cap; the stack's `KeepScrollOffset` is kept for the same reason.
+>
+> **Amended 2026-12-04 (#340):** the part of the above that took the scrolling from the user is reversed. RichEdit's own
+> scroller stays vertical-scroll Enabled with its bar hidden, and a wheel over the note moves the note (`NoteText.WheelTarget`,
+> three lines a notch, `ChangeView` without animation, taken on the scroller's content presenter so the scroller's own wheel
+> handling does not also move it), the page when the note cannot move that way; touch and pen pan it; the caret still moves
+> it. A scroller whose mode is Disabled did not scroll (ADR-016's #340 amendment says what was and was not verified). The host
+> places the caret at the start (`CaretPlacement.Start`, offset 0, scroll offset 0) when a card is opened by a click, Enter or
+> F2, so a long note is read from its top.
 
 ## Amendment: highlight and the quick-formatting toolbar (2026-11-11, F8, #151)
 

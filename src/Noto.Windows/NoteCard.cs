@@ -36,7 +36,6 @@ public sealed class NoteCard : INotifyPropertyChanged
     private string? _colorKey;
     private NoteMode _mode;
     private bool _isExpanded;
-    private bool _canExpand;
 
     /// <summary>Required by the XAML type activator (see <see cref="FolderListItem"/>).</summary>
     public NoteCard()
@@ -163,7 +162,6 @@ public sealed class NoteCard : INotifyPropertyChanged
             if (!value)
             {
                 IsExpanded = false;
-                CanExpand = false;
             }
         }
     }
@@ -189,25 +187,6 @@ public sealed class NoteCard : INotifyPropertyChanged
             Changed(nameof(ExpandName));
         }
     }
-
-    /// <summary>Whether the note is longer than 10 lines, so the card's bar offers to expand it: hidden, not disabled, otherwise.</summary>
-    public bool CanExpand
-    {
-        get => _canExpand;
-        set
-        {
-            if (_canExpand == value)
-            {
-                return;
-            }
-
-            _canExpand = value;
-            Changed(nameof(CanExpand));
-            Changed(nameof(ExpandVisibility));
-        }
-    }
-
-    public Visibility ExpandVisibility => CanExpand ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Segoe Fluent Icons: FullScreen (expand), BackToWindow (collapse).</summary>
     public string ExpandGlyph => IsExpanded ? "\uE73F" : "\uE740";
