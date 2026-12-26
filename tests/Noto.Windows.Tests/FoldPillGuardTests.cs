@@ -63,7 +63,9 @@ public sealed class FoldPillGuardTests
         // cards from the session (new note, move, drop, pin), which carries the session's fold.
         Assert.Single(Regex.Matches(Window, @"_stack\.BeginEdit\("));
         Assert.Matches(@"_stack\.BeginEdit\(NoteId\.From\(id\)\);[\s\S]*?SetEditing\(id, true\);\s*StartEditor\(id, caret\);", Handler("EditCard"));
-        Assert.Single(Regex.Matches(Window, @"SetEditing\([^)]*true\)"));
+        // A switch makes the new card's editor on the next tick (#337), through the same SetEditing.
+        Assert.Matches(@"SetEditing\(id, true\);\s*StartEditor\(id, caret\);", Handler("FinishSwitch"));
+        Assert.Equal(2, Regex.Count(Window, @"SetEditing\([^)]*true\)"));
         Assert.Matches(@"string\? editing = _stack\.Editing is \{ \} current \? current\.Value : null;[\s\S]*?new NoteCard\(note, note\.Id\.Value == editing\)", Handler("ShowCards"));
 
         // The pill and the chevron show for a folded card only: IsFolded drives both, so one change hides both.

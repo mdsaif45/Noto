@@ -39,7 +39,8 @@ public sealed class NoteStackGuardTests
 
         Assert.Equal("{x:Bind IsEditing, Mode=OneWay}", (string?)Named(template, "CardEditor").Attribute(X + "Load"));
         Assert.Equal("{x:Bind IsEditing, Mode=OneWay}", (string?)Named(template, "CardBar").Attribute(X + "Load"));
-        Assert.Equal("{x:Bind IsReading, Mode=OneWay}", (string?)Named(template, "CardReadView").Attribute(X + "Load"));
+        Assert.Equal("{x:Bind ReadVisibility, Mode=OneWay}", (string?)Named(template, "CardReadView").Attribute("Visibility"));
+        Assert.Null(Named(template, "CardReadView").Attribute(X + "Load"));
         Assert.Equal("NoteEditorHost", Named(template, "CardEditor").Name.LocalName);
         Assert.Single(template.Descendants(), e => e.Name.LocalName == "NoteEditorHost");
     }
