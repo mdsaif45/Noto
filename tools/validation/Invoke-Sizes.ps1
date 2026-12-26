@@ -52,6 +52,10 @@ $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $Widths = 600, 360, 240
 $Fields = 'LandingSearchButton', 'SearchBox', 'NoteEditor'
+# Narrower on purpose: a folder's name is cut with an ellipsis, and the bin's button is its icon alone.
+$Shrinks = 'RecentFoldersButton', 'RecycleBinButton'
+# The same command under another name in More.
+$InMoreAs = @{ 'Empty bin' = 'Empty the Recycle Bin' }
 $cache = [System.Windows.Automation.CacheRequest]::new()
 foreach ($property in $AE::NameProperty, $AE::AutomationIdProperty, $AE::ControlTypeProperty, $AE::BoundingRectangleProperty, $AE::IsOffscreenProperty, $AE::IsEnabledProperty) { $cache.Add($property) }
 
@@ -96,10 +100,15 @@ function Get-Controls([IntPtr] $Hwnd) {
     $controls
 }
 
-# What the surface's More menu lists, opened and closed through UI Automation.
+# What the surface's More menus list (its header's and its action bar's), each opened through UI Automation.
 function Get-MoreNames([IntPtr] $Hwnd) {
-    $more = Find-ById $Hwnd 'ActionBarMore' 1
-    if (-not $more -or $more.Current.IsOffscreen) { return @() }
+    foreach ($id in 'ActionBarMore', 'FoldersMoreButton', 'NotesMoreButton', 'BinMoreButton') {
+        $more = Find-ById $Hwnd $id 1
+        if ($more -and -not $more.Current.IsOffscreen) { Get-MenuNames $more }
+    }
+}
+
+function Get-MenuNames($more) {
     $owned = [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:noto.Pid)
     $isItem = [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::MenuItem)
     # Waited for, not slept for; opened a second time if something else on the desktop closed it.
@@ -124,15 +133,15 @@ function Test-Surface([IntPtr] $Hwnd, [string] $Surface, [int] $Width) {
     $wide = $seen[$Surface]
     $root = $AE::FromHandle($Hwnd).Current.BoundingRectangle
     $missing = @($wide.Keys | Where-Object { -not $now.Contains($_) })
-    $listed = if ($missing) { Get-MoreNames $Hwnd } else { @() }
+    $listed = @(if ($missing) { Get-MoreNames $Hwnd })
     $problems = @(
         foreach ($key in $now.Keys) {
             $rect = $now[$key].Rect
             $natural = if ($wide.Contains($key)) { $wide[$key].Rect.Width } else { $rect.Width }
             if ($rect.Left -lt $root.Left -1 -or $rect.Right -gt $root.Right + 1) { "$key is outside the drawer" }
-            elseif ($key -notin $Fields -and $rect.Width -lt $natural - 1) { "$key is cut to $([int] $rect.Width) of $([int] $natural)" }
+            elseif ($key -notin $Fields -and $key -notin $Shrinks -and $rect.Width -lt $natural - 1) { "$key is cut to $([int] $rect.Width) of $([int] $natural)" }
         }
-        foreach ($key in $missing) { if ($wide[$key].Name -notin $listed) { "$key is not shown and not in More" } }
+        foreach ($key in $missing) { $name = $wide[$key].Name; if ($name -notin $listed -and $InMoreAs[$name] -notin $listed) { "$key is not shown and not in More" } }
     )
     $unexpected = @($problems | Where-Object { "$Surface $Width $(($_ -split ' ')[0])" -notin $Known })
     foreach ($problem in $problems) { $cut.Add("$Surface $Width $(($problem -split ' ')[0])") }
@@ -166,18 +175,23 @@ try {
         $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
         $hwnd = $noto.Hwnd
         Test-Surface $hwnd 'notes' $width
-        Invoke-ById $hwnd 'NewItemButton'
+        Invoke-ById $hwnd 'NewNoteButton'
         Start-Sleep -Milliseconds 400
         Test-Surface $hwnd 'editing' $width
         Invoke-ById $hwnd 'BackButton'
         Test-Surface $hwnd 'folders' $width
-        Invoke-ById $hwnd 'SearchButton'
+        Invoke-ById $hwnd 'LandingSearchButton'
         (Find-ById $hwnd 'SearchBox').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('the')
         Start-Sleep -Milliseconds 600
         Test-Surface $hwnd 'search' $width
         Invoke-ById $hwnd 'SearchBackButton'
         Invoke-ById $hwnd 'RecycleBinButton'
         Test-Surface $hwnd 'bin' $width
+        # Its actions are for the entry selected.
+        $entry = (Find-ById $hwnd 'RecycleBinList').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))
+        $entry.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Start-Sleep -Milliseconds 400
+        Test-Surface $hwnd 'binselected' $width
         [void] (Stop-Noto $noto)
     }
 

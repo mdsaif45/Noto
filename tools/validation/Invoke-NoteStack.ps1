@@ -65,7 +65,7 @@
     46  F7 (#150): Ctrl+3 colours a card Blue; the card's menu lists No colour and the six and colours it Pink; Ctrl+0
         clears; each is named in the card's help text. The card bar's Colour button colours the card being edited
         Green and Ctrl+0 clears it in the editor, which keeps editing with its text
-    47  F6 (#149): the card bar's Fold saves, folds and leaves the card being edited; its "+ 3 lines" pill (named
+    47  F6 (#149): the card bar's Fold saves, folds and leaves the card being edited; its "3 more lines" (named
         "Unfold, 3 lines hidden"; help text "Folded, 3 lines hidden") unfolds it, focus on the card. A folded one-line
         note shows no pill
     48  #189: Ctrl+Shift+M ends with New folder…; choosing it focuses a named name box; Enter on an empty name is
@@ -107,7 +107,7 @@
         a card is edited with new text, saves that text (store) and leaves editing: no editor, the card shows its read
         view under its new title. A click on the card bar's empty gap, in the card's row beside the bar, leaves the card
         editing with its text
-    58  #323: a card folded, then edited by a click: while its editor is shown it has no "+ N lines" pill and its state no
+    58  #323: a card folded, then edited by a click: while its editor is shown it has no "3 more lines" and its state no
         longer says "Folded", and the note is stored unfolded; after Escape the card reads unfolded (no pill, no "Folded")
 
     60  #326, #340: a 40-line note being edited has an editor about 10 lines tall (within a line), shows line 1 and not
@@ -491,16 +491,11 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Send-ToNoto @(0x11) 0x4E
     Add-Result $run '16 folder menu (Open, Rename, Copy link, New folder); Ctrl+N focuses the name box' (($menu -join ',') -eq 'Open,Rename,Copy link,Duplicate,New folder,Pin,Move up,Move down,Move to top,Move to bottom,Export as Markdown…,Delete' -and (Focused) -match 'id=FolderNameInput') "menu=$($menu -join ',') focus=$(Focused)"
 
-    # 17 - named actions. New is one button in the header (#393): what it makes, its name and its menu follow the surface
-    $new = Find-ById 'NewItemButton'; $onList = $new.Current.Name
-    $new.SetFocus(); Start-Sleep -Milliseconds 300
-    $newFocused = (Focused) -match 'id=NewItemButton'
-    Send-ToNoto @(0x10) 0x79   # Shift+F10: the menu is the note stack's only
-    $listMenu = @(Menu-Items)
-    if ($listMenu.Count) { Send-ToNoto @() 0x1B }
-    Add-Result $run '17 on the folder list New is named New folder, and Shift+F10 on it opens no menu' ($onList -eq 'New folder' -and $newFocused -and $listMenu.Count -eq 0) "new=$onList focused=$newFocused menu=$($listMenu -join ',')"
+    # 17 - named actions: on the list + makes a folder and New note a note; in a folder New note and Back
+    $onList = (Find-ById 'NewFolderButton').Current.Name; $noteOnList = (Find-ById 'FoldersNewNoteButton').Current.Name
+    Add-Result $run '17 on the folder list + is named New folder, and New note is New note' ($onList -eq 'New folder' -and $noteOnList -eq 'New note') "+=$onList note=$noteOnList"
     Enter-Folder
-    $new = Find-ById 'NewItemButton'; $back = Find-ById 'BackButton'
+    $new = Find-ById 'NewNoteButton'; $back = Find-ById 'BackButton'
     Add-Result $run '17 New note and Back are named' ($new.Current.Name -eq 'New note' -and $back.Current.Name -eq 'Back to folders') "new=$($new.Current.Name) back=$($back.Current.Name)"
 
     # 19 - Ctrl+Shift+M on a card: no recent yet, All folders without the card's own; choose one
@@ -800,7 +795,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Add-Result $run '46 colour from the card bar (Green) and Ctrl+0 in the editor; the card keeps editing with its text' ($byBar -eq 'note2' -and $editing -and $clearedInEditor -eq '' -and $stillEditing) "bar=$byBar editing=$editing cleared='$clearedInEditor' still editing=$stillEditing"
     Send-ToNoto @() 0x1B
 
-    # 47 - F6 (#149): the card bar's Fold; a folded card's "+ N lines" pill unfolds it; a one-line note has no pill
+    # 47 - F6 (#149): the card bar's Fold; a folded card's "3 more lines" unfolds it; a one-line note has no pill
     Edit-Card 'Saved by Back'
     Set-EditorText "Saved by Back`rmilk`r`reggs`rbread"
     (Find-ById 'CardFoldButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 900
@@ -808,9 +803,8 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $help = Card-Help 'Saved by Back'
     $pill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
     $pillName = if ($pill) { $pill.Current.Name } else { '' }
-    $pillText = if ($pill) { @($pill.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) -join ' ' } else { '' }
     if ($pill) { $pill.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 900 }
-    Add-Result $run '47 the bar folds the card being edited (saved, left); its pill says "+ 3 lines" and unfolds it, focus on the card' ($foldedByBar -and $savedText -and $left -and $help -match 'Folded, 3 lines hidden' -and $pillName -eq 'Unfold, 3 lines hidden' -and $pillText -match '\+ 3 lines' -and (Flag $A 'IsFolded') -eq 0 -and (Card-Help 'Saved by Back') -notmatch 'Folded' -and (Focused-Name) -eq 'Saved by Back') "bar folded=$foldedByBar saved=$savedText left=$left help='$help' pill='$pillName' text='$pillText' unfolded=$((Flag $A 'IsFolded') -eq 0) focus=$(Focused)"
+    Add-Result $run '47 the bar folds the card being edited (saved, left); its pill, named for what it hides, unfolds it, focus on the card' ($foldedByBar -and $savedText -and $left -and $help -match 'Folded, 3 lines hidden' -and $pillName -eq 'Unfold, 3 lines hidden' -and (Flag $A 'IsFolded') -eq 0 -and (Card-Help 'Saved by Back') -notmatch 'Folded' -and (Focused-Name) -eq 'Saved by Back') "bar folded=$foldedByBar saved=$savedText left=$left help='$help' pill='$pillName' unfolded=$((Flag $A 'IsFolded') -eq 0) focus=$(Focused)"
     $one = Stored $B   # one line: its title, as renamed by the cases above
     (Card $one).SetFocus(); Start-Sleep -Milliseconds 300
     Send-ToNoto @(0x11, 0x12) 0x25   # Ctrl+Alt+Left
@@ -875,8 +869,8 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Add-Result $run '49 in the editor Alt+Shift+Down edits the next card, Alt+Shift+Up returns to it with its text' ($null -ne $next -and $wentNext -and (Editors).Count -eq 1 -and (Editor-Value) -eq $typed -and (Focused) -match 'id=NoteEditor') "next='$next' got='$nextSaid' back=$(Editor-Value) focus=$(Focused)"
     Send-ToNoto @() 0x1B
 
-    # 50 - #190: the list bar's menu folds all and unfolds all; #339: a double-click does not fold a card
-    $menuButton = Find-ById 'NoteListMenuButton'
+    # 50 - #190: More folds all and unfolds all; #339: a double-click does not fold a card
+    $menuButton = Find-ById 'NotesMoreButton'
     $menuName = $menuButton.Current.Name
     $total = ActiveCount
     $menuButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 600
@@ -889,7 +883,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $menuButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 600
     $unfoldAgain = Menu-Enabled 'Unfold all'
     Send-ToNoto @() 0x1B   # closes the menu
-    Add-Result $run '50 the list bar''s More menu folds every card, then unfolds every card; each disabled when it would change nothing' ($menuName -eq 'More' -and $foldedAll -eq $total -and -not $foldOffered -and $unfoldOffered -and $leftFolded -eq 0 -and -not $unfoldAgain) "name=$menuName folded=$foldedAll/$total offered fold=$foldOffered unfold=$unfoldOffered after=$leftFolded unfold again=$unfoldAgain"
+    Add-Result $run '50 the header''s More menu folds every card, then unfolds every card; each disabled when it would change nothing' ($menuName -eq 'More' -and $foldedAll -eq $total -and -not $foldOffered -and $unfoldOffered -and $leftFolded -eq 0 -and -not $unfoldAgain) "name=$menuName folded=$foldedAll/$total offered fold=$foldOffered unfold=$unfoldOffered after=$leftFolded unfold again=$unfoldAgain"
 
     # A one-line card, so its centre is its title. #339: a note card has no double-click of its own, so a double-click edits it
     # (its first click does), once, and folds nothing.
@@ -908,7 +902,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Add-Result $run '50 a double-click inside the editor of a card being edited neither folds it nor leaves editing' ((Flag $id 'IsFolded') -eq 0 -and (Editors).Count -eq 1 -and (Editor-Value) -eq $name) "folded=$(Flag $id 'IsFolded') editors=$((Editors).Count) value=$(Editor-Value)"
     Send-ToNoto @() 0x1B
 
-    # 51 - #187 (B3, D43): the header New button's menu (#393); New note from clipboard is the tray's path, so a new note holding the text
+    # 51 - #187 (B3, D43): the New note button's menu; New note from clipboard is the tray's path, so a new note holding the text
     $savedClip = Get-Clipboard -Raw
     try {
         $clipText = 'From the clipboard · 48'
@@ -919,7 +913,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         }
         if ([NotoVal.ClipboardEmpty]::OpenClipboard([IntPtr]::Zero)) { [void][NotoVal.ClipboardEmpty]::EmptyClipboard(); [void][NotoVal.ClipboardEmpty]::CloseClipboard() }
         Start-Sleep -Milliseconds 500
-        $plus = Find-ById 'NewItemButton'
+        $plus = Find-ById 'NewNoteButton'
         $plus.SetFocus(); Start-Sleep -Milliseconds 300
         Send-ToNoto @(0x10) 0x79
         $plusMenu = Menu-Items
@@ -936,11 +930,11 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         $value = Editor-Value; $editors = (Editors).Count; $focus = Focused; $count = ActiveCount
         Send-ToNoto @() 0x1B
         $stored = IdOf $clipText
-        Add-Result $run '51 the New button''s menu in a folder: New note, and New note from clipboard (off when empty); it makes one note holding the text, editing, stored' (($plusMenu -join ',') -eq 'New note,New note from clipboard' -and -not $offeredEmpty -and $offered -and $count -eq $before + 1 -and $editors -eq 1 -and $value -eq $clipText -and $focus -match 'id=NoteEditor' -and $stored -ne '') "menu=$($plusMenu -join ',') empty-offered=$offeredEmpty offered=$offered notes=$before->$count editors=$editors value='$value' focus=$focus stored=$stored"
+        Add-Result $run '51 the New note button''s menu: New note, and New note from clipboard (off when empty); it makes one note holding the text, editing, stored' (($plusMenu -join ',') -eq 'New note,New note from clipboard' -and -not $offeredEmpty -and $offered -and $count -eq $before + 1 -and $editors -eq 1 -and $value -eq $clipText -and $focus -match 'id=NoteEditor' -and $stored -ne '') "menu=$($plusMenu -join ',') empty-offered=$offeredEmpty offered=$offered notes=$before->$count editors=$editors value='$value' focus=$focus stored=$stored"
     }
     finally { if ($null -ne $savedClip) { Set-Clipboard -Value $savedClip } else { Set-Clipboard -Value $null } }
 
-    # 52 - #193: Ctrl+Shift+O toggles between the last two folders; Back's menu and its chevron list the other one
+    # 52 - #193: Ctrl+Shift+O toggles between the last two folders; Back's menu and the folder's name list both, the open one ticked
     (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800
     $other = @((Find-ById 'FolderList').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))) | Where-Object { (Get-RowTitle $_.Current.Name) -eq 'Elsewhere' }
     $other.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); $other.SetFocus(); Start-Sleep -Milliseconds 300
@@ -958,7 +952,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $chevron = @(Menu-Items)
     $chevronName = (Find-ById 'RecentFoldersButton').Current.Name
     Choose 'Stack'
-    Add-Result $run '52 Back''s menu (Shift+F10) and its named chevron list the other folder, never the open one; choosing one enters it' (($menu -join ',') -eq 'Elsewhere' -and $chosen -eq 'Elsewhere' -and ($chevron -join ',') -eq 'Stack' -and $chevronName -eq 'Recent folders' -and (Title) -eq 'Stack') "menu=$($menu -join ',') chosen=$chosen chevron=$($chevron -join ',') name=$chevronName now=$(Title)"
+    Add-Result $run '52 Back''s menu (Shift+F10) and the folder''s name list the open folder, the other one and All folders; choosing one enters it' (($menu -join ',') -eq 'Stack,Elsewhere,All folders' -and $chosen -eq 'Elsewhere' -and ($chevron -join ',') -eq 'Elsewhere,Stack,All folders' -and $chevronName -eq 'Elsewhere, recent folders' -and (Title) -eq 'Stack') "menu=$($menu -join ',') chosen=$chosen chevron=$($chevron -join ',') name=$chevronName now=$(Title)"
     Edit-Card 'Saved by Back'
     Set-EditorText 'Saved by switching'
     Send-ToNoto @(0x11, 0x10) 0x4F   # Ctrl+Shift+O in the editor, within autosave's second
@@ -1006,7 +1000,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     Choose 'Pin'
     $manual = @(Cards | Select-Object -First 10 | ForEach-Object { Get-RowTitle $_.Current.Name })
     $ordersBefore = Orders
-    $menuButton = Find-ById 'NoteListMenuButton'
+    $menuButton = Find-ById 'NotesMoreButton'
     $menuButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 600
     Expand 'Sort by'
     $sortItems = @(Menu-Items | Where-Object { $_ -in 'Manual', 'Name', 'Date created', 'Date modified' })
@@ -1195,20 +1189,21 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
 
     # 59 - #325: a press in the drawer outside the card being edited saves it and shows its read view; one in the card does not
     # The stack holds 43 cards, so it has no empty space below them: the places outside the cards are the gutter between the
-    # list and the drawer's edge (the pane's padding), the list bar's count and the folder's title.
+    # list and the drawer's edge (the pane's padding), the count under the folder's name and the space beside it. The
+    # folder's name itself is a button (its folders).
     Edit-Card 'Saved by Back'
-    $cardRect = (Card 'Saved by Back').Current.BoundingRectangle
-    $barRect = (Find-ById 'CardColorButton').Current.BoundingRectangle   # the bar is a panel, which UI Automation does not list
+    # The bar is a panel, which UI Automation does not list: its blank is between Fold and Delete, which stands at the other end.
+    $foldRect = (Find-ById 'CardFoldButton').Current.BoundingRectangle; $deleteRect = (Find-ById 'CardDeleteButton').Current.BoundingRectangle
     $listRect = (Find-ById 'NoteList').Current.BoundingRectangle
-    $gap = @([int]($cardRect.X + 14), [int]($barRect.Y + $barRect.Height / 2))   # the card's row, left of its bar
+    $gap = @([int](($foldRect.Right + $deleteRect.X) / 2), [int]($foldRect.Y + $foldRect.Height / 2))
     Set-EditorText 'Saved by Click 1'
     Click-At $gap[0] $gap[1]
     $inside = (Editors).Count -eq 1 -and (Editor-Value) -eq 'Saved by Click 1'   # (stored or not is the autosave's, a moment after typing)
-    Add-Result $run '59 a click in the card''s own row beside its bar leaves the card editing with its text' $inside "editors=$((Editors).Count) editor='$(Editor-Value)' db='$(Stored $A)'"
+    Add-Result $run '59 a click on the blank of the card''s bar leaves the card editing with its text' $inside "editors=$((Editors).Count) editor='$(Editor-Value)' db='$(Stored $A)'"
     $targets = [ordered]@{
-        'the gutter beside the list' = @([int]($listRect.X - 3), [int]($listRect.Y + $listRect.Height / 2))
-        'the list bar''s count' = (Centre (Find-ById 'NoteCountText'))
-        'the folder''s title' = (Centre (Find-ById 'NoteFolderTitle'))
+        'the gutter beside the list' = @([int]($listRect.X + 6), [int]($listRect.Y + $listRect.Height / 2))
+        'the count under the folder''s name' = (Centre (Find-ById 'NoteCountText'))
+        'the header beside the folder''s name' = @([int]((Find-ById 'SearchButton').Current.BoundingRectangle.X - 12), (Centre (Find-ById 'NoteFolderTitle'))[1])
     }
     $title = 'Saved by Back'   # the card's title while its stored text is still this
     $n = 1
@@ -1217,9 +1212,10 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
         $text = "Saved by Click $n"
         if ((Editors).Count -eq 0) { Edit-Card $title }
         Set-EditorText $text
+        $under = $AE::FromPoint([System.Windows.Point]::new($targets[$place][0], $targets[$place][1])).Current
         Click-At $targets[$place][0] $targets[$place][1]
         $title = $text
-        Add-Result $run "59 a click on $place saves the card being edited and shows its read view" ((Editors).Count -eq 0 -and (Stored $A) -eq $text -and [bool](Card $text)) "editors=$((Editors).Count) db='$(Stored $A)' read card=$([bool](Card $text))"
+        Add-Result $run "59 a click on $place saves the card being edited and shows its read view" ((Editors).Count -eq 0 -and (Stored $A) -eq $text -and [bool](Card $text)) "editors=$((Editors).Count) db='$(Stored $A)' read card=$([bool](Card $text)) under the pointer=$($under.ClassName) $($under.Name)"
     }
     Edit-Card $title
     Set-EditorText 'Saved by Back'
@@ -1240,7 +1236,7 @@ exit (Invoke-IsolatedRun $run -Title 'The note stack (ADR-016)' -Body {
     $editPill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
     $pillWhileEditing = [bool]($editPill -and -not $editPill.Current.IsOffscreen)
     $helpWhileEditing = Card-Help 'Saved by Back'
-    Add-Result $run '58 a folded card that a click edits shows no "+ N lines" pill and no "Folded" in its state, and is stored unfolded' ($foldedFirst -and $hadPill -and (Editors).Count -eq 1 -and -not $pillWhileEditing -and $helpWhileEditing -notmatch 'Folded' -and (Flag $A 'IsFolded') -eq 0) "folded first=$foldedFirst pill when folded=$hadPill editors=$((Editors).Count) pill while editing=$pillWhileEditing help='$helpWhileEditing' stored folded=$(Flag $A 'IsFolded')"
+    Add-Result $run '58 a folded card that a click edits shows no "more lines" and no "Folded" in its state, and is stored unfolded' ($foldedFirst -and $hadPill -and (Editors).Count -eq 1 -and -not $pillWhileEditing -and $helpWhileEditing -notmatch 'Folded' -and (Flag $A 'IsFolded') -eq 0) "folded first=$foldedFirst pill when folded=$hadPill editors=$((Editors).Count) pill while editing=$pillWhileEditing help='$helpWhileEditing' stored folded=$(Flag $A 'IsFolded')"
     Send-ToNoto @() 0x1B
     $afterPill = (Card 'Saved by Back').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, 'UnfoldPill'))
     $helpAfter = Card-Help 'Saved by Back'

@@ -6,8 +6,8 @@
 
 .DESCRIPTION
   One isolated data root, Dark, with no folder. Noto, the target app and every helper are started by the shell, on a
-  temporary virtual desktop; the real data folders are checked unchanged. Dock is switched by the header's DockToggle
-  through UI Automation. The chord reaches Noto only while one of this run's windows is in front, and every foreground
+  temporary virtual desktop; the real data folders are checked unchanged. Dock is switched by Dock to the edge in
+  More, through UI Automation. The chord reaches Noto only while one of this run's windows is in front, and every foreground
   claim is bracketed by negative controls.
 
   THE WORK AREA IS THE WHOLE DESKTOP'S, not the temporary virtual desktop's: while Noto is docked, the user's own
@@ -143,12 +143,17 @@ function Find-ById([IntPtr] $Hwnd, [string] $Id) {
     if (-not (Until { $e = Find-In $Hwnd $Id; $e -and -not $e.Current.IsOffscreen } 10)) { throw "no visible element '$Id'" }
     Find-In $Hwnd $Id
 }
-function Dock-Pattern { (Find-ById $noto.Hwnd 'DockToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) }
-function Is-DockOn { (Dock-Pattern).Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On }
+function Is-DockOn {
+    <# The tick in More, which is then closed again with Escape, sent only while Noto is in front. #>
+    $on = (Get-NotoMoreItem $noto 'Dock to the edge').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On
+    if ((Fg) -ne $noto.Hwnd) { throw 'Noto is not in front, so More cannot be closed with a key' }
+    [NotoVal.Win32]::Keys(@([NotoVal.Win32]::Vk(0x1B, $false), [NotoVal.Win32]::Vk(0x1B, $true))); Start-Sleep -Milliseconds 400
+    $on
+}
 function Set-Dock([bool] $On) {
-    <# The header toggle, as a user's press changes it. It must stand the other way first, so every call is a real change. #>
-    $p = Dock-Pattern
-    if (($p.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) -eq $On) { throw "DockToggle is already $(if ($On) { 'on' } else { 'off' })" }
+    <# More's item, as a user's press changes it. It must stand the other way first, so every call is a real change. #>
+    $p = (Get-NotoMoreItem $noto 'Dock to the edge').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+    if (($p.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) -eq $On) { throw "Dock is already $(if ($On) { 'on' } else { 'off' })" }
     $p.Toggle()
 }
 function Stored-Dock { Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql "SELECT Value FROM Settings WHERE Key = 'workspace.dock'" }
@@ -290,7 +295,7 @@ try {
             Add-Result $run '3  the chord shows it again: the same strip, the same place, still docked' ((Docked 'Right') -and (Is-DockOn)) "$(State); trace: $(Trace-Since $m)"
 
             # 4 - the side, while docked
-            (Find-ById $noto.Hwnd 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Invoke-NotoMore $noto 'Settings'
             if (-not (Until { (Get-NotoSettingsHwnd $noto) -ne [IntPtr]::Zero } 10)) { throw '4 - Settings did not open' }
             $settings = Get-NotoSettingsHwnd $noto
             $page = (Find-ById $settings 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Sidebar'))
@@ -336,7 +341,9 @@ try {
 
             # 8 - a start with Dock stored
             Begin-Noto
-            Add-Result $run '8  a start with Dock stored docks by itself: the toggle on, the same strip, the same place' ((Docked 'Right') -and (Is-DockOn)) (State)
+            $docked = Docked 'Right'; $where = State
+            Noto-Front '8 front'   # to read the tick in More
+            Add-Result $run '8  a start with Dock stored docks by itself: the toggle on, the same strip, the same place' ($docked -and (Is-DockOn)) $where
 
             # 9 - killed while docked. This run's own process, by pid and start time.
             $entry = $run.Started | Where-Object { $_.Pid -eq $noto.Pid } | Select-Object -Last 1
@@ -350,7 +357,9 @@ try {
 
             # 10 - after the kill
             Begin-Noto
-            Add-Result $run '10 a start after the kill still docks: the setting was kept' ((Docked 'Right') -and (Is-DockOn)) (State)
+            $docked = Docked 'Right'; $where = State
+            Noto-Front '10 front'   # to read the tick in More
+            Add-Result $run '10 a start after the kill still docks: the setting was kept' ($docked -and (Is-DockOn)) $where
             Set-Dock $false
             $ms = Wait-Whole 5
             Add-Result $run '10 undocked again: whole' ($ms -ge 0 -and (Until { Placed 'Right' })) "whole in $ms ms $(State)"

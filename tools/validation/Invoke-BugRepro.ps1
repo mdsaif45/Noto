@@ -198,7 +198,7 @@ function Hide-Drawer {
     if (-not (Until { -not (Get-WindowEvidence $noto).WsVisible })) { throw 'the chord did not hide the drawer' }
 }
 function Open-Settings([string] $Page = '') {
-    Press 'SettingsButton'
+    Invoke-NotoMore $noto 'Settings'
     if (-not (Until { (Settings-Hwnd) -ne [IntPtr]::Zero } 10)) { throw 'Settings did not open' }
     $nav = Find-ById 'SettingsNav'
     if ($Page) {
@@ -489,20 +489,13 @@ try {
                 Setting 'workspace.width' '900'        # Noto clamps it to half the work area
                 Begin-Noto
                 Bring-Forward
-                $button = (Find-ById 'SettingsButton').GetCurrentPattern($Invoke)
-                Hide-Drawer
-                # The tray's Settings... opens it while the drawer is hidden. The tray is out of reach here; the header button's
-                # own command, held from before the hide, is the same call.
-                try { $button.Invoke() } catch { Write-Host "  WIN-6: the hidden drawer's button: $($_.Exception.Message)" }
-                $how = 'opened by Noto while the drawer was hidden'
-                if (-not (Until { (Settings-Hwnd) -ne [IntPtr]::Zero } 5)) {
-                    # Then opened beside the drawer and moved, by the harness, to where Noto places it with the drawer hidden: centred.
-                    $how = 'opened beside the drawer, then centred by the harness with the drawer hidden'
-                    Bring-Forward; Open-Settings; Hide-Drawer
-                    $e = Settings-Ev
-                    $x = [int](($e.WorkLeft + $e.WorkRight - ($e.FrameRight - $e.FrameLeft)) / 2)
-                    [void][NotoVal.Win32]::SetWindowPos((Settings-Hwnd), [IntPtr]::Zero, $x, $e.FrameTop, 0, 0, 0x15)
-                }
+                # The tray's Settings... opens it while the drawer is hidden, and the tray is out of reach here: it is opened beside the
+                # drawer and moved, by the harness, to where Noto places it with the drawer hidden: centred.
+                $how = 'opened beside the drawer, then centred by the harness with the drawer hidden'
+                Bring-Forward; Open-Settings; Hide-Drawer
+                $e = Settings-Ev
+                $x = [int](($e.WorkLeft + $e.WorkRight - ($e.FrameRight - $e.FrameLeft)) / 2)
+                [void][NotoVal.Win32]::SetWindowPos((Settings-Hwnd), [IntPtr]::Zero, $x, $e.FrameTop, 0, 0, 0x15)
                 Start-Sleep -Milliseconds 800
                 $placed = Settings-Ev
                 $overlap = {
@@ -544,14 +537,13 @@ try {
                 $bars.Add($noto.Hwnd)
                 [void][NotoVal.Win32]::SendMessage($target.Hwnd, 0x0112, [IntPtr]0xF030, [IntPtr]::Zero)     # SC_MAXIMIZE
                 try {
-                    $dock = (Find-ById 'DockToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-                    if ($dock.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) { throw 'Dock is not off at the start' }
+                    if (-not (Is-Whole)) { throw 'Dock is not off at the start' }
                     $first = Get-WindowEvidence $noto; $wrong = @()
                     foreach ($i in 1..20) {
-                        $dock.Toggle()
+                        Invoke-NotoMore $noto 'Dock to the edge'
                         if (-not (Until { -not (Is-Whole) } 5 50)) { throw "Dock on ($i) took no strip" }
                         Start-Sleep -Milliseconds 200
-                        $dock.Toggle()
+                        Invoke-NotoMore $noto 'Dock to the edge'
                         $back = Until { Is-Whole } 5 50
                         Start-Sleep -Milliseconds 1000
                         $e = Get-WindowEvidence $noto

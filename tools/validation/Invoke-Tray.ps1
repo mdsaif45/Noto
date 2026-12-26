@@ -306,7 +306,7 @@ function Open-Editor {
 }
 function Set-Editor([string] $Text) { (Find-ById 'NoteEditor').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Text); Start-Sleep -Milliseconds 300 }
 function Notice { try { (Find-ById 'NoteNoticeText' 2).Current.Name } catch { '' } }
-function Pin-State { (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState.ToString() }
+function Pin-State { Get-NotoKeepOpen $noto }
 function Row([string] $Column) { Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql "SELECT $Column FROM Notes WHERE Id = `$n" -Parameters @{ '$n' = $NoteId } }
 function Bin-Note { $null = Invoke-NotoSql $run -Exe $NotoExe -DataRoot $data -Sql "UPDATE Notes SET DeletedAt = `$t WHERE Id = `$n" -Parameters @{ '$t' = [DateTimeOffset]::UtcNow.ToString('O'); '$n' = $NoteId } }
 function Restore-Note { $null = Invoke-NotoSql $run -Exe $NotoExe -DataRoot $data -Sql "UPDATE Notes SET DeletedAt = NULL, Content = `$c WHERE Id = `$n" -Parameters @{ '$c' = $Original; '$n' = $NoteId } }
@@ -342,9 +342,9 @@ function Scroll-To([string] $Id) {
     throw "'$Id' could not be scrolled into view"
 }
 function Notification-Icon-Switch($Set = $null) {
-    <# TR1: opens Settings by its header button, reads the notification-area switch, sets it when asked (UI Automation, no key or click), and closes the Settings window (#386). Returns what the switch showed after. #>
+    <# TR1: opens Settings from More, reads the notification-area switch, sets it when asked (UI Automation, no key or click), and closes the Settings window (#386). Returns what the switch showed after. #>
     Noto-Front
-    if (-not (Visible-Id 'SettingsRoot')) { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot' }
+    if (-not (Visible-Id 'SettingsRoot')) { Invoke-NotoMore $noto 'Settings'; $null = Find-ById 'SettingsRoot' }
     Scroll-To 'NotificationIconSetting'
     $toggle = (Find-ById 'NotificationIconSetting').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
     if ($null -ne $Set -and (($toggle.Current.ToggleState -eq 'On') -ne [bool]$Set)) { $toggle.Toggle(); Start-Sleep -Milliseconds 800 }
@@ -407,7 +407,7 @@ try {
             Close-Flyout
             foreach ($key in @(@{ N = 'Enter'; K = 0x0D }, @{ N = 'Space'; K = 0x20 })) {
                 Noto-Front
-                if ((Pin-State) -ne 'On') { (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 300 }
+                if ((Pin-State) -ne 'On') { Invoke-NotoMore $noto 'Keep Noto open'; Start-Sleep -Milliseconds 300 }
                 Target-Front
                 $e = Ev; if (-not $e.WsVisible -or $e.IsForeground) { throw 'Noto is not shown behind the target' }
                 Ctrl "4 $($key.N) before" $noto.Hwnd
@@ -417,7 +417,7 @@ try {
                 Add-Result $run "4  ... as a launch (focus)" ((Trace-Since $m) -match 'request=Launch action=Focus') ''
                 Ctrl "4 $($key.N) after" $target.Hwnd
             }
-            (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 300
+            Invoke-NotoMore $noto 'Keep Noto open'; Start-Sleep -Milliseconds 300
             if ((Pin-State) -ne 'Off') { throw 'could not unpin' }
         }
 

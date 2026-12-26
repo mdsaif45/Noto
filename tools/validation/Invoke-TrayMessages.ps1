@@ -331,7 +331,7 @@ try {
         Invoke-Case '8  icon switched off' {
             Noto-Front
             $m = Trace-Mark
-            (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Invoke-NotoMore $noto 'Settings'
             $page = (Find-ById 'SettingsNav').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Sidebar'))
             if (-not $page) { throw 'Settings has no Sidebar page' }
             $page.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()

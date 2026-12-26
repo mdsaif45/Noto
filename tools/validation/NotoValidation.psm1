@@ -537,6 +537,64 @@ function Get-NotoSettingsHwnd {
     if ($h) { $h } else { [IntPtr]::Zero }
 }
 
+function Open-NotoMore {
+    <#
+      Opens the More menu of the surface that is showing (the redesign, phase 3): Keep Noto open, Dock, Settings, and in a
+      folder its folding and order. UI Automation alone, no key or click. Returns the menu's items. It opens the menu a second
+      time if something else on the desktop closed it.
+    #>
+    param([Parameter(Mandatory)] $Noto)
+    $ae = [System.Windows.Automation.AutomationElement]; $scope = [System.Windows.Automation.TreeScope]
+    $owned = [System.Windows.Automation.PropertyCondition]::new($ae::ProcessIdProperty, [int]$Noto.Pid)
+    $isItem = [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)
+    foreach ($try in 1..2) {
+        $more = $null; $deadline = (Get-Date).AddSeconds(5)
+        while (-not $more -and (Get-Date) -lt $deadline) {
+            $more = foreach ($id in 'FoldersMoreButton', 'NotesMoreButton') {
+                $e = $ae::FromHandle($Noto.Hwnd).FindFirst($scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($ae::AutomationIdProperty, $id))
+                if ($e -and -not $e.Current.IsOffscreen) { $e; break }
+            }
+            if (-not $more) { Start-Sleep -Milliseconds 100 }
+        }
+        if (-not $more) { throw 'no surface with a More button is showing' }
+        $more.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        foreach ($i in 1..20) {
+            Start-Sleep -Milliseconds 100
+            $items = @(foreach ($window in $ae::RootElement.FindAll($scope::Children, $owned)) { $window.FindAll($scope::Descendants, $isItem) })
+            if ($items) { return $items }
+        }
+    }
+    throw 'More did not open'
+}
+
+function Get-NotoMoreItem {
+    <# One item of More by its name, More being opened for it. #>
+    param([Parameter(Mandatory)] $Noto, [Parameter(Mandatory)] [string] $Name)
+    $item = Open-NotoMore $Noto | Where-Object { $_.Current.Name -eq $Name } | Select-Object -First 1
+    if (-not $item) { throw "More has no '$Name'" }
+    $item
+}
+
+function Invoke-NotoMore {
+    <# Presses an item of More, as a user does; one with a tick is toggled. #>
+    param([Parameter(Mandatory)] $Noto, [Parameter(Mandatory)] [string] $Name)
+    $item = Get-NotoMoreItem $Noto $Name
+    $pattern = $null
+    if ($item.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
+    else { $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+}
+
+function Get-NotoKeepOpen {
+    <# 'On' or 'Off': whether the eye that shows Keep Noto open is in the header showing (from 320 wide; under that, only More's tick says it). #>
+    param([Parameter(Mandatory)] $Noto)
+    $ae = [System.Windows.Automation.AutomationElement]
+    foreach ($id in 'FoldersKeepOpenToggle', 'KeepOpenToggle') {
+        $e = $ae::FromHandle($Noto.Hwnd).FindFirst([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.PropertyCondition]::new($ae::AutomationIdProperty, $id))
+        if ($e -and -not $e.Current.IsOffscreen) { return 'On' }
+    }
+    'Off'
+}
+
 function Invoke-Minimize {
     <# What the taskbar's Minimize does: WM_SYSCOMMAND SC_MINIMIZE. No foreground rights involved. #>
     param([Parameter(Mandatory)] $Noto)

@@ -343,7 +343,7 @@ function To-FolderList {
     if (Visible-Id 'BackButton') { (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500 }
     $null = Find-ById 'FolderList'
 }
-function Open-Settings-ByButton { (Find-ById 'SettingsButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $null = Find-ById 'SettingsRoot'; $null = Until { (Fg) -eq (Settings-Hwnd) } 5 }
+function Open-Settings-ByButton { Invoke-NotoMore $noto 'Settings'; $null = Find-ById 'SettingsRoot'; $null = Until { (Fg) -eq (Settings-Hwnd) } 5 }
 function Windows-AppTheme {
     $v = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction SilentlyContinue
     if ($null -eq $v -or $v.AppsUseLightTheme -ne 0) { 'Light' } else { 'Dark' }
@@ -768,8 +768,8 @@ try {
             $stayed = -not (Ev).WsVisible -and (Fg) -eq $target.Hwnd
             Add-Result $run '21 from another app, Noto hidden: K pins, S moves it left and stores it, Noto stays hidden' ($hidden -and $applied -and $stayed) "hidden=$hidden stayed hidden=$(-not (Ev).WsVisible) target front=$((Fg) -eq $target.Hwnd) stored=$(Stored 'workspace.edge') trace: $(Trace-Since $m)"
             Noto-Front '21 show'
-            $shown = (Until { Test-DockedAt (Ev) 'Left' }) -and (Is-On 'PinToggle')
-            Add-Result $run '21 shown again: docked at the left edge, Keep Noto open on' $shown "frame=$((Ev).Frame) work=$((Ev).Work) pinned=$(Is-On 'PinToggle')"
+            $shown = (Until { Test-DockedAt (Ev) 'Left' }) -and ((Get-NotoKeepOpen $noto) -eq 'On')
+            Add-Result $run '21 shown again: docked at the left edge, Keep Noto open on' $shown "frame=$((Ev).Frame) work=$((Ev).Work) pinned=$(Get-NotoKeepOpen $noto)"
 
             # Shown behind another app: pinned, so it stays shown when the other app comes in front.
             $null = Set-ForegroundByKeyboard $target

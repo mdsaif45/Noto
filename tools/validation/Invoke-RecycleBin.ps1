@@ -170,7 +170,7 @@ exit (Invoke-IsolatedRun $run -Title 'Deleting folders and the Recycle Bin (Phas
     # 7 - Enter on Work restores the folder with the rest of its notes
     Focus-Row 'RecycleBinList' 'Work'
     Send-ToNoto @() 0x0D
-    Add-Result $run '7  Enter on Work restores the folder with Todo' ((Deleted 'Folders' $Work) -eq '' -and (Deleted 'Notes' $Todo) -eq '' -and (I7) -and (Rows 'RecycleBinList').Count -eq 0) "work=$((Deleted 'Folders' $Work) -eq '') todo=$((Deleted 'Notes' $Todo) -eq '') entries=$((Rows 'RecycleBinList').Count)"
+    Add-Result $run '7  Enter on Work restores the folder with Todo' ((Deleted 'Folders' $Work) -eq '' -and (Deleted 'Notes' $Todo) -eq '' -and (I7) -and -not (Visible-Id 'RecycleBinList')) "work=$((Deleted 'Folders' $Work) -eq '') todo=$((Deleted 'Notes' $Todo) -eq '') list shown=$(Visible-Id 'RecycleBinList')"
 
     # 8 - Delete permanently on a folder: Cancel by default, then confirmed
     Send-ToNoto @() 0x1B
@@ -198,6 +198,11 @@ exit (Invoke-IsolatedRun $run -Title 'Deleting folders and the Recycle Bin (Phas
     Press (Wait-Mine $CT::Button 'Delete folder')
     $binButton = Find-ById 'RecycleBinButton'; $binButton.SetFocus(); Start-Sleep -Milliseconds 200; Press $binButton
     $before = Snapshot
+    $quiet = -not (Visible-Id 'BinRestoreButton') -and -not (Visible-Id 'BinPurgeButton')
+    Focus-Row 'RecycleBinList' 'Work'
+    $offered = (Visible-Id 'BinRestoreButton') -and (Visible-Id 'BinPurgeButton')
+    $named = @('BinBackButton', 'RecycleBinList', 'BinRestoreButton', 'BinPurgeButton', 'EmptyBinButton' | ForEach-Object { (Find-ById $_).Current.Name })
+    Add-Result $run '9  Restore and Delete permanently are there for a selected entry, and not before one is selected' ($quiet -and $offered) "hidden at first=$quiet shown when selected=$offered"
     Press (Find-ById 'EmptyBinButton')
     $cancel = Wait-Mine $CT::Button 'Cancel'
     if ($cancel) { Press $cancel }
@@ -205,11 +210,10 @@ exit (Invoke-IsolatedRun $run -Title 'Deleting folders and the Recycle Bin (Phas
     Press (Find-ById 'EmptyBinButton')
     $confirm = @($AE::RootElement.FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button)) | Where-Object { $_.Current.ProcessId -eq $script:noto.Pid -and $_.Current.Name -eq 'Empty' })
     if ($confirm.Count) { Press $confirm[0] }
-    $guidance = (Find-ById 'BinGuidanceText').Current.Name
-    Add-Result $run '9  Empty: Cancel writes nothing; confirmed, everything in the bin is gone, the empty state shows' ($keptOnCancel -and -not (Exists 'Folders' $Work) -and -not (Exists 'Notes' $Todo) -and (Exists 'Notes' $Milk) -and (Exists 'Notes' $Plan) -and $guidance -match 'The Recycle Bin is empty' -and -not (Find-ById 'EmptyBinButton').Current.IsEnabled -and (I7)) "keptOnCancel=$keptOnCancel guidance=$guidance"
+    $guidance = Texts
+    Add-Result $run '9  Empty: Cancel writes nothing; confirmed, everything in the bin is gone, the empty state shows' ($keptOnCancel -and -not (Exists 'Folders' $Work) -and -not (Exists 'Notes' $Todo) -and (Exists 'Notes' $Milk) -and (Exists 'Notes' $Plan) -and $guidance -match 'The Recycle Bin is empty' -and -not (Visible-Id 'EmptyBinButton') -and (I7)) "keptOnCancel=$keptOnCancel guidance=$guidance"
 
-    # 11 - the bin's controls are named
-    $named = @('BinBackButton', 'RecycleBinList', 'BinRestoreButton', 'BinPurgeButton', 'EmptyBinButton' | ForEach-Object { (Find-ById $_).Current.Name })
+    # 11 - the bin's controls are named (read above, while they were shown)
     Add-Result $run '11 the bin''s controls are named' (($named | Where-Object { -not $_ }).Count -eq 0) ($named -join ', ')
 
     # 10 - Escape leaves the bin, focus back on its button

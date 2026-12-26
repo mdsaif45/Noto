@@ -414,7 +414,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
     }
     # F7 (#150): one card coloured Blue (note3), for case 15.
     Sql $script:data "UPDATE Notes SET ColorKey = 'note3' WHERE Id = '01J00000000000000000000V02'"
-    # F6 (#149): one card folded, so the stack's captures show its "+ 3 lines".
+    # F6 (#149): one card folded, so the stack's captures show its "3 more lines".
     Sql $script:data "UPDATE Notes SET IsFolded = 1 WHERE Id = '01J00000000000000000000V06'"
 
     $shots = @()
@@ -674,8 +674,8 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $cards = Items (Find-ById 'NoteList')
 
         # 4 - type hierarchy
-        $title = Font-Size (Find-ById 'NoteFolderTitle'); $body = Font-Size (Find-ById 'NoteCountText')
-        Add-Result $run "$($base + 4)  ${theme}: the surface title is the heading size, a step above the body" ($title -eq 20 -and $body -eq 14) "title=$title body=$body"
+        $title = Font-Size (Find-ById 'NoteFolderTitle'); $count = Font-Size (Find-ById 'NoteCountText')
+        Add-Result $run "$($base + 4)  ${theme}: the surface title is the heading size, and the count under it the secondary size" ($title -eq 20 -and $count -eq 13) "title=$title count=$count"
 
         # 5 - the edited card's edge: BorderCardSelected (Colors.xaml), a quiet grey stronger than a resting card's hairline
         $cards[0].SetFocus(); Start-Sleep -Milliseconds 300
