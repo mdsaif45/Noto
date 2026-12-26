@@ -102,7 +102,7 @@ All in `Noto.UI/Controls`, presentation only, with no reference to the rest of N
 | `SettingRow`, `SettingsGroup` | 63 rows | Compact: control goes under its label |
 | `IconButton` + icon registry | 21 buttons, 28 glyphs | |
 | `Notice`, `EmptyState` | Hand-placed text and live regions | Wrap; centre in the pane |
-| `SearchField` | Landing button and Search box | Fills the pane |
+| `SearchField` | The landing's button and the search page's box | Fills the pane |
 | `NotoDialog`, `NotoMenu` | 4 dialogs, 7 menus | Never wider than the window |
 | `Toast` | Inline Undo buttons | Bottom of the current pane |
 
@@ -157,7 +157,7 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 | **6. Settings** | Every row on `SettingRow`, grouped cards, page icons, drop-down under 640, content stops at 640. Fixes rows 5 and 6. | Settings at any size | L | #381 |
 | **7. Finish** | Menus, dialogs, toast, inputs, formatting toolbar, Welcome (row 8); the remaining literals; High Contrast, Narrator, 225% text, memory and start-up checks. | The last old-looking parts go | M | #380, #383 |
 
-**Progress:** phases 1 to 3 are built (2026-12-26). Phase 4 is next.
+**Progress:** phases 1 to 4 are built (2026-12-27). Phase 5 is next.
 
 What phase 2 left for later phases:
 
@@ -169,13 +169,20 @@ What phase 3 left for later phases:
 
 - The folder list and the note stack are still in `MainWindow`; only the header has its own file (`MainWindow.Header.cs`). The
   move changes nothing to see, and phase 5 is what needs it (two surfaces side by side), so it is phase 5's first step.
-- The search field on the folder list still opens the search page: phase 4.
 - A narrow header (under 320) shows Keep Noto open only as a tick in More.
 - The Settings window, the same before this phase, for phase 6: its controls do not all end at the same right edge (`Invoke-Visual`
   6 and 12), and `Invoke-BugRepro` reproduces notes-ui-4, WIN-5, WIN-6 and WIN-7 (the title bar's colour after a theme file, its
   size after being maximised, the drawer over it, the Open Bar while it is minimised).
 - Selected text in a note is hard to read: the editor draws `TextSelection` solid, with white text on it (about 3.9 to 1 in Light and
   2.6 to 1 in Dark), while the token is 35% see-through and its contrast test measures that. Older than this phase; phase 7, with the inputs.
+
+What phase 4 left for later phases:
+
+- Wide still shows results in the one surface it has. "Results take the notes pane, folders stay" comes with the two panes, in phase 5:
+  `MainWindow.BeginSearch` chooses the field and the list whose place is taken, and is the one place to change.
+- The field is 40 high, as every control is; it was drawn at 44.
+- "This folder only", under the field in a folder, was not in the drawings. It is kept because narrowing a search to the open folder is a
+  feature Noto has (E9).
 
 Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earlier if Settings matters more.
 

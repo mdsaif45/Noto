@@ -35,6 +35,10 @@ format or behavior. Breaking changes are always called out explicitly.
   - A coloured note is filled with its colour, with no bar at its edge, unless you chose another *Note colour style*. A note's
     first line is bold, as its title. Checkboxes are larger and dark, and filled when done. The square of a colour code
     stands before the code.
+- Search, the fourth step (#375): type in the search field where it is. The folders stay until you type, then what is found takes
+  their place under the field; *Clear* (×) or Escape brings them back. In a folder, *Search* or Ctrl+F shows the same field under
+  the folder's name, and pressing *Search* again puts it away. There is no separate search page any more. The box that keeps a
+  search to the open folder now says *This folder only*.
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when

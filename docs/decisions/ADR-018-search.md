@@ -1,6 +1,6 @@
 # ADR-018 — Search: one FTS5 index, one keyboard-first surface
 
-**Status:** Accepted
+**Status:** Accepted; §3 amended 2026-12-27 (#375): search in place, with no surface of its own
 **Date:** 2026-11-03
 **Related:**
 - ADR-003 (FTS5 over Microsoft.Data.Sqlite; `MATCH` input is escaped), ADR-012 (FTS5 external content on the implicit `rowid`), ADR-016 (card-stack workspace), ADR-017 §10 (caret placement after an edit)
@@ -46,7 +46,16 @@ The meaning lives in Core (`SearchQuery`, `SearchMatch`): the escaping, the word
 
 ### 3. The surface (E1, E8, G45)
 
-- **Ctrl+F** opens Search from the folder list, the note stack or the editor. It is a workspace surface like the Recycle Bin (Settings was one too until #386 made it a window of its own, ADR-007): one at a time, entered with the surface motion, left with **Escape** or Back, returning focus where it was.
+> **Amended 2026-12-27 (#375, the redesign's phase 4).** Search was a surface of its own, like the Recycle Bin: the folder list
+> had a button drawn as a field, and pressing it opened another page with the real field on it. The owner asked why one field
+> leads to another, and there is no good answer: the user points at a field, it goes away, and another appears elsewhere. The
+> field is now typed in where it stands. What a query means, its keys, and opening, copying and launching a result are as decided.
+
+- **One field that never moves.** The folder list always has it, under its title. In a folder it is shown in the same place, under the header, while search is open there: by Search in the header (a toggle; in More in the narrowest drawer) or **Ctrl+F**, also from the editor. With no folders there is no field and nothing to search.
+- **Results take the list's place, only while something is typed.** Until then the folders or the notes stay. How many were found, then one card of rows, under the field. The header, the Recycle Bin and New note stay where they are.
+- **Leaving:** **Escape** empties the field and brings the list back, with focus where it was, as the Escape setting says (A12); in a folder the field is put away too. Clear (×) in the field empties it and keeps the keyboard in it. An empty field on the folder list that loses the keyboard is simply passed by.
+- **Ctrl+F in the Recycle Bin and in the welcome tour does nothing,** as before. The global shortcut leaves the bin first.
+- **No key acts on what results cover.** A card's keys (delete, move, duplicate, print, pin) do nothing while the keyboard is in the field or results are in the cards' place. What needs the list (New note, New folder, the Recycle Bin, another folder) closes search first.
 - **Opening Search saves the card being edited** (the same save as every other leave). Escape returns to the stack still editing the same card.
 - **Results update as you type** (E8). No Enter is needed to search.
 - **The keyboard never leaves the box:** Up/Down move the selection through the results, Enter opens the selected one, Home/End stay in the text.
@@ -54,7 +63,7 @@ The meaning lives in Core (`SearchQuery`, `SearchMatch`): the escaping, the word
 - **Quick copy (E3):** `Ctrl+C` copies the selected note's text, `Ctrl+Shift+C` without its first line. Search then closes and Noto hides, so focus returns to the app the user came from and a paste lands there (the snippet workflow, D36).
 - **Highlighting:** in each result's title and snippet, the matched word starts are marked with a text highlighter. They use the design system's tokens; High Contrast uses the system's Highlight and HighlightText.
 - **States:**
-  - empty box: a short hint;
+  - empty box: the list, and the field's own words (*Search notes*, *Ctrl F*); until the amendment, a short hint;
   - no results: "No notes or folders match";
   - the database unavailable: the error, with the text kept.
 - **Accessibility:**

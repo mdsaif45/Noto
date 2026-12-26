@@ -34,9 +34,10 @@ A key goes to the narrowest scope that owns it. The scopes nest like this:
   Windows (RegisterHotKey)          global        works while Noto is hidden; rebindable (G50)
     └─ WorkspaceRoot                window        every surface
          ├─ PaneRoot                folder list
+         │    └─ SearchField        Search        the field; its keys act on SearchResultsView, in the list's place
          ├─ NoteRoot                note stack    a focused card, and the card's editor
+         │    ├─ SearchField        Search        as on the folder list, while search is open in the folder
          │    └─ NoteEditorHost     editor        only the card being edited
-         ├─ SearchPage              Search
          ├─ RecycleBinPage, WelcomePage
          └─ PicturePreview          preview       over the whole drawer while open; every key is its own (#268)
 ```
@@ -192,7 +193,7 @@ says. The stack's chords above work in the editor too.
 | `Ctrl+C` | Copy the note (in the box, selected text is copied first) | G46 | `TryCopy` |
 | `Ctrl+Shift+C` | Copy the note without its first line | G47 | `TryCopy` |
 | `Ctrl+R` | Open the note's first link | G48 | `TryLaunch` |
-| `Esc` | Back, as Settings › Escape says | G8 | `OnSearchKeyDown` |
+| `Esc` | Empties the field and brings the list back, as Settings › Escape says | G8 | `OnPaneRootKeyDown`, `OnNoteRootKeyDown` |
 
 ### Settings window, Recycle Bin, Welcome
 
