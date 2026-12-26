@@ -88,4 +88,40 @@
     <x:String x:Key="IconCheck">&#xE73E;</x:String>
     <!-- A note, as something to write. -->
     <x:String x:Key="IconNote">&#xE70B;</x:String>
+    <!-- Write in a note. -->
+    <x:String x:Key="IconEdit">&#xE70F;</x:String>
+    <!-- Give a folder another name. -->
+    <x:String x:Key="IconRename">&#xE8AC;</x:String>
+    <!-- Go into a folder. -->
+    <x:String x:Key="IconOpenFolder">&#xE838;</x:String>
+    <!-- What was copied, as a new note. -->
+    <x:String x:Key="IconPaste">&#xE77F;</x:String>
+    <!-- Make a folder. -->
+    <x:String x:Key="IconNewFolder">&#xE8F4;</x:String>
+    <!-- Put a note in another folder. -->
+    <x:String x:Key="IconMoveTo">&#xE8DE;</x:String>
+    <!-- A note's colour. -->
+    <x:String x:Key="IconColour">&#xE790;</x:String>
+    <!-- Print. -->
+    <x:String x:Key="IconPrint">&#xE749;</x:String>
+    <!-- A picture. -->
+    <x:String x:Key="IconPicture">&#xE8B9;</x:String>
+    <!-- Write to a file outside Noto. -->
+    <x:String x:Key="IconExport">&#xEDE1;</x:String>
+    <!-- Take back out of the Recycle Bin. -->
+    <x:String x:Key="IconRestore">&#xE7A7;</x:String>
+    <!-- A heading. -->
+    <x:String x:Key="IconHeading">&#xE8D3;</x:String>
+    <!-- A list of tasks. -->
+    <x:String x:Key="IconChecklist">&#xE9D5;</x:String>
+    <!-- Take away what is marked. -->
+    <x:String x:Key="IconErase">&#xE75C;</x:String>
+    <!-- A line across a note. -->
+    <x:String x:Key="IconSeparator">&#xE738;</x:String>
+    <!-- Show or hide a note's Markdown marks. -->
+    <x:String x:Key="IconMarkup">&#xE890;</x:String>
+    <!-- A note's colour in a menu. -->
+    <x:String x:Key="IconSwatch">&#xEA3B;</x:String>
+    <!-- No colour, in a menu. -->
+    <x:String x:Key="IconSwatchNone">&#xEA3A;</x:String>
 </ResourceDictionary>

@@ -171,7 +171,7 @@ public sealed class ComponentGuardTests
     public void The_gallery_shows_every_component_and_role_and_is_never_shipped()
     {
         string page = File.ReadAllText(Path.Join(Root, "tools", "Noto.Gallery", "GalleryPage.xaml"));
-        foreach (string part in new[] { "SurfaceHeader", "ActionBar", "Notice", "EmptyState", "SettingRow", "SettingsGroup", "SearchField", "AdaptiveHost" })
+        foreach (string part in new[] { "SurfaceHeader", "ActionBar", "Notice", "EmptyState", "SettingRow", "SettingsGroup", "SearchField", "DialogButtons", "AdaptiveHost" })
         {
             Assert.Contains("<ui:" + part, page, StringComparison.Ordinal);
         }
@@ -180,6 +180,9 @@ public sealed class ComponentGuardTests
         {
             Assert.Contains("{StaticResource " + role + "}", page, StringComparison.Ordinal);
         }
+
+        Assert.Contains("<MenuFlyoutPresenter ", page, StringComparison.Ordinal);
+        Assert.Contains("{StaticResource MenuItemDangerStyle}", page, StringComparison.Ordinal);
 
         Assert.DoesNotContain("Gallery", File.ReadAllText(Path.Join(Root, "tools", "packaging", "New-Release.ps1")), StringComparison.Ordinal);
         Assert.DoesNotContain("Gallery", File.ReadAllText(Path.Join(Windows, "Noto.Windows.csproj")), StringComparison.Ordinal);

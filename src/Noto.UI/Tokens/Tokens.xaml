@@ -317,6 +317,33 @@
     <Thickness x:Key="SearchFieldHintMargin">12,0,12,0</Thickness>
     <Thickness x:Key="SearchFieldClearMargin">4,0,4,0</Thickness>
 
+    <!--
+        A menu: a panel of 16, its rows (RadiusRow, 10) 6 inside it, so the two corners share a centre. A row is 36 for a mouse or
+        the keyboard and about 44 for a finger (the framework says which opened the menu). The words start 28 after the row's
+        icon does; the keys keep 24 from the words. Never wider than 360: a long folder name is cut with an ellipsis.
+    -->
+    <CornerRadius x:Key="RadiusMenu">16</CornerRadius>
+    <Thickness x:Key="MenuPadding">6</Thickness>
+    <x:Double x:Key="MenuMinWidth">200</x:Double>
+    <x:Double x:Key="MenuMaxWidth">360</x:Double>
+    <Thickness x:Key="MenuItemPadding">12,12,12,12</Thickness>
+    <Thickness x:Key="MenuItemPaddingNarrow">12,8,12,8</Thickness>
+    <Thickness x:Key="MenuItemIconMargin">0,0,12,0</Thickness>
+    <Thickness x:Key="MenuItemKeysMargin">24,0,0,0</Thickness>
+    <Thickness x:Key="MenuItemEndMargin">24,0,0,0</Thickness>
+    <Thickness x:Key="MenuItemTickMargin">12,0,0,0</Thickness>
+    <Thickness x:Key="MenuSeparatorPadding">12,5,12,5</Thickness>
+    <!-- A small form in a pop-up of its own (a folder's name, a question at a row). -->
+    <Thickness x:Key="FlyoutPadding">16</Thickness>
+
+    <!-- A question over the whole surface: as round as the drawer, at most 400 wide, and 16 clear of a narrow window's sides. -->
+    <CornerRadius x:Key="RadiusDialog">20</CornerRadius>
+    <x:Double x:Key="DialogMaxWidth">400</x:Double>
+    <Thickness x:Key="DialogMargin">16</Thickness>
+    <Thickness x:Key="DialogPadding">24,24,24,20</Thickness>
+    <!-- The scrim behind a picture shown large, at half its strength: what the question is about can still be seen. -->
+    <x:Double x:Key="DialogScrimOpacity">0.5</x:Double>
+
     <!-- A failure notice's icon, clear of its words. -->
     <Thickness x:Key="NoticeMarkMargin">0,0,8,0</Thickness>
 

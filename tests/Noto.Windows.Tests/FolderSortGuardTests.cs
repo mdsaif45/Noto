@@ -19,13 +19,9 @@ public sealed class FolderSortGuardTests
     [Fact]
     public void The_more_menu_offers_sort_by_with_every_sort_and_the_folders_own_checked()
     {
-        string menu = Body(Main, "SortByMenu");
-        Assert.Contains("var sortBy = new MenuFlyoutSubItem { Text = \"Sort by\", Icon = new FontIcon { Glyph = Icons.Sort }, IsEnabled = _noteState == NoteState.Loaded };", menu, StringComparison.Ordinal);
-        Assert.Contains("foreach (NoteSort sort in Enum.GetValues<NoteSort>())", menu, StringComparison.Ordinal);
-        Assert.Contains("Text = NoteSorts.NameOf(sort),", menu, StringComparison.Ordinal);
-        Assert.Contains("GroupName = \"NoteSort\",", menu, StringComparison.Ordinal);
-        Assert.Contains("IsChecked = _stack.Sort == sort,", menu, StringComparison.Ordinal);
-        Assert.Contains("item.Click += (_, _) => SortNotes(sort);", menu, StringComparison.Ordinal);
+        Assert.Matches(
+            @"MenuFlyoutSubItem SortByMenu\(\) => SubMenu\(\s*""Sort by"",\s*Icons\.Sort,\s*Enum\.GetValues<NoteSort>\(\)\.Select\(sort => Choice\(NoteSorts\.NameOf\(sort\), ""NoteSort"", _stack\.Sort == sort, \(\) => SortNotes\(sort\)\)\),\s*_noteState == NoteState\.Loaded\);",
+            Main);
 
         // After Fold all and Unfold all, which keep their place.
         string more = Body(Main, "OnMoreClick");

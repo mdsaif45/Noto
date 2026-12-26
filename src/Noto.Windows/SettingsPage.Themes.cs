@@ -108,22 +108,10 @@ public sealed partial class SettingsPage
 
         // A theme's identity is its name, ignoring case: the same name asks first, Cancel being the default.
         string? replacing = _themes.FirstOrDefault(t => string.Equals(t.Name, check.Theme!.Name, StringComparison.OrdinalIgnoreCase))?.File;
-        if (replacing is not null)
+        if (replacing is not null
+            && !await NotoDialog.Ask(this, "Replace this theme?", $"A theme named {check.Theme!.Name} is installed already. Its colours will be the new file's.", "Replace"))
         {
-            var confirm = new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                RequestedTheme = ActualTheme,
-                Title = $"A theme named {check.Theme!.Name} is installed. Replace it?",
-                PrimaryButtonText = "Replace",
-                CloseButtonText = "Cancel",
-                DefaultButton = ContentDialogButton.Close,
-            };
-
-            if (await confirm.ShowAsync() != ContentDialogResult.Primary)
-            {
-                return;
-            }
+            return;
         }
 
         if (await _context.Themes.Install(check, replacing) is not { } file)

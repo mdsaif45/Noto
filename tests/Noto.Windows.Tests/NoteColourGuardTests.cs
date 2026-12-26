@@ -63,9 +63,10 @@ public sealed class NoteColourGuardTests
         Assert.Matches(@"if \(IsControlDown\(\) && !IsAltDown\(\) && !IsShiftDown\(\) && TryColorKey\(e\.Key, out string\? colorKey\)\)", keys);
 
         // The card's menu and its bar list the same items; each one, and each key, goes through ColorCard.
-        Assert.Contains("var colour = new MenuFlyoutSubItem { Text = \"Colour\" };", Main, StringComparison.Ordinal);
+        Assert.Contains("menu.Items.Add(SubMenu(\"Colour\", Icons.Colour, ColorItems(card)));", Main, StringComparison.Ordinal);
         Assert.Contains("foreach (MenuFlyoutItemBase item in ColorItems(card))", Body(Main, "OnCardColorClick"), StringComparison.Ordinal);
-        Assert.Contains("item.Click += (_, _) => ColorCard(card.Id, key);", Body(Main, "ColorItems"), StringComparison.Ordinal);
+        Assert.Contains("Choice(text, \"NoteColour\", card.ColorKey == key, () => ColorCard(card.Id, key), keys);", Body(Main, "ColorItems"), StringComparison.Ordinal);
+        Assert.Contains("item.Icon = Swatch(NotePalette.StateOf(key));", Body(Main, "ColorItems"), StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(Main, @"_stack\.SetColor\("));
 
         // Applied to the card's container, both when a container is (re)used and when the colour changes.

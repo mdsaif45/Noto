@@ -7,6 +7,7 @@ using Noto.Core.Folders;
 using Noto.Platform.Windows;
 using Noto.UI.Controls;
 using Noto.UI.Layout;
+using static Noto.NotoMenu;
 
 namespace Noto;
 
@@ -126,8 +127,7 @@ public sealed partial class MainWindow
     /// </summary>
     private void OnMoreClick(object sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight }.Themed();
-        ScrollBars.Watch(menu);
+        var menu = NotoMenu.Create(FlyoutPlacementMode.BottomEdgeAlignedRight);
         bool inFolder = NoteRoot.Visibility == Visibility.Visible;
 
         // The folder list has its search field; a narrow header has no room for the stack's button. An empty folder has neither:
@@ -162,38 +162,9 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Sort by (#242, C10): the open folder's own order, ticked.</summary>
-    private MenuFlyoutSubItem SortByMenu()
-    {
-        var sortBy = new MenuFlyoutSubItem { Text = "Sort by", Icon = new FontIcon { Glyph = Icons.Sort }, IsEnabled = _noteState == NoteState.Loaded };
-
-        foreach (NoteSort sort in Enum.GetValues<NoteSort>())
-        {
-            var item = new RadioMenuFlyoutItem
-            {
-                Text = NoteSorts.NameOf(sort),
-                GroupName = "NoteSort",
-                IsChecked = _stack.Sort == sort,
-            };
-            item.Click += (_, _) => SortNotes(sort);
-            sortBy.Items.Add(item);
-        }
-
-        return sortBy;
-    }
-
-    private static MenuFlyoutItem WithIcon(MenuFlyoutItem item, string glyph)
-    {
-        item.Icon = new FontIcon { Glyph = glyph };
-        return item;
-    }
-
-    /// <summary>An item that is on or off, ticked when on; <paramref name="help"/> says what it does, as its tooltip too.</summary>
-    private static ToggleMenuFlyoutItem Toggle(string text, string keys, string glyph, bool on, Action action, string help)
-    {
-        var item = new ToggleMenuFlyoutItem { Text = text, KeyboardAcceleratorTextOverride = keys, IsChecked = on, Icon = new FontIcon { Glyph = glyph } };
-        AutomationProperties.SetHelpText(item, help);
-        ToolTipService.SetToolTip(item, help);
-        item.Click += (_, _) => action();
-        return item;
-    }
+    private MenuFlyoutSubItem SortByMenu() => SubMenu(
+        "Sort by",
+        Icons.Sort,
+        Enum.GetValues<NoteSort>().Select(sort => Choice(NoteSorts.NameOf(sort), "NoteSort", _stack.Sort == sort, () => SortNotes(sort))),
+        _noteState == NoteState.Loaded);
 }

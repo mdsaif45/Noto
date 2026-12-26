@@ -42,8 +42,8 @@ public sealed partial class PopupThemeGuardTests
             }
         }
 
-        // The audit: 7 in MainWindow.xaml.cs, AskFolder, FolderHistory, the header's More, the Recycle Bin's two and the editor's two text menus.
-        Assert.Equal(13, made.Count);
+        // The audit: every menu is NotoMenu.Create's one; then two small forms in MainWindow.xaml.cs, AskFolder and the editor's two text menus.
+        Assert.Equal(6, made.Count);
         Assert.Empty(plain);
     }
 

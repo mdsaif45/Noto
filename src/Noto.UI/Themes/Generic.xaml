@@ -27,6 +27,8 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ScrollBar.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Settings.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Components.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Menus.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Dialogs.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
 </ResourceDictionary>

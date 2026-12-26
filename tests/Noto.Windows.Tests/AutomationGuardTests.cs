@@ -112,7 +112,7 @@ public sealed class AutomationGuardTests
     {
         string menu = Method(Main, "OnFolderListContextRequested");
 
-        Assert.Contains("menu.Items.Add(MenuItem(\"Copy link\", string.Empty, () => CopyFolderLink(folder.Id)));", menu, StringComparison.Ordinal);
+        Assert.Contains("menu.Items.Add(WithIcon(MenuItem(\"Copy link\", string.Empty, () => CopyFolderLink(folder.Id)), Icons.Link));", menu, StringComparison.Ordinal);
 
         string copy = Method(Automation, "CopyFolderLink");
         Assert.Contains("package.SetText(NotoUri.Format(new AutomationRequest.OpenFolder(folderId)));", copy, StringComparison.Ordinal);

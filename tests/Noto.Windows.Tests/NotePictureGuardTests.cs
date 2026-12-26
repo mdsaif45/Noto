@@ -19,15 +19,16 @@ public sealed class NotePictureGuardTests
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
 
     [Fact]
-    public void The_card_menu_saves_or_copies_the_note_as_a_picture_after_its_markdown_export()
+    public void The_card_menu_copies_or_saves_the_note_as_a_picture_beside_its_markdown_export()
     {
         string menu = Body(Main, "OnNoteListContextRequested");
-        const string save = "menu.Items.Add(MenuItem(\"Save as picture…\", string.Empty, () => SaveCardPicture(card.Id)));";
-        const string copy = "menu.Items.Add(MenuItem(\"Copy as picture\", string.Empty, () => CopyCardPicture(card.Id)));";
+        const string save = "menu.Items.Add(WithIcon(MenuItem(\"Save as picture…\", string.Empty, () => SaveCardPicture(card.Id)), Icons.Save));";
+        const string copy = "menu.Items.Add(WithIcon(MenuItem(\"Copy as picture\", string.Empty, () => CopyCardPicture(card.Id)), Icons.Picture));";
 
-        Assert.True(Index(menu, "\"Export as Markdown…\"") < Index(menu, save));
-        Assert.True(Index(menu, save) < Index(menu, copy));
-        Assert.True(Index(menu, copy) < Index(menu, "\"Move to the Recycle Bin\""));
+        // One group: what leaves Noto. Copying is the quick one, so it is first.
+        Assert.True(Index(menu, copy) < Index(menu, save));
+        Assert.True(Index(menu, save) < Index(menu, "\"Export as Markdown…\""));
+        Assert.True(Index(menu, "\"Export as Markdown…\"") < Index(menu, "\"Move to the Recycle Bin\""));
     }
 
     [Fact]

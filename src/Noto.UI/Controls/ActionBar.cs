@@ -143,6 +143,11 @@ public sealed partial class ActionBar : Panel
                 KeyboardAcceleratorTextOverride = AutomationProperties.GetAcceleratorKey(action),
                 IsEnabled = action.IsEnabled,
             };
+            if (action.Style == (Style)Application.Current.Resources["DestructiveButtonStyle"])
+            {
+                item.Style = (Style)Application.Current.Resources["MenuItemDangerStyle"];
+            }
+
             AutomationProperties.SetName(item, AutomationProperties.GetName(action));
             item.Click += (_, _) => new ButtonAutomationPeer(action).Invoke();
             MoreMenu.Items.Add(item);

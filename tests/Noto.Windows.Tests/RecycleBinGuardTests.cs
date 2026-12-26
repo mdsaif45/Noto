@@ -59,10 +59,8 @@ public sealed class RecycleBinGuardTests
     [Fact]
     public void What_cannot_be_undone_asks_first_with_cancel_as_the_default()
     {
-        string confirm = Body(Page, "Confirm");
-        Assert.Contains("DefaultButton = ContentDialogButton.Close,", confirm, StringComparison.Ordinal);
-        Assert.Contains("CloseButtonText = \"Cancel\",", confirm, StringComparison.Ordinal);
-        Assert.Contains("return await dialog.ShowAsync() == ContentDialogResult.Primary;", confirm, StringComparison.Ordinal);
+        // The question itself, Cancel the default, is NotoDialog's (MenuGuardTests); both of these delete, so both are red.
+        Assert.Contains("Confirm(string title, string content, string primary) => NotoDialog.Ask(this, title, content, primary, deletes: true);", Page, StringComparison.Ordinal);
 
         Assert.Matches(@"if \(await Confirm\([^\n]*\)\)\s*\{\s*Act\(item, \(\) => _bin\.Purge\(item\.Entry\)", Body(Page, "ConfirmPurge"));
         Assert.Matches(@"if \(!await Confirm\([^\n]*\)\)\s*\{\s*return;\s*\}", Body(Page, "ConfirmEmpty"));

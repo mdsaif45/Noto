@@ -283,7 +283,7 @@ public sealed class NoteStackGuardTests
         // #189: last, after a separator, in both the key's menu and the card menu (they share MoveDestinations).
         string destinations = Body(Main, "MoveDestinations");
         Assert.Matches(
-            @"items\.Add\(new MenuFlyoutSeparator\(\)\);\s*items\.Add\(MenuItem\(""New folder…"", string\.Empty, \(\) => _ = DispatcherQueue\.TryEnqueueGuarded\(Microsoft\.UI\.Dispatching\.DispatcherQueuePriority\.Low, \(\) => AskMoveToNewFolder\(id\)\)\)\);\s*return items;",
+            @"items\.Add\(new MenuFlyoutSeparator\(\)\);\s*items\.Add\(WithIcon\(MenuItem\(""New folder…"", string\.Empty, \(\) => _ = DispatcherQueue\.TryEnqueueGuarded\(Microsoft\.UI\.Dispatching\.DispatcherQueuePriority\.Low, \(\) => AskMoveToNewFolder\(id\)\)\), Icons\.NewFolder\)\);\s*return items;",
             destinations);
         Assert.True(destinations.IndexOf("\"All folders\"", StringComparison.Ordinal) < destinations.IndexOf("\"New folder…\"", StringComparison.Ordinal));
 

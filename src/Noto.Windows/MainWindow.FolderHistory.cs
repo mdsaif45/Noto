@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Input;
 using Noto.Core.Folders;
 using Noto.Core.Storage;
 using Noto.UI.Controls;
+using static Noto.NotoMenu;
 
 namespace Noto;
 
@@ -62,11 +63,10 @@ public sealed partial class MainWindow
     /// </summary>
     private MenuFlyout RecentFoldersMenu()
     {
-        var menu = new MenuFlyout().Themed();
-        ScrollBars.Watch(menu);
+        var menu = NotoMenu.Create();
         IReadOnlyList<Folder> recent = OtherRecentFolders();
 
-        menu.Items.Add(new ToggleMenuFlyoutItem { Text = NoteFolderTitle.Text, IsChecked = true, Icon = new FontIcon { Glyph = Icons.Folder } });
+        menu.Items.Add(Toggle(NoteFolderTitle.Text, string.Empty, Icons.Folder, on: true, static () => { }));
 
         for (int i = 0; i < recent.Count; i++)
         {

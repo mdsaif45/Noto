@@ -816,29 +816,101 @@
                                                 <FontIcon Glyph="{StaticResource IconFormat}" Style="{StaticResource IconStyle}" />
                                                 <Button.Flyout>
                                                     <MenuFlyout Placement="TopEdgeAlignedLeft" Opening="OnFormatMenuOpening" Opened="OnMenuOpened">
-                                                        <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Italic" Tag="Italic" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Underline" Tag="Underline" KeyboardAcceleratorTextOverride="Ctrl+U" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Highlight" Tag="Highlight" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Strikethrough" Tag="Strikethrough" KeyboardAcceleratorTextOverride="Ctrl+Shift+E" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Code" Tag="Code" KeyboardAcceleratorTextOverride="Ctrl+E" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Link" Tag="Link" KeyboardAcceleratorTextOverride="Ctrl+K" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconBold}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Italic" Tag="Italic" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconItalic}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Underline" Tag="Underline" KeyboardAcceleratorTextOverride="Ctrl+U" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconUnderline}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Highlight" Tag="Highlight" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconHighlight}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Strikethrough" Tag="Strikethrough" KeyboardAcceleratorTextOverride="Ctrl+Shift+E" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconStrikethrough}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Code" Tag="Code" KeyboardAcceleratorTextOverride="Ctrl+E" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconCode}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Link" Tag="Link" KeyboardAcceleratorTextOverride="Ctrl+K" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconLink}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
                                                         <!-- #235 (D21): the selection's inline formatting removed, its text kept. -->
-                                                        <MenuFlyoutItem Text="Clear formatting" Tag="ClearFormatting" KeyboardAcceleratorTextOverride="Ctrl+\" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Clear formatting" Tag="ClearFormatting" KeyboardAcceleratorTextOverride="Ctrl+\" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconClose}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
                                                         <MenuFlyoutSeparator />
-                                                        <MenuFlyoutItem Text="Heading" Tag="Heading" KeyboardAcceleratorTextOverride="Ctrl+Shift+H" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Bulleted list" Tag="Bullets" KeyboardAcceleratorTextOverride="Ctrl+L" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Numbered list" Tag="Numbers" KeyboardAcceleratorTextOverride="Ctrl+Shift+L" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Checklist" Tag="Tasks" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Check or uncheck" Tag="TaskDone" KeyboardAcceleratorTextOverride="Ctrl+." Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Clear checked tasks" Tag="ClearCheckedTasks" KeyboardAcceleratorTextOverride="Ctrl+Shift+T" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Code block" Tag="CodeBlock" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Heading" Tag="Heading" KeyboardAcceleratorTextOverride="Ctrl+Shift+H" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconHeading}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Bulleted list" Tag="Bullets" KeyboardAcceleratorTextOverride="Ctrl+L" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconList}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Numbered list" Tag="Numbers" KeyboardAcceleratorTextOverride="Ctrl+Shift+L" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconList}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Checklist" Tag="Tasks" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconChecklist}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Check or uncheck" Tag="TaskDone" KeyboardAcceleratorTextOverride="Ctrl+." Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconCheck}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Clear checked tasks" Tag="ClearCheckedTasks" KeyboardAcceleratorTextOverride="Ctrl+Shift+T" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconErase}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Code block" Tag="CodeBlock" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconCode}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
                                                         <MenuFlyoutSeparator />
                                                         <!-- #194: a separator line (D16), and a picture from Windows' picker (G35). -->
-                                                        <MenuFlyoutItem Text="Insert separator" Tag="Separator" Click="OnFormatClick" />
-                                                        <MenuFlyoutItem Text="Insert picture" Tag="Picture" KeyboardAcceleratorTextOverride="Ctrl+Shift+P" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Insert separator" Tag="Separator" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconSeparator}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Insert picture" Tag="Picture" KeyboardAcceleratorTextOverride="Ctrl+Shift+P" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconPicture}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
                                                         <MenuFlyoutSeparator />
-                                                        <MenuFlyoutItem Text="Show or hide markup" Tag="ShowMarkup" KeyboardAcceleratorTextOverride="Ctrl+Shift+R" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Show or hide markup" Tag="ShowMarkup" KeyboardAcceleratorTextOverride="Ctrl+Shift+R" Click="OnFormatClick">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="{StaticResource IconMarkup}" Style="{StaticResource IconStyle}" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
                                                     </MenuFlyout>
                                                 </Button.Flyout>
                                             </Button>
@@ -902,8 +974,16 @@
                             AutomationProperties.AcceleratorKey="Control+N">
                             <Button.ContextFlyout>
                                 <MenuFlyout Opening="OnNewNoteMenuOpening" Opened="OnMenuOpened">
-                                    <MenuFlyoutItem Text="New note" KeyboardAcceleratorTextOverride="Ctrl+N" Click="OnNewNoteClick" />
-                                    <MenuFlyoutItem x:Name="NewNoteFromClipboardItem" Text="New note from clipboard" Click="OnNewNoteFromClipboardClick" />
+                                    <MenuFlyoutItem Text="New note" KeyboardAcceleratorTextOverride="Ctrl+N" Click="OnNewNoteClick">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="{StaticResource IconNote}" Style="{StaticResource IconStyle}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Name="NewNoteFromClipboardItem" Text="New note from clipboard" Click="OnNewNoteFromClipboardClick">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="{StaticResource IconPaste}" Style="{StaticResource IconStyle}" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
                                 </MenuFlyout>
                             </Button.ContextFlyout>
                         </Button>

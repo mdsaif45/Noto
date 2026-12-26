@@ -32,6 +32,7 @@ using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using Windows.UI.Core;
 using Windows.UI.ViewManagement;
+using static Noto.NotoMenu;
 using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 
 namespace Noto;
@@ -2263,54 +2264,37 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         NoteList.SelectedItem = card;
 
-        var menu = new MenuFlyout().Themed();
-        ScrollBars.Watch(menu);
-        menu.Items.Add(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.Start)));
-        menu.Items.Add(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()));
-        menu.Items.Add(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)));
-
-        var move = new MenuFlyoutSubItem { Text = "Move to" };
-        foreach (MenuFlyoutItemBase item in MoveDestinations(card.Id))
-        {
-            move.Items.Add(item);
-        }
-
-        menu.Items.Add(move);
-        menu.Items.Add(card.IsPinned
+        var menu = NotoMenu.Create();
+        menu.Items.Add(WithIcon(MenuItem("Edit", "Enter", () => EditCard(card.Id, CaretPlacement.Start)), Icons.Edit));
+        menu.Items.Add(WithIcon(MenuItem("New note", "Ctrl+N", () => CreateNoteInOpenFolder()), Icons.Note));
+        menu.Items.Add(WithIcon(MenuItem("Duplicate", "Ctrl+Shift+D", () => DuplicateCard(card.Id)), Icons.Copy));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(WithIcon(card.IsPinned
             ? MenuItem("Unpin", "Alt+P", () => PinCard(card.Id, pinned: false))
-            : MenuItem("Pin", "Alt+P", () => PinCard(card.Id, pinned: true)));
-        menu.Items.Add(card.IsFolded
+            : MenuItem("Pin", "Alt+P", () => PinCard(card.Id, pinned: true)), Icons.Pin));
+        menu.Items.Add(WithIcon(card.IsFolded
             ? MenuItem("Unfold", "Ctrl+Alt+Right or Alt+Shift+Right", () => FoldCard(card.Id, folded: false))
-            : MenuItem("Fold", "Ctrl+Alt+Left or Alt+Shift+Left", () => FoldCard(card.Id, folded: true)));
-
-        var colour = new MenuFlyoutSubItem { Text = "Colour" };
-        foreach (MenuFlyoutItemBase item in ColorItems(card))
-        {
-            colour.Items.Add(item);
-        }
-
-        menu.Items.Add(colour);
-
-        var mode = new MenuFlyoutSubItem { Text = "Mode" };
-        foreach (MenuFlyoutItemBase item in ModeItems(card))
-        {
-            mode.Items.Add(item);
-        }
-
-        menu.Items.Add(mode);
+            : MenuItem("Fold", "Ctrl+Alt+Left or Alt+Shift+Left", () => FoldCard(card.Id, folded: true)), card.IsFolded ? Icons.ChevronDown : Icons.ChevronUp));
+        menu.Items.Add(SubMenu("Colour", Icons.Colour, ColorItems(card)));
+        menu.Items.Add(SubMenu("Mode", Icons.Format, ModeItems(card)));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(SubMenu("Move to", Icons.MoveTo, MoveDestinations(card.Id)));
         // Move up and Move down run the chords' own command: Narrator takes Ctrl+Alt+Shift+arrows, so the menu is the
         // keyboard path for a Narrator user (#273).
-        menu.Items.Add(MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => ReorderCard(card.Id, RepositionDirection.Up), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Up)));
-        menu.Items.Add(MenuItem("Move down", "Ctrl+Alt+Shift+Down", () => ReorderCard(card.Id, RepositionDirection.Down), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Down)));
-        menu.Items.Add(MenuItem("Move to top", string.Empty, () => ReorderCard(card.Id, RepositionDirection.Top), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Top)));
-        menu.Items.Add(MenuItem("Move to bottom", string.Empty, () => ReorderCard(card.Id, RepositionDirection.Bottom), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Bottom)));
+        menu.Items.Add(SubMenu("Reorder", Icons.Sort,
+        [
+            MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => ReorderCard(card.Id, RepositionDirection.Up), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Up)),
+            MenuItem("Move down", "Ctrl+Alt+Shift+Down", () => ReorderCard(card.Id, RepositionDirection.Down), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Down)),
+            MenuItem("Move to top", string.Empty, () => ReorderCard(card.Id, RepositionDirection.Top), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Top)),
+            MenuItem("Move to bottom", string.Empty, () => ReorderCard(card.Id, RepositionDirection.Bottom), _stack.CanReorder(NoteId.From(card.Id), RepositionDirection.Bottom)),
+        ]));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(MenuItem("Export as Markdown…", string.Empty, () => ExportFromMenu(new Infrastructure.Portability.ExportScope.Note(card.Id), fromStack: true), Portability is { Busy: false }));
-        menu.Items.Add(MenuItem("Print…", "Ctrl+P", () => QueuePrint(card.Id), _printer is not { Busy: true }));
-        menu.Items.Add(MenuItem("Save as picture…", string.Empty, () => SaveCardPicture(card.Id)));
-        menu.Items.Add(MenuItem("Copy as picture", string.Empty, () => CopyCardPicture(card.Id)));
+        menu.Items.Add(WithIcon(MenuItem("Copy as picture", string.Empty, () => CopyCardPicture(card.Id)), Icons.Picture));
+        menu.Items.Add(WithIcon(MenuItem("Save as picture…", string.Empty, () => SaveCardPicture(card.Id)), Icons.Save));
+        menu.Items.Add(WithIcon(MenuItem("Export as Markdown…", string.Empty, () => ExportFromMenu(new Infrastructure.Portability.ExportScope.Note(card.Id), fromStack: true), Portability is { Busy: false }), Icons.Export));
+        menu.Items.Add(WithIcon(MenuItem("Print…", "Ctrl+P", () => QueuePrint(card.Id), _printer is not { Busy: true }), Icons.Print));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(MenuItem("Move to the Recycle Bin", "Ctrl+Alt+Backspace", () => DeleteCard(card.Id)));
+        menu.Items.Add(Danger(MenuItem("Move to the Recycle Bin", "Ctrl+Alt+Backspace", () => DeleteCard(card.Id))));
 
         ShowMenu(menu, container, args);
     }
@@ -2379,8 +2363,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var menu = new MenuFlyout().Themed();
-        ScrollBars.Watch(menu);
+        var menu = NotoMenu.Create();
         foreach (MenuFlyoutItemBase item in MoveDestinations(id))
         {
             menu.Items.Add(item);
@@ -2411,14 +2394,13 @@ public sealed partial class MainWindow : Window
         IReadOnlyList<Folder> recent = RecentFolders.Shown(RecentMoveFolders?.Invoke() ?? [], folders, _openFolderId);
         foreach (Folder folder in recent)
         {
-            items.Add(MenuItem(folder.Name, string.Empty, () => MoveCard(id, folder.Id, folder.Name)));
+            items.Add(WithIcon(MenuItem(folder.Name, string.Empty, () => MoveCard(id, folder.Id, folder.Name)), Icons.Folder));
         }
 
-        var all = new MenuFlyoutSubItem { Text = "All folders" };
-        foreach (Folder folder in folders.Where(f => f.Id != _openFolderId))
-        {
-            all.Items.Add(MenuItem(folder.Name, string.Empty, () => MoveCard(id, folder.Id, folder.Name)));
-        }
+        MenuFlyoutSubItem all = SubMenu(
+            "All folders",
+            Icons.Folder,
+            folders.Where(f => f.Id != _openFolderId).Select(folder => WithIcon(MenuItem(folder.Name, string.Empty, () => MoveCard(id, folder.Id, folder.Name)), Icons.Folder)));
 
         if (recent.Count > 0)
         {
@@ -2429,7 +2411,7 @@ public sealed partial class MainWindow : Window
 
         // Asked once the menu has closed, so the menu's own return of focus to the card cannot take it from the name box.
         items.Add(new MenuFlyoutSeparator());
-        items.Add(MenuItem("New folder…", string.Empty, () => _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => AskMoveToNewFolder(id))));
+        items.Add(WithIcon(MenuItem("New folder…", string.Empty, () => _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => AskMoveToNewFolder(id))), Icons.NewFolder));
         return items;
     }
 
@@ -2595,28 +2577,29 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         FolderList.SelectedItem = folder;
 
-        var menu = new MenuFlyout().Themed();
-        ScrollBars.Watch(menu);
-        menu.Items.Add(MenuItem("Open", "Ctrl+Down", EnterSelectedFolder));
-        menu.Items.Add(MenuItem("Rename", "F2", BeginRename));
-        menu.Items.Add(MenuItem("Copy link", string.Empty, () => CopyFolderLink(folder.Id)));
-        menu.Items.Add(MenuItem("Duplicate", string.Empty, () => DuplicateFolder(folder.Id)));
+        var menu = NotoMenu.Create();
+        menu.Items.Add(WithIcon(MenuItem("Open", "Ctrl+Down", EnterSelectedFolder), Icons.OpenFolder));
+        menu.Items.Add(WithIcon(MenuItem("Rename", "F2", BeginRename), Icons.Rename));
+        menu.Items.Add(WithIcon(MenuItem("New folder", "Ctrl+N", FocusInput), Icons.NewFolder));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(MenuItem("New folder", "Ctrl+N", FocusInput));
-        menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(folder.IsPinned
+        menu.Items.Add(WithIcon(folder.IsPinned
             ? MenuItem("Unpin", "Alt+P", () => PinFolder(folder.Id, pinned: false))
-            : MenuItem("Pin", "Alt+P", () => PinFolder(folder.Id, pinned: true)));
+            : MenuItem("Pin", "Alt+P", () => PinFolder(folder.Id, pinned: true)), Icons.Pin));
         IReadOnlyList<Folder> folders = Execute(_listFolders.Execute);
         // The same one-place move as the chords, for a Narrator user who cannot press them (#273).
-        menu.Items.Add(MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => MoveFolder(folder.Id, RepositionDirection.Up), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Up).Moves));
-        menu.Items.Add(MenuItem("Move down", "Ctrl+Alt+Shift+Down", () => MoveFolder(folder.Id, RepositionDirection.Down), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Down).Moves));
-        menu.Items.Add(MenuItem("Move to top", string.Empty, () => MoveFolder(folder.Id, RepositionDirection.Top), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Top).Moves));
-        menu.Items.Add(MenuItem("Move to bottom", string.Empty, () => MoveFolder(folder.Id, RepositionDirection.Bottom), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Bottom).Moves));
+        menu.Items.Add(SubMenu("Reorder", Icons.Sort,
+        [
+            MenuItem("Move up", "Ctrl+Alt+Shift+Up", () => MoveFolder(folder.Id, RepositionDirection.Up), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Up).Moves),
+            MenuItem("Move down", "Ctrl+Alt+Shift+Down", () => MoveFolder(folder.Id, RepositionDirection.Down), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Down).Moves),
+            MenuItem("Move to top", string.Empty, () => MoveFolder(folder.Id, RepositionDirection.Top), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Top).Moves),
+            MenuItem("Move to bottom", string.Empty, () => MoveFolder(folder.Id, RepositionDirection.Bottom), FolderReposition.For(folders, FolderId.From(folder.Id), RepositionDirection.Bottom).Moves),
+        ]));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(MenuItem("Export as Markdown…", string.Empty, () => ExportFromMenu(new Infrastructure.Portability.ExportScope.Folder(folder.Id), fromStack: false), Portability is { Busy: false }));
+        menu.Items.Add(WithIcon(MenuItem("Duplicate", string.Empty, () => DuplicateFolder(folder.Id)), Icons.Copy));
+        menu.Items.Add(WithIcon(MenuItem("Copy link", string.Empty, () => CopyFolderLink(folder.Id)), Icons.Link));
+        menu.Items.Add(WithIcon(MenuItem("Export as Markdown…", string.Empty, () => ExportFromMenu(new Infrastructure.Portability.ExportScope.Folder(folder.Id), fromStack: false), Portability is { Busy: false }), Icons.Export));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(MenuItem("Delete", "Delete", () => ConfirmDeleteFolder(folder.Id)));
+        menu.Items.Add(Danger(MenuItem("Delete", "Delete", () => ConfirmDeleteFolder(folder.Id))));
         ShowMenu(menu, container, args);
     }
 
@@ -2699,13 +2682,6 @@ public sealed partial class MainWindow : Window
         {
             menu.ShowAt(container);
         }
-    }
-
-    private static MenuFlyoutItem MenuItem(string text, string keys, Action action, bool enabled = true)
-    {
-        var item = new MenuFlyoutItem { Text = text, KeyboardAcceleratorTextOverride = keys, IsEnabled = enabled };
-        item.Click += (_, _) => action();
-        return item;
     }
 
     /// <summary>
@@ -2797,14 +2773,8 @@ public sealed partial class MainWindow : Window
 
         void Add(string text, string keys, string? key)
         {
-            var item = new RadioMenuFlyoutItem
-            {
-                Text = text,
-                KeyboardAcceleratorTextOverride = keys,
-                GroupName = "NoteColour",
-                IsChecked = card.ColorKey == key,
-            };
-            item.Click += (_, _) => ColorCard(card.Id, key);
+            RadioMenuFlyoutItem item = Choice(text, "NoteColour", card.ColorKey == key, () => ColorCard(card.Id, key), keys);
+            item.Icon = Swatch(NotePalette.StateOf(key));
             items.Add(item);
         }
 
@@ -2819,24 +2789,8 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>The three modes as menu items (#195; D27, D28), the card's own checked.</summary>
-    private List<MenuFlyoutItemBase> ModeItems(NoteCard card)
-    {
-        var items = new List<MenuFlyoutItemBase>();
-
-        foreach (NoteMode mode in Enum.GetValues<NoteMode>())
-        {
-            var item = new RadioMenuFlyoutItem
-            {
-                Text = NoteCard.NameOf(mode),
-                GroupName = "NoteMode",
-                IsChecked = card.Mode == mode,
-            };
-            item.Click += (_, _) => ModeCard(card.Id, mode);
-            items.Add(item);
-        }
-
-        return items;
-    }
+    private IEnumerable<MenuFlyoutItemBase> ModeItems(NoteCard card) =>
+        Enum.GetValues<NoteMode>().Select(mode => Choice(NoteCard.NameOf(mode), "NoteMode", card.Mode == mode, () => ModeCard(card.Id, mode)));
 
     /// <summary>
     /// Sets how a card's text is read (#195), in place: it keeps its container, its focus and, if it is being edited,
@@ -2954,8 +2908,7 @@ public sealed partial class MainWindow : Window
     {
         if (sender is FrameworkElement { DataContext: NoteCard card } button)
         {
-            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedLeft }.Themed();
-            ScrollBars.Watch(menu);
+            var menu = NotoMenu.Create(Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedLeft);
 
             foreach (MenuFlyoutItemBase item in ColorItems(card))
             {
@@ -3396,7 +3349,7 @@ public sealed partial class MainWindow : Window
 
         ResourceDictionary resources = Microsoft.UI.Xaml.Application.Current.Resources;
         var cancel = new Button { Content = "Cancel", Style = (Style)resources["SecondaryButtonStyle"] };
-        var delete = new Button { Content = "Delete", Style = (Style)resources["SecondaryButtonStyle"] };
+        var delete = new Button { Content = "Delete", Style = (Style)resources["DestructiveButtonStyle"] };
         AutomationProperties.SetName(cancel, "Cancel");
         AutomationProperties.SetName(delete, "Delete folder");
         var message = new TextBlock
@@ -3405,8 +3358,8 @@ public sealed partial class MainWindow : Window
             TextWrapping = TextWrapping.Wrap,
         };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = (double)resources["SpaceS"], HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(delete);
         buttons.Children.Add(cancel);
+        buttons.Children.Add(delete);
         var body = new StackPanel { Spacing = (double)resources["SpaceS"] };
         body.Children.Add(message);
         body.Children.Add(buttons);

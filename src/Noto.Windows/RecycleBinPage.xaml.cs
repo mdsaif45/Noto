@@ -11,6 +11,7 @@ using Noto.Core.Storage;
 using Noto.UI.Controls;
 using Noto.UseCases.Workspace;
 using Windows.System;
+using static Noto.NotoMenu;
 
 namespace Noto;
 
@@ -117,11 +118,8 @@ public sealed partial class RecycleBinPage : UserControl
     /// <summary>The header's More, where the drawer is too narrow for Empty bin beside the title.</summary>
     private void OnBinMoreClick(object sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight }.Themed();
-        ScrollBars.Watch(menu);
-        MenuFlyoutItem empty = Item("Empty the Recycle Bin", string.Empty, ConfirmEmpty);
-        empty.Icon = new FontIcon { Glyph = Icons.Delete };
-        menu.Items.Add(empty);
+        var menu = NotoMenu.Create(Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight);
+        menu.Items.Add(Danger(MenuItem("Empty the Recycle Bin", string.Empty, ConfirmEmpty)));
         menu.ShowAt((FrameworkElement)sender);
     }
 
@@ -169,32 +167,21 @@ public sealed partial class RecycleBinPage : UserControl
         args.Handled = true;
         RecycleBinList.SelectedItem = item;
 
-        var menu = new MenuFlyout().Themed();
-        ScrollBars.Watch(menu);
+        var menu = NotoMenu.Create();
 
         if (item.Entry.CanRestore)
         {
-            menu.Items.Add(Item("Restore", "Enter", () => Restore(item)));
+            menu.Items.Add(WithIcon(MenuItem("Restore", "Enter", () => Restore(item)), Icons.Restore));
         }
 
         if (item.Entry.Kind == RecycleBinEntryKind.Note)
         {
-            var to = new MenuFlyoutSubItem { Text = "Restore to" };
-            foreach (Folder folder in Read(_bin.Destinations) ?? [])
-            {
-                to.Items.Add(Item(folder.Name, string.Empty, () => RestoreTo(item, folder)));
-            }
-
-            if (to.Items.Count == 0)
-            {
-                to.Items.Add(Item("No folders to restore into", string.Empty, static () => { }, enabled: false));
-            }
-
-            menu.Items.Add(to);
+            MenuFlyoutItem[] to = [.. (Read(_bin.Destinations) ?? []).Select(folder => WithIcon(MenuItem(folder.Name, string.Empty, () => RestoreTo(item, folder)), Icons.Folder))];
+            menu.Items.Add(SubMenu("Restore to", Icons.MoveTo, to.Length > 0 ? to : [MenuItem("No folders to restore into", string.Empty, static () => { }, enabled: false)]));
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item("Delete permanently", "Delete", () => ConfirmPurge(item)));
+        menu.Items.Add(Danger(MenuItem("Delete permanently", "Delete", () => ConfirmPurge(item))));
 
         if (args.TryGetPosition(container, out Windows.Foundation.Point point))
         {
@@ -377,20 +364,7 @@ public sealed partial class RecycleBinPage : UserControl
     }
 
     /// <summary>A dialog for what cannot be undone. Cancel is the default button; only the primary choice acts.</summary>
-    private async Task<bool> Confirm(string title, string content, string primary)
-    {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = title,
-            Content = content,
-            PrimaryButtonText = primary,
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-        };
-
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
-    }
+    private Task<bool> Confirm(string title, string content, string primary) => NotoDialog.Ask(this, title, content, primary, deletes: true);
 
     private static string Items(int count) => count == 1 ? "1 item" : $"{count} items";
 
@@ -421,13 +395,6 @@ public sealed partial class RecycleBinPage : UserControl
             AutomationNotificationProcessing.ImportantMostRecent,
             message,
             "NotoRecycleBin");
-
-    private static MenuFlyoutItem Item(string text, string keys, Action action, bool enabled = true)
-    {
-        var item = new MenuFlyoutItem { Text = text, KeyboardAcceleratorTextOverride = keys, IsEnabled = enabled };
-        item.Click += (_, _) => action();
-        return item;
-    }
 
     /// <summary>An entry's id as the removal rule's key (ids are unique across folders and notes: both are ULIDs).</summary>
     private readonly record struct EntryKey(string Id);

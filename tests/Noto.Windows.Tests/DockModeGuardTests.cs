@@ -163,7 +163,7 @@ public sealed class DockModeGuardTests
         string menu = Body(Header, "OnMoreClick");
         Assert.Matches(@"Toggle\(\s*""Dock to the edge"",\s*string\.Empty,\s*_shapedFor == DockEdge\.Left \? Icons\.DockLeft : Icons\.DockRight,\s*_flush,", menu);
         Assert.Contains("\"Other windows resize to sit beside Noto instead of going under it.\"", menu, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.SetHelpText(item, help);", Header, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetHelpText(item, help);", Code(Path.Join(Windows, "NotoMenu.cs")), StringComparison.Ordinal);
         Assert.DoesNotContain("DockSetting", File.ReadAllText(Path.Join(Windows, "SettingsPage.xaml")), StringComparison.Ordinal);
     }
 

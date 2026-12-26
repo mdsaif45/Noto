@@ -109,4 +109,58 @@ public static class Icons
 
     /// <summary>A note, as something to write.</summary>
     public const string Note = "\uE70B";
+
+    /// <summary>Write in a note.</summary>
+    public const string Edit = "\uE70F";
+
+    /// <summary>Give a folder another name.</summary>
+    public const string Rename = "\uE8AC";
+
+    /// <summary>Go into a folder.</summary>
+    public const string OpenFolder = "\uE838";
+
+    /// <summary>What was copied, as a new note.</summary>
+    public const string Paste = "\uE77F";
+
+    /// <summary>Make a folder.</summary>
+    public const string NewFolder = "\uE8F4";
+
+    /// <summary>Put a note in another folder.</summary>
+    public const string MoveTo = "\uE8DE";
+
+    /// <summary>A note's colour.</summary>
+    public const string Colour = "\uE790";
+
+    /// <summary>Print.</summary>
+    public const string Print = "\uE749";
+
+    /// <summary>A picture.</summary>
+    public const string Picture = "\uE8B9";
+
+    /// <summary>Write to a file outside Noto.</summary>
+    public const string Export = "\uEDE1";
+
+    /// <summary>Take back out of the Recycle Bin.</summary>
+    public const string Restore = "\uE7A7";
+
+    /// <summary>A heading.</summary>
+    public const string Heading = "\uE8D3";
+
+    /// <summary>A list of tasks.</summary>
+    public const string Checklist = "\uE9D5";
+
+    /// <summary>Take away what is marked.</summary>
+    public const string Erase = "\uE75C";
+
+    /// <summary>A line across a note.</summary>
+    public const string Separator = "\uE738";
+
+    /// <summary>Show or hide a note's Markdown marks.</summary>
+    public const string Markup = "\uE890";
+
+    /// <summary>A note's colour in a menu.</summary>
+    public const string Swatch = "\uEA3B";
+
+    /// <summary>No colour, in a menu.</summary>
+    public const string SwatchNone = "\uEA3A";
 }

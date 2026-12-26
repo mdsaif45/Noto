@@ -169,10 +169,11 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Contains("SystemColors.ColorValuesChanged += (_, _) => _ = main.DispatcherQueue.TryEnqueueGuarded(() => ApplyTheme(main, preferences.Theme));", App, StringComparison.Ordinal);
 
         // A dialog themes from the window's content, so it is given the drawer's theme.
-        Assert.Contains("RequestedTheme = Drawer.ActualTheme,", Code(Path.Join(Windows, "MainWindow.Links.cs")), StringComparison.Ordinal);
+        Assert.Contains("RequestedTheme = over.ActualTheme,", Code(Path.Join(Windows, "NotoDialog.cs")), StringComparison.Ordinal);
+        Assert.Matches(@"NotoDialog\.Ask\(\s*Drawer,", Code(Path.Join(Windows, "MainWindow.Links.cs")));
 
         // And the Settings window's own dialogs are given the theme of the page that opens them.
-        Assert.Equal(2, Directory.EnumerateFiles(Windows, "SettingsPage*.cs").Sum(f => Regex.Count(Code(f), "RequestedTheme = ActualTheme,")));
+        Assert.Equal(2, Directory.EnumerateFiles(Windows, "SettingsPage*.cs").Sum(f => Regex.Count(Code(f), @"NotoDialog\.Ask\(\s*this,")));
     }
 
     [Fact]

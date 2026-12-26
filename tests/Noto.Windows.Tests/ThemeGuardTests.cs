@@ -55,7 +55,7 @@ public sealed class ThemeGuardTests
         // Chosen through the typed preference only; a same-name install asks first, Cancel the default; removing the
         // chosen theme goes back to Default.
         Assert.Contains("Write(p => ThemeFileSetting.SelectedItem is ComboBoxItem item && p.SetThemeFile(FileOf(item)));", Page, StringComparison.Ordinal);
-        Assert.Matches(@"Title = \$""A theme named \{check\.Theme!\.Name\} is installed\. Replace it\?"",[\s\S]*DefaultButton = ContentDialogButton\.Close,", Page);
+        Assert.Matches(@"if \(replacing is not null\s*&& !await NotoDialog\.Ask\(this, ""Replace this theme\?"", \$""A theme named \{check\.Theme!\.Name\} is installed already\.[^""]*"", ""Replace""\)\)\s*\{\s*return;", Page);
         Assert.Matches(@"if \(!_context\.Themes\.Remove\(file\)\)[\s\S]*Write\(p => p\.SetThemeFile\(string\.Empty\)\);", Page);
         Assert.Matches(@"if \(check\.Refusal is \{ \} refusal\)\s*\{\s*ShowNotice\(\$""That theme can't be installed\. \{refusal\}""\);\s*return;", Page);
     }

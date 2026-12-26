@@ -68,6 +68,33 @@
                 <ui:Notice Text="Exported 12 notes." />
                 <ui:Notice Severity="Error" Text="The Recycle Bin could not be emptied. A note in it is open in another window." />
 
+                <!-- A menu, open: the presenter alone, so it can be captured without a pop-up. -->
+                <MenuFlyoutPresenter HorizontalAlignment="Left">
+                    <MenuFlyoutItem Text="Edit" KeyboardAcceleratorTextOverride="Enter">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="{StaticResource IconEdit}" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <ToggleMenuFlyoutItem Text="Dock to the edge" IsChecked="True">
+                        <ToggleMenuFlyoutItem.Icon><FontIcon Glyph="{StaticResource IconDockRight}" /></ToggleMenuFlyoutItem.Icon>
+                    </ToggleMenuFlyoutItem>
+                    <RadioMenuFlyoutItem Text="Blue" KeyboardAcceleratorTextOverride="Ctrl+3" IsChecked="True" GroupName="GalleryColour">
+                        <RadioMenuFlyoutItem.Icon><FontIcon Style="{StaticResource MenuSwatchNote3Style}" /></RadioMenuFlyoutItem.Icon>
+                    </RadioMenuFlyoutItem>
+                    <MenuFlyoutSubItem Text="Move to">
+                        <MenuFlyoutSubItem.Icon><FontIcon Glyph="{StaticResource IconMoveTo}" /></MenuFlyoutSubItem.Icon>
+                    </MenuFlyoutSubItem>
+                    <MenuFlyoutItem Text="Not available now" IsEnabled="False" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Style="{StaticResource MenuItemDangerStyle}" Text="Move to the Recycle Bin">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="{StaticResource IconDelete}" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                </MenuFlyoutPresenter>
+
+                <!-- A question's buttons: side by side where they fit, the action on top where they do not. -->
+                <ui:DialogButtons Spacing="{StaticResource SpaceS}">
+                    <Button Style="{StaticResource SecondaryButtonStyle}" Content="Cancel" />
+                    <Button Style="{StaticResource DestructiveButtonStyle}" Content="Delete permanently" />
+                </ui:DialogButtons>
+
                 <ui:SettingsGroup Caption="Opening notes">
                     <StackPanel>
                         <ui:SettingRow Header="Hide when I click elsewhere" Description="Unless Keep Noto open is on." KeepsSide="True">

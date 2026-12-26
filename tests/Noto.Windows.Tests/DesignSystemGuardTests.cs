@@ -982,7 +982,8 @@ public sealed class DesignSystemGuardTests
             // focus is in the content it scrolls, so it and its parts have no ring to draw.
             // Nor is a shared component: what is inside it takes the focus and draws the ring.
             // The search field is a text box: its edge is stronger while the keyboard is in it, however it got there (the test below).
-            if (InScrollBar(template) || IsPassive(template) || IsSearchField(template))
+            // A menu's rows and a dialog are the framework's to focus: the system's ring, in Noto's colours (MenuGuardTests).
+            if (InScrollBar(template) || IsPassive(template) || IsSearchField(template) || IsMenuOrDialog(template))
             {
                 continue;
             }
@@ -1122,8 +1123,9 @@ public sealed class DesignSystemGuardTests
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlHoverBrush"));
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlPressedBrush"));
 
-        // (The scroll bar draws no text: its thumb's hover is the scroll bar's own test.)
-        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t) && !IsPassive(t) && !IsSearchField(t)))
+        // (The scroll bar draws no text: its thumb's hover is the scroll bar's own test. A menu row's parts have the framework's
+        // names, so the same rule is held for them by MenuGuardTests.)
+        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t) && !IsPassive(t) && !IsSearchField(t) && !IsMenuOrDialog(t)))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
             string name = (string?)template.Attribute(X + "Key") ?? template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
@@ -1243,6 +1245,10 @@ public sealed class DesignSystemGuardTests
 
     private static bool InScrollBar(XElement template) =>
         template.AncestorsAndSelf(Xaml + "ControlTemplate").Any(t => (string?)t.Attribute("TargetType") == "ScrollBar");
+
+    /// <summary>Whether a template is a menu row's, a menu's line or a dialog's: the framework's parts, held by <c>MenuGuardTests</c>.</summary>
+    private static bool IsMenuOrDialog(XElement template) =>
+        (string?)template.Attribute("TargetType") is "MenuFlyoutItem" or "MenuFlyoutSubItem" or "ToggleMenuFlyoutItem" or "MenuFlyoutSeparator" or "ContentDialog";
 
     /// <summary>Whether a template is the search field's: the one component that takes the keyboard itself.</summary>
     private static bool IsSearchField(XElement template) => (string?)template.Attribute("TargetType") == "ui:SearchField";
