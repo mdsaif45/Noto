@@ -84,7 +84,7 @@ public sealed class WelcomeGuardTests
         // One surface at a time: created on open, removed on close; Search never covers it.
         string open = Body(Welcome, "OpenWelcome");
         Assert.Matches(@"if \(WelcomeSurface is \{ \} open\)\s*\{\s*open\.FocusPrimary\(\);\s*return;", open);
-        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface", open);
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: NoteRoot\.Visibility == Visibility\.Visible \? NoteRoot\s*: PaneRoot;", open);
         Assert.Contains("((Panel)page.Parent).Children.Remove(page);", Body(Welcome, "CloseWelcome"), StringComparison.Ordinal);
         Assert.Contains("WelcomeSurface is not null)", Body(Code(Path.Join(Windows, "MainWindow.Search.cs")), "OpenSearch"), StringComparison.Ordinal);
     }

@@ -41,7 +41,7 @@ public static class InAppChords
         ("Ctrl+5", "note colour"),
         ("Ctrl+6", "note colour"),
 
-        // Search's own keys (SearchPage.OnBoxPreviewKeyDown, OnListPreviewKeyDown). Ctrl+C is the edit control's, below.
+        // Search's own keys (SearchResultsView.OnBoxPreviewKeyDown, OnListPreviewKeyDown). Ctrl+C is the edit control's, below.
         ("Ctrl+R", "open a search result's first link"),
         ("Ctrl+Shift+C", "copy a search result without its first line"),
 

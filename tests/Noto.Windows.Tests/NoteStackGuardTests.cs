@@ -403,7 +403,7 @@ public sealed class NoteStackGuardTests
 
         // The same commands as Ctrl+Alt+Shift+Left and Right, showing those keys; disabled when they would change nothing.
         string menu = Body(Main, "OnMoreClick");
-        Assert.Matches(@"if \(inFolder\)\s*\{\s*menu\.Items\.Add\(new MenuFlyoutSeparator\(\)\);\s*menu\.Items\.Add\(WithIcon\(MenuItem\(""Fold all""", menu);
+        Assert.Matches(@"if \(inFolder && !ShowsResults\)\s*\{\s*menu\.Items\.Add\(new MenuFlyoutSeparator\(\)\);\s*menu\.Items\.Add\(WithIcon\(MenuItem\(""Fold all""", menu);
         Assert.Contains(@"MenuItem(""Fold all"", ""Ctrl+Alt+Shift+Left"", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true))", menu, StringComparison.Ordinal);
         Assert.Contains(@"MenuItem(""Unfold all"", ""Ctrl+Alt+Shift+Right"", () => FoldAll(folded: false), _stack.CanFoldAll(folded: false))", menu, StringComparison.Ordinal);
     }
@@ -418,8 +418,8 @@ public sealed class NoteStackGuardTests
         XElement footer = Named(MainXaml.Root!, "NoteList").Elements().Single(e => e.Name.LocalName == "ListView.Footer").Elements().Single();
         Assert.Equal("{StaticResource FloatingButtonRoom}", (string?)footer.Attribute("Height"));
         XElement room = Named(MainXaml.Root!, "NoteFootRoom");
-        Assert.Equal(("3", "{StaticResource NewButtonHeight}", "Collapsed"), ((string?)room.Attribute("Grid.Row"), (string?)room.Attribute("Height"), (string?)room.Attribute("Visibility")));
-        Assert.Contains("NoteFootRoom.Visibility = Notes.Any(static card => card.IsEditing) ? Visibility.Visible : Visibility.Collapsed;", Main, StringComparison.Ordinal);
+        Assert.Equal(("4", "{StaticResource NewButtonHeight}", "Collapsed"), ((string?)room.Attribute("Grid.Row"), (string?)room.Attribute("Height"), (string?)room.Attribute("Visibility")));
+        Assert.Contains("NoteFootRoom.Visibility = ShowsResults || Notes.Any(static card => card.IsEditing) ? Visibility.Visible : Visibility.Collapsed;", Main, StringComparison.Ordinal);
         Assert.Contains("RefreshNoteFoot();", Body(Main, "SetEditing"), StringComparison.Ordinal);
         Assert.Contains("RefreshNoteFoot();", Body(Main, "ApplyNoteState"), StringComparison.Ordinal);
     }

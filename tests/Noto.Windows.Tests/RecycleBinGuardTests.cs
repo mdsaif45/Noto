@@ -36,7 +36,7 @@ public sealed class RecycleBinGuardTests
     {
         Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.RecycleBin);", Body(Main, "OnRecycleBinKeyDown"), StringComparison.Ordinal);
         Assert.Matches(@"case EscapeAction\.LeaveRecycleBin:\s*CloseRecycleBin\(\);\s*return true;", Main);
-        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface is", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"));
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: NoteRoot", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"));
     }
 
     [Fact]

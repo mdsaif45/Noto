@@ -98,6 +98,9 @@
                         </StackPanel>
                     </Grid>
                 </DataTemplate>
+
+                <!-- What a screen reader says of the search field's keys, on both surfaces: every one in docs/product/shortcuts.md's Search table. -->
+                <x:String x:Key="SearchKeysHelp">Up and Down choose a result, Enter opens it, Control+Enter opens its folder, Control+C copies it, Control+R opens its link, Control+Shift+C copies it without its first line, Escape does what Settings, Escape says</x:String>
             </Grid.Resources>
 
             <!--
@@ -194,28 +197,23 @@
                         </Grid>
 
                         <!--
-                            A search field under the title. The field is a button that looks like one (SearchFieldButtonStyle): a click, or
-                            Enter or Space on it, opens the Search surface as Ctrl+F does, and the Search surface's own box takes the
-                            typing, so nothing typed lands in a second copy. Gone while there is no folder to search in.
+                            The search field under the title (ADR-018 §3, amended): typed in where it stands, and it never moves. The folders stay
+                            until something is typed; what is found then takes their place (MainWindow.Search.cs), and they come back when it is
+                            cleared. Gone while there is no folder to search in.
                         -->
-                        <Button
-                            x:Name="LandingSearchButton"
+                        <ui:SearchField
+                            x:Name="FolderSearchField"
                             Grid.Row="1"
-                            Style="{StaticResource SearchFieldButtonStyle}"
-                            Click="OnSearchClick"
+                            PlaceholderText="Search notes"
+                            Hint="Ctrl F"
+                            GettingFocus="OnFolderSearchGettingFocus"
+                            GotFocus="OnFolderSearchGotFocus"
+                            TextChanged="OnFolderSearchTextChanged"
+                            LostFocus="OnFolderSearchLostFocus"
+                            AutomationProperties.AutomationId="SearchBox"
                             AutomationProperties.Name="Search notes and folders"
-                            AutomationProperties.AcceleratorKey="Control+F">
-                            <Grid ColumnSpacing="{StaticResource IconLabelSpacing}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
-                                <TextBlock Grid.Column="1" Text="Search notes" Foreground="{ThemeResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" AutomationProperties.AccessibilityView="Raw" />
-                                <TextBlock Grid.Column="2" Text="Ctrl F" Style="{StaticResource TypeCaptionStyle}" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-                            </Grid>
-                        </Button>
+                            AutomationProperties.AcceleratorKey="Control+F"
+                            AutomationProperties.HelpText="{StaticResource SearchKeysHelp}" />
 
                         <!--
                             Guidance and notices are SEPARATE lines, stacked.
@@ -522,6 +520,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
@@ -573,15 +572,16 @@
                                     Style="{StaticResource SurfaceSubtitleStyle}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="{StaticResource SpaceXS}">
-                                <Button
+                                <!-- On while the search field is open under the header; pressed again, it closes it. -->
+                                <ToggleButton
                                     x:Name="SearchButton"
-                                    Style="{StaticResource IconButtonStyle}"
+                                    Style="{StaticResource HeaderToggleButtonStyle}"
                                     Click="OnSearchClick"
                                     ToolTipService.ToolTip="Search (Ctrl+F)"
                                     AutomationProperties.Name="Search"
                                     AutomationProperties.AcceleratorKey="Control+F">
                                     <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" />
-                                </Button>
+                                </ToggleButton>
                                 <ToggleButton
                                     x:Name="KeepOpenToggle"
                                     Style="{StaticResource HeaderToggleButtonStyle}"
@@ -603,7 +603,22 @@
                             </StackPanel>
                         </Grid>
 
-                        <StackPanel Grid.Row="1" Spacing="{StaticResource SpaceXS}">
+                        <!--
+                            The same search field, in the same place, while search is open in a folder (Search in the header, or Ctrl+F): the notes
+                            move down under it and stay until something is typed.
+                        -->
+                        <ui:SearchField
+                            x:Name="NoteSearchField"
+                            Grid.Row="1"
+                            Visibility="Collapsed"
+                            PlaceholderText="Search notes"
+                            Hint="Ctrl F"
+                            AutomationProperties.AutomationId="SearchBox"
+                            AutomationProperties.Name="Search notes and folders"
+                            AutomationProperties.AcceleratorKey="Control+F"
+                            AutomationProperties.HelpText="{StaticResource SearchKeysHelp}" />
+
+                        <StackPanel Grid.Row="2" Spacing="{StaticResource SpaceXS}">
 
                             <TextBlock
                                 x:Name="NoteGuidanceText"
@@ -647,7 +662,7 @@
                             local:ScrollBars.Themed="True"
                             Margin="{StaticResource ScrollBleed}"
                             Padding="{StaticResource ScrollInset}"
-                            Grid.Row="2"
+                            Grid.Row="3"
                             ItemsSource="{x:Bind Notes}"
                             ItemContainerStyle="{StaticResource NoteCardStyle}"
                             SelectionMode="Single"
@@ -874,7 +889,7 @@
                         -->
                         <Button
                             x:Name="NewNoteButton"
-                            Grid.Row="2"
+                            Grid.Row="3"
                             Grid.RowSpan="2"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
@@ -892,12 +907,12 @@
                                 </MenuFlyout>
                             </Button.ContextFlyout>
                         </Button>
-                        <Border x:Name="NoteFootRoom" Grid.Row="3" Height="{StaticResource NewButtonHeight}" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw" />
+                        <Border x:Name="NoteFootRoom" Grid.Row="4" Height="{StaticResource NewButtonHeight}" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw" />
 
                         <!-- An empty folder (C15): what is missing, and the one thing to do about it. -->
                         <ui:EmptyState
                             x:Name="EmptyNotes"
-                            Grid.Row="2"
+                            Grid.Row="3"
                             Glyph="{StaticResource IconNote}"
                             Title="No notes yet"
                             Description="Write the first one. Noto saves as you type."
@@ -916,9 +931,10 @@
             </ui:AdaptiveHost>
 
             <!--
-                The Recycle Bin, Search and the Welcome, the drawer's other surfaces, are not declared here: each is
+                The Recycle Bin and the Welcome, the drawer's other surfaces, are not declared here: each is
                 created in code each time it is opened, beside these surfaces, and
-                removed when it is left (MainWindow.OpenRecycleBin, OpenSearch, OpenWelcome). Settings is not a
+                removed when it is left (MainWindow.OpenRecycleBin, OpenWelcome); so is what a search found, beside the
+                list it takes the place of (MainWindow.BeginSearch). Settings is not a
                 surface of the drawer: it is a window of its own (SettingsWindow, #386).
                 Deferred loading (x:Load) is not usable in a Window: measured, the
                 framework never realises a static x:Load element under a Window,

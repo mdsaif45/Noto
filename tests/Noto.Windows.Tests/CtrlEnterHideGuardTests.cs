@@ -15,7 +15,7 @@ public sealed class CtrlEnterHideGuardTests
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
     private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
     private static readonly string Host = Code(Path.Join(Windows, "NoteEditorHost.xaml.cs"));
-    private static readonly string Search = Code(Path.Join(Windows, "SearchPage.xaml.cs"));
+    private static readonly string Search = Code(Path.Join(Windows, "SearchResultsView.xaml.cs"));
     private static readonly string Settings = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
 
@@ -40,7 +40,7 @@ public sealed class CtrlEnterHideGuardTests
         // The owners keep it: a link at the editor's caret, a selected search result, the name boxes. A listening recorder
         // keeps it too, in the Settings window (#386), which is not under this root: the drawer's key handling never sees it.
         Assert.Contains("_editor?.KeepsCtrlEnter() == true", keys, StringComparison.Ordinal);
-        Assert.Contains("SearchSurface?.KeepsCtrlEnter == true", keys, StringComparison.Ordinal);
+        Assert.Contains("(SearchSurface?.KeepsCtrlEnter == true && IsInSearch(e.OriginalSource))", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("Settings", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("CtrlEnter", Code(Path.Join(Windows, "SettingsWindow.xaml.cs")), StringComparison.Ordinal);
         Assert.Contains("ReferenceEquals(e.OriginalSource, FolderNameInput)", keys, StringComparison.Ordinal);

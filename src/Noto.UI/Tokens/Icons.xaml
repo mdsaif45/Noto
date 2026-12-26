@@ -19,6 +19,8 @@
 
     <!-- Find notes and folders. -->
     <x:String x:Key="IconSearch">&#xE721;</x:String>
+    <!-- Empty the search field. -->
+    <x:String x:Key="IconClose">&#xE711;</x:String>
     <!-- The Settings window. -->
     <x:String x:Key="IconSettings">&#xE713;</x:String>
     <!-- A pinned note or folder. -->

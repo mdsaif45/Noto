@@ -8,6 +8,9 @@ public static class Icons
     /// <summary>Find notes and folders.</summary>
     public const string Search = "\uE721";
 
+    /// <summary>Empty the search field.</summary>
+    public const string Close = "\uE711";
+
     /// <summary>The Settings window.</summary>
     public const string Settings = "\uE713";
 

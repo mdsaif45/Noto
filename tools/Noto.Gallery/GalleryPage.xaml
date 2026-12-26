@@ -54,6 +54,9 @@
                     </Button>
                 </StackPanel>
 
+                <ui:SearchField PlaceholderText="Search notes" Hint="Ctrl F" AutomationProperties.Name="Search, empty" />
+                <ui:SearchField Text="vendor" PlaceholderText="Search notes" Hint="Ctrl F" AutomationProperties.Name="Search, typed" />
+
                 <ui:Card>
                     <StackPanel Padding="{StaticResource CardTextRowPadding}">
                         <TextBlock Text="A card" Style="{StaticResource TypeRowTitleStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />

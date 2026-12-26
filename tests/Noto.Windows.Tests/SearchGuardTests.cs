@@ -15,19 +15,58 @@ public sealed class SearchGuardTests
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
     private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
     private static readonly string Search = Code(Path.Join(Windows, "MainWindow.Search.cs"));
-    private static readonly string Page = Code(Path.Join(Windows, "SearchPage.xaml.cs"));
-    private static readonly XDocument PageXaml = XDocument.Load(Path.Join(Windows, "SearchPage.xaml"));
+    private static readonly string Header = Code(Path.Join(Windows, "MainWindow.Header.cs"));
+    private static readonly string Page = Code(Path.Join(Windows, "SearchResultsView.xaml.cs"));
+    private static readonly XDocument PageXaml = XDocument.Load(Path.Join(Windows, "SearchResultsView.xaml"));
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
 
     [Fact]
-    public void Search_is_built_only_while_open_and_released_when_left()
+    public void What_is_found_is_built_only_while_Search_is_open_and_released_when_left()
     {
-        Assert.Equal(1, Regex.Count(Search + Main, @"new SearchPage\(\)"));
-        Assert.DoesNotContain(MainXaml.Descendants(), e => e.Name.LocalName == "SearchPage");
+        Assert.Equal(1, Regex.Count(Search + Main, @"new SearchResultsView\("));
+        Assert.DoesNotContain(MainXaml.Descendants(), e => e.Name.LocalName == "SearchResultsView");
         Assert.Matches(
-            @"\(\(Panel\)page\.Parent\)\.Children\.Remove\(page\);\s*page\.KeyDown -= OnSearchKeyDown;\s*page\.BackRequested -= OnSearchBackRequested;\s*page\.OpenRequested -= OnSearchOpenRequested;\s*page\.CopyRequested -= OnSearchCopyRequested;\s*page\.LaunchRequested -= OnSearchLaunchRequested;\s*page\.FolderRequested -= OnSearchFolderRequested;\s*SearchSurface = null;",
+            @"page\.Release\(\);\s*\(\(Panel\)page\.Parent\)\.Children\.Remove\(page\);\s*page\.ShowingChanged -= OnSearchShowingChanged;\s*page\.OpenRequested -= OnSearchOpenRequested;\s*page\.CopyRequested -= OnSearchCopyRequested;\s*page\.LaunchRequested -= OnSearchLaunchRequested;\s*page\.FolderRequested -= OnSearchFolderRequested;\s*SearchSurface = null;",
             Body(Search, "CloseSearch"));
         Assert.Equal(2, Regex.Count(Search, @"SearchSurface = "));
+
+        // The field outlives it: emptied, and no longer listened to.
+        Assert.Matches(@"SearchBox\.TextChanged -= OnQueryChanged;\s*SearchBox\.PreviewKeyDown -= OnBoxPreviewKeyDown;\s*SearchBox\.Text = string\.Empty;", Body(Page, "Release"));
+    }
+
+    [Fact]
+    public void Results_take_the_place_of_the_list_only_while_something_is_typed()
+    {
+        // One field, one place (ADR-018 §3, amended): the results are in the list's own row, right after it, and no surface is
+        // left or entered. The list is gone exactly while they are shown.
+        string begin = Body(Search, "BeginSearch");
+        Assert.Contains("Grid.SetRow(page, Grid.GetRow(list));", begin, StringComparison.Ordinal);
+        Assert.Contains("beside.Insert(beside.IndexOf(list) + 1, page);", begin, StringComparison.Ordinal);
+        Assert.DoesNotContain("Motion.", Search, StringComparison.Ordinal);
+        Assert.DoesNotContain("PaneRoot.Visibility =", Search, StringComparison.Ordinal);
+
+        // Closing empties the field, whose own event comes later: it must not open Search again.
+        Assert.Contains("if (SearchSurface is null && FolderSearchField.Text.Length > 0)", Body(Search, "OnFolderSearchTextChanged"), StringComparison.Ordinal);
+
+        Assert.Contains("SetShowing(!results.Query.IsEmpty);", Body(Page, "Run"), StringComparison.Ordinal);
+        Assert.Contains("private bool ShowsResults => SearchSurface?.IsShowing == true;", Search, StringComparison.Ordinal);
+        Assert.Contains("NoteList.Visibility = When(!ShowsResults);", Header, StringComparison.Ordinal);
+        Assert.Contains("FolderCard.Visibility = (Folders.Count > 0 || open) && !ShowsResults ?", Body(Main, "UpdateCreateRow"), StringComparison.Ordinal);
+        string show = Body(Search, "ShowListOrResults");
+        Assert.All(["UpdateCreateRow();", "RefreshHeaders();", "RefreshNoteFoot();"], call => Assert.Contains(call, show, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void No_key_acts_on_a_card_that_results_cover_and_what_needs_the_list_closes_Search_first()
+    {
+        // Ctrl+Alt+Backspace, Ctrl+Shift+M or Ctrl+P in the field must not delete, move or print the card behind it.
+        Assert.Matches(@"return ShowsResults \|\| IsInSearch\(focused\)\s*\? null", Body(Main, "CurrentCard"));
+        Assert.Contains("if (inFolder && !ShowsResults)", Body(Header, "OnMoreClick"), StringComparison.Ordinal);
+
+        foreach (string method in new[] { "EnterSelectedFolder", "LeaveFolder", "CreateNoteInOpenFolder", "OpenRecycleBin", "FocusInput" })
+        {
+            Assert.Contains("CloseSearch(restoreFocus: false);", Body(Main, method), StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -56,9 +95,10 @@ public sealed class SearchGuardTests
             .ToList();
         Assert.True(keys.Count >= 8, "The Search table was not read: " + string.Join(", ", keys));
 
-        string help = (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "SearchBox").Attribute("AutomationProperties.HelpText") ?? string.Empty;
+        string help = MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Key") == "SearchKeysHelp").Value;
+        Assert.All(["FolderSearchField", "NoteSearchField"], name => Assert.Equal("{StaticResource SearchKeysHelp}", (string?)MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name).Attribute("AutomationProperties.HelpText")));
         var missing = keys.Where(k => !help.Contains(k, StringComparison.Ordinal)).ToList();
-        Assert.True(missing.Count == 0, "SearchBox's HelpText lacks: " + string.Join(", ", missing));
+        Assert.True(missing.Count == 0, "The search field's HelpText lacks: " + string.Join(", ", missing));
         Assert.Contains("Control+Shift+C copies it without its first line", help, StringComparison.Ordinal);
     }
 
@@ -67,15 +107,17 @@ public sealed class SearchGuardTests
     {
         string open = Body(Search, "OpenSearch");
         Assert.Contains("if (Search is null || RecycleBinSurface is not null || WelcomeSurface is not null)", open, StringComparison.Ordinal);
-        Assert.True(open.IndexOf("_ = TrySaveCard();", StringComparison.Ordinal) is var save and >= 0 && save < open.IndexOf("new SearchPage()", StringComparison.Ordinal));
+        Assert.True(open.IndexOf("_ = TrySaveCard();", StringComparison.Ordinal) is var save and >= 0 && save < open.IndexOf("BeginSearch(", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Escape_in_Search_follows_the_stored_behaviour_and_the_welcome_opens_over_it()
     {
-        Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.Search);", Body(Search, "OnSearchKeyDown"), StringComparison.Ordinal);
+        // Search is on the folder list or in the folder, whose own handler asks for it while it is open.
+        Assert.Contains("OnEscape(SearchSurface is null ? WorkspaceSurface.FolderList : WorkspaceSurface.Search);", Body(Main, "OnPaneRootKeyDown"), StringComparison.Ordinal);
+        Assert.Contains("OnEscape(SearchSurface is null ? WorkspaceSurface.NoteList : WorkspaceSurface.Search);", Body(Main, "OnNoteRootKeyDown"), StringComparison.Ordinal);
         Assert.Matches(@"case EscapeAction\.LeaveSearch:\s*CloseSearch\(\);\s*return true;", Main);
-        Assert.Contains(": SearchSurface is { } search ? search", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"), StringComparison.Ordinal);
+        Assert.DoesNotContain("SearchSurface", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -123,7 +165,7 @@ public sealed class SearchGuardTests
         string launch = Body(Page, "TryLaunch");
         Assert.Contains("if (!IsDown(VirtualKey.Control) || IsDown(VirtualKey.Menu) || IsDown(VirtualKey.Shift) || Selected?.Note is not { } note)", launch, StringComparison.Ordinal);
         Assert.Matches(@"if \(LinkTarget\.FirstOpenable\(note\.Content\) is \{ \} destination\)\s*\{\s*LaunchRequested\?\.Invoke\(this, destination\);\s*\}\s*else\s*\{\s*ShowNotice\(""[^""]+""\);\s*\}", launch);
-        Assert.Contains("page.LaunchRequested += OnSearchLaunchRequested;", Body(Search, "OpenSearch"), StringComparison.Ordinal);
+        Assert.Contains("page.LaunchRequested += OnSearchLaunchRequested;", Body(Search, "BeginSearch"), StringComparison.Ordinal);
 
         // Opened only through OpenLink, which checks again and asks first where it must; a gone target stays in Search.
         // The launch runs after the focus restore and before the hide, all at one priority; one that asks never hides.
@@ -142,7 +184,7 @@ public sealed class SearchGuardTests
         Assert.Equal(1, Regex.Count(Page, @"OpenRequested\?\.Invoke"));
         Assert.Matches(@"if \(IsDown\(VirtualKey\.Control\) && item\.Note is \{ \} note\)\s*\{\s*FolderRequested\?\.Invoke\(this, note\.FolderId\);\s*return;\s*\}\s*OpenRequested\?\.Invoke\(this, item\);", Body(Page, "Open"));
 
-        Assert.Contains("page.FolderRequested += OnSearchFolderRequested;", Body(Search, "OpenSearch"), StringComparison.Ordinal);
+        Assert.Contains("page.FolderRequested += OnSearchFolderRequested;", Body(Search, "BeginSearch"), StringComparison.Ordinal);
         Assert.Contains("private void OnSearchFolderRequested(object? sender, FolderId folder) => OpenFromSearch(folder, null, 0);", Search, StringComparison.Ordinal);
     }
 

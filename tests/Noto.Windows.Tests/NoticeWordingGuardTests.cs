@@ -122,7 +122,7 @@ public sealed class NoticeWordingGuardTests
 
         return Directory.EnumerateFiles(directory, "MainWindow*.cs")
             .Append(Path.Join(directory, "RecycleBinPage.xaml.cs"))
-            .Append(Path.Join(directory, "SearchPage.xaml.cs"));
+            .Append(Path.Join(directory, "SearchResultsView.xaml.cs"));
     }
 
     /// <summary>The source without its line comments, which may say anything.</summary>

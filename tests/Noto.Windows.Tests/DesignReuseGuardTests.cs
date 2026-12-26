@@ -17,8 +17,6 @@ public sealed class DesignReuseGuardTests
     [
         "PrimaryButtonStyle", "SecondaryButtonStyle", "SubtleButtonStyle", "DestructiveButtonStyle", "IconButtonStyle", "HeaderToggleButtonStyle",
         "CompactButtonStyle", "CardIconButtonStyle", "NewButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle",
-        // The landing's search field (D10): a Secondary button laid out as a field, FolderPane.xaml.
-        "SearchFieldButtonStyle",
         // A surface's title that opens a menu (the open folder's): a subtle button around the title's own line.
         "HeaderTitleButtonStyle",
     ];
@@ -100,9 +98,9 @@ public sealed class DesignReuseGuardTests
 
         // ... and they are never on screen together: New note is there with a folder to put it in, and with notes to float over.
         string header = File.ReadAllText(Path.Join(Windows, "MainWindow.Header.cs"));
-        Assert.Contains("NewFolderButton.Visibility = LandingSearchButton.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);", header, StringComparison.Ordinal);
+        Assert.Contains("NewFolderButton.Visibility = FolderSearchField.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);", header, StringComparison.Ordinal);
         Assert.Contains("bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;", header, StringComparison.Ordinal);
-        Assert.Contains("EmptyNotes.Visibility = When(empty);", header, StringComparison.Ordinal);
+        Assert.Contains("EmptyNotes.Visibility = When(empty && !ShowsResults);", header, StringComparison.Ordinal);
         Assert.Contains("NewNoteButton.Visibility = When(Notes.Count > 0);", header, StringComparison.Ordinal);
         string main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
         Assert.Contains("EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;", main, StringComparison.Ordinal);

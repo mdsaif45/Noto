@@ -47,7 +47,6 @@ public sealed partial class MainWindow
         }
 
         UIElement from = RecycleBinSurface is { } bin ? bin
-            : SearchSurface is { } search ? search
             : NoteRoot.Visibility == Visibility.Visible ? NoteRoot
             : PaneRoot;
 

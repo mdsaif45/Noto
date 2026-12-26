@@ -70,7 +70,7 @@ public sealed class ScrollBarWiringGuardTests
             .ToList();
 
         // The ones this guard was written for: the stack, the folder list, Settings, Search, the Recycle Bin, Welcome.
-        string[] expected = ["MainWindow.xaml", "SearchPage.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
+        string[] expected = ["MainWindow.xaml", "SearchResultsView.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
         Assert.All(expected, f => Assert.Contains(scrollers, s => s.File == f));
         Assert.Equal(2, scrollers.Count(s => s.File == "MainWindow.xaml" && s.Element.Name.LocalName == "ListView"));
 
@@ -112,7 +112,7 @@ public sealed class ScrollBarWiringGuardTests
         // #335: the bar is drawn in the page's right margin, never over a card, a row or a Settings control. Each page's root
         // pads by PanePadding (the same left and right); each viewer under it reaches into the right margin (ScrollBleed) and
         // pads its content back (ScrollInset). The editor host's own scroller is not a page viewer.
-        string[] pages = ["MainWindow.xaml", "SearchPage.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
+        string[] pages = ["MainWindow.xaml", "SearchResultsView.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
         var viewers = new List<string>();
 
         foreach (string file in pages)
@@ -125,6 +125,13 @@ public sealed class ScrollBarWiringGuardTests
                 viewers.Add(name);
                 Assert.True((string?)viewer.Attribute("Margin") == "{StaticResource ScrollBleed}", $"{name}: Margin is not ScrollBleed");
                 Assert.True((string?)viewer.Attribute("Padding") == "{StaticResource ScrollInset}", $"{name}: Padding is not ScrollInset");
+
+                // Search results have no margin of their own: they are put beside the list they stand in for, in its page.
+                if (file == "SearchResultsView.xaml")
+                {
+                    Assert.DoesNotContain(viewer.Ancestors(), a => a.Attribute("Padding") is not null);
+                    continue;
+                }
 
                 // The nearest ancestor that pads is the page's root: it pads by PanePadding, the same left and right.
                 XElement root = viewer.Ancestors().First(a => a.Attribute("Padding") is not null);

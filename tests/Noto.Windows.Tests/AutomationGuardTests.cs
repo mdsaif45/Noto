@@ -89,7 +89,7 @@ public sealed class AutomationGuardTests
         Assert.Contains("_commands.Dispatch(new CreateFolder(name))", Method(Automation, "NewFolderFromAutomation"), StringComparison.Ordinal);
         Assert.Contains("OpenSearchFromShortcut();", run, StringComparison.Ordinal);
         Assert.Contains("SearchSurface?.ShowQuery(search.Query)", run, StringComparison.Ordinal);
-        Assert.Contains("internal void ShowQuery(string query) => SearchBox.Text = query;", File.ReadAllText(SourcePath("src", "Noto.Windows", "SearchPage.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("internal void ShowQuery(string query) => SearchBox.Text = query;", File.ReadAllText(SourcePath("src", "Noto.Windows", "SearchResultsView.xaml.cs")), StringComparison.Ordinal);
 
         // The new-note path carries the text to the command, with its placement rule.
         Assert.Contains("CommandResult<NoteId> result = _stack.Create(NewNotePlacement, selected, content, NewNoteMode, NewNoteColor);", Main, StringComparison.Ordinal);

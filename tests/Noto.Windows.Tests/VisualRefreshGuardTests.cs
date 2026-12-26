@@ -23,7 +23,7 @@ public sealed class VisualRefreshGuardTests
     {
         Assert.Equal("{StaticResource NoteCardStyle}", ListStyle("MainWindow.xaml", "NoteList"));
         Assert.Equal("{StaticResource FolderRowStyle}", ListStyle("MainWindow.xaml", "FolderList"));
-        Assert.Equal("{StaticResource NoteRowStyle}", ListStyle("SearchPage.xaml", "ResultList"));
+        Assert.Equal("{StaticResource CardRowStyle}", ListStyle("SearchResultsView.xaml", "ResultList"));
         Assert.Equal("{StaticResource CardRowStyle}", ListStyle("RecycleBinPage.xaml", "RecycleBinList"));
         Assert.Equal("{StaticResource NoteRowStyle}", (string?)Style("NoteRow.xaml", "CardRowStyle").Attribute("BasedOn"));
 

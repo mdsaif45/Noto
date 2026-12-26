@@ -150,7 +150,7 @@ public sealed class ComponentGuardTests
         // Not by a default style: the framework loads that from a second copy of the dictionaries, whose brushes a theme file
         // (ThemeColors) never reaches.
         var styled = Load(Path.Join(DesignSystem, "Styles", "Components.xaml")).Descendants(Xaml + "Style").Select(s => ((string)s.Attribute("TargetType")!)["ui:".Length..]).Order().ToArray();
-        Assert.Equal(["Card", "ColorSwatch", "EmptyState", "Notice", "SettingRow", "SettingsGroup", "SurfaceHeader"], styled);
+        Assert.Equal(["Card", "ColorSwatch", "EmptyState", "Notice", "SearchField", "SettingRow", "SettingsGroup", "SurfaceHeader"], styled);
         Assert.DoesNotContain(Directory.EnumerateFiles(Controls, "*.cs"), f => File.ReadAllText(f).Contains("DefaultStyleKey", StringComparison.Ordinal));
     }
 
@@ -171,7 +171,7 @@ public sealed class ComponentGuardTests
     public void The_gallery_shows_every_component_and_role_and_is_never_shipped()
     {
         string page = File.ReadAllText(Path.Join(Root, "tools", "Noto.Gallery", "GalleryPage.xaml"));
-        foreach (string part in new[] { "SurfaceHeader", "ActionBar", "Notice", "EmptyState", "SettingRow", "SettingsGroup", "AdaptiveHost" })
+        foreach (string part in new[] { "SurfaceHeader", "ActionBar", "Notice", "EmptyState", "SettingRow", "SettingsGroup", "SearchField", "AdaptiveHost" })
         {
             Assert.Contains("<ui:" + part, page, StringComparison.Ordinal);
         }

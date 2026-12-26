@@ -8,7 +8,8 @@
         its type with no key, so a surface writes the component and nothing else. They are not in a default style: the application's
         own resources hold them, and a theme file recolours those (ThemeColors).
 
-        None takes keyboard focus, so none draws a focus ring: the buttons and controls inside them do.
+        None but the search field takes keyboard focus, so none draws a focus ring: the buttons and controls inside them do. The
+        search field shows it as a text box does, with a stronger edge.
     -->
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
@@ -16,6 +17,7 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderPane.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Settings.xaml" />
     </ResourceDictionary.MergedDictionaries>
@@ -81,6 +83,142 @@
                             Content="{TemplateBinding Content}"
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        The search field: white as a card is and as tall and as round as a button, a magnifier before its words and, at its end,
+        the key that reaches it, or Clear once something is typed. Its edge is drawn over it, so the words do not move when it
+        gets the keyboard. Clear is a pointer's (Escape and Ctrl+A are the keyboard's), so it is not a tab stop.
+    -->
+    <Style TargetType="ui:SearchField">
+        <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="PlaceholderForeground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="SelectionHighlightColor" Value="{ThemeResource TextSelectionBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BorderCardBrush}" />
+        <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="IsSpellCheckEnabled" Value="False" />
+        <Setter Property="UseSystemFocusVisuals" Value="False" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:SearchField">
+                    <Grid>
+                        <Border
+                            x:Name="Field"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Glyph="{StaticResource IconSearch}"
+                                Style="{StaticResource IconStyle}"
+                                Foreground="{ThemeResource TextSecondaryBrush}"
+                                Margin="{StaticResource SearchFieldMarkMargin}"
+                                IsHitTestVisible="False"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <ScrollViewer
+                                x:Name="ContentElement"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                IsTabStop="False"
+                                ZoomMode="Disabled"
+                                HorizontalScrollMode="{TemplateBinding ScrollViewer.HorizontalScrollMode}"
+                                HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
+                                VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                IsDeferredScrollingEnabled="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                x:Name="PlaceholderTextContentPresenter"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{TemplateBinding PlaceholderText}"
+                                Foreground="{TemplateBinding PlaceholderForeground}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                IsHitTestVisible="False"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock
+                                x:Name="HintText"
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Margin="{StaticResource SearchFieldHintMargin}"
+                                Text="{TemplateBinding Hint}"
+                                Style="{StaticResource TypeCaptionStyle}"
+                                Foreground="{ThemeResource TextSecondaryBrush}"
+                                IsHitTestVisible="False"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <Button
+                                x:Name="ClearButton"
+                                Grid.Column="2"
+                                Style="{StaticResource CardIconButtonStyle}"
+                                VerticalAlignment="Center"
+                                Margin="{StaticResource SearchFieldClearMargin}"
+                                IsTabStop="False"
+                                AllowFocusOnInteraction="False"
+                                Visibility="Collapsed"
+                                ToolTipService.ToolTip="Clear"
+                                AutomationProperties.Name="Clear search">
+                                <FontIcon Glyph="{StaticResource IconClose}" Style="{StaticResource IconSmallStyle}" />
+                            </Button>
+                        </Grid>
+                        <Border
+                            x:Name="Edge"
+                            BorderBrush="{ThemeResource TextPrimaryBrush}"
+                            BorderThickness="{StaticResource BorderThicknessField}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Field.BorderBrush" Value="{ThemeResource BorderStrongBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="Edge.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Field.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
+                                        <Setter Target="PlaceholderTextContentPresenter.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="TextStates">
+                                <VisualState x:Name="Empty" />
+                                <VisualState x:Name="Typed">
+                                    <VisualState.Setters>
+                                        <Setter Target="HintText.Visibility" Value="Collapsed" />
+                                        <Setter Target="ClearButton.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

@@ -259,6 +259,8 @@
     -->
     <Thickness x:Key="BorderThicknessSubtle">1</Thickness>
     <Thickness x:Key="BorderThicknessFocus">2</Thickness>
+    <!-- The search field's edge while the keyboard is in it: stronger than a line, quieter than a button's focus ring. -->
+    <Thickness x:Key="BorderThicknessField">1.5</Thickness>
     <Thickness x:Key="BorderThicknessFocusInner">1</Thickness>
 
     <!--
@@ -310,6 +312,10 @@
     <!-- The title of a surface as a button (its folders): the title keeps its place, and the fill reaches past it. -->
     <Thickness x:Key="HeaderTitleButtonPadding">8,0,8,0</Thickness>
     <Thickness x:Key="HeaderSubtitleInset">9,0,0,0</Thickness>
+    <!-- The search field: room before its magnifier and after its key, and a smaller one after Clear, whose own fill has room around the mark. -->
+    <Thickness x:Key="SearchFieldMarkMargin">12,0,12,0</Thickness>
+    <Thickness x:Key="SearchFieldHintMargin">12,0,12,0</Thickness>
+    <Thickness x:Key="SearchFieldClearMargin">4,0,4,0</Thickness>
 
     <!-- A failure notice's icon, clear of its words. -->
     <Thickness x:Key="NoticeMarkMargin">0,0,8,0</Thickness>

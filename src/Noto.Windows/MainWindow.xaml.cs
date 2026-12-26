@@ -475,7 +475,7 @@ public sealed partial class MainWindow : Window
         bool open = _creating || FolderNameInput.Text.Length > 0;
         CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;
-        FolderCard.Visibility = Folders.Count > 0 || open ? Visibility.Visible : Visibility.Collapsed;
+        FolderCard.Visibility = (Folders.Count > 0 || open) && !ShowsResults ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
@@ -805,6 +805,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        CloseSearch(restoreFocus: false);
+
         // The id is captured now: the list is rebuilt on return, and an index
         // or a name would not survive that. Names are not unique (Case G).
         _openFolderId = FolderId.From(item.Id);
@@ -851,6 +853,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        CloseSearch(restoreFocus: false);
         string? folderId = _openFolderId?.Value;
 
         ForgetUndo();
@@ -2026,9 +2029,6 @@ public sealed partial class MainWindow : Window
         SettingsRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The header's search button opens Search, as Ctrl+F does (F5, #148).</summary>
-    private void OnSearchClick(object sender, RoutedEventArgs e) => OpenSearch();
-
     private void OnSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
@@ -2070,7 +2070,7 @@ public sealed partial class MainWindow : Window
         }
 
         bool owned = _editor?.KeepsCtrlEnter() == true
-            || SearchSurface?.KeepsCtrlEnter == true
+            || (SearchSurface?.KeepsCtrlEnter == true && IsInSearch(e.OriginalSource))
             || ReferenceEquals(e.OriginalSource, FolderNameInput)
             || ReferenceEquals(e.OriginalSource, RenameEditor);
 
@@ -2116,12 +2116,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Escape on the folder list — the top level.</summary>
+    /// <summary>Escape on the folder list — the top level — or, while Search is open on it, in Search: by default the list is back.</summary>
     private void OnPaneRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Escape)
         {
-            e.Handled = OnEscape(WorkspaceSurface.FolderList);
+            e.Handled = OnEscape(SearchSurface is null ? WorkspaceSurface.FolderList : WorkspaceSurface.Search);
         }
     }
 
@@ -2148,6 +2148,9 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
+
+        // The new note is edited in the list, so the list is back.
+        CloseSearch(restoreFocus: false);
 
         NoteId? selected = _selectedNoteId is { } id ? NoteId.From(id) : null;
 
@@ -2224,11 +2227,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>The card the keyboard is on: the one being edited, else the focused or selected one.</summary>
-    private string? CurrentCard() =>
-        _stack.Editing?.Value
-        ?? ((FocusManager.GetFocusedElement(Content.XamlRoot) as ListViewItem)?.Content as NoteCard)?.Id
-        ?? _selectedNoteId;
+    /// <summary>
+    /// The card the keyboard is on: the one being edited, else the focused or selected one. None while the keyboard is in
+    /// Search or results are in the cards' place, so a card's key never deletes, moves or prints one the user is not looking at.
+    /// </summary>
+    private string? CurrentCard()
+    {
+        object? focused = FocusManager.GetFocusedElement(Content.XamlRoot);
+
+        return ShowsResults || IsInSearch(focused)
+            ? null
+            : _stack.Editing?.Value ?? ((focused as ListViewItem)?.Content as NoteCard)?.Id ?? _selectedNoteId;
+    }
 
     private void OnDeleteCardClick(object sender, RoutedEventArgs e)
     {
@@ -3478,6 +3488,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        CloseSearch(restoreFocus: false);
+
         _binReturnFocus = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
 
         var page = new RecycleBinPage();
@@ -3750,7 +3762,7 @@ public sealed partial class MainWindow : Window
     {
         if (e.Key == VirtualKey.Escape)
         {
-            e.Handled = OnEscape(WorkspaceSurface.NoteList);
+            e.Handled = OnEscape(SearchSurface is null ? WorkspaceSurface.NoteList : WorkspaceSurface.Search);
             return;
         }
 
@@ -3875,6 +3887,8 @@ public sealed partial class MainWindow : Window
 
     private void FocusInput()
     {
+        // The box is at the end of the folders, so they are back.
+        CloseSearch(restoreFocus: false);
         _creating = true;
         UpdateCreateRow();
         _ = FolderNameInput.Focus(FocusState.Programmatic);

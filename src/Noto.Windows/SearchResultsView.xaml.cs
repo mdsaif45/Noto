@@ -11,6 +11,7 @@ using Noto.Core.Folders;
 using Noto.Core.Links;
 using Noto.Core.Search;
 using Noto.Core.Storage;
+using Noto.UI.Controls;
 using Noto.UseCases.Workspace;
 using Windows.System;
 using Windows.UI.Core;
@@ -25,22 +26,25 @@ public sealed class SearchResultItem
     {
     }
 
-    internal SearchResultItem(FolderHit folder)
+    internal SearchResultItem(FolderHit folder, bool isFirst)
     {
+        IsFirst = isFirst;
         Folder = folder;
         Title = folder.Name;
         TitleMatches = folder.NameMatches;
-        Where = "Folder";
+        Where = Place = "Folder";
     }
 
-    internal SearchResultItem(NoteHit note)
+    internal SearchResultItem(NoteHit note, bool isFirst)
     {
+        IsFirst = isFirst;
         Note = note;
         Title = note.Title.Length > 0 ? note.Title : NoteCard.UntitledLabel;
         TitleMatches = note.Title.Length > 0 ? note.TitleMatches : [];
         Snippet = note.Snippet;
         SnippetMatches = note.SnippetMatches;
         Where = note.FolderName.Length > 0 ? $"In {note.FolderName}" : "Note";
+        Place = note.FolderName.Length > 0 ? note.FolderName : "Note";
     }
 
     internal FolderHit? Folder { get; }
@@ -51,7 +55,16 @@ public sealed class SearchResultItem
 
     public string Snippet { get; } = string.Empty;
 
+    /// <summary>Where it is, in words: read with the row.</summary>
     public string Where { get; } = string.Empty;
+
+    /// <summary>Where it is, beside the row's folder icon.</summary>
+    public string Place { get; } = string.Empty;
+
+    /// <summary>Whether it is the first row of its card, which has no line above it.</summary>
+    internal bool IsFirst { get; }
+
+    public Visibility DividerVisibility => IsFirst ? Visibility.Collapsed : Visibility.Visible;
 
     public Visibility SnippetVisibility => Snippet.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -64,25 +77,44 @@ public sealed class SearchResultItem
 }
 
 /// <summary>
-/// The Search surface (ADR-018 §3): results as you type, the keyboard kept in the box, a result opened or copied by
-/// the window that hosts it. Folders first, then notes; matches highlighted.
+/// What a search found (ADR-018 §3, amended): results as you type in the search field it is given, which keeps the keyboard;
+/// a result is opened or copied by the window that hosts it. Folders first, then notes; matches highlighted. It is shown only
+/// while there is something to search for.
 /// </summary>
-public sealed partial class SearchPage : UserControl
+public sealed partial class SearchResultsView : UserControl
 {
-    private SearchWorkspaceQuery? _search;
-    private FolderId? _scope;
+    private readonly SearchWorkspaceQuery _search;
+    private readonly FolderId? _scope;
 
-    public SearchPage()
+    /// <summary>
+    /// Searches <paramref name="search"/> for what is typed in <paramref name="field"/>, until <see cref="Release"/>. In a
+    /// folder it can be narrowed to that folder (E9); it starts across all of them, as SideNotes does.
+    /// </summary>
+    internal SearchResultsView(SearchWorkspaceQuery search, SearchField field, FolderId? folder, string? folderName)
     {
         InitializeComponent();
         ResultList.ContainerContentChanging += OnContainerContentChanging;
+        Visibility = Visibility.Collapsed;
+        _search = search;
+        _scope = folder;
+        SearchBox = field;
+        ScopeToggle.Visibility = folder is null ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(ScopeToggle, $"This folder only, {folderName}");
+        field.TextChanged += OnQueryChanged;
+        field.PreviewKeyDown += OnBoxPreviewKeyDown;
     }
+
+    /// <summary>The search field typed in: the folder list's, or the open folder's.</summary>
+    internal SearchField SearchBox { get; }
+
+    /// <summary>Whether there is something to search for, so that this is shown and the list is not.</summary>
+    internal bool IsShowing { get; private set; }
+
+    /// <summary><see cref="IsShowing"/> changed.</summary>
+    internal event EventHandler? ShowingChanged;
 
     /// <summary>The results of the text in the box.</summary>
     public ObservableCollection<SearchResultItem> Results { get; } = [];
-
-    /// <summary>The user asked to leave Search.</summary>
-    internal event EventHandler? BackRequested;
 
     /// <summary>The user asked to open a result.</summary>
     internal event EventHandler<SearchResultItem>? OpenRequested;
@@ -96,18 +128,12 @@ public sealed partial class SearchPage : UserControl
     /// <summary>The user asked to open the folder a note lives in, not the note (#197; parity E5, G49).</summary>
     internal event EventHandler<FolderId>? FolderRequested;
 
-    /// <summary>
-    /// Shows Search over <paramref name="search"/>. Opened inside a folder, it can be narrowed to that folder (E9);
-    /// it starts across all of them, as SideNotes does.
-    /// </summary>
-    internal void Show(SearchWorkspaceQuery search, FolderId? folder, string? folderName)
+    /// <summary>Lets go of the field, emptied: it outlives this.</summary>
+    internal void Release()
     {
-        _search = search ?? throw new ArgumentNullException(nameof(search));
-        _scope = folder;
-        ScopeToggle.Visibility = folder is null ? Visibility.Collapsed : Visibility.Visible;
-        ScopeToggle.Content = $"Only in {folderName}";
-        AutomationProperties.SetName(ScopeToggle, $"Only in {folderName}");
-        Run();
+        SearchBox.TextChanged -= OnQueryChanged;
+        SearchBox.PreviewKeyDown -= OnBoxPreviewKeyDown;
+        SearchBox.Text = string.Empty;
     }
 
     /// <summary>Keyboard focus in the box, its text selected, so typing replaces it.</summary>
@@ -130,8 +156,6 @@ public sealed partial class SearchPage : UserControl
     /// Ctrl+Enter to hide (#255) leaves it alone.
     /// </summary>
     internal bool KeepsCtrlEnter => Selected is not null;
-
-    private void OnBackClick(object sender, RoutedEventArgs e) => BackRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnQueryChanged(object sender, TextChangedEventArgs e) => Run();
 
@@ -253,14 +277,12 @@ public sealed partial class SearchPage : UserControl
         return true;
     }
 
-    /// <summary>Searches for the text in the box; results replace the last ones, the first selected.</summary>
-    private void Run()
+    /// <summary>
+    /// Searches for the text in the box; results replace the last ones, the first selected. With nothing to search for there
+    /// are none, and the list is back.
+    /// </summary>
+    internal void Run()
     {
-        if (_search is null)
-        {
-            return;
-        }
-
         long started = Stopwatch.GetTimestamp();
         SearchResults results;
 
@@ -271,6 +293,8 @@ public sealed partial class SearchPage : UserControl
         catch (StorageException)
         {
             Results.Clear();
+            ResultCard.Visibility = Visibility.Collapsed;
+            SetShowing(true);
             SearchStatus.Text = "Search isn't available: the notes could not be read. Your text is kept.";
             return;
         }
@@ -278,16 +302,18 @@ public sealed partial class SearchPage : UserControl
         Results.Clear();
         foreach (FolderHit folder in results.Folders)
         {
-            Results.Add(new SearchResultItem(folder));
+            Results.Add(new SearchResultItem(folder, isFirst: Results.Count == 0));
         }
 
         foreach (NoteHit note in results.Notes)
         {
-            Results.Add(new SearchResultItem(note));
+            Results.Add(new SearchResultItem(note, isFirst: Results.Count == 0));
         }
 
         ResultList.SelectedIndex = Results.Count > 0 ? 0 : -1;
-        SearchStatus.Text = results.Query.IsEmpty ? "Type to search your notes and folders."
+        ResultCard.Visibility = Results.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SetShowing(!results.Query.IsEmpty);
+        SearchStatus.Text = results.Query.IsEmpty ? string.Empty
             : results.IsEmpty ? "No notes or folders match."
             : Results.Count == 1 ? "1 result"
             : string.Create(CultureInfo.InvariantCulture, $"{Results.Count} results");
@@ -296,10 +322,22 @@ public sealed partial class SearchPage : UserControl
         Trace.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Noto.Search results={Results.Count} ms={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F2}"));
     }
 
+    private void SetShowing(bool showing)
+    {
+        if (IsShowing == showing)
+        {
+            return;
+        }
+
+        IsShowing = showing;
+        Visibility = showing ? Visibility.Visible : Visibility.Collapsed;
+        ShowingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>A realised result: its matches highlighted and its name for assistive technology.</summary>
     private static void OnContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (args.Item is not SearchResultItem item || args.ItemContainer.ContentTemplateRoot is not StackPanel { Children: [TextBlock title, TextBlock snippet, ..] })
+        if (args.Item is not SearchResultItem item || args.ItemContainer.ContentTemplateRoot is not Grid { Children: [.., StackPanel { Children: [TextBlock title, TextBlock snippet, ..] }] })
         {
             return;
         }

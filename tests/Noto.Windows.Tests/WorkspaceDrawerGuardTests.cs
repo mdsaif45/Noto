@@ -60,7 +60,7 @@ public sealed partial class WorkspaceDrawerGuardTests
         Assert.Contains(noteRoot.Descendants(), e => (string?)e.Attribute(x + "Name") == "BackButton");
         Assert.Contains(noteRoot.Descendants(), e => (string?)e.Attribute(x + "Name") == "NoteList");
         Assert.Contains(noteRoot.Descendants(), e => (string?)e.Attribute(x + "Name") == "EmptyNewNoteButton");
-        Assert.Matches(@"e\.Key == VirtualKey\.Escape\)\s*\{\s*e\.Handled = OnEscape\(WorkspaceSurface\.NoteList\);", Code(Body(Main, "OnNoteRootKeyDown")));
+        Assert.Matches(@"e\.Key == VirtualKey\.Escape\)\s*\{\s*e\.Handled = OnEscape\(SearchSurface is null \? WorkspaceSurface\.NoteList : WorkspaceSurface\.Search\);", Code(Body(Main, "OnNoteRootKeyDown")));
     }
 
     [Fact]
@@ -229,9 +229,12 @@ public sealed partial class WorkspaceDrawerGuardTests
     {
         // F5 (#148): a search button beside More, opening Search through the one path Ctrl+F uses; in More where there is no room.
         Assert.True(Index(MainXaml, "x:Name=\"SearchButton\"") < Index(MainXaml, "x:Name=\"NotesMoreButton\""));
-        Assert.Matches(@"if \(inFolder && IsNarrow && Notes\.Count > 0\)\s*\{\s*menu\.Items\.Add\(WithIcon\(MenuItem\(""Search"", ""Ctrl\+F"", OpenSearch\), Icons\.Search\)\);", Body(Main, "OnMoreClick"));
-        Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<Button\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
-        Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
+        Assert.Matches(@"if \(inFolder && IsNarrow && Notes\.Count > 0\)\s*\{\s*menu\.Items\.Add\(WithIcon\(SearchSurface is null \? MenuItem\(""Search"", ""Ctrl\+F"", ToggleSearch\) : MenuItem\(""Close search"", string\.Empty, ToggleSearch\), Icons\.Search\)\);", Body(Main, "OnMoreClick"));
+        Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<ToggleButton\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
+        string search = File.ReadAllText(SourcePath("MainWindow.Search.cs"));
+        Assert.Contains("private void OnSearchClick(object sender, RoutedEventArgs e) => ToggleSearch();", search, StringComparison.Ordinal);
+        Assert.Matches(@"if \(SearchSurface is null\)\s*\{\s*OpenSearch\(\);\s*\}\s*else\s*\{\s*CloseSearch\(\);\s*\}", search);
+        Assert.Contains("SearchButton.IsChecked = SearchSurface is not null;", Main, StringComparison.Ordinal);
 
         // The name box is not on the landing until it is asked for (D10): collapsed unless it was asked for (+ in the
         // header, Ctrl+N, the menu's New folder and the empty state's New folder all go through FocusInput) or it holds a
@@ -241,7 +244,7 @@ public sealed partial class WorkspaceDrawerGuardTests
         Assert.Contains("bool open = _creating || FolderNameInput.Text.Length > 0;", update, StringComparison.Ordinal);
         Assert.Contains("CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;", update, StringComparison.Ordinal);
         Assert.DoesNotContain("CreateRow.Visibility = _creating || IsEmpty", Main, StringComparison.Ordinal);
-        Assert.Matches(@"private void FocusInput\(\)\s*\{\s*_creating = true;\s*UpdateCreateRow\(\);", Main);
+        Assert.Matches(@"private void FocusInput\(\)\s*\{\s*CloseSearch\(restoreFocus: false\);\s*_creating = true;\s*UpdateCreateRow\(\);", Code(Main));
         Assert.Contains("FocusInput();", Body(Main, "OnNewFolderClick"), StringComparison.Ordinal);
         Assert.Contains("FocusInput();", Body(Main, "OnCreateAccelerator"), StringComparison.Ordinal);
         Assert.Contains("MenuItem(\"New folder\", \"Ctrl+N\", FocusInput)", Main, StringComparison.Ordinal);

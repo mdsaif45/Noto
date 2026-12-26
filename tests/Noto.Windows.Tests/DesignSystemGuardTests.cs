@@ -908,8 +908,9 @@ public sealed class DesignSystemGuardTests
     public void The_window_uses_only_the_design_systems_own_resources()
     {
         // Views consume Noto's semantic tokens and components, never WinUI's or a primitive (ADR-011), and every one it
-        // names exists in the dictionary the application merges.
-        var available = Closure(Path.Join(DesignSystem, "Themes", "Generic.xaml")).SelectMany(f => KeysOf(Load(f))).ToHashSet();
+        // names exists in the dictionary the application merges, or is a string the view keeps for itself.
+        var available = Closure(Path.Join(DesignSystem, "Themes", "Generic.xaml")).SelectMany(f => KeysOf(Load(f)))
+            .Concat(Views.SelectMany(v => Load(v).Descendants(X + "String").Select(KeyOf).OfType<string>())).ToHashSet();
         Assert.Contains(Views, v => v.EndsWith("SettingsPage.xaml", StringComparison.Ordinal));
         var missing = Views.SelectMany(v => References(Load(v))).Select(r => r.Key).Where(k => !available.Contains(k)).Distinct().ToList();
 
@@ -980,7 +981,8 @@ public sealed class DesignSystemGuardTests
             // The scroll bar is never a tab stop (its style says so, held by the scroll bar's own test below): keyboard
             // focus is in the content it scrolls, so it and its parts have no ring to draw.
             // Nor is a shared component: what is inside it takes the focus and draws the ring.
-            if (InScrollBar(template) || IsPassive(template))
+            // The search field is a text box: its edge is stronger while the keyboard is in it, however it got there (the test below).
+            if (InScrollBar(template) || IsPassive(template) || IsSearchField(template))
             {
                 continue;
             }
@@ -1007,6 +1009,19 @@ public sealed class DesignSystemGuardTests
             .Select(s => $"{KeyOf(s)} hides the system focus visual and has no template")));
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    [Fact]
+    public void The_search_field_says_it_has_the_keyboard_by_its_edge_and_keeps_its_fill_under_the_pointer()
+    {
+        // As WinUI's text boxes do: typing goes to it whether it was clicked or tabbed to. The text colour is WindowText in
+        // high contrast, and the edge is wider than the line it replaces, so it is not told by colour alone.
+        XElement template = Load(Path.Join(DesignSystem, "Styles", "Components.xaml")).Descendants(Xaml + "ControlTemplate").Single(IsSearchField);
+        XElement edge = template.Descendants(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "Edge");
+        Assert.Equal(("{ThemeResource TextPrimaryBrush}", "{StaticResource BorderThicknessField}", "Collapsed"), ((string?)edge.Attribute("BorderBrush"), (string?)edge.Attribute("BorderThickness"), (string?)edge.Attribute("Visibility")));
+        Assert.Equal(("Edge.Visibility", "Visible"), Assert.Single(Setters(State(template, "Focused"))));
+        Assert.Equal(("Field.BorderBrush", "{ThemeResource BorderStrongBrush}"), Assert.Single(Setters(State(template, "PointerOver"))));
+        Assert.Equal([("HintText.Visibility", "Collapsed"), ("ClearButton.Visibility", "Visible")], Setters(State(template, "Typed")));
     }
 
     [Fact]
@@ -1108,7 +1123,7 @@ public sealed class DesignSystemGuardTests
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlPressedBrush"));
 
         // (The scroll bar draws no text: its thumb's hover is the scroll bar's own test.)
-        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t) && !IsPassive(t)))
+        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t) && !IsPassive(t) && !IsSearchField(t)))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
             string name = (string?)template.Attribute(X + "Key") ?? template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
@@ -1228,6 +1243,9 @@ public sealed class DesignSystemGuardTests
 
     private static bool InScrollBar(XElement template) =>
         template.AncestorsAndSelf(Xaml + "ControlTemplate").Any(t => (string?)t.Attribute("TargetType") == "ScrollBar");
+
+    /// <summary>Whether a template is the search field's: the one component that takes the keyboard itself.</summary>
+    private static bool IsSearchField(XElement template) => (string?)template.Attribute("TargetType") == "ui:SearchField";
 
     /// <summary>A shared component's template whose control says it is not a tab stop (Noto.UI/Controls).</summary>
     private static bool IsPassive(XElement template) =>

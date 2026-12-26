@@ -118,7 +118,7 @@ public sealed class DrawerPresentationGuardTests
         // In the narrowest drawer what has no room is in More, which is built from the same test.
         string headers = Body(Main, "RefreshHeaders");
         Assert.Contains("SearchButton.Visibility = When(wide && Notes.Count > 0);", headers, StringComparison.Ordinal);
-        Assert.Contains("NewFolderButton.Visibility = LandingSearchButton.Visibility", headers, StringComparison.Ordinal);
+        Assert.Contains("NewFolderButton.Visibility = FolderSearchField.Visibility", headers, StringComparison.Ordinal);
         Assert.Contains("KeepOpenToggle.Visibility = When(_pinned && wide);", headers, StringComparison.Ordinal);
         Assert.Contains("if (inFolder && IsNarrow && Notes.Count > 0)", Body(Main, "OnMoreClick"), StringComparison.Ordinal);
         Assert.Contains("RefreshHeaders();", Body(Main, "SetPinned"), StringComparison.Ordinal);
@@ -192,24 +192,24 @@ public sealed class DrawerPresentationGuardTests
         Assert.Equal("{StaticResource FontWeightTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "FontWeight"));
         Assert.DoesNotContain(MainXaml.Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("Text") == "Noto" && !t.Ancestors(Xaml + "DataTemplate").Any()); // a shared picture of a note names it
 
-        // The search field: there with a folder to search in, directly under the title, a magnifier, its words and its key, as tall as a control and as
-        // round, opening the Search surface (whose own box takes the typing) as Ctrl+F does.
-        XElement search = Named("LandingSearchButton");
-        Assert.Equal("1", (string?)search.Attribute("Grid.Row"));
-        Assert.Equal("OnSearchClick", (string?)search.Attribute("Click"));
-        Assert.Equal("{StaticResource SearchFieldButtonStyle}", (string?)search.Attribute("Style"));
-        Assert.Equal("{StaticResource IconSearch}", (string?)search.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
-        Assert.Equal(["Search notes", "Ctrl F"], search.Descendants(Xaml + "TextBlock").Select(t => (string?)t.Attribute("Text")));
-        Assert.Equal("Search notes and folders", (string?)search.Attribute("AutomationProperties.Name"));
-        XElement field = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SearchFieldButtonStyle");
-        Assert.Equal("{StaticResource SecondaryButtonStyle}", (string?)field.Attribute("BasedOn"));
-        XDocument buttons = XDocument.Load(Path.Join(Ui, "Styles", "Buttons.xaml"));
-        XElement secondary = buttons.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SecondaryButtonStyle");
-        Assert.Equal("{StaticResource ControlHeight}", Setter(secondary, "MinHeight"));
-        Assert.Equal("{StaticResource RadiusControl}", Setter(secondary, "CornerRadius"));
+        // The search field: there with a folder to search in, directly under the title, typed in where it stands (ADR-018,
+        // amended); the same one, in the same row, under a folder's header while search is open there. As tall and as round as a control.
+        foreach (string name in new[] { "FolderSearchField", "NoteSearchField" })
+        {
+            XElement search = Named(name);
+            Assert.Equal(XName.Get("SearchField", "using:Noto.UI.Controls"), search.Name);
+            Assert.Equal("1", (string?)search.Attribute("Grid.Row"));
+            Assert.Equal("Search notes", (string?)search.Attribute("PlaceholderText"));
+            Assert.Equal("Ctrl F", (string?)search.Attribute("Hint"));
+            Assert.Equal("SearchBox", (string?)search.Attribute("AutomationProperties.AutomationId"));
+            Assert.Equal("Search notes and folders", (string?)search.Attribute("AutomationProperties.Name"));
+        }
+
+        Assert.Equal("Collapsed", (string?)Named("NoteSearchField").Attribute("Visibility"));
+        XElement field = XDocument.Load(Path.Join(Ui, "Styles", "Components.xaml")).Descendants(Xaml + "Style").Single(s => (string?)s.Attribute("TargetType") == "ui:SearchField");
+        Assert.Equal("{StaticResource ControlHeight}", Setter(field, "MinHeight"));
+        Assert.Equal("{StaticResource RadiusControl}", Setter(field, "CornerRadius"));
         Assert.Equal(40, Number("ControlHeight"));
-        Assert.Equal("{StaticResource FontWeightRegular}", Setter(field, "FontWeight")); // it reads as a field, not as a button
-        Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
 
         // The empty state: the shared one, which centres itself, with what is missing, what to do and one action, the New button. No New note: a note goes in a folder, and
         // with none the app says "Make a folder first" (NewNoteFromShortcut), so offering one here would be a dead end.
@@ -233,7 +233,7 @@ public sealed class DrawerPresentationGuardTests
 
         // Order on the landing: the header, search, the notices, the folders (with the empty state in their place), the foot.
         Assert.Equal(
-            ["FoldersHeader", "LandingSearchButton", "FolderCard", "EmptyState"],
+            ["FoldersHeader", "FolderSearchField", "FolderCard", "EmptyState"],
             Named("PaneRoot").Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
         Assert.Equal(["RecycleBinButton", "FoldersNewNoteButton"], Named("PaneRoot").Elements().Last().Elements(Xaml + "Button").Select(e => (string?)e.Attribute(X + "Name")));
     }

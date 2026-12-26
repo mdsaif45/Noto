@@ -237,7 +237,7 @@ public sealed class HotkeyRebindGuardTests
     public void Every_letter_or_digit_key_a_page_or_the_window_handles_in_code_is_on_the_refusal_list()
     {
         // The scan above reads the editor's table and MainWindow.xaml only. Pages and the window also answer keys in code
-        // (SearchPage's Ctrl+R, MainWindow's Ctrl+F and colour chords), and a chord missing here is registered system-wide,
+        // (SearchResultsView's Ctrl+R, MainWindow's Ctrl+F and colour chords), and a chord missing here is registered system-wide,
         // so Windows would consume it before the page saw it (#272). Every VirtualKey.<letter or digit> a Windows source
         // file names, other than the editor's Chord table (read above), must have its Ctrl+ chord on the list: every
         // handler names the key beside a Control check. The Shift form cannot be derived from source text, so the next
@@ -261,17 +261,17 @@ public sealed class HotkeyRebindGuardTests
         }
 
         Assert.True(found.Count == 0, "Handled in code but not on the InAppChords refusal list: " + string.Join(", ", found.Distinct()));
-        Assert.Contains("VirtualKey.R", Code(Path.Join(Windows, "SearchPage.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("VirtualKey.R", Code(Path.Join(Windows, "SearchResultsView.xaml.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Every_chord_a_page_handles_with_shift_is_on_the_refusal_list()
     {
         // Hand-listed, because whether a page's handler also answers Shift is a branch (IsDown(VirtualKey.Shift)) that
-        // source text cannot report as a chord. Search's, from SearchPage.OnBoxPreviewKeyDown and OnListPreviewKeyDown:
+        // source text cannot report as a chord. Search's, from SearchResultsView.OnBoxPreviewKeyDown and OnListPreviewKeyDown:
         // Ctrl+C and Ctrl+Shift+C copy, Ctrl+R opens the first link. The Recycle Bin, Welcome and Settings answer no
         // letter chord (the scan above would list one); Settings' recorder takes every key as its own.
-        string search = Code(Path.Join(Windows, "SearchPage.xaml.cs"));
+        string search = Code(Path.Join(Windows, "SearchResultsView.xaml.cs"));
         Assert.Contains("IsDown(VirtualKey.Shift) ? SearchText.WithoutTitle(note.Content)", search, StringComparison.Ordinal);
 
         string[] chords = ["Ctrl+C", "Ctrl+Shift+C", "Ctrl+R"];

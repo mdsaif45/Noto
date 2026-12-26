@@ -100,21 +100,25 @@ public sealed partial class MainWindow
         FoldersNewNoteButton.IsEnabled = _state == PaneState.Loaded;
 
         // With no folders there is nothing to search or to write in, and New folder is the button under the message.
-        NewFolderButton.Visibility = LandingSearchButton.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);
+        NewFolderButton.Visibility = FolderSearchField.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);
 
+        // What a search found is in the notes' place (MainWindow.Search.cs).
         bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;
-        EmptyNotes.Visibility = When(empty);
+        NoteList.Visibility = When(!ShowsResults);
+        EmptyNotes.Visibility = When(empty && !ShowsResults);
         NewNoteButton.Visibility = When(Notes.Count > 0);
         SearchButton.Visibility = When(wide && Notes.Count > 0);
+        SearchButton.IsChecked = SearchSurface is not null;
         NewNoteButton.IsEnabled = _noteState == NoteState.Loaded;
     }
 
     /// <summary>
     /// The list ends above the New note button while a card is edited, so the button never covers the text being typed or
-    /// the card's bar; at rest it floats over the list, whose last card can be scrolled clear of it.
+    /// the card's bar; at rest it floats over the list, whose last card can be scrolled clear of it. Search results end above
+    /// it too: they are rows of one card, which it would cut.
     /// </summary>
     private void RefreshNoteFoot() =>
-        NoteFootRoom.Visibility = Notes.Any(static card => card.IsEditing) ? Visibility.Visible : Visibility.Collapsed;
+        NoteFootRoom.Visibility = ShowsResults || Notes.Any(static card => card.IsEditing) ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>
     /// More, on either surface: what is not needed all the time, each with its key. Built when opened, so it says what is
@@ -130,13 +134,14 @@ public sealed partial class MainWindow
         // there is nothing in it to find (Ctrl+F still searches every note).
         if (inFolder && IsNarrow && Notes.Count > 0)
         {
-            menu.Items.Add(WithIcon(MenuItem("Search", "Ctrl+F", OpenSearch), Icons.Search));
+            menu.Items.Add(WithIcon(SearchSurface is null ? MenuItem("Search", "Ctrl+F", ToggleSearch) : MenuItem("Close search", string.Empty, ToggleSearch), Icons.Search));
             menu.Items.Add(new MenuFlyoutSeparator());
         }
 
         menu.Items.Add(Toggle("Keep Noto open", "Ctrl+D", Icons.KeepOpen, _pinned, () => SetPinned(!_pinned), "Noto stays in sight while you use another window."));
 
-        if (inFolder)
+        // They act on the notes, so not while results are in their place.
+        if (inFolder && !ShowsResults)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(WithIcon(MenuItem("Fold all", "Ctrl+Alt+Shift+Left", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true)), Icons.ChevronUp));
