@@ -952,7 +952,7 @@ public sealed partial class MainWindow : Window
         Notes.Clear();
         foreach (Note note in notes)
         {
-            Notes.Add(new NoteCard(note, note.Id == _stack.Editing) { IsExpanded = expanded && note.Id.Value == editing });
+            Notes.Add(new NoteCard(note, note.Id.Value == editing) { IsExpanded = expanded && note.Id.Value == editing });
         }
     }
 
