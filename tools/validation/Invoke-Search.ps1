@@ -10,19 +10,22 @@
   reach Noto only while it is verifiably the foreground window (the activation hotkey arranges that). Typing is real
   key input. The clipboard is used for case 9 and restored afterwards.
 
-     1  Ctrl+F on the folder list opens Search with the keyboard in its box and a hint
-     2  typing "meet" shows results as it goes: the note whose title matches first, the count announced
+     1  Ctrl+F on the folder list puts the keyboard in its search field; the folders stay
+     2  typing "meet" shows results as it goes in the folders' place, the field where it was: the note whose title
+        matches first, the count announced
      3  Down chooses a result and Enter opens it: Search closes, the note is edited, the caret at its first match
      4  Ctrl+F in the editor saves what was typed; Escape returns to the editor, still editing the same text
      5  a folder whose name matches is offered first; Enter enters it
      6  inside a folder, Search can be narrowed to it
-     7  an empty box shows the hint; a query that matches nothing says so; neither lists anything
+     7  an emptied box brings the notes back; a query that matches nothing says so and lists nothing
      8  an apostrophe and FTS5 syntax are only text: "it's" finds its note, the rest finds nothing and breaks nothing
      9  Ctrl+C copies the chosen note and hides Noto; Ctrl+Shift+C copies it without its title line
     10  cost: Noto's own trace for each keystroke of a query over 3,000 notes
     11  Dark: the same results, highlighted (screenshots of both themes in the run)
     12  Ctrl+R on a note without a link launches nothing: Search stays open and says so (#197)
     13  Ctrl+Click on a note enters its folder: Search closed, the folder's notes listed, no note opened (#197)
+    14  a card's keys do nothing from the search field: Ctrl+Alt+Backspace deletes no note, results shown or not
+    15  Escape on the folder list empties the field, brings the folders back and gives the keyboard back to the folder
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Search.ps1 -NotoExe <path>\Noto.exe
@@ -121,7 +124,11 @@ function Caret-Offset {
     $before.MoveEndpointByRange([System.Windows.Automation.Text.TextPatternRangeEndpoint]::End, @($tp.GetSelection())[0], [System.Windows.Automation.Text.TextPatternRangeEndpoint]::Start)
     $before.GetText(-1).Length
 }
-function Results { @((Find-ById 'ResultList').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))) }
+function Results {
+    <# None when the list is not shown: nothing typed, or nothing found. #>
+    if (-not (Is-Open 'ResultList')) { return @() }
+    @((By-Id 'ResultList').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem)))
+}
 function Result-Names { @(Results | ForEach-Object { $_.Current.Name }) }
 function Selected-Name { @(Results | Where-Object { $_.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } | ForEach-Object { $_.Current.Name })[0] }
 function Status { (Find-ById 'SearchStatus').Current.Name }
@@ -205,7 +212,8 @@ exit (Invoke-IsolatedRun $run -Title 'Search (ADR-018)' -Body {
 
     # 1 - Ctrl+F on the folder list
     Open-Search
-    Add-Result $run '1  Ctrl+F on the folder list opens Search, the keyboard in its box, with a hint' ((Focused-Id) -eq 'SearchBox' -and (Status) -match 'Type to search' -and (Results).Count -eq 0) "focus=$(Focused-Id) status='$(Status)'"
+    $boxAt = (By-Id 'SearchBox').Current.BoundingRectangle
+    Add-Result $run '1  Ctrl+F on the folder list puts the keyboard in its search field; the folders stay' ((Focused-Id) -eq 'SearchBox' -and (Is-Open 'FolderList') -and -not (Is-Open 'SearchRoot')) "focus=$(Focused-Id) folders=$(Is-Open 'FolderList') results=$(Is-Open 'SearchRoot')"
 
     # 2 - results as you type
     $mark = @(Traces 'Noto\.Search results').Count
@@ -213,7 +221,8 @@ exit (Invoke-IsolatedRun $run -Title 'Search (ADR-018)' -Body {
     $typed = @(Traces 'Noto\.Search results' | Select-Object -Skip $mark)
     $names = @(Result-Names)
     $lightShot = Shot 'light-results'
-    Add-Result $run '2  typing shows results as it goes: the title match first, the count announced' ($typed.Count -ge 4 -and $names.Count -eq 2 -and $names[0] -like 'Meeting the neighbours*' -and $names[1] -like 'Weekly sync*' -and (Status) -eq '2 results') "per-keystroke traces=$($typed.Count) results=$($names -join ' | ') status='$(Status)' screenshot: $lightShot"
+    $inPlace = -not (Is-Open 'FolderList') -and (By-Id 'SearchBox').Current.BoundingRectangle -eq $boxAt
+    Add-Result $run '2  typing shows results as it goes in the folders'' place, the field not moving: the title match first, the count announced' ($inPlace -and $typed.Count -ge 4 -and $names.Count -eq 2 -and $names[0] -like 'Meeting the neighbours*' -and $names[1] -like 'Weekly sync*' -and (Status) -eq '2 results') "per-keystroke traces=$($typed.Count) results=$($names -join ' | ') status='$(Status)' screenshot: $lightShot"
 
     # 3 - Down, Enter: the note opens with the caret at its match
     Send-ToNoto @() 0x28 400
@@ -230,7 +239,7 @@ exit (Invoke-IsolatedRun $run -Title 'Search (ADR-018)' -Body {
     $saved = Stored $Sync
     Send-ToNoto @() 0x1B 900
     $value = Editor-Value
-    Add-Result $run '4  Ctrl+F in the editor saves what was typed; Escape returns to the editor, still editing it' ($saved -eq $value -and $value.EndsWith('budget. today') -and (Focused-Id) -eq 'NoteEditor' -and -not (Is-Open 'SearchRoot')) "saved=$($saved -eq $value) focus=$(Focused-Id) value='$($value -replace "`n", '
+    Add-Result $run '4  Ctrl+F in the editor saves what was typed; Escape returns to the editor, still editing it' ($saved -eq $value -and $value.EndsWith('budget. today') -and (Focused-Id) -eq 'NoteEditor' -and -not (Is-Open 'SearchBox')) "saved=$($saved -eq $value) focus=$(Focused-Id) value='$($value -replace "`n", '
 ')'"
     Send-ToNoto @() 0x1B 900
 
@@ -249,15 +258,15 @@ exit (Invoke-IsolatedRun $run -Title 'Search (ADR-018)' -Body {
     $toggle = Find-ById 'ScopeToggle'
     $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 600
     $narrow = @(Result-Names)
-    Add-Result $run '6  inside a folder, Search narrows to it' ($toggle.Current.Name -eq 'Only in Groceries' -and $all.Count -eq 2 -and $narrow.Count -eq 1 -and $narrow[0] -like 'Shopping list*') "toggle='$($toggle.Current.Name)' all=$($all -join ' | ') narrowed=$($narrow -join ' | ')"
+    Add-Result $run '6  inside a folder, Search narrows to it' ($toggle.Current.Name -eq 'This folder only, Groceries' -and $all.Count -eq 2 -and $narrow.Count -eq 1 -and $narrow[0] -like 'Shopping list*') "toggle='$($toggle.Current.Name)' all=$($all -join ' | ') narrowed=$($narrow -join ' | ')"
     $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep -Milliseconds 400
 
     # 7 - empty and no results
     Clear-Box
-    $hint = Status; $emptyCount = (Results).Count
+    $listBack = (Is-Open 'NoteList') -and -not (Is-Open 'SearchRoot') -and (Focused-Id) -eq 'SearchBox'
     Type-Text 'zzqx'
     $none = Status; $noneCount = (Results).Count
-    Add-Result $run '7  an empty box shows the hint; nothing matching says so; neither lists anything' ($hint -match 'Type to search' -and $emptyCount -eq 0 -and $none -eq 'No notes or folders match.' -and $noneCount -eq 0) "empty='$hint' none='$none'"
+    Add-Result $run '7  an emptied box brings the notes back, the keyboard still in it; nothing matching says so and lists nothing' ($listBack -and $none -eq 'No notes or folders match.' -and $noneCount -eq 0) "notes back=$listBack none='$none'"
 
     # 8 - apostrophes and FTS5 syntax are text
     Clear-Box
@@ -325,6 +334,29 @@ exit (Invoke-IsolatedRun $run -Title 'Search (ADR-018)' -Body {
     $cards = @((Find-ById 'NoteList').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem)) | ForEach-Object { Get-RowTitle $_.Current.Name })
     $editing = Is-Open 'NoteEditor'
     Add-Result $run '13 Ctrl+Click on a note enters its folder: Search closed, its notes listed, no note opened' ((-not (Is-Open 'SearchRoot')) -and $cards.Count -eq 3 -and @($cards | Where-Object { $_ -like 'Weekly sync*' }).Count -eq 1 -and -not $editing) "clicked='$($result.Current.Name)' cards=$($cards -join ' | ') editing=$editing"
+
+    # 14 - a card's keys from the search field: the card behind it is never deleted
+    $live = "SELECT COUNT(*) FROM Notes WHERE DeletedAt IS NULL"
+    $liveBefore = [int](Sql $script:data $live -Scalar)
+    (Find-ById 'NoteList').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem)).SetFocus(); Start-Sleep -Milliseconds 300
+    Open-Search
+    Send-ToNoto @(0x11, 0x12) 0x08 700
+    $emptyKept = [int](Sql $script:data $live -Scalar) -eq $liveBefore
+    Clear-Box
+    Type-Text 'the'
+    Send-ToNoto @(0x11, 0x12) 0x08 700
+    $shownKept = [int](Sql $script:data $live -Scalar) -eq $liveBefore
+    Add-Result $run '14 Ctrl+Alt+Backspace in the search field deletes no note, with results shown or not' ($emptyKept -and $shownKept) "kept with an empty field=$emptyKept with results=$shownKept"
+    Send-ToNoto @() 0x1B 900
+
+    # 15 - the folder list: Escape empties the field and gives the keyboard back
+    Send-ToNoto @() 0x1B 900
+    $folder = $AE::FocusedElement.Current.Name
+    Open-Search
+    Type-Text 'milk'
+    Send-ToNoto @() 0x1B 900
+    $value = (By-Id 'SearchBox').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+    Add-Result $run '15 Escape on the folder list empties the field, brings the folders back and gives the keyboard back to the folder' ($value -eq '' -and (Is-Open 'FolderList') -and -not (Is-Open 'SearchRoot') -and $folder -and $AE::FocusedElement.Current.Name -eq $folder) "field='$value' folder before='$folder' after='$($AE::FocusedElement.Current.Name)'"
 }) }
 finally {
     $script:log.Dispose()

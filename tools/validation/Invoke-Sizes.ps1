@@ -51,11 +51,11 @@ $AE = [System.Windows.Automation.AutomationElement]
 $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $Widths = 600, 360, 240
-$Fields = 'LandingSearchButton', 'SearchBox', 'NoteEditor'
+$Fields = 'SearchBox', 'NoteEditor'
 # Narrower on purpose: a folder's name is cut with an ellipsis, and the bin's button is its icon alone.
 $Shrinks = 'RecentFoldersButton', 'RecycleBinButton'
 # The same command under another name in More.
-$InMoreAs = @{ 'Empty bin' = 'Empty the Recycle Bin' }
+$InMoreAs = @{ 'Empty bin' = 'Empty the Recycle Bin'; 'Search' = 'Close search' }
 $cache = [System.Windows.Automation.CacheRequest]::new()
 foreach ($property in $AE::NameProperty, $AE::AutomationIdProperty, $AE::ControlTypeProperty, $AE::BoundingRectangleProperty, $AE::IsOffscreenProperty, $AE::IsEnabledProperty) { $cache.Add($property) }
 
@@ -71,6 +71,26 @@ function Invoke-ById([IntPtr] $Hwnd, [string] $Id) {
     $element = Find-ById $Hwnd $Id
     if (-not $element) { throw "no $Id" }
     $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Milliseconds 600
+}
+
+# In a folder: its header's Search, or More's where the header has no room for it.
+function Open-NoteSearch([IntPtr] $Hwnd) {
+    $button = Find-ById $Hwnd 'SearchButton' 1
+    if ($button -and -not $button.Current.IsOffscreen) { $button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+    else {
+        Invoke-ById $Hwnd 'NotesMoreButton'
+        $named = [System.Windows.Automation.AndCondition]::new(
+            [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:noto.Pid),
+            [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::MenuItem),
+            [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, 'Search'))
+        $AE::RootElement.FindFirst($Scope::Descendants, $named).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
+    Start-Sleep -Milliseconds 600
+}
+
+function Set-Search([IntPtr] $Hwnd, [string] $Text) {
+    (Find-ById $Hwnd 'SearchBox').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Text)
     Start-Sleep -Milliseconds 600
 }
 
@@ -175,16 +195,17 @@ try {
         $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
         $hwnd = $noto.Hwnd
         Test-Surface $hwnd 'notes' $width
+        Open-NoteSearch $hwnd
+        Set-Search $hwnd 'the'
+        Test-Surface $hwnd 'notesearch' $width
+        # New note closes Search: the note is edited in the list.
         Invoke-ById $hwnd 'NewNoteButton'
         Start-Sleep -Milliseconds 400
         Test-Surface $hwnd 'editing' $width
         Invoke-ById $hwnd 'BackButton'
         Test-Surface $hwnd 'folders' $width
-        Invoke-ById $hwnd 'LandingSearchButton'
-        (Find-ById $hwnd 'SearchBox').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('the')
-        Start-Sleep -Milliseconds 600
+        Set-Search $hwnd 'the'
         Test-Surface $hwnd 'search' $width
-        Invoke-ById $hwnd 'SearchBackButton'
         Invoke-ById $hwnd 'RecycleBinButton'
         Test-Surface $hwnd 'bin' $width
         # Its actions are for the entry selected.

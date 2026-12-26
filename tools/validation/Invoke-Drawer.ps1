@@ -25,7 +25,8 @@
        empty) puts keyboard focus on the note surface (a row in the note list, or Back when it is empty), so Escape
        goes back to the folder list
        6d (F5, #148; #393): with folders the name box is hidden; New in the header, named "New folder" there, opens
-       it, Enter makes the folder and hides it again; the header's search button opens Search
+       it, Enter makes the folder and hides it again; the search field is typed in where it stands and never moves,
+       results take the folders' place, and Escape brings them back (ADR-018, amended)
     7  Ctrl+W on each surface -> hidden; unsaved text saved once first; a failed save keeps Noto shown
     8  losing activation with unsaved text -> saved, then hidden; a failed save keeps Noto shown, focus not taken back
     9  an inner-edge resize dragged across another window -> not a deactivation; still shown, docked, wider
@@ -706,7 +707,7 @@ try {
         }
 
         # 6d - F5 (#148): with folders, the name box is hidden; + in the header
-        # opens it with the keyboard in it, a name and Enter make the folder and hide the box again; the search field opens Search as Ctrl+F does
+        # opens it with the keyboard in it, a name and Enter make the folder and hide the box again; the search field is typed in where it stands
         To-Surface 'FolderList'
         $hiddenAtStart = -not (Present 'FolderNameInput')
         $new = Find-ById 'NewFolderButton'; $newName = $new.Current.Name
@@ -719,10 +720,14 @@ try {
         $made = Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT COUNT(*) FROM Folders WHERE Name = $n AND DeletedAt IS NULL' -Parameters @{ '$n' = $name }
         $hiddenAfter = -not (Present 'FolderNameInput')
         Add-Result $run '6  + (named New folder) opens the hidden name box, the keyboard in it; Enter makes the folder and hides the box again' ($newName -eq 'New folder' -and $hiddenAtStart -and $opened -and [int]$made -eq 1 -and $hiddenAfter) "button='$newName' hidden at start=$hiddenAtStart opened=$opened focus=$openedFocus made=$made hidden after=$hiddenAfter"
-        (Find-ById 'LandingSearchButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
-        $searchFocus = Focused-Desc
-        Add-Result $run '6  the search field opens Search, the keyboard in its box, as Ctrl+F does' ((Present 'SearchBox') -and $searchFocus -match '\|SearchBox\|') "focus=$searchFocus"
-        (Find-ById 'SearchBackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500
+        $box = Find-ById 'SearchBox'; $before = $box.Current.BoundingRectangle
+        $box.SetFocus(); Start-Sleep -Milliseconds 500
+        $stays = (Present 'FolderList') -and (Focused-Desc) -match '\|SearchBox\|'
+        $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($name); Start-Sleep -Milliseconds 600
+        $found = (Present 'ResultList') -and -not (Present 'FolderList') -and $box.Current.BoundingRectangle -eq $before
+        Send-ToNoto @() 0x1B; Start-Sleep -Milliseconds 400
+        $back = (Present 'FolderList') -and -not (Present 'ResultList') -and $box.Current.BoundingRectangle -eq $before
+        Add-Result $run '6  the search field: the folders stay until something is typed, results take their place under a field that does not move, Escape brings them back' ($stays -and $found -and $back) "stays=$stays found=$found back=$back focus=$(Focused-Desc)"
 
         # 11 - virtual desktops. Last on purpose: switching desktops injects Win+Ctrl chords, and injected
         # modifiers can unlock the foreground for the next SetForegroundWindow (README, known limitations), so no

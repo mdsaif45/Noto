@@ -695,19 +695,19 @@ try {
             $null = Set-ForegroundByKeyboard $target
             Ctrl '19 list before' $noto.Hwnd
             Send-NoteChord $target.Hwnd $VkF
-            $open = Until { (Fg) -eq $noto.Hwnd -and (Visible-Id 'SearchRoot') -and (Focused-Id) -eq 'SearchBox' } 5
-            Add-Result $run '19 from another app, on the folder list: Noto in front, Search open, its box focused' $open "front=$((Fg) -eq $noto.Hwnd) search=$(Visible-Id 'SearchRoot') focus=$(Focused-Id)"
+            $open = Until { (Fg) -eq $noto.Hwnd -and (Focused-Id) -eq 'SearchBox' } 5
+            Add-Result $run '19 from another app, on the folder list: Noto in front, Search open, its box focused' $open "front=$((Fg) -eq $noto.Hwnd) focus=$(Focused-Id)"
             Send-ToNoto @() 0x1B
-            $null = Until { (Visible-Id 'FolderList') -and -not (Visible-Id 'SearchRoot') }
+            $null = Until { (Visible-Id 'FolderList') -and (Focused-Id) -ne 'SearchBox' }
 
             Open-Settings-ByButton
             $null = Set-ForegroundByKeyboard $target
             Ctrl '19 settings before' $noto.Hwnd
             Send-NoteChord $target.Hwnd $VkF
-            $open = Until { (Fg) -eq $noto.Hwnd -and (Visible-Id 'SearchRoot') -and (Visible-Id 'SettingsRoot') -and (Focused-Id) -eq 'SearchBox' } 5
-            Add-Result $run '19 pressed with Settings open: Search opens in the drawer and the Settings window stays open (#386)' $open "front=$((Fg) -eq $noto.Hwnd) search=$(Visible-Id 'SearchRoot') settings=$(Visible-Id 'SettingsRoot') focus=$(Focused-Id)"
+            $open = Until { (Fg) -eq $noto.Hwnd -and (Visible-Id 'SettingsRoot') -and (Focused-Id) -eq 'SearchBox' } 5
+            Add-Result $run '19 pressed with Settings open: Search opens in the drawer and the Settings window stays open (#386)' $open "front=$((Fg) -eq $noto.Hwnd) settings=$(Visible-Id 'SettingsRoot') focus=$(Focused-Id)"
             Send-ToNoto @() 0x1B
-            $null = Until { -not (Visible-Id 'SearchRoot') }
+            $null = Until { (Focused-Id) -ne 'SearchBox' }
             Close-Settings
 
             Noto-Front '19 off'
