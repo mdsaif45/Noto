@@ -22,29 +22,27 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderRow.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- A Settings page's title: 28/36 at the emphasis weight, as Windows 11 Settings sets its page title. Not the drawer's SurfaceTitleStyle. -->
-    <Style x:Key="SettingsPageTitleStyle" TargetType="TextBlock">
+    <!-- A Settings page's title: 28/38 bold. Not the drawer's SurfaceTitleStyle. -->
+    <Style x:Key="SettingsPageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeDisplayStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizePageTitle}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightPageTitle}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <!--
-        A group's caption: body size at the emphasis weight, over its cards. The margin puts 24 above it (the group
+        A group's caption: body size at the emphasis weight, secondary, over its cards; SettingsGroupLabelStyle is the same in a
+        SettingsGroup, which spaces itself. The margin puts 24 above it (the group
         before it, or the page title) and 12 below it (the first card).
     -->
-    <Style x:Key="SettingsGroupCaptionStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
+    <Style x:Key="SettingsGroupLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeBodyStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+    </Style>
+
+    <Style x:Key="SettingsGroupCaptionStyle" TargetType="TextBlock" BasedOn="{StaticResource SettingsGroupLabelStyle}">
         <Setter Property="Margin" Value="{StaticResource SettingsGroupCaptionMargin}" />
     </Style>
 
@@ -112,36 +110,42 @@
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="MinWidth" Value="{StaticResource SettingChoiceMinWidth}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
     </Style>
 
     <!-- A setting's button, rounded as its group is (#144). To be replaced by the role names when the Settings page moves (V7). -->
     <Style x:Key="SettingButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+    </Style>
+
+    <!-- A setting's destructive button, the size of the others in its column. -->
+    <Style x:Key="SettingDestructiveButtonStyle" TargetType="Button" BasedOn="{StaticResource DestructiveButtonStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
     </Style>
 
     <!-- A setting's quiet button (a link to Windows' own settings), rounded as its group is (#144). -->
     <Style x:Key="SettingSubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
     </Style>
 
     <!-- A setting's name. -->
-    <Style x:Key="SettingLabelStyle" TargetType="TextBlock">
+    <Style x:Key="SettingLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeRowTitleStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="MaxWidth" Value="{StaticResource SettingTextMaxWidth}" />
     </Style>
 
-    <!-- What a setting does, under its name: secondary, caption size. -->
-    <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock">
+    <!-- What a setting does, under its name: secondary, in colour and in size. -->
+    <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeSecondaryStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="MaxWidth" Value="{StaticResource SettingTextMaxWidth}" />

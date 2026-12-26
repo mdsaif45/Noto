@@ -55,6 +55,7 @@ public sealed partial class RecycleBinPage : UserControl
     public RecycleBinPage()
     {
         InitializeComponent();
+        ScrollBars.Watch(BinActions.MoreMenu.Themed());
 
         // Each entry's kind and state for assistive technology, on its container (what UI Automation reports).
         RecycleBinList.ContainerContentChanging += static (_, args) =>

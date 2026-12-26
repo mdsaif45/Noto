@@ -16,7 +16,7 @@ public sealed class DesignReuseGuardTests
     private static readonly string[] Roles =
     [
         "PrimaryButtonStyle", "SecondaryButtonStyle", "SubtleButtonStyle", "DestructiveButtonStyle", "IconButtonStyle", "HeaderToggleButtonStyle",
-        "CompactButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle",
+        "CompactButtonStyle", "CardIconButtonStyle", "NewButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle",
         // The landing's search field (D10): a Secondary button laid out as a field, FolderPane.xaml.
         "SearchFieldButtonStyle",
     ];
@@ -78,21 +78,24 @@ public sealed class DesignReuseGuardTests
         {
             var buttons = Load(file).Descendants(Xaml + "Button").ToList();
 
-            // The folder list has two, never shown together (D10): Create while the name box is open, and the empty state's
-            // New folder while it is not (UpdateCreateRow: the empty state is shown only when the box is closed).
+            // The New button is a surface's one action as Primary is, so they count together. The folder list has two, never shown
+            // together (D10): Create while the name box is open, and the empty state's New folder while it is not
+            // (UpdateCreateRow: the empty state is shown only when the box is closed).
             string[] together = Path.GetFileName(file) == "MainWindow.xaml" ? ["CreateButton", "EmptyNewFolderButton"] : [];
-            var primaries = buttons.Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}" && !together.Contains((string?)b.Attribute(X + "Name"))).ToList();
-            Assert.True(primaries.Count <= 1, $"{Path.GetFileName(file)} has more than one Primary button");
+            var primaries = buttons.Where(b => (string?)b.Attribute("Style") is "{StaticResource PrimaryButtonStyle}" or "{StaticResource NewButtonStyle}" && !together.Contains((string?)b.Attribute(X + "Name"))).ToList();
+            Assert.True(primaries.Count <= 1, $"{Path.GetFileName(file)} has more than one Primary or New button");
 
-            foreach (XElement destructive in buttons.Where(b => (string?)b.Attribute("Style") == "{StaticResource DestructiveButtonStyle}"))
+            foreach (XElement destructive in buttons.Where(b => (string?)b.Attribute("Style") is "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}"))
             {
                 Assert.Matches(@"^\p{L}+( \p{L}+)*$", (string?)destructive.Attribute("Content") ?? string.Empty);
             }
         }
 
         var primary = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}");
-        var destroys = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource DestructiveButtonStyle}");
-        Assert.Equal(["CreateButton", "EmptyNewFolderButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).Order().ToArray());
+        var destroys = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") is "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}");
+        var makes = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource NewButtonStyle}");
+        Assert.Equal(["CreateButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
+        Assert.Equal(["EmptyNewFolderButton"], makes.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
 
         // ... and they are never on screen together: the empty state gives way to the name box.
         string main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));

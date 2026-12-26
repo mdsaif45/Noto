@@ -92,8 +92,20 @@ public sealed class RecycleBinGuardTests
         }
 
         Assert.Contains("Accessible.SetRowState(args.ItemContainer, item.Detail);", Page, StringComparison.Ordinal);
-        Assert.Equal("Assertive", (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinNoticeText").Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Error", (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinNoticeText").Attribute("Severity"));
         Assert.Equal("Recycle Bin", (string?)MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "RecycleBinButton").Attribute("AutomationProperties.Name"));
+    }
+
+    [Fact]
+    public void The_bins_actions_are_a_bar_that_sends_what_does_not_fit_to_More_with_Restore_the_last_to_go()
+    {
+        // At 240 the three buttons are wider than the drawer, and Empty was cut off (the redesign's audit).
+        XElement bar = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinActions");
+        Assert.Equal(XName.Get("ActionBar", "using:Noto.UI.Controls"), bar.Name);
+        Assert.Equal(
+            [("BinRestoreButton", "2"), ("BinPurgeButton", "1"), ("EmptyBinButton", null)],
+            bar.Elements().Select(b => ((string)b.Attribute(X + "Name")!, (string?)b.Attribute(XName.Get("ActionBar.Priority", "using:Noto.UI.Controls")))));
+        Assert.Contains("BinActions.MoreMenu.Themed()", Page, StringComparison.Ordinal);
     }
 
     [Fact]

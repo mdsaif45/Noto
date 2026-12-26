@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The gallery: every shared part of the design system, at every size and in both themes, in one window
+    (docs/architecture/responsive-ui-plan.md, phase 2). A developer's tool: it references Noto.UI alone, is built with the
+    solution, and is never in the installer (New-Release.ps1 packs Noto.Windows only).
+
+      Noto.Gallery.exe                     look at it
+      Noto.Gallery.exe - -capture <folder>  save one picture per size and theme, check that nothing is cut off, and exit
+                                           (0: all is well; 1: see report.txt there). It takes no keyboard or mouse.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Noto.Gallery</RootNamespace>
+    <AssemblyName>Noto.Gallery</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Noto.UI\Noto.UI.csproj" />
+  </ItemGroup>
+
+</Project>

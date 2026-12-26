@@ -385,7 +385,7 @@ public sealed class DesignSystemGuardTests
             Assert.Equal(list == "FolderList" ? 2 : 1, texts.Count(t => ((string?)t.Attribute("Text"))?.StartsWith("{x:Bind", StringComparison.Ordinal) == true)
                 + rendered.Count(r => ((string?)r.Attribute("Source"))?.StartsWith("{x:Bind", StringComparison.Ordinal) == true));
             var glyphs = view.Descendants(Xaml + "FontIcon").Where(g => g.Ancestors(Xaml + "Button").FirstOrDefault() is null).ToList();
-            Assert.Single(glyphs, g => (string?)g.Attribute("Glyph") == "\uE718" && (string?)g.Attribute("Visibility") == "{x:Bind PinnedMarkerVisibility}");
+            Assert.Single(glyphs, g => (string?)g.Attribute("Glyph") == "{StaticResource IconPin}" && (string?)g.Attribute("Visibility") == "{x:Bind PinnedMarkerVisibility}");
             Assert.All(texts.Concat(rendered).Concat(glyphs), t => Assert.Null(t.Attribute("Foreground")));
         }
 
@@ -682,6 +682,7 @@ public sealed class DesignSystemGuardTests
         ["DangerFillPressedColor"] = "a destructive fill is red in every theme (colour.md section 6.2)",
         ["TextOnDangerColor"] = "the text on the fixed red fill (colour.md section 6.2)",
         ["TextOnDangerHoverColor"] = "the text on the fixed red fill (colour.md section 6.2)",
+        ["TextOnSunriseColor"] = "the plus on the New button's sunrise, which is Noto's own in every theme (the redesign, phase 2)",
         ["InteractionSelectedTextColor"] = "an alias of the text colour, which a theme sets (TextPrimary)",
         ["InteractionTextColor"] = "an alias of the text colour, which a theme sets (TextPrimary)",
     };
@@ -976,7 +977,8 @@ public sealed class DesignSystemGuardTests
         {
             // The scroll bar is never a tab stop (its style says so, held by the scroll bar's own test below): keyboard
             // focus is in the content it scrolls, so it and its parts have no ring to draw.
-            if (InScrollBar(template))
+            // Nor is a shared component: what is inside it takes the focus and draws the ring.
+            if (InScrollBar(template) || IsPassive(template))
             {
                 continue;
             }
@@ -1104,7 +1106,7 @@ public sealed class DesignSystemGuardTests
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceControlPressedBrush"));
 
         // (The scroll bar draws no text: its thumb's hover is the scroll bar's own test.)
-        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t)))
+        foreach (XElement template in DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "ControlTemplate")).Where(t => !InScrollBar(t) && !IsPassive(t)))
         {
             bool card = (string?)template.Attribute(X + "Key") == "NoteCardTemplate";
             string name = (string?)template.Attribute(X + "Key") ?? template.Ancestors(Xaml + "Style").Select(KeyOf).FirstOrDefault() ?? (string?)template.Attribute("TargetType") ?? "template";
@@ -1175,6 +1177,8 @@ public sealed class DesignSystemGuardTests
         var names = Views.SelectMany(v => Load(v).Descendants())
             .SelectMany(e => new[] { (string?)e.Attribute(X + "Name"), (string?)e.Attribute("AutomationProperties.AutomationId") })
             .OfType<string>()
+            // A shared component names the parts it makes in code (the action bar's More).
+            .Concat(Directory.EnumerateFiles(Path.Join(DesignSystem, "Controls"), "*.cs").SelectMany(f => Regex.Matches(File.ReadAllText(f), @"SetAutomationId\(\w+, ""(\w+)""\)").Select(m => m.Groups[1].Value)))
             .ToHashSet();
         string scripts = string.Join('\n', Directory.EnumerateFiles(Path.Join(Path.GetDirectoryName(Path.GetDirectoryName(DesignSystem))!, "tools", "validation"), "*.ps1").Select(File.ReadAllText));
 
@@ -1222,6 +1226,27 @@ public sealed class DesignSystemGuardTests
 
     private static bool InScrollBar(XElement template) =>
         template.AncestorsAndSelf(Xaml + "ControlTemplate").Any(t => (string?)t.Attribute("TargetType") == "ScrollBar");
+
+    /// <summary>A shared component's template whose control says it is not a tab stop (Noto.UI/Controls).</summary>
+    private static bool IsPassive(XElement template) =>
+        (string?)template.Attribute("TargetType") is { } type && type.StartsWith("ui:", StringComparison.Ordinal)
+        && File.ReadAllText(Path.Join(DesignSystem, "Controls", type["ui:".Length..] + ".cs")).Contains("IsTabStop = false;", StringComparison.Ordinal);
+
+    /// <summary>What a named style sets a property to, following BasedOn through every style file.</summary>
+    internal static string? EffectiveSetter(string key, string property)
+    {
+        var styles = DesignSystemFiles().SelectMany(f => Load(f).Descendants(Xaml + "Style")).Where(s => KeyOf(s) is not null).ToDictionary(s => KeyOf(s)!);
+
+        for (string? at = key; at is not null; at = (string?)styles[at].Attribute("BasedOn") is { } basedOn ? Reference.Match(basedOn).Groups[2].Value : null)
+        {
+            if (styles[at].Elements(Xaml + "Setter").SingleOrDefault(s => (string?)s.Attribute("Property") == property) is { } setter)
+            {
+                return (string?)setter.Attribute("Value");
+            }
+        }
+
+        return null;
+    }
 
     private static double Token(string key) =>
         double.Parse(Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(X + "Double").Single(e => KeyOf(e) == key).Value, CultureInfo.InvariantCulture);

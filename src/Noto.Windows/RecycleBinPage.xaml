@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Noto"
+    xmlns:ui="using:Noto.UI.Controls"
     AutomationProperties.AutomationId="RecycleBinRoot"
     AutomationProperties.Name="Recycle Bin">
 
@@ -23,20 +24,18 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{StaticResource SpaceXS}">
-            <Button
-                x:Name="BinBackButton"
-                Style="{StaticResource IconButtonStyle}"
-                Click="OnBackClick"
-                ToolTipService.ToolTip="Back to folders"
-                AutomationProperties.Name="Back to folders">
-                <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource IconSize}" />
-            </Button>
-            <TextBlock
-                Text="Recycle Bin"
-                Style="{StaticResource SurfaceTitleStyle}"
-                AutomationProperties.HeadingLevel="Level1" />
-        </StackPanel>
+        <ui:SurfaceHeader Grid.Row="0" Title="Recycle Bin">
+            <ui:SurfaceHeader.Leading>
+                <Button
+                    x:Name="BinBackButton"
+                    Style="{StaticResource IconButtonStyle}"
+                    Click="OnBackClick"
+                    ToolTipService.ToolTip="Back to folders"
+                    AutomationProperties.Name="Back to folders">
+                    <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
+                </Button>
+            </ui:SurfaceHeader.Leading>
+        </ui:SurfaceHeader>
 
         <StackPanel Grid.Row="1" Spacing="{StaticResource SpaceXS}">
             <TextBlock
@@ -44,12 +43,7 @@
                 Style="{StaticResource FolderPaneGuidanceStyle}"
                 Visibility="Collapsed" />
             <!-- No static name: the message is the name, announced as it appears. -->
-            <TextBlock
-                x:Name="BinNoticeText"
-                Style="{StaticResource FolderPaneNoticeStyle}"
-                Visibility="Collapsed"
-                local:Accessible.Announces="True"
-                AutomationProperties.LiveSetting="Assertive" />
+            <ui:Notice x:Name="BinNoticeText" Severity="Error" Visibility="Collapsed" />
         </StackPanel>
 
         <ListView
@@ -75,9 +69,11 @@
             </ListView.ItemTemplate>
         </ListView>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="{StaticResource SpaceXS}">
+        <!-- In a narrow drawer, or with large text, what does not fit is in the bar's More: Empty first, Restore last. -->
+        <ui:ActionBar x:Name="BinActions" Grid.Row="3" Spacing="{StaticResource SpaceS}">
             <Button
                 x:Name="BinRestoreButton"
+                ui:ActionBar.Priority="2"
                 Style="{StaticResource SecondaryButtonStyle}"
                 Content="Restore"
                 Click="OnRestoreClick"
@@ -86,6 +82,7 @@
                 AutomationProperties.Name="Restore" />
             <Button
                 x:Name="BinPurgeButton"
+                ui:ActionBar.Priority="1"
                 Style="{StaticResource DestructiveButtonStyle}"
                 Content="Delete permanently"
                 Click="OnPurgeClick"
@@ -99,7 +96,7 @@
                 Click="OnEmptyClick"
                 ToolTipService.ToolTip="Empty the Recycle Bin"
                 AutomationProperties.Name="Empty the Recycle Bin" />
-        </StackPanel>
+        </ui:ActionBar>
     </Grid>
 
 </UserControl>

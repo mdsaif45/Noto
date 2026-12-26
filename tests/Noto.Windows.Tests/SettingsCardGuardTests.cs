@@ -95,27 +95,26 @@ public sealed class SettingsCardGuardTests
     }
 
     [Fact]
-    public void The_page_title_is_28_over_36_the_caption_is_14_semibold_and_the_drawers_title_is_unchanged()
+    public void The_page_title_is_28_over_38_bold_the_caption_is_14_semibold_and_the_drawers_title_is_its_own()
     {
         Assert.Equal("28", Tokens["FontSizePageTitle"]);
-        Assert.Equal("36", Tokens["LineHeightPageTitle"]);
+        Assert.Equal("38", Tokens["LineHeightPageTitle"]);
 
         XElement title = Style("SettingsPageTitleStyle");
-        Assert.Equal("{StaticResource FontSizePageTitle}", Setter(title, "FontSize"));
-        Assert.Equal("{StaticResource LineHeightPageTitle}", Setter(title, "LineHeight"));
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(title, "FontWeight"));
+        Assert.Equal("{StaticResource FontSizePageTitle}", DesignSystemGuardTests.EffectiveSetter("SettingsPageTitleStyle", "FontSize"));
+        Assert.Equal("{StaticResource LineHeightPageTitle}", DesignSystemGuardTests.EffectiveSetter("SettingsPageTitleStyle", "LineHeight"));
+        Assert.Equal("{StaticResource FontWeightTitle}", DesignSystemGuardTests.EffectiveSetter("SettingsPageTitleStyle", "FontWeight"));
         Assert.Equal("Left", Setter(title, "HorizontalAlignment"));
 
         XElement caption = Style("SettingsGroupCaptionStyle");
-        Assert.Equal("{StaticResource FontSizeBody}", Setter(caption, "FontSize"));
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(caption, "FontWeight"));
-        Assert.Equal("{ThemeResource TextPrimaryBrush}", Setter(caption, "Foreground"));
+        Assert.Equal("{StaticResource FontSizeBody}", DesignSystemGuardTests.EffectiveSetter("SettingsGroupCaptionStyle", "FontSize"));
+        Assert.Equal("{StaticResource FontWeightEmphasis}", DesignSystemGuardTests.EffectiveSetter("SettingsGroupCaptionStyle", "FontWeight"));
+        Assert.Equal("{ThemeResource TextSecondaryBrush}", DesignSystemGuardTests.EffectiveSetter("SettingsGroupCaptionStyle", "Foreground")); // quiet: the settings under it are what is read
         Assert.Equal("{StaticResource SettingsGroupCaptionMargin}", Setter(caption, "Margin"));
         Assert.Equal("0,24,0,12", Tokens["SettingsGroupCaptionMargin"]); // 24 above, 12 over its first card
 
         // The drawer's title is not the Settings page's.
-        XElement surface = XDocument.Load(Path.Join(Root, "Styles", "FolderPane.xaml")).Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SurfaceTitleStyle");
-        Assert.Equal("{StaticResource FontSizeHeading}", Setter(surface, "FontSize"));
+        Assert.Equal("{StaticResource FontSizeHeading}", DesignSystemGuardTests.EffectiveSetter("SurfaceTitleStyle", "FontSize"));
     }
 
     [Fact]

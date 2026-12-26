@@ -152,8 +152,8 @@
             <Color x:Key="SurfaceFloatingColor">#FFFFFF</Color>
             <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
             <Color x:Key="TextOnAccentHoverColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDangerColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDangerHoverColor">#FFFFFF</Color>
+            <Color x:Key="TextOnDangerColor">#A81C35</Color>
+            <Color x:Key="TextOnDangerHoverColor">#981830</Color>
             <Color x:Key="TextSelectionColor">#59E5482A</Color>
             <Color x:Key="BorderControlColor">#848288</Color>
             <Color x:Key="BorderStrongColor">#615A6D</Color>
@@ -170,9 +170,10 @@
             <Color x:Key="AccentFillPressedColor">#C03C23</Color>
             <Color x:Key="AccentForegroundColor">#B5351A</Color>
             <Color x:Key="SelectionIndicatorColor">#1C1723</Color>
-            <Color x:Key="DangerFillColor">#B3203A</Color>
-            <Color x:Key="DangerFillHoverColor">#A51D35</Color>
-            <Color x:Key="DangerFillPressedColor">#961B31</Color>
+            <Color x:Key="DangerFillColor">#FCE4E8</Color>
+            <Color x:Key="DangerFillHoverColor">#F8D5DB</Color>
+            <Color x:Key="DangerFillPressedColor">#F4C7CF</Color>
+            <Color x:Key="TextOnSunriseColor">#1C1723</Color>
             <Color x:Key="InteractionSelectedHoverColor">#D7D4D9</Color>
             <Color x:Key="InteractionSelectedPressedColor">#D0CED3</Color>
 
@@ -204,8 +205,8 @@
             <SolidColorBrush x:Key="SurfaceFloatingBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextOnAccentBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="TextOnDangerBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnDangerBrush" Color="#A81C35" />
+            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#981830" />
             <SolidColorBrush x:Key="TextSelectionBrush" Color="#59E5482A" />
             <SolidColorBrush x:Key="BorderControlBrush" Color="#848288" />
             <SolidColorBrush x:Key="BorderStrongBrush" Color="#615A6D" />
@@ -222,9 +223,16 @@
             <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#C03C23" />
             <SolidColorBrush x:Key="AccentForegroundBrush" Color="#B5351A" />
             <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="#1C1723" />
-            <SolidColorBrush x:Key="DangerFillBrush" Color="#B3203A" />
-            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="#A51D35" />
-            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="#961B31" />
+            <SolidColorBrush x:Key="DangerFillBrush" Color="#FCE4E8" />
+            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="#F8D5DB" />
+            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="#F4C7CF" />
+            <SolidColorBrush x:Key="TextOnSunriseBrush" Color="#1C1723" />
+            <!-- The New button's sunrise and the plus on it: the same in Light and Dark, and no theme file changes it. -->
+            <LinearGradientBrush x:Key="SunriseBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FFA63D" />
+                <GradientStop Offset="0.5" Color="#FF6145" />
+                <GradientStop Offset="1" Color="#E63B6C" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="#D7D4D9" />
             <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="#D0CED3" />
 
@@ -463,8 +471,8 @@
             <Color x:Key="SurfaceFloatingColor">#241F2D</Color>
             <Color x:Key="TextOnAccentColor">#1C1723</Color>
             <Color x:Key="TextOnAccentHoverColor">#1C1723</Color>
-            <Color x:Key="TextOnDangerColor">#FFFFFF</Color>
-            <Color x:Key="TextOnDangerHoverColor">#FFFFFF</Color>
+            <Color x:Key="TextOnDangerColor">#FF8FA0</Color>
+            <Color x:Key="TextOnDangerHoverColor">#FFA3B1</Color>
             <Color x:Key="TextSelectionColor">#59FF7A52</Color>
             <Color x:Key="BorderControlColor">#807B86</Color>
             <Color x:Key="BorderStrongColor">#B5ADC1</Color>
@@ -481,9 +489,10 @@
             <Color x:Key="AccentFillPressedColor">#FF9575</Color>
             <Color x:Key="AccentForegroundColor">#FF9C7C</Color>
             <Color x:Key="SelectionIndicatorColor">#F4F1F7</Color>
-            <Color x:Key="DangerFillColor">#C22F47</Color>
-            <Color x:Key="DangerFillHoverColor">#B22B41</Color>
-            <Color x:Key="DangerFillPressedColor">#A3273C</Color>
+            <Color x:Key="DangerFillColor">#47202A</Color>
+            <Color x:Key="DangerFillHoverColor">#542632</Color>
+            <Color x:Key="DangerFillPressedColor">#5F2C39</Color>
+            <Color x:Key="TextOnSunriseColor">#1C1723</Color>
             <Color x:Key="InteractionSelectedHoverColor">#38343E</Color>
             <Color x:Key="InteractionSelectedPressedColor">#413D46</Color>
 
@@ -515,8 +524,8 @@
             <SolidColorBrush x:Key="SurfaceFloatingBrush" Color="#241F2D" />
             <SolidColorBrush x:Key="TextOnAccentBrush" Color="#1C1723" />
             <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="#1C1723" />
-            <SolidColorBrush x:Key="TextOnDangerBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="TextOnDangerBrush" Color="#FF8FA0" />
+            <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#FFA3B1" />
             <SolidColorBrush x:Key="TextSelectionBrush" Color="#59FF7A52" />
             <SolidColorBrush x:Key="BorderControlBrush" Color="#807B86" />
             <SolidColorBrush x:Key="BorderStrongBrush" Color="#B5ADC1" />
@@ -533,9 +542,16 @@
             <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#FF9575" />
             <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FF9C7C" />
             <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="#F4F1F7" />
-            <SolidColorBrush x:Key="DangerFillBrush" Color="#C22F47" />
-            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="#B22B41" />
-            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="#A3273C" />
+            <SolidColorBrush x:Key="DangerFillBrush" Color="#47202A" />
+            <SolidColorBrush x:Key="DangerFillHoverBrush" Color="#542632" />
+            <SolidColorBrush x:Key="DangerFillPressedBrush" Color="#5F2C39" />
+            <SolidColorBrush x:Key="TextOnSunriseBrush" Color="#1C1723" />
+            <!-- The New button's sunrise and the plus on it: the same in Light and Dark, and no theme file changes it. -->
+            <LinearGradientBrush x:Key="SunriseBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FFA63D" />
+                <GradientStop Offset="0.5" Color="#FF6145" />
+                <GradientStop Offset="1" Color="#E63B6C" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="#38343E" />
             <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="#413D46" />
 
@@ -790,6 +806,7 @@
             <StaticResource x:Key="DangerFillColor" ResourceKey="SystemColorWindowTextColor" />
             <StaticResource x:Key="DangerFillHoverColor" ResourceKey="SystemColorHighlightColor" />
             <StaticResource x:Key="DangerFillPressedColor" ResourceKey="SystemColorHighlightColor" />
+            <StaticResource x:Key="TextOnSunriseColor" ResourceKey="SystemColorWindowTextColor" />
             <StaticResource x:Key="InteractionSelectedHoverColor" ResourceKey="SystemColorHighlightColor" />
             <StaticResource x:Key="InteractionSelectedPressedColor" ResourceKey="SystemColorHighlightColor" />
 
@@ -842,6 +859,11 @@
             <SolidColorBrush x:Key="DangerFillBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="DangerFillHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="DangerFillPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="TextOnSunriseBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <!-- No sunrise in high contrast: the disc is the window's colour, and the plus its text's. -->
+            <LinearGradientBrush x:Key="SunriseBrush">
+                <GradientStop Offset="0" Color="{ThemeResource SystemColorWindowColor}" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="InteractionSelectedHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="InteractionSelectedPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
 

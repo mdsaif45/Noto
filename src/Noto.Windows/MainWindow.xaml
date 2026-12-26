@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Noto"
+    xmlns:ui="using:Noto.UI.Controls"
     Title="Noto">
 
     <!--
@@ -145,7 +146,7 @@
                         ToolTipService.ToolTip="New folder (Ctrl+N)"
                         AutomationProperties.Name="New folder"
                         AutomationProperties.AcceleratorKey="Control+N">
-                        <FontIcon Glyph="&#xE70F;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconNew}" Style="{StaticResource IconStyle}" />
                         <Button.ContextFlyout>
                             <MenuFlyout Opening="OnNewNoteMenuOpening" Opened="OnMenuOpened">
                                 <MenuFlyoutItem Text="New note" KeyboardAcceleratorTextOverride="Ctrl+N" Click="OnNewNoteClick" />
@@ -160,7 +161,7 @@
                         ToolTipService.ToolTip="Search (Ctrl+F)"
                         AutomationProperties.Name="Search"
                         AutomationProperties.AcceleratorKey="Control+F">
-                        <FontIcon Glyph="&#xE721;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" />
                     </Button>
                     <Button
                         x:Name="SettingsButton"
@@ -169,7 +170,7 @@
                         ToolTipService.ToolTip="Settings (Ctrl+,)"
                         AutomationProperties.Name="Settings"
                         AutomationProperties.AcceleratorKey="Control+Comma">
-                        <FontIcon Glyph="&#xE713;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconSettings}" Style="{StaticResource IconStyle}" />
                     </Button>
                     <ToggleButton
                         x:Name="PinToggle"
@@ -179,12 +180,11 @@
                         ToolTipService.ToolTip="Keep Noto open (Ctrl+D)"
                         AutomationProperties.Name="Keep Noto open"
                         AutomationProperties.AcceleratorKey="Control+D">
-                        <FontIcon Glyph="&#xE718;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconPin}" Style="{StaticResource IconStyle}" />
                     </ToggleButton>
                     <!--
                         Dock (#203): the stored setting, so it is shown and written from code (SetDock), never declared
-                        checked here. The glyph is the literal DockRight (Segoe Fluent Icons U+E90D, also in Segoe MDL2
-                        Assets) and DockLeft (U+E90C) on a left edge, set in ShapeDrawer; an icon registry is #378.
+                        checked here. The icon is DockRight, or DockLeft on a left edge, set in ShapeDrawer.
                     -->
                     <ToggleButton
                         x:Name="DockToggle"
@@ -194,7 +194,7 @@
                         ToolTipService.ToolTip="Dock Noto to the screen edge"
                         AutomationProperties.Name="Dock Noto to the screen edge"
                         AutomationProperties.HelpText="Other windows resize to sit beside Noto instead of going under it.">
-                        <FontIcon x:Name="DockGlyph" Glyph="&#xE90D;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon x:Name="DockGlyph" Glyph="{StaticResource IconDockRight}" Style="{StaticResource IconStyle}" />
                     </ToggleButton>
                 </StackPanel>
             </Grid>
@@ -252,7 +252,7 @@
                     AutomationProperties.Name="Search notes and folders"
                     AutomationProperties.AcceleratorKey="Control+F">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource IconLabelSpacing}">
-                        <FontIcon Glyph="&#xE721;" FontSize="{StaticResource IconSize}" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                        <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
                         <TextBlock Text="Search" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
                     </StackPanel>
                 </Button>
@@ -302,29 +302,17 @@
                         Visibility="Collapsed" />
 
                     <!--
-                        No AutomationProperties.Name: a static name on a TextBlock
-                        REPLACES its text for assistive technology, so a screen reader
-                        would announce "Folder pane notice" and never the actual error.
-                        The text is the name. LiveSetting announces it when it appears,
-                        which is the whole point of a validation message.
+                        A Notice's text is its name to assistive technology and is
+                        announced as it appears, which is the whole point of a
+                        validation message: at once for a failure, politely for a result.
                     -->
-                    <TextBlock
-                        x:Name="NoticeText"
-                        Style="{StaticResource FolderPaneNoticeStyle}"
-                        Visibility="Collapsed"
-                        local:Accessible.Announces="True"
-                        AutomationProperties.LiveSetting="Assertive" />
+                    <ui:Notice x:Name="NoticeText" Severity="Error" Visibility="Collapsed" />
 
                     <!--
                         A result, said quietly: a restore that finished, an export that was written. The secondary
                         colour, announced politely; a failure is the notice above.
                     -->
-                    <TextBlock
-                        x:Name="StatusText"
-                        Style="{StaticResource FolderPaneGuidanceStyle}"
-                        Visibility="Collapsed"
-                        local:Accessible.Announces="True"
-                        AutomationProperties.LiveSetting="Polite" />
+                    <ui:Notice x:Name="StatusText" Severity="Info" Visibility="Collapsed" />
 
                     <!-- F9 (#152): files dropped on a folder are one result and one Undo, until anything else is said. -->
                     <Button
@@ -414,8 +402,8 @@
                                 -->
                                 <FontIcon
                                     Grid.Column="0"
-                                    Glyph="&#xE8B7;"
-                                    FontSize="{StaticResource IconSize}"
+                                    Glyph="{StaticResource IconFolder}"
+                                    Style="{StaticResource IconStyle}"
                                     AutomationProperties.AccessibilityView="Raw" />
                                 <TextBlock
                                     Grid.Column="1"
@@ -424,8 +412,8 @@
                                     TextTrimming="CharacterEllipsis" />
                                 <FontIcon
                                     Grid.Column="2"
-                                    Glyph="&#xE718;"
-                                    FontSize="{StaticResource FontSizeCaption}"
+                                    Glyph="{StaticResource IconPin}"
+                                    Style="{StaticResource IconSmallStyle}"
                                     Visibility="{x:Bind PinnedMarkerVisibility}"
                                     AutomationProperties.AccessibilityView="Raw" />
                                 <!-- The note count (#147): read by screen readers in the row's help text, not twice. -->
@@ -440,31 +428,25 @@
                 </ListView>
 
                 <!--
-                    The empty state (D10): no folders yet. Muted and semibold, centred in the list's place, with the one action
-                    that makes sense: New folder, the primary role. No New note: a note goes in a folder, and there is none
+                    The empty state (D10): no folders yet, centred in the list's place, with the one action that makes sense: New
+                    folder, the New button. No New note: a note goes in a folder, and there is none
                     (a new note with no folder says so and opens the name box instead). It opens the name box, as New in the
                     header and Ctrl+N do, and is gone while the box is open.
                 -->
-                <StackPanel
+                <ui:EmptyState
                     x:Name="EmptyState"
                     Grid.Row="4"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Spacing="{StaticResource SpaceM}"
+                    Glyph="{StaticResource IconFolder}"
+                    Title="No folders yet"
+                    Description="Notes live in folders. Make one to start writing."
                     Visibility="Collapsed">
-                    <TextBlock
-                        x:Name="EmptyStateTitle"
-                        Text="No folders yet"
-                        HorizontalAlignment="Center"
-                        Style="{StaticResource EmptyStateTitleStyle}" />
                     <Button
                         x:Name="EmptyNewFolderButton"
-                        HorizontalAlignment="Center"
-                        Style="{StaticResource PrimaryButtonStyle}"
+                        Style="{StaticResource NewButtonStyle}"
                         Content="New folder"
                         AutomationProperties.Name="New folder"
                         Click="OnNewFolderClick" />
-                </StackPanel>
+                </ui:EmptyState>
 
                 <!-- The foot: the Recycle Bin (Phase B5), a surface of its own opened from here. A new folder is New in the header. -->
                 <Button
@@ -476,7 +458,7 @@
                     ToolTipService.ToolTip="Deleted notes and folders"
                     AutomationProperties.Name="Recycle Bin">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource IconLabelSpacing}">
-                        <FontIcon Glyph="&#xE74D;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconDelete}" Style="{StaticResource IconStyle}" />
                         <TextBlock Text="Recycle Bin" />
                     </StackPanel>
                 </Button>
@@ -540,7 +522,7 @@
                         ContextRequested="OnBackContextRequested"
                         ToolTipService.ToolTip="Back to folders"
                         AutomationProperties.Name="Back to folders">
-                        <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
                     </Button>
                     <Button
                         x:Name="RecentFoldersButton"
@@ -549,7 +531,7 @@
                         Click="OnRecentFoldersClick"
                         ToolTipService.ToolTip="Recent folders"
                         AutomationProperties.Name="Recent folders">
-                        <FontIcon Glyph="&#xE70D;" FontSize="{StaticResource FontSizeCaption}" />
+                        <FontIcon Glyph="{StaticResource IconChevronDown}" Style="{StaticResource IconSmallStyle}" />
                     </Button>
                     <TextBlock
                         x:Name="NoteFolderTitle"
@@ -566,22 +548,11 @@
                         Visibility="Collapsed" />
 
                     <!--
-                        No AutomationProperties.Name: a static name on a TextBlock REPLACES its text for assistive
-                        technology, so a screen reader would announce the label and never the message.
+                        As the folder list's: a Notice's text is its name, and is announced as it appears.
                     -->
-                    <TextBlock
-                        x:Name="NoteNoticeText"
-                        Style="{StaticResource FolderPaneNoticeStyle}"
-                        Visibility="Collapsed"
-                        local:Accessible.Announces="True"
-                        AutomationProperties.LiveSetting="Assertive" />
+                    <ui:Notice x:Name="NoteNoticeText" Severity="Error" Visibility="Collapsed" />
 
-                    <TextBlock
-                        x:Name="NoteStatusText"
-                        Style="{StaticResource FolderPaneGuidanceStyle}"
-                        Visibility="Collapsed"
-                        local:Accessible.Announces="True"
-                        AutomationProperties.LiveSetting="Polite" />
+                    <ui:Notice x:Name="NoteStatusText" Severity="Info" Visibility="Collapsed" />
 
                     <!-- F9 (#152): files dropped on the stack, as on a folder. -->
                     <Button
@@ -692,14 +663,14 @@
                                     VerticalAlignment="Top"
                                     Spacing="{StaticResource SpaceXS}">
                                     <FontIcon
-                                        Glyph="&#xE718;"
-                                        FontSize="{StaticResource FontSizeCaption}"
+                                        Glyph="{StaticResource IconPin}"
+                                        Style="{StaticResource IconSmallStyle}"
                                         Visibility="{x:Bind PinnedMarkerVisibility}"
                                         AutomationProperties.AccessibilityView="Raw" />
                                     <!-- Folded (B12): a chevron in the row's own colour, so high contrast keeps it. -->
                                     <FontIcon
-                                        Glyph="&#xE76C;"
-                                        FontSize="{StaticResource FontSizeCaption}"
+                                        Glyph="{StaticResource IconChevronRight}"
+                                        Style="{StaticResource IconSmallStyle}"
                                         Visibility="{x:Bind FoldedMarkerVisibility, Mode=OneWay}"
                                         AutomationProperties.AccessibilityView="Raw" />
                                 </StackPanel>
@@ -733,7 +704,7 @@
                                     Grid.ColumnSpan="2"
                                     HorizontalAlignment="Right"
                                     Orientation="Horizontal"
-                                    Spacing="{StaticResource SpaceXS}">
+                                    Spacing="{StaticResource CardBarSpacing}">
                                     <!--
                                         Formatting (ADR-017): one quiet button, every command with its key, so the menu
                                         teaches the keys. Keyboard formatting never needs it.
@@ -741,19 +712,19 @@
                                     <!-- Colour (F7, #150): the palette with its keys, as the card's menu has it. -->
                                     <Button
                                         x:Name="CardColorButton"
-                                        Style="{StaticResource IconButtonStyle}"
+                                        Style="{StaticResource CardIconButtonStyle}"
                                         Click="OnCardColorClick"
                                         ToolTipService.ToolTip="Colour (Ctrl+1 to Ctrl+6; Ctrl+0 for none)"
                                         AutomationProperties.Name="Colour">
-                                        <FontIcon Glyph="&#xE790;" FontSize="{StaticResource IconSize}" />
+                                        <FontIcon Glyph="{StaticResource IconColor}" Style="{StaticResource IconStyle}" />
                                     </Button>
                                     <Button
                                         x:Name="CardFormatButton"
-                                        Style="{StaticResource IconButtonStyle}"
+                                        Style="{StaticResource CardIconButtonStyle}"
                                         Visibility="{x:Bind FormatVisibility, Mode=OneWay}"
                                         ToolTipService.ToolTip="Format"
                                         AutomationProperties.Name="Format">
-                                        <FontIcon Glyph="&#xE8D2;" FontSize="{StaticResource IconSize}" />
+                                        <FontIcon Glyph="{StaticResource IconFormat}" Style="{StaticResource IconStyle}" />
                                         <Button.Flyout>
                                             <MenuFlyout Placement="TopEdgeAlignedRight" Opening="OnFormatMenuOpening" Opened="OnMenuOpened">
                                                 <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick" />
@@ -789,29 +760,29 @@
                                     -->
                                     <Button
                                         x:Name="CardExpandButton"
-                                        Style="{StaticResource IconButtonStyle}"
+                                        Style="{StaticResource CardIconButtonStyle}"
                                         Click="OnExpandCardClick"
                                         ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
                                         AutomationProperties.Name="{x:Bind ExpandName, Mode=OneWay}">
-                                        <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" FontSize="{StaticResource IconSize}" />
+                                        <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" Style="{StaticResource IconStyle}" />
                                     </Button>
                                     <!-- Fold (F6, #149): the card being edited saves, folds and is left. -->
                                     <Button
                                         x:Name="CardFoldButton"
-                                        Style="{StaticResource IconButtonStyle}"
+                                        Style="{StaticResource CardIconButtonStyle}"
                                         Click="OnFoldCardClick"
                                         ToolTipService.ToolTip="Fold (Ctrl+Alt+Left or Alt+Shift+Left)"
                                         AutomationProperties.Name="Fold"
                                         AutomationProperties.AcceleratorKey="Control+Alt+Left or Alt+Shift+Left">
-                                        <FontIcon Glyph="&#xE70E;" FontSize="{StaticResource IconSize}" />
+                                        <FontIcon Glyph="{StaticResource IconChevronUp}" Style="{StaticResource IconStyle}" />
                                     </Button>
                                     <Button
-                                        Style="{StaticResource IconButtonStyle}"
+                                        Style="{StaticResource CardIconButtonStyle}"
                                         Click="OnDeleteCardClick"
                                         ToolTipService.ToolTip="Move to the Recycle Bin (Ctrl+Alt+Backspace)"
                                         AutomationProperties.Name="Move to the Recycle Bin"
                                         AutomationProperties.AcceleratorKey="Control+Alt+Back">
-                                        <FontIcon Glyph="&#xE74D;" FontSize="{StaticResource IconSize}" />
+                                        <FontIcon Glyph="{StaticResource IconDelete}" Style="{StaticResource IconStyle}" />
                                     </Button>
                                 </StackPanel>
                             </Grid>
@@ -840,7 +811,7 @@
                         Click="OnNoteListMenuClick"
                         ToolTipService.ToolTip="More"
                         AutomationProperties.Name="More">
-                        <FontIcon Glyph="&#xE712;" FontSize="{StaticResource IconSize}" />
+                        <FontIcon Glyph="{StaticResource IconMore}" Style="{StaticResource IconStyle}" />
                     </Button>
                 </Grid>
             </Grid>

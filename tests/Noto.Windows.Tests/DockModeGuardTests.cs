@@ -190,8 +190,7 @@ public sealed class DockModeGuardTests
     [Fact]
     public void The_dock_glyph_is_dock_right_or_dock_left_by_the_edge()
     {
-        // Segoe Fluent Icons DockRight U+E90D and DockLeft U+E90C, both also in Segoe MDL2 Assets.
-        Assert.Contains("DockGlyph.Glyph = edge == DockEdge.Right ? \"\\uE90D\" : \"\\uE90C\";", Code(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("DockGlyph.Glyph = edge == DockEdge.Right ? Icons.DockRight : Icons.DockLeft;", Code(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
     }
 
     [Fact]

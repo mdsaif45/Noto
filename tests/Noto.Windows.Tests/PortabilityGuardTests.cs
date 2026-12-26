@@ -146,8 +146,8 @@ public sealed class PortabilityGuardTests
 
         Assert.Equal("Polite", (string?)Named(settings, "DataStatusText").Attribute("AutomationProperties.LiveSetting"));
         Assert.Equal("Assertive", (string?)Named(settings, "SettingsNoticeText").Attribute("AutomationProperties.LiveSetting"));
-        Assert.Equal("Polite", (string?)Named(window, "StatusText").Attribute("AutomationProperties.LiveSetting"));
-        Assert.Equal("Polite", (string?)Named(window, "NoteStatusText").Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Info", (string?)Named(window, "StatusText").Attribute("Severity")); // a Notice: Info is polite, Error assertive (ComponentGuardTests)
+        Assert.Equal("Info", (string?)Named(window, "NoteStatusText").Attribute("Severity"));
         Assert.Equal("Progress", (string?)Named(settings, "DataProgressBar").Attribute("AutomationProperties.Name"));
 
         // A result is never in the error colour.

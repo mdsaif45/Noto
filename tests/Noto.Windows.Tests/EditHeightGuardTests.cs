@@ -131,7 +131,7 @@ public sealed class EditHeightGuardTests
 
         Assert.DoesNotContain("ExpandVisibility", Card + File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")), StringComparison.Ordinal);
         Assert.Contains("public string ExpandName => IsExpanded ? $\"Show {NoteText.CollapsedLines} lines\" : \"Show full note\";", Card, StringComparison.Ordinal);
-        Assert.Contains("public string ExpandGlyph => IsExpanded ? \"\\uE73F\" : \"\\uE740\";", Card, StringComparison.Ordinal);
+        Assert.Contains("public string ExpandGlyph => IsExpanded ? Icons.Collapse : Icons.Expand;", Card, StringComparison.Ordinal);
     }
 
     [Fact]

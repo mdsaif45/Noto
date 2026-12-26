@@ -32,7 +32,7 @@
                 Click="OnBackClick"
                 ToolTipService.ToolTip="Close search"
                 AutomationProperties.Name="Close search">
-                <FontIcon Glyph="&#xE72B;" FontSize="{StaticResource IconSize}" />
+                <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
             </Button>
             <TextBox
                 x:Name="SearchBox"

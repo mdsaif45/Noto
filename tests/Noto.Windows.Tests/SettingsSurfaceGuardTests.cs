@@ -817,7 +817,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.DoesNotContain("ScrollBarGutter", File.ReadAllText(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")), StringComparison.Ordinal);
         Assert.Equal("{StaticResource SettingChoiceMinWidth}", Setter("SettingComboBoxStyle", "MinWidth"));
 
-        foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingSubtleButtonStyle" })
+        foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle" })
         {
             Assert.Equal("{StaticResource RadiusMedium}", Setter(style, "CornerRadius"));
         }
@@ -825,7 +825,7 @@ public sealed class SettingsSurfaceGuardTests
         var unrounded = scroll.Descendants()
             .Where(e => e.Name.LocalName is "Button" or "ComboBox")
             .Select(e => (string?)e.Attribute("Style"))
-            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
+            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
             .ToList();
         Assert.True(unrounded.Count == 0, "A control in a settings group without a settings style: " + string.Join(", ", unrounded));
 

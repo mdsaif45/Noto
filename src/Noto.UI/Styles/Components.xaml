@@ -1,0 +1,227 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:Noto.UI.Controls">
+
+    <!--
+        The shared components' looks (docs/architecture/responsive-ui-plan.md, phase 2; behaviour in Controls/). Each is a style for
+        its type with no key, so a surface writes the component and nothing else. They are not in a default style: the application's
+        own resources hold them, and a theme file recolours those (ThemeColors).
+
+        None takes keyboard focus, so none draws a focus ring: the buttons and controls inside them do.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderPane.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Settings.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style TargetType="ui:SurfaceHeader">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:SurfaceHeader">
+                    <Grid MinHeight="{StaticResource ControlHeight}" ColumnSpacing="{StaticResource SpaceS}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter x:Name="LeadingSlot" Content="{TemplateBinding Leading}" VerticalAlignment="Center" />
+                        <StackPanel x:Name="TitleBlock" Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource SurfaceTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                            <TextBlock x:Name="SubtitleText" Text="{TemplateBinding Subtitle}" Style="{StaticResource SurfaceSubtitleStyle}" />
+                        </StackPanel>
+                        <ContentPresenter Grid.Column="2" Content="{TemplateBinding Actions}" VerticalAlignment="Center" />
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="LeadingStates">
+                                <VisualState x:Name="WithLeading" />
+                                <VisualState x:Name="NoLeading">
+                                    <VisualState.Setters>
+                                        <Setter Target="LeadingSlot.Visibility" Value="Collapsed" />
+                                        <Setter Target="TitleBlock.Margin" Value="{StaticResource HeaderTitleInset}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SubtitleStates">
+                                <VisualState x:Name="WithSubtitle" />
+                                <VisualState x:Name="NoSubtitle">
+                                    <VisualState.Setters>
+                                        <Setter Target="SubtitleText.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:EmptyState">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:EmptyState">
+                    <StackPanel Spacing="{StaticResource SpaceL}" MaxWidth="{StaticResource EmptyStateWidth}">
+                        <Border
+                            Width="{StaticResource EmptyStateDiscSize}"
+                            Height="{StaticResource EmptyStateDiscSize}"
+                            CornerRadius="{StaticResource RadiusDisc}"
+                            Background="{ThemeResource SurfaceControlBrush}"
+                            HorizontalAlignment="Center">
+                            <FontIcon
+                                Glyph="{TemplateBinding Glyph}"
+                                Style="{StaticResource IconDisplayStyle}"
+                                Foreground="{ThemeResource TextSecondaryBrush}"
+                                AutomationProperties.AccessibilityView="Raw" />
+                        </Border>
+                        <StackPanel Spacing="{StaticResource SpaceXS}">
+                            <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource EmptyStateTitleStyle}" />
+                            <TextBlock Text="{TemplateBinding Description}" Style="{StaticResource EmptyStateDescriptionStyle}" />
+                        </StackPanel>
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:Notice">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Notice">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- The icon is on the message's first line, and says "this failed" without the colour. -->
+                        <FontIcon
+                            x:Name="Mark"
+                            Glyph="{StaticResource IconError}"
+                            Style="{StaticResource IconStyle}"
+                            Foreground="{ThemeResource TextDangerBrush}"
+                            Margin="{StaticResource NoticeMarkMargin}"
+                            VerticalAlignment="Top"
+                            Visibility="Collapsed" />
+                        <TextBlock x:Name="Message" Grid.Column="1" Text="{TemplateBinding Text}" Style="{StaticResource FolderPaneGuidanceStyle}" />
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="SeverityStates">
+                                <VisualState x:Name="Info" />
+                                <VisualState x:Name="Error">
+                                    <VisualState.Setters>
+                                        <Setter Target="Mark.Visibility" Value="Visible" />
+                                        <Setter Target="Message.Style" Value="{StaticResource FolderPaneNoticeStyle}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:SettingRow">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:SettingRow">
+                    <Grid>
+                        <Border
+                            x:Name="Divider"
+                            Margin="{StaticResource SettingDividerInset}"
+                            VerticalAlignment="Top"
+                            BorderBrush="{ThemeResource BorderSubtleBrush}"
+                            BorderThickness="{StaticResource BorderThicknessDivider}" />
+                        <Grid Padding="{StaticResource SettingRowPadding}" ColumnSpacing="{StaticResource SpaceXL}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel x:Name="Texts" VerticalAlignment="Center">
+                                <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" Style="{StaticResource SettingLabelStyle}" />
+                                <TextBlock x:Name="DescriptionText" Text="{TemplateBinding Description}" Style="{StaticResource SettingDescriptionStyle}" />
+                            </StackPanel>
+                            <ContentPresenter x:Name="Control" Grid.Column="1" Content="{TemplateBinding Content}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="PlaceStates">
+                                <VisualState x:Name="Side" />
+                                <VisualState x:Name="Under">
+                                    <VisualState.Setters>
+                                        <Setter Target="Texts.(Grid.ColumnSpan)" Value="2" />
+                                        <Setter Target="Control.(Grid.Row)" Value="1" />
+                                        <Setter Target="Control.(Grid.Column)" Value="0" />
+                                        <Setter Target="Control.(Grid.ColumnSpan)" Value="2" />
+                                        <Setter Target="Control.HorizontalAlignment" Value="Stretch" />
+                                        <Setter Target="Control.Margin" Value="{StaticResource SettingControlUnderGap}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="DividerStates">
+                                <VisualState x:Name="Following" />
+                                <VisualState x:Name="First">
+                                    <VisualState.Setters>
+                                        <Setter Target="Divider.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="DescriptionStates">
+                                <VisualState x:Name="WithDescription" />
+                                <VisualState x:Name="NoDescription">
+                                    <VisualState.Setters>
+                                        <Setter Target="DescriptionText.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="EnabledStates">
+                                <VisualState x:Name="Enabled" />
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="HeaderText.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                                        <Setter Target="DescriptionText.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:SettingsGroup">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:SettingsGroup">
+                    <StackPanel Spacing="{StaticResource SpaceS}">
+                        <TextBlock Text="{TemplateBinding Caption}" Style="{StaticResource SettingsGroupLabelStyle}" AutomationProperties.HeadingLevel="Level3" />
+                        <Border
+                            Background="{ThemeResource SurfaceCardBrush}"
+                            BorderBrush="{ThemeResource BorderSubtleBrush}"
+                            BorderThickness="{StaticResource BorderThicknessSubtle}"
+                            CornerRadius="{StaticResource RadiusCard}">
+                            <ContentPresenter Content="{TemplateBinding Content}" />
+                        </Border>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

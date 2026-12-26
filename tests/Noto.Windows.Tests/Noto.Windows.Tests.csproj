@@ -52,4 +52,12 @@
     <ProjectReference Include="..\..\src\Noto.Platform.Windows\Noto.Platform.Windows.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      The layout rules are arithmetic with no XAML in them, so their source is
+      compiled here rather than Noto.UI referenced: the boundary above holds.
+    -->
+    <Compile Include="..\..\src\Noto.UI\Layout\*.cs" LinkBase="Layout" />
+  </ItemGroup>
+
 </Project>

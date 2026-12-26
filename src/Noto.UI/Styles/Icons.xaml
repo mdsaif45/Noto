@@ -1,0 +1,26 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        The three sizes of an icon. None sets a colour: an icon takes the text colour of what it is in, so it is right on a
+        hovered button, a selected row and in high contrast.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style x:Key="IconStyle" TargetType="FontIcon">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyIcon}" />
+        <Setter Property="FontSize" Value="{StaticResource IconSize}" />
+    </Style>
+
+    <Style x:Key="IconSmallStyle" TargetType="FontIcon" BasedOn="{StaticResource IconStyle}">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeSmall}" />
+    </Style>
+
+    <Style x:Key="IconDisplayStyle" TargetType="FontIcon" BasedOn="{StaticResource IconStyle}">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeDisplay}" />
+    </Style>
+
+</ResourceDictionary>

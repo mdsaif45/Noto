@@ -1,0 +1,107 @@
+<UserControl
+    x:Class="Noto.Gallery.GalleryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:Noto.UI.Controls">
+
+    <!-- One surface with every shared part in it, laid out by its own width as a real surface is. -->
+    <ui:AdaptiveHost x:Name="Host">
+        <Grid x:Name="Surface" Background="{ThemeResource SurfaceSidebarBrush}">
+            <StackPanel Padding="16" Spacing="{StaticResource SpaceL}">
+
+                <ui:SurfaceHeader Title="Weekend errands and other plans" Subtitle="12 notes">
+                    <ui:SurfaceHeader.Leading>
+                        <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Back">
+                            <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                    </ui:SurfaceHeader.Leading>
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceXS}">
+                        <Button Style="{StaticResource IconButtonStyle}" AutomationProperties.Name="Search">
+                            <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <ToggleButton Style="{StaticResource HeaderToggleButtonStyle}" IsChecked="True" AutomationProperties.Name="Keep open">
+                            <FontIcon Glyph="{StaticResource IconPin}" Style="{StaticResource IconStyle}" />
+                        </ToggleButton>
+                    </StackPanel>
+                </ui:SurfaceHeader>
+
+                <TextBlock x:Name="ClassText" Style="{StaticResource TypeCaptionStyle}" Foreground="{ThemeResource TextSecondaryBrush}" />
+
+                <StackPanel>
+                    <TextBlock Text="Display 28" Style="{StaticResource TypeDisplayStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                    <TextBlock Text="Large title 26" Style="{StaticResource TypeTitleLargeStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                    <TextBlock Text="Title 20" Style="{StaticResource TypeTitleStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                    <TextBlock Text="Row title 15" Style="{StaticResource TypeRowTitleStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                    <TextBlock Text="Body 14, the text a note is read in" TextWrapping="Wrap" Style="{StaticResource TypeBodyStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                    <TextBlock Text="Secondary 13, what explains the line above" TextWrapping="Wrap" Style="{StaticResource TypeSecondaryStyle}" Foreground="{ThemeResource TextSecondaryBrush}" />
+                </StackPanel>
+
+                <!-- What does not fit is in More, at the right end of what does. -->
+                <ui:ActionBar x:Name="Bar" Spacing="{StaticResource SpaceS}">
+                    <Button x:Name="Restore" ui:ActionBar.Priority="2" Style="{StaticResource PrimaryButtonStyle}" Content="Restore" />
+                    <Button x:Name="Open" ui:ActionBar.Priority="1" Style="{StaticResource SecondaryButtonStyle}" Content="Open folder" />
+                    <Button x:Name="Purge" Style="{StaticResource DestructiveButtonStyle}" Content="Delete permanently" />
+                    <Button x:Name="Quiet" Style="{StaticResource SubtleButtonStyle}" Content="Cancel" />
+                </ui:ActionBar>
+
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
+                    <Button Style="{StaticResource NewButtonStyle}" Content="New note" />
+                    <Button Style="{StaticResource CardIconButtonStyle}" AutomationProperties.Name="Colour">
+                        <FontIcon Glyph="{StaticResource IconColor}" Style="{StaticResource IconStyle}" />
+                    </Button>
+                </StackPanel>
+                <Button Style="{StaticResource PrimaryButtonStyle}" Content="Not available" IsEnabled="False" />
+
+                <ui:Notice Text="Exported 12 notes." />
+                <ui:Notice Severity="Error" Text="The Recycle Bin could not be emptied. A note in it is open in another window." />
+
+                <ui:SettingsGroup Caption="Opening notes">
+                    <StackPanel>
+                        <ui:SettingRow Header="Hide when I click elsewhere" Description="Unless Keep Noto open is on." KeepsSide="True">
+                            <ToggleSwitch IsOn="True" OnContent="" OffContent="" MinWidth="0" Width="{StaticResource SettingSwitchWidth}" AutomationProperties.Name="Hide when I click elsewhere" />
+                        </ui:SettingRow>
+                        <ui:SettingRow Header="New notes go" Description="Where a new note is put in its folder.">
+                            <ComboBox Style="{StaticResource SettingComboBoxStyle}" SelectedIndex="0" AutomationProperties.Name="New notes go">
+                                <ComboBoxItem Content="At the top" />
+                            </ComboBox>
+                        </ui:SettingRow>
+                        <ui:SettingRow Header="Not available now" IsEnabled="False">
+                            <Button Style="{StaticResource SettingButtonStyle}" Content="Choose…" IsEnabled="False" />
+                        </ui:SettingRow>
+                    </StackPanel>
+                </ui:SettingsGroup>
+
+                <ui:EmptyState
+                    Glyph="{StaticResource IconFolder}"
+                    Title="No folders yet"
+                    Description="Notes live in folders. Make one to start writing.">
+                    <Button Style="{StaticResource NewButtonStyle}" Content="New folder" />
+                </ui:EmptyState>
+            </StackPanel>
+
+            <!-- Proves that a surface's own visual states follow its host: this text is set by the state alone. -->
+            <TextBlock x:Name="StateProbe" Visibility="Collapsed" Text="none" />
+        </Grid>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="WidthStates">
+                <VisualState x:Name="Compact">
+                    <VisualState.Setters>
+                        <Setter Target="StateProbe.Text" Value="Compact" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Regular">
+                    <VisualState.Setters>
+                        <Setter Target="StateProbe.Text" Value="Regular" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Wide">
+                    <VisualState.Setters>
+                        <Setter Target="StateProbe.Text" Value="Wide" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </ui:AdaptiveHost>
+
+</UserControl>

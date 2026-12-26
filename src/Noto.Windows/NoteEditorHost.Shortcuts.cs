@@ -11,6 +11,7 @@ using Noto.Core.Editing;
 using Noto.Core.Links;
 using Noto.Infrastructure.Portability;
 using Noto.Platform.Windows;
+using Noto.UI.Controls;
 using Windows.System;
 
 namespace Noto;
@@ -110,7 +111,7 @@ public sealed partial class NoteEditorHost
             // The icon in the indent, at the top of a Standard line, centred on a Compact one's text.
             FrameworkElement icon = described.Icon is { } picture
                 ? new Image { Source = picture, Width = size, Height = size }
-                : new FontIcon { Glyph = described.Folder ? "" : "", FontSize = Math.Round(size * 0.8), Width = size, Height = size, Foreground = NoteEditor.MarkupBrush }; // Segoe Fluent Icons: Folder, Page
+                : new FontIcon { Glyph = described.Folder ? Icons.Folder : Icons.Page, FontSize = Math.Round(size * 0.8), Width = size, Height = size, Foreground = NoteEditor.MarkupBrush };
             Place(icon, toMarks.TransformPoint(new Windows.Foundation.Point(left, name.Y + top + (large ? 0 : (TextHeight(name, shortcut.Line.End, after) - size) / 2))));
 
             if (large)

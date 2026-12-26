@@ -23,6 +23,7 @@ using Noto.Core.Ordering;
 using Noto.Core.Storage;
 using Noto.Core.Workspace;
 using Noto.Platform.Windows;
+using Noto.UI.Controls;
 using Noto.UseCases.Commands;
 using Noto.UseCases.Folders;
 using Noto.UseCases.Notes;
@@ -1962,7 +1963,7 @@ public sealed partial class MainWindow : Window
     {
         _shapedFor = edge;
         // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
-        DockGlyph.Glyph = edge == DockEdge.Right ? "\uE90D" : "\uE90C";
+        DockGlyph.Glyph = edge == DockEdge.Right ? Icons.DockRight : Icons.DockLeft;
         ApplyShape();
     }
 

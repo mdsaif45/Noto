@@ -26,6 +26,8 @@
         "no value outside it". The values are the ADR's, not a choice made here.
         Only the four the folder pane needs are declared.
     -->
+    <!-- Between the icon buttons of a card's bar: five of 32 fit a card in the narrowest drawer, 240 (Invoke-Sizes.ps1). -->
+    <x:Double x:Key="CardBarSpacing">2</x:Double>
     <x:Double x:Key="SpaceXS">4</x:Double>
     <x:Double x:Key="SpaceS">8</x:Double>
     <x:Double x:Key="SpaceM">12</x:Double>
@@ -148,7 +150,7 @@
     <!--
         TYPOGRAPHY — Body, Caption and Heading.
 
-        14px body matches the Windows shell default, so Noto reads as a native
+        The ramp's styles are in Styles/Typography.xaml. 14px body matches the Windows shell default, so Noto reads as a native
         application rather than a web page; 12px caption is the smallest size
         that stays legible at 100% scaling. Line heights are 20 and 16 — ~1.4x,
         loose enough for a dense list to remain scannable.
@@ -162,13 +164,19 @@
     <x:Double x:Key="LineHeightBody">20</x:Double>
     <x:Double x:Key="FontSizeCaption">12</x:Double>
     <x:Double x:Key="LineHeightCaption">16</x:Double>
+    <!-- What explains the line above it (13/18), and the name of a row, a card or a setting (15/21). -->
+    <x:Double x:Key="FontSizeSecondary">13</x:Double>
+    <x:Double x:Key="LineHeightSecondary">18</x:Double>
+    <x:Double x:Key="FontSizeRowTitle">15</x:Double>
+    <x:Double x:Key="LineHeightRowTitle">21</x:Double>
 
     <!--
-        Heading: 20/28, Windows 11's subtitle size, for a page title (the
-        settings surface). One step above body is enough in a 360 DIP column.
+        Heading: 20/26 bold, a surface's title. Titles are bold and set a little
+        tighter than text (TitleTracking, thousandths of an em).
     -->
     <x:Double x:Key="FontSizeHeading">20</x:Double>
-    <x:Double x:Key="LineHeightHeading">28</x:Double>
+    <x:Double x:Key="LineHeightHeading">26</x:Double>
+    <x:Int32 x:Key="TitleTracking">-22</x:Int32>
 
     <!--
         The editor's type (ADR-017): headings 1-3 step down from the heading size to just above body; levels 4-6
@@ -186,6 +194,7 @@
 
     <FontWeight x:Key="FontWeightRegular">Normal</FontWeight>
     <FontWeight x:Key="FontWeightEmphasis">SemiBold</FontWeight>
+    <FontWeight x:Key="FontWeightTitle">Bold</FontWeight>
 
     <!--
         RADIUS — ADR-011 names four (Small, Medium, Large, Pill); only the ones
@@ -225,22 +234,49 @@
     <Thickness x:Key="BorderThicknessFocusInner">1</Thickness>
 
     <!--
-        ICONS AND COMPACT CONTROLS — a 16px glyph in a 32px square: the size
-        Windows 11 uses for its own icon buttons, and a pointer target large
-        enough at 100% scaling. The glyph font is WinUI's own symbol font
-        (Segoe Fluent Icons, Segoe MDL2 Assets on Windows 10), not a token.
-    -->
-    <x:Double x:Key="IconSize">16</x:Double>
-
-    <!--
-        CONTROL SIZES (design system v2, V3) — ControlHeightCompact is the one standard control height, 32: the name
-        predates the system and is pinned by NoteStackGuardTests, so it stays. ControlHeightSmall is the compact step, 28.
+        CONTROL SIZES (the redesign, phase 2) — by where the control is, not by what it is:
+          ControlHeight         40, a button with a label, on a surface.
+          ControlHeightRow      36, a header's icon button, and a control in a setting's row (its choice, its button).
+          ControlHeightCompact  32, an icon button inside a card or a toolbar: five of them and their gaps fit a card in
+                                the narrowest drawer (240), which 36 would not.
+          ControlHeightSmall    28, a button inside a control.
         A text control sets it as MinHeight, so it grows with the text size; an icon button fixes Width and Height.
-        ButtonPadding is the horizontal room of a labelled button: no vertical padding, the height is the token's.
+        ButtonPadding is the horizontal room of a labelled button, ButtonPaddingRow of one in a row: no vertical padding,
+        the height is the token's. The icon sizes are in Tokens/Icons.xaml.
     -->
+    <x:Double x:Key="ControlHeight">40</x:Double>
+    <x:Double x:Key="ControlHeightRow">36</x:Double>
     <x:Double x:Key="ControlHeightCompact">32</x:Double>
     <x:Double x:Key="ControlHeightSmall">28</x:Double>
-    <Thickness x:Key="ButtonPadding">12,0,12,0</Thickness>
+    <Thickness x:Key="ButtonPadding">18,0,18,0</Thickness>
+    <Thickness x:Key="ButtonPaddingRow">12,0,12,0</Thickness>
+
+    <!--
+        THE NEW BUTTON — the one round, coloured thing in Noto: a 48 pill in the action fill with the sunrise in a 34 disc at
+        its left (7 all round it), its plus and its label.
+    -->
+    <x:Double x:Key="NewButtonHeight">48</x:Double>
+    <x:Double x:Key="NewButtonDiscSize">34</x:Double>
+    <Thickness x:Key="NewButtonPadding">7,0,20,0</Thickness>
+    <CornerRadius x:Key="RadiusNewButton">24</CornerRadius>
+    <CornerRadius x:Key="RadiusNewButtonDisc">17</CornerRadius>
+
+    <!-- An empty state: an icon on a 64 disc over at most 240 of centred text, so its lines stay short. -->
+    <x:Double x:Key="EmptyStateWidth">240</x:Double>
+    <x:Double x:Key="EmptyStateDiscSize">64</x:Double>
+    <CornerRadius x:Key="RadiusDisc">32</CornerRadius>
+
+    <!-- A failure notice's icon, clear of its words. -->
+    <Thickness x:Key="NoticeMarkMargin">0,0,8,0</Thickness>
+
+    <!-- A surface's header without a Back button: its title starts where the text of a card does. -->
+    <Thickness x:Key="HeaderTitleInset">8,0,0,0</Thickness>
+
+    <!-- A setting's row in a group's card (SettingRow): the divider starts and ends where the text does. -->
+    <Thickness x:Key="SettingRowPadding">18,14,18,14</Thickness>
+    <Thickness x:Key="SettingDividerInset">18,0,18,0</Thickness>
+    <Thickness x:Key="SettingControlUnderGap">0,12,0,0</Thickness>
+    <Thickness x:Key="BorderThicknessDivider">0,1,0,0</Thickness>
 
     <!--
         CONTROL RADII — a control is as round as the group it sits in (RadiusMedium, 12, owner choice #144); a part inside
@@ -316,7 +352,7 @@
         ZIndexDrawerEdge: the rim is the topmost child of the drawer. The surfaces made in code are added after it and would
         otherwise paint over it, so every other Canvas.ZIndex in the drawer is lower.
 
-        FontSizeTitle and LineHeightTitle: the landing's title, 22 on a 28 line, semibold: the folder list's name, above its
+        FontSizeTitle and LineHeightTitle: the landing's title, 26 on a 34 line, bold: the folder list's name, above its
         search field. A step above the 20 of a surface's own heading.
     -->
     <Thickness x:Key="DrawerFloatInset">8</Thickness>
@@ -324,8 +360,8 @@
     <x:Double x:Key="ElevationFloatingBlur">6</x:Double>
     <x:Double x:Key="ElevationFloatingOffsetY">2</x:Double>
     <x:Int32 x:Key="ZIndexDrawerEdge">100</x:Int32>
-    <x:Double x:Key="FontSizeTitle">22</x:Double>
-    <x:Double x:Key="LineHeightTitle">28</x:Double>
+    <x:Double x:Key="FontSizeTitle">26</x:Double>
+    <x:Double x:Key="LineHeightTitle">34</x:Double>
     <!--
         SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20): every setting is its own card on the page,
         in a group with a caption, as Windows 11 Settings draws it.
@@ -334,7 +370,7 @@
           SettingsGroupCaptionMargin  24 above a group's caption (the previous group's end), 12 below it (its first card).
           SettingTextMaxWidth      the widest a setting's name or description grows, so it never runs under its control:
                                    the reading width (about 60 characters).
-          FontSizePageTitle        a Settings page's title, 28/36 semibold (Windows); the drawer's own title is Heading.
+          FontSizePageTitle        a Settings page's title, 28/38 bold; the drawer's own title is Heading.
           SettingsNavRowMargin     4 under every page in the Settings list (pitch 36 + 4).
     -->
     <x:Double x:Key="GapCard">4</x:Double>
@@ -342,7 +378,7 @@
     <Thickness x:Key="SettingsGroupCaptionMargin">0,24,0,12</Thickness>
     <StaticResource x:Key="SettingTextMaxWidth" ResourceKey="ReadingWidth" />
     <x:Double x:Key="FontSizePageTitle">28</x:Double>
-    <x:Double x:Key="LineHeightPageTitle">36</x:Double>
+    <x:Double x:Key="LineHeightPageTitle">38</x:Double>
     <Thickness x:Key="SettingsNavRowMargin">0,0,0,4</Thickness>
 
 </ResourceDictionary>

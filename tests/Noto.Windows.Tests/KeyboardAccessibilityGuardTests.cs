@@ -82,7 +82,7 @@ public sealed class KeyboardAccessibilityGuardTests
     public void A_failed_save_is_said_through_an_assertive_live_region_not_an_announcement()
     {
         XElement notice = MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "NoteNoticeText");
-        Assert.Equal("Assertive", (string?)notice.Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Error", (string?)notice.Attribute("Severity")); // a Notice announces an Error assertively (ComponentGuardTests)
         Assert.DoesNotContain("Announce(", Body(Main, "TrySaveCard"), StringComparison.Ordinal);
     }
 

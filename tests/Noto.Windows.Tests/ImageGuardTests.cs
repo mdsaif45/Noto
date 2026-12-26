@@ -177,7 +177,7 @@ public sealed class ImageGuardTests
         // driven by the harness, so this is its check.
         string opening = Body(Images, "OnEditorMenuOpening");
         Assert.Contains("_menuPictureName = ImageReference.SaveNameAt(_document, at);", opening, StringComparison.Ordinal);
-        Assert.Contains("_savePicture = new AppBarButton { Label = \"Save picture as…\", Icon = new SymbolIcon(Symbol.Save) };", opening, StringComparison.Ordinal);
+        Assert.Contains("_savePicture = new AppBarButton { Label = \"Save picture as…\", Icon = new FontIcon { Glyph = Icons.Save } };", opening, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.SetName(_savePicture, \"Save picture as\");", opening, StringComparison.Ordinal);
         Assert.Matches(@"if \(_menuPicture is \{ \} path\)\s*\{\s*SavePicture\(path, _menuPictureName\);", opening);
         Assert.Matches(@"menu\.SecondaryCommands\.Insert\(0, _copyPicture\);\s*menu\.SecondaryCommands\.Insert\(1, _savePicture\);", opening);

@@ -16,13 +16,17 @@
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderRow.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/NoteRow.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderPane.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ScrollBar.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Settings.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Components.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
 </ResourceDictionary>

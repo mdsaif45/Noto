@@ -137,12 +137,15 @@ public sealed class DesignStateGuardTests
         foreach (XElement template in Templates)
         {
             string name = KeyOf(template)!;
-            bool filled = name is "PrimaryButtonTemplate" or "DestructiveButtonTemplate";
+            bool filled = name is "PrimaryButtonTemplate" or "DestructiveButtonTemplate" or "NewButtonTemplate";
 
             foreach (string state in DisabledStates.Where(s => State(template, s) is not null))
             {
                 var setters = Setters(State(template, state));
                 string[] allowed = filled ? ["Root.Background", "Root.BorderBrush", "Content.Foreground"] : state == "CheckedDisabled" ? ["Root.Background", "Content.Foreground"] : ["Content.Foreground"];
+
+                // The New button's sunrise is what says "press me", so a disabled one does not show it.
+                allowed = name == "NewButtonTemplate" ? [.. allowed, "Disc.Visibility"] : allowed;
 
                 failures.AddRange(setters.Where(s => !allowed.Contains(s.Target)).Select(s => $"{name} {state} sets {s.Target}"));
                 if (setters.Count(s => s.Target == "Content.Foreground" && s.Value == "{ThemeResource TextDisabledBrush}") != 1)
@@ -310,7 +313,7 @@ public sealed class DesignStateGuardTests
             }
         }
 
-        Assert.Equal(["ButtonTemplate", "DestructiveButtonTemplate", "PrimaryButtonTemplate", "SubtleButtonTemplate"], Templates.Where(t => (string?)t.Attribute("TargetType") == "Button").Select(KeyOf).OfType<string>().Order().ToArray());
+        Assert.Equal(["ButtonTemplate", "DestructiveButtonTemplate", "NewButtonTemplate", "PrimaryButtonTemplate", "SubtleButtonTemplate"], Templates.Where(t => (string?)t.Attribute("TargetType") == "Button").Select(KeyOf).OfType<string>().Order().ToArray());
         Assert.Equal(["ToggleButtonTemplate"], Templates.Where(t => (string?)t.Attribute("TargetType") == "ToggleButton").Select(KeyOf).OfType<string>().ToArray());
 
         Assert.Equal("ButtonTemplate", KeyOf(TemplateOf("SecondaryButtonStyle")));
@@ -318,6 +321,8 @@ public sealed class DesignStateGuardTests
         Assert.Equal("SubtleButtonTemplate", KeyOf(TemplateOf("IconButtonStyle")));
         Assert.Equal("PrimaryButtonTemplate", KeyOf(TemplateOf("PrimaryButtonStyle")));
         Assert.Equal("DestructiveButtonTemplate", KeyOf(TemplateOf("DestructiveButtonStyle")));
+        Assert.Equal("SubtleButtonTemplate", KeyOf(TemplateOf("CardIconButtonStyle")));
+        Assert.Equal("NewButtonTemplate", KeyOf(TemplateOf("NewButtonStyle")));
         Assert.Equal("ToggleButtonTemplate", KeyOf(TemplateOf("HeaderToggleButtonStyle")));
 
         // The old names are aliases of the roles, not styles with a template of their own.
@@ -334,22 +339,31 @@ public sealed class DesignStateGuardTests
     [Fact]
     public void Button_roles_take_their_size_and_shape_from_tokens()
     {
-        // 32 tall (a MinHeight, so it grows with the text), 12px each side and no vertical padding, the radius of the scale: the
-        // MinHeight=0 and vertical-padding trick that made a button 38 is gone. Only the fold pill, a caption line, and the icon toggle,
-        // which has fixed Width and Height, keep MinHeight 0.
+        // The redesign's sizes (phase 2). 40 tall on a surface (a MinHeight, so it grows with the text), 18px each side and no vertical
+        // padding, the radius of the scale; 36 for an icon button in a header and a control in a setting's row; 32 for an icon button
+        // inside a card or a toolbar. Only the fold pill, a caption line, and the icon buttons, which have a fixed Width and Height,
+        // keep MinHeight 0.
         XElement secondary = Style("SecondaryButtonStyle");
-        Assert.Equal("{StaticResource ControlHeightCompact}", Effective(secondary, "MinHeight"));
+        Assert.Equal("{StaticResource ControlHeight}", Effective(secondary, "MinHeight"));
         Assert.Equal("{StaticResource ButtonPadding}", Effective(secondary, "Padding"));
         Assert.Equal("{StaticResource RadiusControl}", Effective(secondary, "CornerRadius"));
         Assert.Equal("{StaticResource ControlHeightSmall}", Effective(Style("CompactButtonStyle"), "MinHeight"));
-        Assert.Equal("{StaticResource ControlHeightCompact}", Effective(Style("IconButtonStyle"), "Width"));
-        Assert.Equal("{StaticResource ControlHeightCompact}", Effective(Style("IconButtonStyle"), "Height"));
-        Assert.Equal("{StaticResource RadiusInner}", Effective(Style("IconButtonStyle"), "CornerRadius"));
-        Assert.Equal("{StaticResource RadiusInner}", Effective(Style("HeaderToggleButtonStyle"), "CornerRadius"));
+        foreach ((string icon, string size, string radius) in new[]
+        {
+            ("IconButtonStyle", "ControlHeightRow", "RadiusControl"), ("HeaderToggleButtonStyle", "ControlHeightRow", "RadiusControl"),
+            ("CardIconButtonStyle", "ControlHeightCompact", "RadiusInner"),
+        })
+        {
+            Assert.Equal($"{{StaticResource {size}}}", Effective(Style(icon), "Width"));
+            Assert.Equal($"{{StaticResource {size}}}", Effective(Style(icon), "Height"));
+            Assert.Equal($"{{StaticResource {radius}}}", Effective(Style(icon), "CornerRadius"));
+        }
+
+        Assert.Equal("{StaticResource NewButtonHeight}", Effective(Style("NewButtonStyle"), "MinHeight"));
 
         foreach (string role in new[] { "PrimaryButtonStyle", "DestructiveButtonStyle", "SubtleButtonStyle" })
         {
-            Assert.Equal("{StaticResource ControlHeightCompact}", Effective(Style(role), "MinHeight"));
+            Assert.Equal("{StaticResource ControlHeight}", Effective(Style(role), "MinHeight"));
             Assert.Equal("{StaticResource ButtonPadding}", Effective(Style(role), "Padding"));
         }
 
@@ -359,13 +373,16 @@ public sealed class DesignStateGuardTests
         }
 
         var zero = Buttons.Elements(Xaml + "Style").Where(s => s.Elements(Xaml + "Setter").Any(x => (string?)x.Attribute("Property") == "MinHeight" && (string?)x.Attribute("Value") == "0")).Select(KeyOf);
-        Assert.Equal(["FoldPillButtonStyle", "HeaderToggleButtonStyle"], zero.OfType<string>().Order().ToArray());
+        Assert.Equal(["FoldPillButtonStyle", "HeaderToggleButtonStyle", "IconButtonStyle"], zero.OfType<string>().Order().ToArray());
 
         XElement tokens = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Root!;
         string Token(string key) => tokens.Elements().Single(e => KeyOf(e) == key) is { } e ? (string?)e.Attribute("ResourceKey") ?? e.Value : string.Empty;
         Assert.Equal("RadiusMedium", Token("RadiusControl"));
         Assert.Equal("RadiusRow", Token("RadiusInner"));
-        Assert.Equal("12,0,12,0", Token("ButtonPadding"));
+        Assert.Equal("18,0,18,0", Token("ButtonPadding"));
+        Assert.Equal("40", Token("ControlHeight"));
+        Assert.Equal("36", Token("ControlHeightRow"));
+        Assert.Equal("48", Token("NewButtonHeight"));
         Assert.Equal("32", Token("ControlHeightCompact"));
         Assert.Equal("28", Token("ControlHeightSmall"));
     }

@@ -18,6 +18,7 @@
         <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!--
@@ -70,14 +71,11 @@
         TextSecondaryBrush: secondary is a de-emphasis role, and an error that
         is de-emphasised is the one message the user most needs to notice.
 
-        Caption size because the notice sits under the input as a subordinate
+        The secondary size, because the notice sits under the input as an
         explanation rather than as a heading for it.
     -->
-    <Style x:Key="FolderPaneNoticeStyle" TargetType="TextBlock">
+    <Style x:Key="FolderPaneNoticeStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeSecondaryStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextDangerBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
@@ -89,42 +87,41 @@
         A surface's title, beside its Back button: the folder in the stack, Settings, the Recycle Bin. One style, so every
         surface's heading has the same size, weight and line, and a long folder name ends in an ellipsis.
     -->
-    <Style x:Key="SurfaceTitleStyle" TargetType="TextBlock">
+    <Style x:Key="SurfaceTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeTitleStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeHeading}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightHeading}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <!--
-        The landing's title (D10): the folder list's name, large, where the reference drawer puts its own. 22 on a 28 line,
-        semibold, in the primary colour: the first thing read. A surface's own heading (SurfaceTitleStyle) stays 20.
+        The landing's title (D10): the folder list's name, large, where the reference drawer puts its own. 26 on a 34 line,
+        bold, in the primary colour: the first thing read. A surface's own heading (SurfaceTitleStyle) stays 20.
     -->
-    <Style x:Key="LandingTitleStyle" TargetType="TextBlock">
+    <Style x:Key="LandingTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeTitleLargeStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightTitle}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <!--
-        The empty state's title (D10): what is missing, quietly. Body size, semibold, the secondary colour (not the disabled
-        one: it must still read), centred over its action.
+        An empty state's title and the line under it (EmptyState): what is missing, then what to do, centred over its action.
     -->
-    <Style x:Key="EmptyStateTitleStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+    <Style x:Key="EmptyStateTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeTitleStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="EmptyStateDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeBodyStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The quiet line under a surface's title (SurfaceHeader). -->
+    <Style x:Key="SurfaceSubtitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeSecondaryStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <!--
@@ -135,13 +132,12 @@
     <Style x:Key="SearchFieldButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
     </Style>
 
-    <Style x:Key="FolderPaneGuidanceStyle" TargetType="TextBlock">
+    <Style x:Key="FolderPaneGuidanceStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeBodyStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
@@ -151,10 +147,7 @@
         every theme (a secondary colour measured 1.37:1 on Highlight in high contrast, DesignSystemGuardTests). Tabular
         figures, so counts in a column line up whatever their digits.
     -->
-    <Style x:Key="FolderRowCountStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
+    <Style x:Key="FolderRowCountStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeCaptionStyle}">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>

@@ -78,7 +78,7 @@ public sealed class VisualRefreshGuardTests
         Assert.Equal("{StaticResource IconButtonStyle}", (string?)back.Attribute("Style"));
         Assert.Equal("Back to folders", (string?)back.Attribute("AutomationProperties.Name"));
         Assert.Equal("Back to folders", (string?)back.Attribute("ToolTipService.ToolTip")); // not "(Esc)": Settings > Escape may hide Noto or do nothing
-        Assert.Equal("", (string?)back.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
+        Assert.Equal("{StaticResource IconBack}", (string?)back.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
         Assert.Contains("NoteFolderTitle.Text = item.Name;", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
 
         // Settings is a window of its own (#386, ADR-011): no Back button and no level-1 title row; its pages' titles are level 2.
@@ -92,14 +92,17 @@ public sealed class VisualRefreshGuardTests
             .ToDictionary(t => (string)t.Attribute(X + "Name")!, t => (string?)t.Attribute("Style"));
         Assert.Equal(new Dictionary<string, string?> { ["LandingTitle"] = "{StaticResource LandingTitleStyle}", ["NoteFolderTitle"] = "{StaticResource SurfaceTitleStyle}" }, titles);
 
+        // The Recycle Bin's head is the shared one (the redesign's phase 2), whose title is the same style and a level-1 heading.
+        XElement binHeader = Assert.Single(XDocument.Load(Path.Join(Windows, "RecycleBinPage.xaml")).Descendants(XName.Get("SurfaceHeader", "using:Noto.UI.Controls")));
+        Assert.Equal("Recycle Bin", (string?)binHeader.Attribute("Title"));
         XElement binTitle = Assert.Single(
-            XDocument.Load(Path.Join(Windows, "RecycleBinPage.xaml")).Descendants(Xaml + "TextBlock"),
+            XDocument.Load(Path.Join(Styles, "Components.xaml")).Descendants(Xaml + "TextBlock"),
             t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1");
         Assert.Equal("{StaticResource SurfaceTitleStyle}", (string?)binTitle.Attribute("Style"));
 
         XElement surfaceTitle = Style("FolderPane.xaml", "SurfaceTitleStyle");
-        Assert.Equal("{StaticResource FontSizeHeading}", Setter(surfaceTitle, "FontSize"));
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(surfaceTitle, "FontWeight"));
+        Assert.Equal("{StaticResource FontSizeHeading}", DesignSystemGuardTests.EffectiveSetter("SurfaceTitleStyle", "FontSize"));
+        Assert.Equal("{StaticResource FontWeightTitle}", DesignSystemGuardTests.EffectiveSetter("SurfaceTitleStyle", "FontWeight"));
         Assert.Equal("CharacterEllipsis", Setter(surfaceTitle, "TextTrimming"));
     }
 

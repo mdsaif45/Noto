@@ -496,7 +496,7 @@
                             <Button
                                 x:Name="RemoveThemeButton"
                                 Grid.Column="1"
-                                Style="{StaticResource DestructiveButtonStyle}"
+                                Style="{StaticResource SettingDestructiveButtonStyle}"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Content="Remove"

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Noto.Core.Notes;
 using Noto.Core.Workspace;
+using Noto.UI.Controls;
 
 namespace Noto;
 
@@ -189,7 +190,7 @@ public sealed class NoteCard : INotifyPropertyChanged
     }
 
     /// <summary>Segoe Fluent Icons: FullScreen (expand), BackToWindow (collapse).</summary>
-    public string ExpandGlyph => IsExpanded ? "\uE73F" : "\uE740";
+    public string ExpandGlyph => IsExpanded ? Icons.Collapse : Icons.Expand;
 
     /// <summary>The button's tooltip and accessible name: what pressing it does now.</summary>
     public string ExpandName => IsExpanded ? $"Show {NoteText.CollapsedLines} lines" : "Show full note";

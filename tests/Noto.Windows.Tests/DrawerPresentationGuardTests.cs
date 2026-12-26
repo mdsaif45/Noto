@@ -111,7 +111,7 @@ public sealed class DrawerPresentationGuardTests
 
         XElement create = Named("NewItemButton");
         Assert.Equal("{StaticResource IconButtonStyle}", (string?)create.Attribute("Style"));
-        Assert.Equal("&#xE70F;".Length > 0 ? "" : string.Empty, (string?)create.Descendants(Xaml + "FontIcon").First().Attribute("Glyph"));
+        Assert.Equal("{StaticResource IconNew}", (string?)create.Descendants(Xaml + "FontIcon").First().Attribute("Glyph"));
         Assert.Equal("New folder (Ctrl+N)", (string?)create.Attribute("ToolTipService.ToolTip"));
         Assert.Equal("New folder", (string?)create.Attribute("AutomationProperties.Name"));
         Assert.Equal("Control+N", (string?)create.Attribute("AutomationProperties.AcceleratorKey"));
@@ -126,8 +126,8 @@ public sealed class DrawerPresentationGuardTests
         Assert.Matches(@"<KeyboardAccelerator Key=""N"" Modifiers=""Control"" Invoked=""OnCreateAccelerator"" />", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")));
         Assert.Matches(@"<KeyboardAccelerator Key=""N"" Modifiers=""Control"" Invoked=""OnCreateNoteAccelerator"" />", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")));
 
-        // No + button anywhere in the drawer (Add, U+E710), and the foot of the folder list is the Recycle Bin alone.
-        Assert.DoesNotContain(MainXaml.Descendants(Xaml + "FontIcon"), g => (string?)g.Attribute("Glyph") == "");
+        // No + icon anywhere in the drawer (the New button draws its own), and the foot of the folder list is the Recycle Bin alone.
+        Assert.DoesNotContain(MainXaml.Descendants(Xaml + "FontIcon"), g => (string?)g.Attribute("Glyph") == "{StaticResource IconAdd}");
         Assert.DoesNotContain(MainXaml.Descendants(), e => (string?)e.Attribute(X + "Name") is "NewFolderButton" or "NewNoteButton");
         XElement bin = Named("RecycleBinButton");
         Assert.Equal("5", (string?)bin.Attribute("Grid.Row"));
@@ -140,18 +140,17 @@ public sealed class DrawerPresentationGuardTests
     [Fact]
     public void The_landing_has_a_large_title_a_search_field_under_it_and_an_empty_state()
     {
-        // The title: Folders, 22 on a 28 line, semibold, by tokens, in place of the small grey application name.
+        // The title: Folders, 26 on a 34 line, bold, by tokens, in place of the small grey application name.
         XElement title = Named("LandingTitle");
         Assert.Equal("Folders", (string?)title.Attribute("Text"));
         Assert.Equal("{StaticResource LandingTitleStyle}", (string?)title.Attribute("Style"));
         Assert.Equal("0", (string?)title.Attribute("Grid.Row"));
-        Assert.Equal(22, Number("FontSizeTitle"));
-        Assert.Equal(28, Number("LineHeightTitle"));
+        Assert.Equal(26, Number("FontSizeTitle"));
+        Assert.Equal(34, Number("LineHeightTitle"));
         XDocument panes = XDocument.Load(Path.Join(Ui, "Styles", "FolderPane.xaml"));
-        XElement style = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "LandingTitleStyle");
-        Assert.Equal("{StaticResource FontSizeTitle}", Setter(style, "FontSize"));
-        Assert.Equal("{StaticResource LineHeightTitle}", Setter(style, "LineHeight"));
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(style, "FontWeight"));
+        Assert.Equal("{StaticResource FontSizeTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "FontSize"));
+        Assert.Equal("{StaticResource LineHeightTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "LineHeight"));
+        Assert.Equal("{StaticResource FontWeightTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "FontWeight"));
         Assert.DoesNotContain(Named("WorkspaceHeader").Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("Text") == "Noto");
         Assert.Equal("Noto", (string?)Named("WorkspaceHeader").Attribute("AutomationProperties.Name"));
 
@@ -161,33 +160,30 @@ public sealed class DrawerPresentationGuardTests
         Assert.Equal("1", (string?)search.Attribute("Grid.Row"));
         Assert.Equal("OnSearchClick", (string?)search.Attribute("Click"));
         Assert.Equal("{StaticResource SearchFieldButtonStyle}", (string?)search.Attribute("Style"));
-        Assert.Equal("", (string?)search.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
+        Assert.Equal("{StaticResource IconSearch}", (string?)search.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
         Assert.Equal("Search", (string?)search.Descendants(Xaml + "TextBlock").Single().Attribute("Text"));
         XElement field = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SearchFieldButtonStyle");
         Assert.Equal("{StaticResource SecondaryButtonStyle}", (string?)field.Attribute("BasedOn"));
         XDocument buttons = XDocument.Load(Path.Join(Ui, "Styles", "Buttons.xaml"));
         XElement secondary = buttons.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SecondaryButtonStyle");
-        Assert.Equal("{StaticResource ControlHeightCompact}", Setter(secondary, "MinHeight"));
+        Assert.Equal("{StaticResource ControlHeight}", Setter(secondary, "MinHeight"));
         Assert.Equal("{StaticResource RadiusControl}", Setter(secondary, "CornerRadius"));
-        Assert.Equal(32, Number("ControlHeightCompact"));
+        Assert.Equal(40, Number("ControlHeight"));
+        Assert.Equal("{StaticResource FontWeightRegular}", Setter(field, "FontWeight")); // it reads as a field, not as a button
         Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
 
-        // The empty state: centred, a muted semibold title and one primary action. No New note: a note goes in a folder, and
+        // The empty state: the shared one, which centres itself, with what is missing, what to do and one action, the New button. No New note: a note goes in a folder, and
         // with none the app says "Make a folder first" (NewNoteFromShortcut), so offering one here would be a dead end.
         XElement empty = Named("EmptyState");
         Assert.Equal("4", (string?)empty.Attribute("Grid.Row"));
-        Assert.Equal("Center", (string?)empty.Attribute("HorizontalAlignment"));
-        Assert.Equal("Center", (string?)empty.Attribute("VerticalAlignment"));
+        Assert.Equal(XName.Get("EmptyState", "using:Noto.UI.Controls"), empty.Name);
         Assert.Equal("Collapsed", (string?)empty.Attribute("Visibility"));
-        Assert.Equal("No folders yet", (string?)Named("EmptyStateTitle").Attribute("Text"));
-        Assert.Equal("{StaticResource EmptyStateTitleStyle}", (string?)Named("EmptyStateTitle").Attribute("Style"));
+        Assert.Equal("No folders yet", (string?)empty.Attribute("Title"));
+        Assert.Equal("Notes live in folders. Make one to start writing.", (string?)empty.Attribute("Description"));
         XElement action = Assert.Single(empty.Descendants(Xaml + "Button"));
         Assert.Equal("EmptyNewFolderButton", (string?)action.Attribute(X + "Name"));
-        Assert.Equal("{StaticResource PrimaryButtonStyle}", (string?)action.Attribute("Style"));
+        Assert.Equal("{StaticResource NewButtonStyle}", (string?)action.Attribute("Style"));
         Assert.Equal("New folder", (string?)action.Attribute("Content"));
-        XElement emptyTitle = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "EmptyStateTitleStyle");
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(emptyTitle, "FontWeight"));
-        Assert.Equal("{ThemeResource TextSecondaryBrush}", Setter(emptyTitle, "Foreground"));
         string shortcut = File.ReadAllText(Path.Join(Windows, "MainWindow.NewNoteShortcut.cs"));
         Assert.Contains("Make a folder first: a note goes in a folder.", shortcut, StringComparison.Ordinal);
 
