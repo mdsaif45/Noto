@@ -139,6 +139,7 @@
 param([Parameter(Mandatory)] [string] $NotoExe)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'NotoValidation.psm1') -Force
+if (-not ('NotoVal.DebugLog' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'helpers/single-instance.cs') }   # case 61 reads Noto's trace
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $NotoExe = (Resolve-Path $NotoExe).Path
 
