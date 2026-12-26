@@ -138,7 +138,7 @@ All in `Noto.UI/Controls`, presentation only, with no reference to the rest of N
 | Settings | Content stops at 640. Page list with icons at 640 and wider; below that it becomes a drop-down and controls go under their labels. Minimum width drops from 640 to 400. |
 | Dialogs, menus, toast | One look, one builder each, icons, red only for destructive actions. |
 
-## 5. Delivery: one branch, seven phases
+## 5. Delivery: one branch, eight phases
 
 All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ fd68f18, and merged once when it is finished. This is the owner's choice (2026-12-26) in place of one pull request per slice. What keeps a long branch safe:
 
@@ -153,11 +153,15 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 | **2. Parts** | `LayoutClass` and `AdaptiveHost`; icon registry; type styles; control sizes (36 icon buttons, 40 buttons); shared components (`SurfaceHeader`, `ActionBar`, `Notice`, `EmptyState`, `SettingRow`, the New button); gallery and size-matrix capture. | New type and buttons | L | #375, #377, #378, #381, #382 |
 | **3. Drawer** | Folder list and note stack move out of `MainWindow`; one-row header with More; folder list as a card; New note at the bottom right; card shadows and colour swatch; empty screens; Recycle Bin actions on selection. Fixes rows 1, 2, 3, 7 and 9 of section 1.1. | The redesigned drawer at 240 and 360 | L | new |
 | **4. Search** | One field that never moves, results in place, in the folder list and in a folder. ADR-018 amendment. | No second search page | M | new |
-| **5. Wide** | Folders beside notes from 576 up. ADR-016 amendment. | Two panes | L | new |
+| **5. Menus and dialogs** | One look and one builder for every menu and every dialog; an icon on each command; red only for what deletes. | The menus and questions match the drawer | M | #375 |
 | **6. Settings** | Every row on `SettingRow`, grouped cards, page icons, drop-down under 640, content stops at 640. Fixes rows 5 and 6. | Settings at any size | L | #381 |
-| **7. Finish** | Menus, dialogs, toast, inputs, formatting toolbar, Welcome (row 8); the remaining literals; High Contrast, Narrator, 225% text, memory and start-up checks. | The last old-looking parts go | M | #380, #383 |
+| **7. Wide** | Folders beside notes from 576 up. ADR-016 amendment. | Two panes | L | new |
+| **8. Finish** | Toast, inputs, formatting toolbar, Welcome (row 8); the remaining literals; High Contrast, Narrator, 225% text, memory and start-up checks. | The last old-looking parts go | M | #380, #383 |
 
-**Progress:** phases 1 to 4 are built (2026-12-27). Phase 5 is next.
+**Order changed (2026-12-27).** After phase 4 the owner chose menus and dialogs, then Settings, before Wide: they are what still looked
+like the old app. They were the first half of Finish and phase 6. Wide is now phase 7 and Finish phase 8.
+
+**Progress:** phases 1 to 5 are built (2026-12-27). Phase 6 is next.
 
 What phase 2 left for later phases:
 
@@ -168,23 +172,31 @@ What phase 2 left for later phases:
 What phase 3 left for later phases:
 
 - The folder list and the note stack are still in `MainWindow`; only the header has its own file (`MainWindow.Header.cs`). The
-  move changes nothing to see, and phase 5 is what needs it (two surfaces side by side), so it is phase 5's first step.
+  move changes nothing to see, and phase 7 is what needs it (two surfaces side by side), so it is phase 7's first step.
 - A narrow header (under 320) shows Keep Noto open only as a tick in More.
 - The Settings window, the same before this phase, for phase 6: its controls do not all end at the same right edge (`Invoke-Visual`
   6 and 12), and `Invoke-BugRepro` reproduces notes-ui-4, WIN-5, WIN-6 and WIN-7 (the title bar's colour after a theme file, its
   size after being maximised, the drawer over it, the Open Bar while it is minimised).
 - Selected text in a note is hard to read: the editor draws `TextSelection` solid, with white text on it (about 3.9 to 1 in Light and
-  2.6 to 1 in Dark), while the token is 35% see-through and its contrast test measures that. Older than this phase; phase 7, with the inputs.
+  2.6 to 1 in Dark), while the token is 35% see-through and its contrast test measures that. Older than this phase; phase 8, with the inputs.
 
 What phase 4 left for later phases:
 
-- Wide still shows results in the one surface it has. "Results take the notes pane, folders stay" comes with the two panes, in phase 5:
+- Wide still shows results in the one surface it has. "Results take the notes pane, folders stay" comes with the two panes, in phase 7:
   `MainWindow.BeginSearch` chooses the field and the list whose place is taken, and is the one place to change.
 - The field is 40 high, as every control is; it was drawn at 44.
 - "This folder only", under the field in a folder, was not in the drawings. It is kept because narrowing a search to the open folder is a
   feature Noto has (E9).
 
-Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earlier if Settings matters more.
+What phase 5 left for later phases, and where it differs from the drawings:
+
+- A note's four moves (up, down, to top, to bottom) were not drawn. They are under **Reorder**, one row in the note's and the folder's
+  menu, so both menus stay short. The shortcuts are the same.
+- *Copy link* was drawn on a note's menu. Only a folder has a link in Noto, so it is on the folder's.
+- The heading "Recent folders" over that list is not there.
+- The editor's right-click menu (Cut, Copy, Paste) and drop-down lists are the framework's own, in Noto's colours: phase 8, with the inputs.
+
+Order: 2 needs 1; 3 needs 2; 4, 5 and 7 need 3. 6 needs only 2.
 
 ## 6. How each phase is proven
 
@@ -192,8 +204,8 @@ Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earl
 - Unit tests for `LayoutClass`: both sides of each boundary, the 16 margin, and text scale 100% to 225%.
 - The size-matrix capture, with one automatic check: every enabled control lies fully inside its window or is in More. That check would have caught row 1. (Phase 2.)
 - New guard: no view reads a width to choose a layout; only `AdaptiveHost` does.
-- For phase 5: resize across the boundary while editing; the caret, undo and text must survive.
-- Cold start and idle memory stay inside the budgets in [quality-gates.md](quality-gates.md), measured for phases 3 and 5.
+- For phase 7: resize across the boundary while editing; the caret, undo and text must survive.
+- Cold start and idle memory stay inside the budgets in [quality-gates.md](quality-gates.md), measured for phases 3 and 7.
 - By hand, by the owner: real 225% text, High Contrast, Narrator, and a second display at another scale (#30).
 
 ## 7. Risks
@@ -203,14 +215,14 @@ Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earl
 | Tests read the source text: 39 test files mention `MainWindow.xaml`, 20 mention `SettingsPage.xaml` | Phases 3 and 6 first move code without changing behaviour, and update those tests in the same commit |
 | The validation scripts find controls by about 77 automation ids | Every id is kept; a test compares the list before and after |
 | Visual states may not work directly under a WinUI `Window` (`x:Load` already does not, by a note in `MainWindow.xaml`) | `AdaptiveHost` is a control, not the window; phase 2 starts with a spike to prove it |
-| Two panes change ADR-016's "one surface at a time" and what Back and Escape mean | Decision A, then an ADR amendment before phase 5 |
-| Two lists on screen cost memory and start-up time | Measured in phase 5; the folders pane is created only when Wide is first reached |
+| Two panes change ADR-016's "one surface at a time" and what Back and Escape mean | Decision A, then an ADR amendment before phase 7 |
+| Two lists on screen cost memory and start-up time | Measured in phase 7; the folders pane is created only when Wide is first reached |
 
 ## 8. Decisions
 
 | # | Decided 2026-12-26 | What it changes |
 |---|--------------------|-----------------|
-| A | In a wide drawer, folders sit beside the notes | ADR-016, amended in phase 5 |
+| A | In a wide drawer, folders sit beside the notes | ADR-016, amended in phase 7 |
 | B | Keep Noto open, Dock and Settings move into More, so the header is one row | ADR-007's header order, amended in phase 3 |
 | C | The accent is the sunrise of the app icon, not Noto blue, and New is a button at the bottom right | Design system v2's accent, neutrals and corners, amended in phase 1 |
 

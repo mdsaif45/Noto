@@ -245,7 +245,7 @@ not held. The stack's `Ctrl+Alt` chords use arrows and Backspace, and AltGr type
 2. **Moving a card or a folder one place with Narrator on (resolved, #273).** Narrator takes every
    `Ctrl+Alt+arrow` and `Ctrl+Alt+Shift+arrow` for itself (#202, recorded in `NoteStackGuardTests`). #202 gave fold and
    unfold and previous and next an `Alt+Shift` chord, and fold all has the list bar's menu. Move one place (G17, G18,
-   C9) now has the card and folder menus' **Move up** and **Move down**, before Move to top, with the chords shown
+   C9) now has the card and folder menus' **Reorder › Move up** and **Move down**, before Move to top, with the chords shown
    beside them. They run the chords' own command, are disabled at the edge of the pin group and in a sorted folder,
    and are reached by Shift+F10 or the Menu key.
 3. **`Ctrl+.` (G33) against the Microsoft Pinyin IME**, which uses `Ctrl+.` to switch its punctuation. This is known

@@ -39,6 +39,9 @@ format or behavior. Breaking changes are always called out explicitly.
   their place under the field; *Clear* (×) or Escape brings them back. In a folder, *Search* or Ctrl+F shows the same field under
   the folder's name, and pressing *Search* again puts it away. There is no separate search page any more. The box that keeps a
   search to the open folder now says *This folder only*.
+- Menus and questions, the fifth step (#375): every menu has one look, with an icon on each command, the colours as dots and a tick on
+  what is on. What deletes is red, and nothing else is. *Move up*, *Move down*, *Move to top* and *Move to bottom* are under *Reorder* in
+  a note's and a folder's menu. Questions fit the narrowest drawer; Enter still means *Cancel*.
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when

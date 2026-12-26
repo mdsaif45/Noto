@@ -711,6 +711,13 @@ These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validatio
 - **An action with nothing to act on is not shown:** no Search in an empty folder, no + over an empty folder list, where New
   folder is the button under the message.
 
+**2026-12-27 — The redesign, phase 5: menus and dialogs** ([plan](../architecture/responsive-ui-plan.md)).
+
+- **One builder each:** `NotoMenu` and `NotoDialog`. Every menu row has an icon and its key, a choice of several has a tick, and
+  only what deletes is red (`MenuItemDangerStyle`).
+- **A menu is given a placement only when it needs one.** `FlyoutPlacementMode.Auto` is refused when the menu is shown
+  (measured, WinUI 2.7.2: E_INVALIDARG, which ended Noto), though it is the enumeration's own value.
+
 ---
 
 ## Alternatives rejected
