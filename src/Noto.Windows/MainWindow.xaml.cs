@@ -1335,7 +1335,7 @@ public sealed partial class MainWindow : Window
     /// <summary>The second half of a switch: the new card's editor, unless another click has moved on from it.</summary>
     private void FinishSwitch(string id, CaretPlacement caret)
     {
-        if (_stack.Editing?.Value != id || Notes.FirstOrDefault(n => n.Id == id) is not { IsEditing: false })
+        if (_stack.Editing is not { } current || current.Value != id || Notes.FirstOrDefault(n => n.Id == id) is not { IsEditing: false })
         {
             _switch = null;
             return;
@@ -1350,7 +1350,7 @@ public sealed partial class MainWindow : Window
 
         if (at is { } match)
         {
-            if (_editor is { } host && host.Note?.Value == id)
+            if (_editor is { Note: { } ready } host && ready.Value == id)
             {
                 host.PlaceCaretAt(match);
             }

@@ -73,9 +73,9 @@ internal sealed class CardMotion
 
         var before = new Dictionary<ListViewItem, (object?, double)>();
 
-        foreach (UIElement child in panel.Children)
+        for (int i = 0; i < panel.Children.Count; i++)
         {
-            if (child is ListViewItem item && TopIn(item, panel) is double top)
+            if (panel.Children[i] is ListViewItem item && TopIn(item, panel) is double top)
             {
                 before[item] = (item.Content, top);
             }
@@ -124,7 +124,7 @@ internal sealed class CardMotion
             double start = MotionPlan.CardStart(top, now, limit);
             Visual visual = ContentMotion.VisualOf(item);
 
-            if (start == 0)
+            if (Math.Abs(start) < 0.01)
             {
                 // Moved in an earlier pass of this change and back in place now.
                 if (_moving.Remove(item))

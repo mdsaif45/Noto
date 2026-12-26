@@ -308,7 +308,7 @@ public sealed class MotionGuardTests
 
         // The deferred half acts only if that card still is the one being edited (another click may have moved on).
         string finish = Body(Main, "FinishSwitch");
-        Assert.Matches(@"^\{\s*if \(_stack\.Editing\?\.Value != id \|\| Notes\.FirstOrDefault\(n => n\.Id == id\) is not \{ IsEditing: false \}\)\s*\{\s*_switch = null;\s*return;", finish);
+        Assert.Matches(@"^\{\s*if \(_stack\.Editing is not \{ \} current \|\| current\.Value != id \|\| Notes\.FirstOrDefault\(n => n\.Id == id\) is not \{ IsEditing: false \}\)\s*\{\s*_switch = null;\s*return;", finish);
         Assert.True(Index(finish, "SetEditing(id, true);") < Index(finish, "StartEditor(id, caret);"));
 
         // The old card's read view is not drawn again when its text did not change: it stays built, only hidden.
