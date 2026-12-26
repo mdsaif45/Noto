@@ -940,7 +940,7 @@ public sealed partial class MainWindow : Window
     private void ShowCards(IReadOnlyList<Note> notes)
     {
         // The full-length view belongs to the editing session, so it outlives the cards being made again (#326).
-        string? editing = _stack.Editing?.Value;
+        string? editing = _stack.Editing is { } current ? current.Value : null;
         bool expanded = Notes.Any(card => card.IsEditing && card.IsExpanded && card.Id == editing);
         Notes.Clear();
         foreach (Note note in notes)
@@ -1670,7 +1670,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Leaves editing for the focused card (Escape's "leave" step): it saves first and keeps the card.</summary>
     private void LeaveEditor()
     {
-        string? editing = _stack.Editing?.Value;
+        string? editing = _stack.Editing is { } current ? current.Value : null;
         long started = Stopwatch.GetTimestamp();
         int chars = _stack.Draft.Length;
 
