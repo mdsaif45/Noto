@@ -16,6 +16,11 @@ format or behavior. Breaking changes are always called out explicitly.
   corners. Orange, from Noto's icon, replaces blue and marks a setting that is on; main buttons are dark on Light and light
   on Dark; the note being edited has a quiet grey edge. A theme file's accent no longer colours main buttons, that edge or
   a focused field (#375).
+- Bigger, calmer controls, the second step of the redesign: larger titles, 40-high buttons and 36-high icon buttons. Buttons
+  that delete are a soft red instead of a solid one. An empty folder list says what to do and has a *New folder* button with a
+  plus on an orange disc (#375).
+- In a narrow drawer, the Recycle Bin's buttons that do not fit are in a *More* menu instead of being cut off, and the bar of
+  the note being edited fits at the narrowest width (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
   the note is at that end or fits), touch and pen pan it, and the caret still follows what you type. There is no scroll bar.
   Clicking a note, or pressing Enter or F2 on it, now shows it from its first line with the caret at the start, instead of

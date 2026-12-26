@@ -662,6 +662,29 @@ Paint and corners only. No control changes size and nothing moves.
   a row and an icon button 10 (`RadiusRow`). `RadiusSmall` stays for a part of a text or a picture.
 - **Every bar still holds**: `DesignContrastGuardTests` measures the new values in Light and Dark.
 
+**2026-12-26 — The redesign, phase 2: the parts** ([plan](../architecture/responsive-ui-plan.md), sections 2 and 3).
+
+- **`Noto.UI` may hold controls, presentation only.** Until now it was XAML resources. A control there knows its size,
+  its slots and its states, never what is in them, and uses only .NET, WinUI and `Noto.UI` itself. The first are
+  `AdaptiveHost`, `SurfaceHeader`, `ActionBar`, `Notice`, `EmptyState`, `SettingRow` and `SettingsGroup`. Their looks
+  are implicit styles in the application's resources, never default styles: a default style is loaded from a second copy
+  of the dictionaries, whose brushes a theme file (ADR-023) does not reach.
+- **One place turns a width into a layout**, `AdaptiveHost`, by `LayoutRules` (Compact, Regular, Wide, and Short). It
+  sets the visual states of the surface it holds. State triggers were tried first and do not work here: the framework
+  does not make those declared below a surface's root.
+- **One icon list**, `Tokens/Icons.xaml` with `Controls/Icons.cs` for code. No other file holds a glyph.
+- **One type ramp**, `Styles/Typography.xaml`: 28/38, 26/34, 20/26, 15/21, 14/20, 13/18 and 12/16. Every named text
+  style is based on a step of it and adds a colour or a margin, not a size.
+- **Control sizes**: a button 40, an icon button in a header and a control in a settings row 36, an icon button in a
+  card or a toolbar 32 (replaces the one height of 32 of design system v2).
+- **A destructive button is a red tint with red text**, not a solid red. High contrast is unchanged.
+- **The New button** (`NewButtonStyle`): the dark button with a plus on a sunrise disc. It is a surface's one main
+  action, so it and Primary count together. It is on the empty folder list now, and on the drawer in phase 3.
+- `tools/Noto.Gallery` shows every part at four widths in both themes and checks itself. It is built with the solution
+  and never shipped.
+
+These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validation/Invoke-Sizes.ps1`.
+
 ---
 
 ## Alternatives rejected

@@ -157,7 +157,14 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 | **6. Settings** | Every row on `SettingRow`, grouped cards, page icons, drop-down under 640, content stops at 640. Fixes rows 5 and 6. | Settings at any size | L | #381 |
 | **7. Finish** | Menus, dialogs, toast, inputs, formatting toolbar, Welcome (row 8); the remaining literals; High Contrast, Narrator, 225% text, memory and start-up checks. | The last old-looking parts go | M | #380, #383 |
 
-**Progress:** phase 1 is built (2026-12-26). Phase 2 is next.
+**Progress:** phases 1 and 2 are built (2026-12-26). Phase 3 is next.
+
+What phase 2 left for later phases:
+
+- `AdaptiveHost` is proven in the gallery and used by no surface yet: phase 3 puts the drawer in it. It sets the visual states itself, because state triggers below a surface's root are never made.
+- `SettingRow` and `SettingsGroup` are in the gallery only: phase 6 moves the Settings pages to them.
+- The New button is on the empty folder list only: phase 3 adds it to the drawer.
+- `Invoke-Sizes.ps1` covers the drawer, not the Settings window: phase 6 adds that.
 
 Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earlier if Settings matters more.
 

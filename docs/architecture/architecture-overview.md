@@ -106,7 +106,7 @@ implementation or a test seam that earns it — nowhere else.
 | `Noto.Core` | Domain model and services. Targets plain `net9.0`, so a Windows dependency is impossible rather than merely discouraged | — |
 | `Noto.Infrastructure` | SQLite, repositories, migrations, FTS5, files, settings, logging | Core |
 | `Noto.Platform.Windows` | All Win32 interop: window management, hotkeys, tray, run at login, shell, DPI, monitors | Core |
-| `Noto.UI` | The design system: tokens, themes and styles as XAML resources (ADR-011) | — |
+| `Noto.UI` | The design system: tokens, themes, styles and presentation-only controls (ADR-011) | — |
 | `Noto.Windows` | The WinUI 3 application: startup, composition root, XAML, views | UseCases, Infrastructure, Platform.Windows, UI |
 | `Noto.Core.Tests` | Domain, command and **architecture boundary** tests | Core |
 | `Noto.UseCases.Tests` | Use-case and boundary tests | UseCases |
