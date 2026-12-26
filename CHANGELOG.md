@@ -21,6 +21,22 @@ format or behavior. Breaking changes are always called out explicitly.
   plus on an orange disc (#375).
 - In a narrow drawer, the Recycle Bin's buttons that do not fit are in a *More* menu instead of being cut off, and the bar of
   the note being edited fits at the narrowest width (#375).
+- The drawer, redesigned, the third step (#375):
+  - One header row instead of two. *Keep Noto open*, *Dock to the edge* and *Settings* are in its *More* menu (⋯), with
+    *Fold all*, *Unfold all* and *Sort by* in a folder. An eye shows in the header while Noto is kept open; press it to turn
+    that off.
+  - The folders are one card, each with its number of notes. *New note* is at the bottom right, on the folder list too, where
+    it puts the note in the selected folder. + in the header makes a folder.
+  - Notes and lists have soft shadows instead of outlines. The colour button shows the note's colour, and *Delete* is apart
+    from the other buttons.
+  - A folded note says "3 more lines". The folder's name opens your recent folders.
+  - The Recycle Bin opens with nothing selected; *Restore* and *Delete permanently* appear when you select something.
+  - In a narrow drawer the formatting toolbar is two rows instead of running out of the window.
+  - A coloured note is filled with its colour, with no bar at its edge, unless you chose another *Note colour style*. A note's
+    first line is bold, as its title. Checkboxes are larger and dark, and filled when done. The square of a colour code
+    stands before the code.
+- The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
+  (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
   the note is at that end or fits), touch and pen pan it, and the caret still follows what you type. There is no scroll bar.
   Clicking a note, or pressing Enter or F2 on it, now shows it from its first line with the caret at the start, instead of

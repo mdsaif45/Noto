@@ -685,6 +685,32 @@ Paint and corners only. No control changes size and nothing moves.
 
 These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validation/Invoke-Sizes.ps1`.
 
+**2026-12-26 — The redesign, phase 3: the drawer** ([plan](../architecture/responsive-ui-plan.md)).
+
+- **A card is lifted by a soft shadow, not outlined.** `SoftShadow` draws a small near-black picture stretched from its nine
+  parts (`Assets/CardShadow.png`, `ButtonShadow.png`), so a list of cards costs no blur. It is a composition visual and not
+  an `Image`, or each card would report itself to Narrator as big as its shadow (measured: 14 past every edge). Its strength
+  is `ShadowOpacity`: 0.8 in Light, 1 in Dark, and 0 in high contrast, where the card has a line instead (`BorderCard`, clear
+  in Light and Dark).
+- **New parts:** `Card` (one white surface that holds rows: the folders, the bin), `ColorSwatch` (a note's own colour on its
+  button, a spectrum for no colour) and the empty state's picture. The folder and bin lists are one card of rows with a line
+  between them; a folder's icon stands on a tile (`SurfaceTile`).
+- **The scroll room is on both sides:** `ScrollBleed` is -8,0,-8,0 and `ScrollInset` 8,0,8,0, so a card's shadow is not cut at
+  its left edge. The page's margins are still equal.
+- **An icon toggle that is on has the accent's colour**, on the selected fill. This reverses phase 2's grey glyph for this one
+  part: the eye that says Noto is kept open is the only toggle in the header, and it has to be seen.
+- **The New button is on every drawer surface**, one at a time: New folder with no folders, else New note at the bottom right,
+  or in the middle of an empty folder.
+- **What acts on a selection is there only with one.** The Recycle Bin opens with nothing selected and no Restore or Delete;
+  after either, nothing is selected again.
+- **A coloured note is its colour.** `Fill` is the note colour style for who has not chosen one; it was Background, the tint and
+  the bar at the edge. All three stay in Settings, and a stored choice is kept.
+- **A note's first line is its title**, in bold, on its card and in its editor (ADR-017, amended).
+- **A checkbox is as dark as the text** (`TaskMark` is `TextPrimary`; it was `TextSecondary`) and filled when done. A colour
+  code's square stands before the code and has a corner of its own, `RadiusColorChip` (2): `RadiusSmall` made it a dot.
+- **An action with nothing to act on is not shown:** no Search in an empty folder, no + over an empty folder list, where New
+  folder is the button under the message.
+
 ---
 
 ## Alternatives rejected

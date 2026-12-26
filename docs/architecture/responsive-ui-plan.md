@@ -157,14 +157,25 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 | **6. Settings** | Every row on `SettingRow`, grouped cards, page icons, drop-down under 640, content stops at 640. Fixes rows 5 and 6. | Settings at any size | L | #381 |
 | **7. Finish** | Menus, dialogs, toast, inputs, formatting toolbar, Welcome (row 8); the remaining literals; High Contrast, Narrator, 225% text, memory and start-up checks. | The last old-looking parts go | M | #380, #383 |
 
-**Progress:** phases 1 and 2 are built (2026-12-26). Phase 3 is next.
+**Progress:** phases 1 to 3 are built (2026-12-26). Phase 4 is next.
 
 What phase 2 left for later phases:
 
-- `AdaptiveHost` is proven in the gallery and used by no surface yet: phase 3 puts the drawer in it. It sets the visual states itself, because state triggers below a surface's root are never made.
+- `AdaptiveHost` holds the drawer and the Recycle Bin since phase 3. It sets the visual states itself, because state triggers below a surface's root are never made.
 - `SettingRow` and `SettingsGroup` are in the gallery only: phase 6 moves the Settings pages to them.
-- The New button is on the empty folder list only: phase 3 adds it to the drawer.
 - `Invoke-Sizes.ps1` covers the drawer, not the Settings window: phase 6 adds that.
+
+What phase 3 left for later phases:
+
+- The folder list and the note stack are still in `MainWindow`; only the header has its own file (`MainWindow.Header.cs`). The
+  move changes nothing to see, and phase 5 is what needs it (two surfaces side by side), so it is phase 5's first step.
+- The search field on the folder list still opens the search page: phase 4.
+- A narrow header (under 320) shows Keep Noto open only as a tick in More.
+- The Settings window, the same before this phase, for phase 6: its controls do not all end at the same right edge (`Invoke-Visual`
+  6 and 12), and `Invoke-BugRepro` reproduces notes-ui-4, WIN-5, WIN-6 and WIN-7 (the title bar's colour after a theme file, its
+  size after being maximised, the drawer over it, the Open Bar while it is minimised).
+- Selected text in a note is hard to read: the editor draws `TextSelection` solid, with white text on it (about 3.9 to 1 in Light and
+  2.6 to 1 in Dark), while the token is 35% see-through and its contrast test measures that. Older than this phase; phase 7, with the inputs.
 
 Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earlier if Settings matters more.
 

@@ -328,3 +328,4 @@ ADR-011's 2026-12-26 amendment changes Noto's own colours. The format, the schem
 - **A primary button** takes `text` as its fill and `background` as its text (it took `accent`). Its hover and pressed fills are derived: the text 12 % and 22 % toward the background (`actionHover`, `actionPressed`).
 - **A control's fill** is derived so that it shows on a card in both modes: the background 6 % toward the text in light (it was the card), the card 8 % toward it in dark (it was 5 %). A selected toggle's hover and pressed are 14 % and 17 % in light (they were 12 % and 14 %).
 - **The edited card's edge** (`BorderCardSelected`) follows `borderControl`.
+- **`checkmark`, not set:** the primary text (it was the secondary; phase 3).

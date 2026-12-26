@@ -25,7 +25,7 @@ Tell a new user, once, what Noto is and how to use it, without:
 
 1. **A dialog (ContentDialog) at first start.** Modal over a 360 DIP drawer, it covers the window the user has not seen yet, and cannot be reopened as a surface of its own.
 2. **Empty-state hints only.** Already there ("No folders yet…"); they cannot explain the shortcut, Markdown or backups, which are not visible from the empty list.
-3. **A surface of the drawer, like Settings**, opened at a new workspace's first start and from Settings > Help.
+3. **A surface of the drawer, like Settings**, opened at a new workspace's first start and from Settings > About (Help, when this was written).
 
 ## Decision
 
@@ -64,7 +64,7 @@ start ─► PendingRestore.ApplyIfPending ─► created = NotoDatabase.Initial
 | 1 | Welcome to Noto | the show/hide shortcut as it is set (or how to turn it on), the notification-area icon, Ctrl+W |
 | 2 | Organize | making and opening folders, Ctrl+N for a note, pin/fold/move from the menu, drag or Ctrl+Alt+Shift+Up/Down to order |
 | 3 | Write | cards, saving as you type, Markdown, the formatting keys, pictures, Ctrl+F |
-| 4 | Your data | local-first, the data folder, Settings > Data's backup, restore, export and import; Settings > Help reopens the tour |
+| 4 | Your data | local-first, the data folder, Settings > Data's backup, restore, export and import; Settings > About reopens the tour |
 
 Moving is bounded by the tour: Back on the first step and Next on the last do nothing.
 
@@ -75,7 +75,7 @@ Moving is bounded by the tour: Back on the first step and Next on the last do no
 - Title in `SurfaceTitleStyle` (heading level 1), one secondary line under it, the lines in a `SettingsGroupStyle` card: the existing card language.
 - **Button hierarchy without a new role:** the primary action (Next, then Get started) is the only button with a fill and border (`SecondaryButtonStyle`, once `FolderPaneButtonStyle`; ADR-011's 2026-12-16 amendment has a Primary role this page does not use yet); Back and Skip are subtle (`SubtleButtonStyle`). Skip sits apart on the left. It was written when ADR-011 had one button role.
 - **Back is absent on the first step**, not disabled: a disabled subtle button gains a border it has nowhere else, a control that does nothing.
-- **Keys:** Enter is the primary action unless a focused button takes it (Enter on Back goes back); Escape skips; Tab follows reading order (Skip, Back, Next) and moves on to the header's buttons, so there is no trap; focus opens on the primary action and returns to it when Back disappears.
+- **Keys:** Enter is the primary action unless a focused button takes it (Enter on Back goes back); Escape skips; Tab follows reading order (Skip, Back, Next) and starts again (since 2026-12-26, #375, there is no application header over the page to move on to); Escape, Skip and Ctrl+W always leave, so there is no trap; focus opens on the primary action and returns to it when Back disappears.
 - **Screen readers:** the page is one element, `WelcomeRoot`, "Welcome to Noto"; every control is named; a step change is announced once ("Step 2 of 4. Organize. Folders hold your notes.") while focus stays on the button that moved.
 - **Reopening:** Settings > Help > Show tour opens it over Settings; leaving it goes back to Settings with focus on Show tour. Opened from Settings, Settings can be opened from it and left again without nesting.
   - **Amended 2026-12-15 (#386):** Settings is its own window now (ADR-007, "The Settings window"), so there is nothing to open the tour over. Settings > About > Show tour shows the drawer and opens the tour there; the Settings window stays open, and leaving the tour does not return to Settings. A tour already open is brought forward.

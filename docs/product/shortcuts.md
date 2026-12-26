@@ -129,7 +129,7 @@ Pin and unpin are on the card's menu and the folder's menu too, and both show `A
 |---|---|---|
 | One click on a card | Edit it, at 10 lines (#326); leaving it (focus out, a press outside, `Esc`, another card) shows it again at 5 lines (#339) | ADR-016 §2, §6 |
 | The card bar's expand / collapse button | The note at its full length, or its 10 lines | #326 |
-| The card bar's Fold button; the "+ N lines" pill | Enter and leave the mini view (the title and its line count) | B12, #149 |
+| The card bar's Fold button; the "N more lines" pill | Enter and leave the mini view (the title and its line count) | B12, #149 |
 | Right-click, `Shift+F10` | The card's menu, with Fold and Unfold | G19, G20 |
 
 No double-click on a note card (#339): it was B12's fold and unfold gesture (#190), replaced by the Fold button and the pill,

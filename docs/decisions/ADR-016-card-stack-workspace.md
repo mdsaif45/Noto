@@ -59,6 +59,13 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 > (to top, to bottom) are in the card's context menu (right-click, Shift+F10), not on the bar. Since 2026-12-02 (#326) the bar
 > also has an expand / collapse button between Format and fold (the amendments below; always shown since #340).
 
+> **Amended 2026-12-26 (#375, the redesign's phase 3).** The list's bottom bar is gone: the count is under the folder's name in
+> the header, and folding all and the order are in the header's More. *New note* floats at the bottom right; the list ends in
+> room for it, and while a card is edited the list ends above it. The pill reads "3 more lines" instead of "+ 3 lines", and only
+> a folded card with nothing hidden shows a chevron. The card bar's Colour button shows the note's colour, and Delete stands
+> alone at the bar's right end. Where this ADR says "+ N lines" or "the list's bottom bar", read these. The folder's name is a
+> button (its recent folders), so a press on it is that button's; a press beside it leaves editing as before.
+
 | State | Body | How it is entered |
 |---|---|---|
 | Inactive | read view, at most 5 lines (#339); the title only when folded | default; leaving a card (focus out, a press outside, Esc, another card) |
@@ -170,6 +177,8 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   font's own height, measured, for Normal), as its `MaxHeight`, and clipped to it. The same line as the editing card's
 >   10 lines (`EditHeight`), so a card is as tall inactive as half of what it is editing. A cap, not a height: a shorter note is
 >   as tall as its text. The "Empty note" label, high contrast and the theme are as before; paper (#248) and a note saved as a picture (#254) are the whole note: only the card's view says `IsCard`.
+> - **Amended 2026-12-27 (#375): the title's own height.** When the note's first line is a heading, the cap grows by what that line is
+>   taller than a line of the text. Without it a heading cut the fifth line through its letters, and through a task's box.
 > - **One cap, no special case.** The read view asks what a block is for nothing here. A note with two pictures shows the first
 >   (and part of it if it is tall); the second is below the cap and clipped. The text is measured as tall as it is and cut,
 >   not given the cap as its available height: a RichTextBlock given a finite height drops what does not fit by whole lines, and
