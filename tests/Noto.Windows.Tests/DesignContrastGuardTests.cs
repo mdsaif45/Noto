@@ -15,6 +15,7 @@ namespace Noto.Windows.Tests;
 public sealed class DesignContrastGuardTests
 {
     private static readonly string[] LightAndDark = ["Light", "Dark"];
+    private static readonly string[] RingTones = ["BorderFocusBrush", "BorderFocusInnerBrush"];
 
     /// <summary>One rule: <paramref name="Fore"/> on each of <paramref name="Backs"/> (a back laid over <paramref name="Under"/> when it is translucent).</summary>
     private sealed record Row(string Id, string Fore, string[] Backs, double Minimum, string Rule, string? Under = null);
@@ -44,8 +45,11 @@ public sealed class DesignContrastGuardTests
         // floor ADR-023 holds a theme's disabled text to is 2:1; this row holds that, and the report says it is under 3.
         new("T3r", "TextDisabledBrush", ["SurfaceControlBrush"], 2, "ADR-023 floor"),
         new("T4", "TextDangerBrush", [.. Surfaces, "SurfaceControlBrush"], 4.5, "1.4.3"),
-        new("T5", "TextOnAccentBrush", ["AccentFillBrush"], 4.5, "1.4.3"),
-        new("T5h", "TextOnAccentHoverBrush", ["AccentFillHoverBrush", "AccentFillPressedBrush"], 4.5, "1.4.3"),
+        new("T5", "TextOnActionBrush", ["ActionFillBrush"], 4.5, "1.4.3"),
+        new("T5h", "TextOnActionHoverBrush", ["ActionFillHoverBrush", "ActionFillPressedBrush"], 4.5, "1.4.3"),
+
+        // The accent carries a mark, never text: a switch's knob, the New button's plus (the redesign, decision C).
+        new("T5m", "TextOnAccentBrush", ["AccentFillBrush", "AccentFillHoverBrush", "AccentFillPressedBrush"], 3, "1.4.11"),
         new("T5d", "TextOnDangerBrush", ["DangerFillBrush"], 4.5, "1.4.3"),
         new("T5dh", "TextOnDangerHoverBrush", ["DangerFillHoverBrush", "DangerFillPressedBrush"], 4.5, "1.4.3"),
         new("N4", "TextPrimaryBrush", ["TextSelectionBrush"], 4.5, "1.4.3", Under: "SurfaceInputBrush"),
@@ -55,11 +59,12 @@ public sealed class DesignContrastGuardTests
         new("N1-field", "TextControlBorderBrush", [.. Surfaces, "SurfaceControlBrush"], 3, "1.4.11"),
         new("N1-combo", "ComboBoxBorderBrush", [.. Surfaces, "SurfaceControlBrush"], 3, "1.4.11"),
         new("N1-switch", "ToggleSwitchStrokeOff", [.. Surfaces, "SurfaceControlBrush"], 3, "1.4.11"),
-        new("N2", "BorderFocusBrush", ["SurfaceCardBrush", "SurfaceSidebarBrush", "SurfaceControlBrush", "SurfaceControlPressedBrush", "SurfaceFloatingBrush", "AccentFillBrush"], 3, "1.4.11"),
+        new("N2", "BorderFocusBrush", ["SurfaceCardBrush", "SurfaceSidebarBrush", "SurfaceControlBrush", "SurfaceControlPressedBrush", "SurfaceFloatingBrush"], 3, "1.4.11"),
         new("N3", "AccentFillBrush", ["SurfaceCardBrush", "SurfaceSidebarBrush"], 3, "1.4.11"),
         new("N5", "AccentForegroundBrush", [.. Surfaces, "SurfaceControlBrush", "InteractionSelectedBrush"], 3, "1.4.11"),
 
-        // The glyph of an icon toggle that is on (V3, BTN-9): the accent ink on the selected fill and its hover and press steps.
+        // The glyph of an icon toggle that is on (V3, BTN-9): the ink on the selected fill and its hover and press steps.
+        new("N7", "BorderCardSelectedBrush", ["SurfaceSidebarBrush", "SurfaceCardBrush"], 3, "1.4.11"),
         new("N6", "ControlSelectedGlyphBrush", ["InteractionSelectedBrush", "InteractionSelectedHoverBrush", "InteractionSelectedPressedBrush"], 3, "1.4.11"),
 
         // The drawer's edge against the sidebar and the window it is drawn on (the desktop side is a harness frame check).
@@ -83,6 +88,22 @@ public sealed class DesignContrastGuardTests
         }
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
+    }
+
+    [Fact]
+    public void One_of_the_focus_rings_two_tones_reads_on_the_accent_and_the_action_fill()
+    {
+        // The ring has a dark and a light tone so that one of them shows on any fill (ADR-023 section 4 measures it so): on Dark's
+        // light orange, and on a primary button, whose fill is the text colour, it is the inner one.
+        foreach (string theme in LightAndDark)
+        {
+            foreach (string fill in new[] { "AccentFillBrush", "ActionFillBrush" })
+            {
+                ThemeColor back = Wired(theme, fill);
+                double best = RingTones.Max(tone => ThemeColor.Contrast(Wired(theme, tone).Over(back), back));
+                Assert.True(best >= 3, $"{theme} focus ring on {fill}: {best:F2}");
+            }
+        }
     }
 
     [Fact]
@@ -121,7 +142,7 @@ public sealed class DesignContrastGuardTests
         ];
         Assert.Equal("SurfaceControlBrush", ladders[0].AtRest);
         Assert.Equal("ButtonHoverBrush", ladders[0].Hover);
-        Assert.Equal("AccentFillHoverBrush", ladders[3].Hover);
+        Assert.Equal("ActionFillHoverBrush", ladders[3].Hover);
         Assert.Equal("DangerFillHoverBrush", ladders[4].Hover);
 
         var failures = new List<string>();
@@ -165,7 +186,7 @@ public sealed class DesignContrastGuardTests
     public void The_text_on_any_accent_is_white_or_black_and_reads_at_least_4_5()
     {
         // T5, as a property: whatever accent a theme sets, white or black reads on it (sqrt(21) - 0.05 = 4.58 at worst), so
-        // TextOnAccent can always be derived. Noto's own Light and Dark blues take white, as the spec's table has them.
+        // TextOnAccent can always be derived. Noto's own carries a mark only: white on Light's orange, the ink on Dark's lighter one.
         var random = new Random(2026);
         var white = new ThemeColor(255, 255, 255);
         var black = new ThemeColor(0, 0, 0);
@@ -177,8 +198,9 @@ public sealed class DesignContrastGuardTests
 
         foreach (string theme in LightAndDark)
         {
-            Assert.Equal(white, Wired(theme, "TextOnAccentBrush"));
-            Assert.Equal(white, Wired(theme, "TextOnAccentHoverBrush"));
+            ThemeColor mark = theme == "Light" ? white : Wired("Light", "TextPrimaryBrush");
+            Assert.Equal(mark, Wired(theme, "TextOnAccentBrush"));
+            Assert.Equal(mark, Wired(theme, "TextOnAccentHoverBrush"));
         }
     }
 

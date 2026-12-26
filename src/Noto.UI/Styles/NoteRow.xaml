@@ -60,7 +60,7 @@
           Normal              the card's fill and subtle edge
           PointerOver         the card's hover fill, InteractionText
           Pressed             as PointerOver
-          Selected            the card's selected fill, the accent edge, the selected text: in Light and Dark
+          Selected            the card's selected fill, a stronger quiet edge, the selected text: in Light and Dark
                               the fill stays the card's, so the note being edited reads as the same page; in high
                               contrast it is Highlight under HighlightText, as a selected row is
           PointerOverSelected as Selected
@@ -71,7 +71,7 @@
         A coloured card is that colour the same whether it is read or edited: the editor's own background is the card's
         effective colour (NoteSurface, Core), so the layers below, the tint or the fill, are never boxed inside by it.
 
-        A card has no pill: its whole edge takes the accent, which a row has no edge to do.
+        A card has no pill: its whole edge strengthens, which a row has no edge to do.
 
         Every visual value is a semantic token (ADR-011 rule 1).
     -->
@@ -80,22 +80,22 @@
               Background="{ThemeResource SurfaceCardBrush}"
               BorderBrush="{ThemeResource BorderSubtleBrush}"
               BorderThickness="{StaticResource BorderThicknessSubtle}"
-              CornerRadius="{StaticResource RadiusMedium}">
+              CornerRadius="{StaticResource RadiusCard}">
 
             <!--
                 The note's colour (F7, #150): a tint over the card's fill, translucent so its hover and selected fills
                 still show, and a marker along its leading edge, so a colour is more than a tint. Set by ColorStates; the
                 tint is hidden in the Bar style (ColorStyleStates, #191).
             -->
-            <Border x:Name="ColorTint" CornerRadius="{StaticResource RadiusMedium}" />
+            <Border x:Name="ColorTint" CornerRadius="{StaticResource RadiusCard}" />
 
             <!--
                 The Fill style (2026-12-02): the note's colour as the whole card, opaque, in place of the tint. Shown only
                 by FillStyle. Over it, the veil is what the pointer shows on a filled card, since the fill hides the
                 card's own hover fill: translucent, so it follows any colour.
             -->
-            <Border x:Name="ColorFill" Visibility="Collapsed" CornerRadius="{StaticResource RadiusMedium}" />
-            <Border x:Name="StateVeil" Visibility="Collapsed" CornerRadius="{StaticResource RadiusMedium}" />
+            <Border x:Name="ColorFill" Visibility="Collapsed" CornerRadius="{StaticResource RadiusCard}" />
+            <Border x:Name="StateVeil" Visibility="Collapsed" CornerRadius="{StaticResource RadiusCard}" />
             <Border x:Name="ColorMarker"
                     Width="{StaticResource NoteColorMarkerWidth}"
                     Margin="{StaticResource NoteColorMarkerMargin}"
@@ -113,11 +113,11 @@
             <Border x:Name="FocusRing"
                     BorderBrush="{ThemeResource BorderFocusBrush}"
                     BorderThickness="{StaticResource BorderThicknessFocus}"
-                    CornerRadius="{StaticResource RadiusMedium}"
+                    CornerRadius="{StaticResource RadiusCard}"
                     Opacity="0">
                 <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
                         BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                        CornerRadius="{StaticResource RadiusMedium}" />
+                        CornerRadius="{StaticResource RadiusCard}" />
             </Border>
 
             <VisualStateManager.VisualStateGroups>
@@ -144,7 +144,7 @@
                     <VisualState x:Name="Selected">
                         <VisualState.Setters>
                             <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
-                            <Setter Target="Root.BorderBrush" Value="{ThemeResource SelectionIndicatorBrush}" />
+                            <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderCardSelectedBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -152,7 +152,7 @@
                     <VisualState x:Name="PointerOverSelected">
                         <VisualState.Setters>
                             <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
-                            <Setter Target="Root.BorderBrush" Value="{ThemeResource SelectionIndicatorBrush}" />
+                            <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderCardSelectedBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>
@@ -160,7 +160,7 @@
                     <VisualState x:Name="PressedSelected">
                         <VisualState.Setters>
                             <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
-                            <Setter Target="Root.BorderBrush" Value="{ThemeResource SelectionIndicatorBrush}" />
+                            <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderCardSelectedBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
                         </VisualState.Setters>
                     </VisualState>

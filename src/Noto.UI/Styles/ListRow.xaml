@@ -17,7 +17,7 @@
           Normal              transparent
           PointerOver         hover fill, InteractionText
           Pressed             pressed fill, InteractionText
-          Selected            selected fill and text, the accent pill
+          Selected            selected fill and text, the pill
           PointerOverSelected as Selected
           PressedSelected     as Selected
           Disabled            disabled text
@@ -43,7 +43,7 @@
     <ControlTemplate x:Key="ListRowTemplate" TargetType="ListViewItem">
         <Grid x:Name="Root"
               Background="{TemplateBinding Background}"
-              CornerRadius="{StaticResource RadiusSmall}">
+              CornerRadius="{StaticResource RadiusRow}">
 
             <ContentPresenter x:Name="Content"
                               Padding="{TemplateBinding Padding}"
@@ -58,11 +58,11 @@
             <Border x:Name="FocusRing"
                     BorderBrush="{ThemeResource BorderFocusBrush}"
                     BorderThickness="{StaticResource BorderThicknessFocus}"
-                    CornerRadius="{StaticResource RadiusSmall}"
+                    CornerRadius="{StaticResource RadiusRow}"
                     Opacity="0">
                 <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
                         BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                        CornerRadius="{StaticResource RadiusSmall}" />
+                        CornerRadius="{StaticResource RadiusRow}" />
             </Border>
 
             <!-- The pill: 3 by 16, flush to the row's left edge and centred (design system v2, D18), drawn after the ring so a

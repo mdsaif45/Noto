@@ -33,13 +33,13 @@ public static class ThemePalette
     /// <summary>The focus ring's inner tone: fixed, never a theme's.</summary>
     public const string FocusInner = "focusInner";
 
-    /// <summary>A selected icon toggle under the pointer: the background 12 % (light) or 15 % (dark) of the way to the text.</summary>
+    /// <summary>A selected icon toggle under the pointer: the background 14 % (light) or 15 % (dark) of the way to the text.</summary>
     public const string SelectedHover = "selectedHover";
 
-    /// <summary>A selected icon toggle pressed: the background 14 % (light) or 19 % (dark) of the way to the text.</summary>
+    /// <summary>A selected icon toggle pressed: the background 17 % (light) or 19 % (dark) of the way to the text.</summary>
     public const string SelectedPressed = "selectedPressed";
 
-    /// <summary>A button's or drop-down's face: the card in light, the card 5 % toward the text in dark.</summary>
+    /// <summary>A button's or drop-down's face: the background 6 % toward the text in light, the card 8 % toward it in dark, so a control shows on both.</summary>
     public const string Control = "control";
 
     /// <summary>A control under the pointer: the control 6 % toward the text.</summary>
@@ -60,7 +60,13 @@ public static class ThemePalette
     /// <summary>The drawer's edge: the background's least mix toward the text that reads 2.2:1 on the background.</summary>
     public const string Edge = "edge";
 
-    /// <summary>What a primary action is filled with: the accent, when a theme sets one.</summary>
+    /// <summary>A primary button, filled with the text colour, under the pointer: the text 12 % toward the background.</summary>
+    public const string ActionHover = "actionHover";
+
+    /// <summary>A primary button pressed: the text 22 % toward the background.</summary>
+    public const string ActionPressed = "actionPressed";
+
+    /// <summary>What the New button and a switch that is on are filled with: the accent, when a theme sets one.</summary>
     public const string AccentFill = "accentFill";
 
     /// <summary>The accent fill under the pointer: 8 % toward the colour opposite <see cref="OnAccent"/>.</summary>
@@ -80,7 +86,7 @@ public static class ThemePalette
     [
         .. ThemeFile.ColourKeys, Hover, Pressed, Selected, CardHover, Focus, FocusInner,
         SelectedHover, SelectedPressed, Control, ControlHover, ControlPressed, ControlDisabled, BorderControl, BorderElevated, Edge,
-        AccentFill, AccentHover, AccentPressed, OnAccent, Selection,
+        ActionHover, ActionPressed, AccentFill, AccentHover, AccentPressed, OnAccent, Selection,
     ];
 
     private static readonly Pair[] Pairs = [.. Table()];
@@ -203,10 +209,10 @@ public static class ThemePalette
         ThemeColor background = palette["background"], card = palette["card"], text = palette["text"];
         bool light = background.Luminance > text.Luminance;
 
-        palette[SelectedHover] = background.Toward(text, light ? 0.12 : 0.15);
-        palette[SelectedPressed] = background.Toward(text, light ? 0.14 : 0.19);
+        palette[SelectedHover] = background.Toward(text, light ? 0.14 : 0.15);
+        palette[SelectedPressed] = background.Toward(text, light ? 0.17 : 0.19);
 
-        ThemeColor control = light ? card : card.Toward(text, 0.05);
+        ThemeColor control = light ? background.Toward(text, 0.06) : card.Toward(text, 0.08);
         palette[Control] = control;
         palette[ControlHover] = control.Toward(text, 0.06);
         palette[ControlPressed] = control.Toward(text, 0.11);
@@ -214,6 +220,8 @@ public static class ThemePalette
         palette[BorderElevated] = card.Toward(text, 0.16);
         palette[BorderControl] = LeastMix(card, text, 3.05, card, background, control);
         palette[Edge] = LeastMix(background, text, 2.2, background);
+        palette[ActionHover] = text.Toward(background, 0.12);
+        palette[ActionPressed] = text.Toward(background, 0.22);
     }
 
     /// <summary>The accent fill and its states and text, from the accent a theme sets (§5): the accent is the fill, and white or black is the text on it.</summary>
@@ -252,7 +260,7 @@ public static class ThemePalette
     {
         null or Focus => [],
         Hover or Pressed or Selected or CardHover or SelectedHover or SelectedPressed or Control or ControlHover or ControlPressed
-            or ControlDisabled or BorderControl or BorderElevated or Edge => ["text", "background", "card"],
+            or ControlDisabled or BorderControl or BorderElevated or Edge or ActionHover or ActionPressed => ["text", "background", "card"],
         AccentFill or AccentHover or AccentPressed or OnAccent or Selection => ["accent"],
         "code" or "highlight" => [key, "card"],
         _ => [key],

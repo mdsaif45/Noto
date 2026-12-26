@@ -31,7 +31,7 @@
     25  per theme: a Blue card being edited has the same background pixel as the Blue card read (tolerance 3), and that
         pixel is not an uncoloured card's: the editor is the card's colour, not a card-coloured box inside its tint
     26  per theme: Settings' Note colour style set to Fill (2026-12-02), live: the Blue card's fill pixel is the Blue
-        fill (Light #D6E9FB, Dark #12304D; tolerance 3), it keeps no marker, its text reads on it at 4.5:1, and the
+        fill (Light #DAEAFF, Dark #1F3452; tolerance 3), it keeps no marker, its text reads on it at 4.5:1, and the
         card being edited is the same fill; back to Background, it is tinted again
     24  per theme: the editor's right-click menu (#327, the framework's text menu) is drawn in that theme, sampled
         with the same popup-fill helper as 14
@@ -46,7 +46,7 @@
         declares (trace shared=True); Settings' Theme row shows Harbour; choosing Default there applies it live
         (trace applied=Default), stores an empty setting, and gives Noto's own surface back
     21  Noto's own colours as recorded at start-up (trace `Noto.Theme own ...`: the window, card and text of Light and
-        of Dark) are Colors.xaml's, whatever Windows' app mode is: Light's card FFFFFF, Dark's 2D2D2D. A read of the
+        of Dark) are Colors.xaml's, whatever Windows' app mode is: Light's card FFFFFF, Dark's 241F2D. A read of the
         dictionaries in the application's theme would record the app mode's colours in both (#269, ADR-023 section 6)
     22  per theme: the scroll bar is the design system's own, thin and in the page's right margin (#328, #335): on the note
         stack (a folder of many cards) AND on Settings (scrolled, so it needs a bar), the thumb, idle, is the custom thumb
@@ -243,13 +243,13 @@ function Region-Stats($Rect, [int] $Band = 0) {
     }
     finally { $bmp.Dispose() }
 }
-function Edge-Accent($Rect) {
-    <# The share of the pixels along a rectangle's top edge (the two rows at it) that are the accent. #>
+function Edge-Share($Rect, [System.Drawing.Color] $Want, [int] $Tolerance = 24) {
+    <# The share of the pixels along a rectangle's top edge (the two rows at it, clear of its round corners) that are within $Tolerance of a colour. #>
     $c = Capture-Window; $bmp = $c.Bitmap
     try {
-        $x0 = [int]$Rect.X - $c.Left + 12; $x1 = [int]($Rect.X + $Rect.Width) - $c.Left - 12; $y = [int]$Rect.Y - $c.Top
+        $x0 = [int]$Rect.X - $c.Left + 40; $x1 = [int]($Rect.X + $Rect.Width) - $c.Left - 40; $y = [int]$Rect.Y - $c.Top
         $hit = 0; $all = 0
-        for ($x = $x0; $x -lt $x1; $x += 2) { $all++; if ((Accent $bmp.GetPixel($x, $y)) -or (Accent $bmp.GetPixel($x, $y + 1))) { $hit++ } }
+        for ($x = $x0; $x -lt $x1; $x += 2) { $all++; if ((Distance $bmp.GetPixel($x, $y) $Want) -le $Tolerance -or (Distance $bmp.GetPixel($x, $y + 1) $Want) -le $Tolerance) { $hit++ } }
         if ($all -eq 0) { 0 } else { $hit / $all }
     }
     finally { $bmp.Dispose() }
@@ -340,7 +340,7 @@ function Blend([System.Drawing.Color] $Fill, [int] $Over, [double] $Alpha) {
 }
 function Bar-Check([string] $Where, [string] $Theme, $Strip, [double] $ContentRight) {
     <#
-      22: one surface's idle thumb. Its colour is the design system's (#1A1A1A in Light, #F2F2F2 in Dark, at alpha 0x80, at the
+      22: one surface's idle thumb. Its colour is the design system's (#1C1723 in Light, #F4F1F7 in Dark, at alpha 0x80, at the
       idle opacity 0.5, over the fill: within 14 of that) and not the framework's (ControlStrongFill: black 45% in Light, white
       55% in Dark: at least 20 away); it is at most 6 DIP wide (4 at rest); and it is right of every card or control.
     #>
@@ -436,11 +436,12 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
 
         # 2 - folder rows and the selected state (selected by the list, not focused, so no focus ring)
         $heights = @($folders | ForEach-Object { [int]$_.Current.BoundingRectangle.Height })
-        $selected = Region-Stats $folders[0].Current.BoundingRectangle ([int](8 * $scale))
-        $other = Region-Stats $folders[1].Current.BoundingRectangle ([int](8 * $scale))
+        # The pill is the text colour (SelectionIndicator, Colors.xaml), in the row's first 8 DIP, where nothing else is drawn.
+        $pill = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0x1C, 0x17, 0x23) } else { [System.Drawing.Color]::FromArgb(255, 0xF4, 0xF1, 0xF7) }
+        $pillPixels = @($folders[0], $folders[1] | ForEach-Object { $r = $_.Current.BoundingRectangle; Colour-Count ([System.Windows.Rect]::new($r.X, $r.Y, [int](8 * $scale), $r.Height)) $pill })
         $fillSelected = (Region-Stats $folders[0].Current.BoundingRectangle).Fill; $fillOther = (Region-Stats $folders[1].Current.BoundingRectangle).Fill
         $sameHeight = ($heights | Sort-Object -Unique).Count -eq 1
-        Add-Result $run "$($base + 2)  ${theme}: folder rows one height; the selected row has the pill and a fill, the other neither" ($sameHeight -and $selected.Accent -ge 10 -and $other.Accent -eq 0 -and (Distance $fillSelected $fillOther) -ge 8) "heights=$($heights -join ',') pill px selected=$($selected.Accent) other=$($other.Accent) fills=$($fillSelected.Name)/$($fillOther.Name)"
+        Add-Result $run "$($base + 2)  ${theme}: folder rows one height; the selected row has the pill and a fill, the other neither" ($sameHeight -and $pillPixels[0] -ge 10 -and $pillPixels[1] -eq 0 -and (Distance $fillSelected $fillOther) -ge 8) "heights=$($heights -join ',') pill px selected=$($pillPixels[0]) other=$($pillPixels[1]) fills=$($fillSelected.Name)/$($fillOther.Name)"
         $shots += Shot "$t-folders"
 
         # 14 - a folder's context menu, opened by Shift+F10 on the first folder row
@@ -633,7 +634,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
             }
             finally { $bmp.Dispose() }
         }
-        $wantFill = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xD6, 0xE9, 0xFB) } else { [System.Drawing.Color]::FromArgb(255, 0x12, 0x30, 0x4D) }
+        $wantFill = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xDA, 0xEA, 0xFF) } else { [System.Drawing.Color]::FromArgb(255, 0x1F, 0x34, 0x52) }
         Set-ColourStyle 'Fill'
         $s = Style-Cards
         $fillCard = if ($s.Blue) { Region-Stats $s.Blue.Current.BoundingRectangle }
@@ -664,7 +665,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         Start-Sleep -Milliseconds 500
         $hovered = Window-Pixel ([int]($b.X + 5 * $scale)) ([int]($b.Y + 5 * $scale))
         $rest = Window-Pixel ([int]($b.X - 6 * $scale)) ([int]($b.Y + 5 * $scale))
-        $flat = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xEA, 0xEA, 0xEA) } else { [System.Drawing.Color]::FromArgb(255, 0x42, 0x42, 0x42) }
+        $flat = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0xE9, 0xE5, 0xEE) } else { [System.Drawing.Color]::FromArgb(255, 0x40, 0x3C, 0x48) }
         $step = (Distance $hovered $rest)
         $shifted = if ($theme -eq 'Light') { ($hovered.R + $hovered.G + $hovered.B) -lt ($rest.R + $rest.G + $rest.B) } else { ($hovered.R + $hovered.G + $hovered.B) -gt ($rest.R + $rest.G + $rest.B) }
         $keepsHue = ($rest.B - $rest.R) -ge 20 -and ($hovered.B - $hovered.R) -ge 0.6 * ($rest.B - $rest.R)
@@ -676,12 +677,13 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
         $title = Font-Size (Find-ById 'NoteFolderTitle'); $body = Font-Size (Find-ById 'NoteCountText')
         Add-Result $run "$($base + 4)  ${theme}: the surface title is the heading size, a step above the body" ($title -eq 20 -and $body -eq 14) "title=$title body=$body"
 
-        # 5 - the edited card's edge
+        # 5 - the edited card's edge: BorderCardSelected (Colors.xaml), a quiet grey stronger than a resting card's hairline
         $cards[0].SetFocus(); Start-Sleep -Milliseconds 300
         Send-ToNoto @() 0x0D 1200
         $edited = @(Items (Find-ById 'NoteList'))[0].Current.BoundingRectangle
-        $share = Edge-Accent $edited
-        Add-Result $run "$($base + 5)  ${theme}: the edited card takes the accent on its edge" ($share -ge 0.8) ("accent share of the top edge={0:P0}" -f $share)
+        $wantEdge = if ($theme -eq 'Light') { [System.Drawing.Color]::FromArgb(255, 0x84, 0x82, 0x88) } else { [System.Drawing.Color]::FromArgb(255, 0x80, 0x7B, 0x86) }
+        $share = Edge-Share $edited $wantEdge
+        Add-Result $run "$($base + 5)  ${theme}: the edited card takes the stronger edge" ($share -ge 0.8) ("share of the top edge in that colour={0:P0}" -f $share)
         $shots += Shot "$t-editor"
 
         # 24 - #327: the editor's own right-click menu (the framework's text menu, opened by Shift+F10 in the edited text)
@@ -762,7 +764,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
     }
     function Stored-ThemeFile { [string](Get-NotoScalar $run -Exe $NotoExe -DataRoot $script:data -Sql 'SELECT Value FROM Settings WHERE Key = $k' -Parameters @{ '$k' = 'appearance.theme-file' }) }
     $harbourBackground = [System.Drawing.Color]::FromArgb(255, 0xEE, 0xF2, 0xF5)   # example.nototheme, light.background
-    $ownBackground = [System.Drawing.Color]::FromArgb(255, 0xF3, 0xF3, 0xF3)       # Colors.xaml, Light SurfaceSidebarColor
+    $ownBackground = [System.Drawing.Color]::FromArgb(255, 0xF5, 0xF3, 0xF7)       # Colors.xaml, Light SurfaceSidebarColor
     $applied = Wait-Theme 'Noto\.Theme applied=Harbour warnings=0 fallbacks=0 shared=True'
     $themed = [System.Drawing.ColorTranslator]::FromHtml((Top-Edge).Surface)
     Send-ToNoto @(0x11) 0xBC 1400   # Ctrl+,
@@ -778,7 +780,7 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
     Add-Result $run '20 a theme file draws the drawer in its colours on the shared brushes; Settings shows it; Default restores Noto''s own, live and stored' ($applied -and (Distance $themed $harbourBackground) -le 3 -and $shown -eq 'Harbour' -and $restored -and $stored -eq '' -and (Distance $own $ownBackground) -le 3) "themed surface=$($themed.Name) (want EEF2F5) row='$shown' default surface=$($own.Name) (want F3F3F3) stored='$stored'; trace: $(@($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match 'Noto\.Theme' }) -join ' | ')"
     # 21 - #269: Noto's own colours, recorded before any theme, from the same start as case 20. Windows' app mode on the
     # machine may be Light or Dark; the values must be Light's in Light and Dark's in Dark either way.
-    $ownWanted = 'light.background=#f3f3f3 light.card=#ffffff light.text=#1a1a1a dark.background=#202020 dark.card=#2d2d2d dark.text=#f2f2f2'
+    $ownWanted = 'light.background=#f5f3f7 light.card=#ffffff light.text=#1c1723 dark.background=#17131d dark.card=#241f2d dark.text=#f4f1f7'
     $ownLine = @($script:log.Lines($script:noto.Pid) | Where-Object { $_ -match 'Noto\.Theme own ' }) | Select-Object -First 1
     $ownGot = if ($ownLine) { ($ownLine -replace '^.*Noto\.Theme own ', '').Trim() } else { '' }
     Add-Result $run '21 Noto''s own colours are recorded as Colors.xaml''s, Light''s in Light and Dark''s in Dark, whatever Windows'' app mode is' ($ownGot -ieq $ownWanted) "recorded: $ownGot; want: $ownWanted"

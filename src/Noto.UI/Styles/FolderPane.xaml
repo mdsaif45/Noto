@@ -31,7 +31,7 @@
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
         <Setter Property="Padding" Value="{StaticResource InputPadding}" />
         <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
@@ -41,7 +41,7 @@
     <!--
         The note editor's text surface: the card itself (the visual refresh). The note is edited where it is read, on
         the card's own fill, with no box of its own and no padding of its own: the card's padding is the editor's, so the
-        text does not move when editing starts. The card's accent edge says which note is being edited.
+        text does not move when editing starts. The card's stronger edge says which note is being edited.
     -->
     <Style x:Key="NoteEditorStyle" TargetType="RichEditBox">
         <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />

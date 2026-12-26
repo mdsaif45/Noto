@@ -55,6 +55,7 @@ public sealed class DesignSystemGuardTests
         "SurfaceControl", "SurfaceControlHover", "SurfaceControlPressed", "SurfaceControlDisabled", "SurfaceFloating",
         "TextOnAccent", "TextOnAccentHover", "TextOnDanger", "TextOnDangerHover", "TextSelection",
         "BorderControl", "BorderStrong", "BorderElevated", "BorderEdge",
+        "BorderCardSelected", "ActionFill", "ActionFillHover", "ActionFillPressed", "TextOnAction", "TextOnActionHover",
         "AccentFill", "AccentFillHover", "AccentFillPressed", "AccentForeground", "SelectionIndicator",
         "DangerFill", "DangerFillHover", "DangerFillPressed", "InteractionSelectedHover", "InteractionSelectedPressed",
     ];
@@ -120,9 +121,15 @@ public sealed class DesignSystemGuardTests
             ("InteractionTextColor", "SurfaceControlPressedColor", 4.5),
             ("TextPrimaryColor", "SurfaceControlColor", 4.5),
             ("TextPrimaryColor", "SurfaceFloatingColor", 4.5),
-            ("TextOnAccentColor", "AccentFillColor", 4.5),
-            ("TextOnAccentHoverColor", "AccentFillHoverColor", 4.5),
-            ("TextOnAccentHoverColor", "AccentFillPressedColor", 4.5),
+            ("TextOnActionColor", "ActionFillColor", 4.5),
+            ("TextOnActionHoverColor", "ActionFillHoverColor", 4.5),
+            ("TextOnActionHoverColor", "ActionFillPressedColor", 4.5),
+
+            // The accent carries a mark, never text (a switch's knob, the New button's plus): non-text, 3:1.
+            ("TextOnAccentColor", "AccentFillColor", 3),
+            ("TextOnAccentHoverColor", "AccentFillHoverColor", 3),
+            ("TextOnAccentHoverColor", "AccentFillPressedColor", 3),
+            ("BorderCardSelectedColor", "SurfaceSidebarColor", 3),
             ("TextOnDangerColor", "DangerFillColor", 4.5),
             ("TextOnDangerHoverColor", "DangerFillHoverColor", 4.5),
             ("TextOnDangerHoverColor", "DangerFillPressedColor", 4.5),
@@ -179,6 +186,8 @@ public sealed class DesignSystemGuardTests
             ("TextOnAccentBrush", "SystemColorHighlightTextColor"), ("TextOnAccentHoverBrush", "SystemColorHighlightColor"),
             ("TextOnDangerBrush", "SystemColorWindowColor"), ("TextOnDangerHoverBrush", "SystemColorHighlightTextColor"), ("TextSelectionBrush", "SystemColorHighlightColor"),
             ("BorderControlBrush", "SystemColorWindowTextColor"), ("BorderStrongBrush", "SystemColorHighlightColor"), ("BorderElevatedBrush", "SystemColorWindowTextColor"), ("BorderEdgeBrush", "SystemColorWindowTextColor"),
+            ("BorderCardSelectedBrush", "SystemColorHighlightTextColor"), ("ActionFillBrush", "SystemColorHighlightColor"), ("ActionFillHoverBrush", "SystemColorHighlightTextColor"),
+            ("ActionFillPressedBrush", "SystemColorHighlightTextColor"), ("TextOnActionBrush", "SystemColorHighlightTextColor"), ("TextOnActionHoverBrush", "SystemColorHighlightColor"),
             ("AccentFillBrush", "SystemColorHighlightColor"), ("AccentFillHoverBrush", "SystemColorHighlightTextColor"), ("AccentFillPressedBrush", "SystemColorHighlightTextColor"),
             ("AccentForegroundBrush", "SystemColorHotlightColor"), ("DangerFillBrush", "SystemColorWindowTextColor"),
             ("DangerFillHoverBrush", "SystemColorHighlightColor"), ("DangerFillPressedBrush", "SystemColorHighlightColor"),
@@ -395,8 +404,8 @@ public sealed class DesignSystemGuardTests
 
         // Light and Dark are unchanged by it: their selection is still Noto's own colours, a neutral fill under the
         // primary text (the visual refresh: the accent is the pill's and the card's edge, not the fill's).
-        Assert.Equal("#E1E1E1", ThemeDictionary("Light").Elements().Single(e => KeyOf(e) == "InteractionSelectedColor").Value.Trim());
-        Assert.Equal("#383838", ThemeDictionary("Dark").Elements().Single(e => KeyOf(e) == "InteractionSelectedColor").Value.Trim());
+        Assert.Equal("#E2DCE9", ThemeDictionary("Light").Elements().Single(e => KeyOf(e) == "InteractionSelectedColor").Value.Trim());
+        Assert.Equal("#342D40", ThemeDictionary("Dark").Elements().Single(e => KeyOf(e) == "InteractionSelectedColor").Value.Trim());
         Assert.All(LightAndDark, theme => Assert.Equal(
             "TextPrimaryColor",
             (string?)ThemeDictionary(theme).Elements().Single(e => KeyOf(e) == "InteractionSelectedTextColor").Attribute("ResourceKey")));
@@ -538,7 +547,7 @@ public sealed class DesignSystemGuardTests
     [Fact]
     public void Notos_own_light_and_dark_pass_the_full_theme_readability_table()
     {
-        // ADR-023 §4: one table, in Core, holds installed themes and Noto's own colours alike. The accent is Noto's own blue
+        // ADR-023 §4: one table, in Core, holds installed themes and Noto's own colours alike. The accent is Noto's own
         // since design system v2 (D9), so it is measured (accent: true).
         foreach (string theme in LightAndDark)
         {
@@ -731,7 +740,6 @@ public sealed class DesignSystemGuardTests
         {
             Assert.Equal("BorderControlBrush", Target(dictionary, "TextControlBorderBrush"));
             Assert.Equal("BorderStrongBrush", Target(dictionary, "TextControlBorderBrushPointerOver"));
-            Assert.Equal("AccentForegroundBrush", Target(dictionary, "TextControlBorderBrushFocused"));
             Assert.Equal("TextSelectionBrush", Target(dictionary, "TextControlSelectionHighlightColor"));
             Assert.Equal("SurfaceControlDisabledBrush", Target(dictionary, "TextControlBackgroundDisabled"));
             Assert.Equal("BorderControlBrush", Target(dictionary, "ComboBoxBorderBrush"));
@@ -746,6 +754,9 @@ public sealed class DesignSystemGuardTests
             Assert.Equal("SurfaceControlPressedBrush", Target(dictionary, "ComboBoxItemBackgroundPressed"));
         }
 
+        // A focused field is edged in the text colour, as the focus ring is: the accent is kept for the New button and an on switch.
+        Assert.All(LightAndDark, theme => Assert.Equal("TextPrimaryBrush", Target(ThemeDictionary(theme), "TextControlBorderBrushFocused")));
+        Assert.Equal("AccentForegroundBrush", Target(ThemeDictionary("HighContrast"), "TextControlBorderBrushFocused"));
         Assert.All(LightAndDark, theme => Assert.Equal("BorderSubtleBrush", Target(ThemeDictionary(theme), "TextControlBorderBrushDisabled")));
         Assert.All(LightAndDark, theme => Assert.Equal("BorderSubtleBrush", Target(ThemeDictionary(theme), "ComboBoxBorderBrushDisabled")));
 
@@ -774,7 +785,8 @@ public sealed class DesignSystemGuardTests
             "(AccentPressed, [\"AccentFillPressedBrush\"])", "(OnAccent, [\"TextOnAccentBrush\", \"TextOnAccentHoverBrush\"])", "(Selection, [\"TextSelectionBrush\"])",
             "\"SurfaceFloatingBrush\"", "\"BorderStrongBrush\"", "(ThemePalette.Control, [\"SurfaceControlBrush\"])", "(ControlHover, [\"SurfaceControlHoverBrush\"])",
             "(ControlPressed, [\"SurfaceControlPressedBrush\"])", "(ControlDisabled, [\"SurfaceControlDisabledBrush\"])", "(SelectedHover, [\"InteractionSelectedHoverBrush\"])",
-            "(SelectedPressed, [\"InteractionSelectedPressedBrush\"])", "(BorderControl, [\"BorderControlBrush\"])", "(BorderElevated, [\"BorderElevatedBrush\"])", "(Edge, [\"BorderEdgeBrush\"])",
+            "(SelectedPressed, [\"InteractionSelectedPressedBrush\"])", "(BorderControl, [\"BorderControlBrush\", \"BorderCardSelectedBrush\"])", "(BorderElevated, [\"BorderElevatedBrush\"])", "(Edge, [\"BorderEdgeBrush\"])",
+            "(ActionHover, [\"ActionFillHoverBrush\"])", "(ActionPressed, [\"ActionFillPressedBrush\"])", "\"ActionFillBrush\"", "\"TextOnActionBrush\", \"TextOnActionHoverBrush\"",
         })
         {
             Assert.Contains(expected, targets, StringComparison.Ordinal);
@@ -788,7 +800,7 @@ public sealed class DesignSystemGuardTests
         }
 
         // A theme that sets the background, card or text re-derives the neutral ladders; one that sets accent, the accent family.
-        Assert.Contains("touched.UnionWith([Hover, Pressed, Selected, CardHover, SelectedHover, SelectedPressed, ThemePalette.Control, ControlHover, ControlPressed, ControlDisabled, BorderControl, BorderElevated, Edge]);", source, StringComparison.Ordinal);
+        Assert.Contains("touched.UnionWith([Hover, Pressed, Selected, CardHover, SelectedHover, SelectedPressed, ThemePalette.Control, ControlHover, ControlPressed, ControlDisabled, BorderControl, BorderElevated, Edge, ActionHover, ActionPressed]);", source, StringComparison.Ordinal);
         Assert.Contains("touched.UnionWith([AccentFill, AccentHover, AccentPressed, OnAccent, Selection]);", source, StringComparison.Ordinal);
     }
 
@@ -798,9 +810,9 @@ public sealed class DesignSystemGuardTests
         // The control ladder, the borders and the accent family are literals in Colors.xaml and derivations in Core, so a theme that
         // sets only a background gets what Noto's own would be. They agree to a channel (Core rounds a half to even: #262626 where
         // the file has #272727). The accent family derives from the accent fill, which in Dark is not the accent ink.
-        // One known difference, kept as the spec has it: Core picks the text on an accent by the better contrast (colour.md
-        // section 5), which for Dark's #2D6EF5 is black (4.65:1), while Noto's own Dark takes white (4.51:1, over the 4.5 bar) and
-        // the hover and pressed fills 8 and 16 % toward black. So Dark's onAccent, accentHover and accentPressed are not compared.
+        // One known difference: Core puts white or black on a theme's accent, whichever reads better, so it holds text on any accent.
+        // Noto's own accent carries only a mark (a switch's knob, the New button's plus), white on Light's orange and the ink on
+        // Dark's, and its states step away from that mark. So onAccent, accentHover and accentPressed are not compared.
         foreach (string theme in LightAndDark)
         {
             XElement colours = ThemeDictionary(theme);
@@ -819,9 +831,9 @@ public sealed class DesignSystemGuardTests
             [
                 ThemePalette.SelectedHover, ThemePalette.SelectedPressed, ThemePalette.Control, ThemePalette.ControlHover, ThemePalette.ControlPressed,
                 ThemePalette.ControlDisabled, ThemePalette.BorderControl, ThemePalette.BorderElevated, ThemePalette.Edge,
-                ThemePalette.AccentFill, ThemePalette.AccentHover, ThemePalette.AccentPressed, ThemePalette.OnAccent, ThemePalette.Selection,
+                ThemePalette.ActionHover, ThemePalette.ActionPressed, ThemePalette.AccentFill, ThemePalette.Selection,
             ];
-            foreach (string key in keys.Where(k => theme == "Light" || k is not (ThemePalette.OnAccent or ThemePalette.AccentHover or ThemePalette.AccentPressed)))
+            foreach (string key in keys)
             {
                 ThemeColor a = own[key], b = derived[key];
                 Assert.True(a.A == b.A && Math.Abs(a.R - b.R) <= 1 && Math.Abs(a.G - b.G) <= 1 && Math.Abs(a.B - b.B) <= 1, $"{theme} {key}: Colors.xaml {a}, Core {b}");
@@ -842,7 +854,8 @@ public sealed class DesignSystemGuardTests
         (ThemePalette.SelectedHover, "InteractionSelectedHoverColor"), (ThemePalette.SelectedPressed, "InteractionSelectedPressedColor"),
         (ThemePalette.Control, "SurfaceControlColor"), (ThemePalette.ControlHover, "SurfaceControlHoverColor"), (ThemePalette.ControlPressed, "SurfaceControlPressedColor"),
         (ThemePalette.ControlDisabled, "SurfaceControlDisabledColor"), (ThemePalette.BorderControl, "BorderControlColor"), (ThemePalette.BorderElevated, "BorderElevatedColor"),
-        (ThemePalette.Edge, "BorderEdgeColor"), (ThemePalette.AccentFill, "AccentFillColor"), (ThemePalette.AccentHover, "AccentFillHoverColor"),
+        (ThemePalette.Edge, "BorderEdgeColor"), (ThemePalette.ActionHover, "ActionFillHoverColor"), (ThemePalette.ActionPressed, "ActionFillPressedColor"),
+        (ThemePalette.AccentFill, "AccentFillColor"), (ThemePalette.AccentHover, "AccentFillHoverColor"),
         (ThemePalette.AccentPressed, "AccentFillPressedColor"), (ThemePalette.OnAccent, "TextOnAccentColor"), (ThemePalette.Selection, "TextSelectionColor"),
     ];
 
@@ -1072,7 +1085,7 @@ public sealed class DesignSystemGuardTests
         // pairing the OS never makes. Every template sets InteractionText with the fill. The fill is a step of one of the
         // colour spec's ladders (section 2), hover and pressed from the same one, with the ink that belongs on it: a row
         // takes the Interaction ladder; a neutral button with a fill (Secondary) takes the button step; one with none (Subtle,
-        // Icon, the icon toggle) lays the overlays on what it sits on, a coloured card included (#324); Primary takes the accent family and Destructive the
+        // Icon, the icon toggle) lays the overlays on what it sits on, a coloured card included (#324); Primary takes the action family and Destructive the
         // danger family, each with the text that reads on it (V3); a card takes its own (SurfaceCardHover), which high contrast
         // also makes Highlight.
         var failures = new List<string>();
@@ -1083,7 +1096,7 @@ public sealed class DesignSystemGuardTests
             ("{ThemeResource InteractionHoverBrush}", "{ThemeResource InteractionPressedBrush}", InteractionInk),
             ("{ThemeResource ButtonHoverBrush}", "{ThemeResource ButtonPressedBrush}", InteractionInk),
             ("{ThemeResource InteractionOverlayHoverBrush}", "{ThemeResource InteractionOverlayPressedBrush}", InteractionInk),
-            ("{ThemeResource AccentFillHoverBrush}", "{ThemeResource AccentFillPressedBrush}", "{ThemeResource TextOnAccentHoverBrush}"),
+            ("{ThemeResource ActionFillHoverBrush}", "{ThemeResource ActionFillPressedBrush}", "{ThemeResource TextOnActionHoverBrush}"),
             ("{ThemeResource DangerFillHoverBrush}", "{ThemeResource DangerFillPressedBrush}", "{ThemeResource TextOnDangerHoverBrush}"),
         ];
         Assert.Equal("SystemColorHighlightColor", Target(hc, "SurfaceCardHoverBrush"));

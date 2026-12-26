@@ -157,6 +157,8 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 | **6. Settings** | Every row on `SettingRow`, grouped cards, page icons, drop-down under 640, content stops at 640. Fixes rows 5 and 6. | Settings at any size | L | #381 |
 | **7. Finish** | Menus, dialogs, toast, inputs, formatting toolbar, Welcome (row 8); the remaining literals; High Contrast, Narrator, 225% text, memory and start-up checks. | The last old-looking parts go | M | #380, #383 |
 
+**Progress:** phase 1 is built (2026-12-26). Phase 2 is next.
+
 Order: 2 needs 1; 3 needs 2; 4 and 5 need 3. 6 needs only 2, so it can move earlier if Settings matters more.
 
 ## 6. How each phase is proven

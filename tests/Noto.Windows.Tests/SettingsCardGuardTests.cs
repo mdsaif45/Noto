@@ -77,7 +77,7 @@ public sealed class SettingsCardGuardTests
         Assert.Equal("{ThemeResource BorderSubtleBrush}", Setter(row, "BorderBrush")); // the edge high contrast shows
 
         Assert.Equal("4", Tokens["GapCard"]);
-        Assert.Equal("8", Tokens["RadiusMedium"]);
+        Assert.Equal("12", Tokens["RadiusMedium"]);
         Assert.Equal("16,12,16,12", Tokens["SettingCardPadding"]);
 
         XElement group = Style("SettingsCardGroupStyle");

@@ -5,13 +5,13 @@
     <!--
         The buttons (design system v2, slice V3). Five roles, each a style, and one icon toggle:
 
-          PrimaryButtonStyle      the accent fill and TextOnAccent, SemiBold: the one action a surface is for
+          PrimaryButtonStyle      the action fill (the text colour) and TextOnAction, SemiBold: the one action a surface is for
           SecondaryButtonStyle    the control fill and a hairline: every other action
           SubtleButtonStyle       no rest fill and no border: navigation and quiet actions
           IconButtonStyle         the subtle button as a 32px square with a 16px glyph: the header's buttons
           DestructiveButtonStyle  the danger fill and TextOnDanger, SemiBold: an action that cannot be taken back
                                   (the verb stays in the label, so it never rests on the red alone)
-          HeaderToggleButtonStyle the icon button that stays on: the accent glyph and the selected fill while it is on
+          HeaderToggleButtonStyle the icon button that stays on: the selected fill while it is on
 
         A stock WinUI Button inside a tokenised surface carries a foreign visual identity, the one thing the design
         system exists to prevent, so each family has a template whose every state is a token, in Light, Dark and High
@@ -22,7 +22,7 @@
           SubtleButtonTemplate       Subtle, Icon. They have no fill to replace and sit on any surface, a coloured card
                                      included, so their states are the InteractionOverlay roles: the text colour at 8 and
                                      14 %, a shade of whatever is behind (#324).
-          PrimaryButtonTemplate      Primary: its states are the accent family's (AccentFillHover, AccentFillPressed).
+          PrimaryButtonTemplate      Primary: its states are the action family's (ActionFillHover, ActionFillPressed).
           DestructiveButtonTemplate  Destructive: the danger family's. A XAML template cannot take its state brushes as
                                      parameters, so a role whose steps are another family's has its own template;
                                      One_template_per_control_family holds that no two templates have the same states.
@@ -210,15 +210,15 @@
 
                     <VisualState x:Name="PointerOver">
                         <VisualState.Setters>
-                            <Setter Target="Root.Background" Value="{ThemeResource AccentFillHoverBrush}" />
-                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnAccentHoverBrush}" />
+                            <Setter Target="Root.Background" Value="{ThemeResource ActionFillHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnActionHoverBrush}" />
                         </VisualState.Setters>
                     </VisualState>
 
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
-                            <Setter Target="Root.Background" Value="{ThemeResource AccentFillPressedBrush}" />
-                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnAccentHoverBrush}" />
+                            <Setter Target="Root.Background" Value="{ThemeResource ActionFillPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnActionHoverBrush}" />
                         </VisualState.Setters>
                     </VisualState>
 
@@ -365,7 +365,7 @@
                     </VisualState>
 
                     <!--
-                        On is the selected fill and the accent glyph (BTN-9): a fill step alone is 1.02 from the hover in
+                        On is the selected fill and the selected text's glyph (BTN-9): a fill step alone is 1.02 from the hover in
                         Light, so the glyph's colour is the cue that does not depend on it. In high contrast the glyph is
                         HighlightText on the Highlight fill, as a selected row's text is.
                     -->
@@ -456,13 +456,14 @@
     </Style>
 
     <!--
-        PRIMARY: the accent fill with the text that reads on it (TextOnAccent follows the accent). One per surface.
+        PRIMARY: the text colour as a fill, with the background as its text: dark on Light, light on Dark. One per surface.
+        The accent is kept for the New button and for a setting that is on, so it always means the same thing.
         The border is the fill, so the button is the size of a Secondary one.
     -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource AccentFillBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource TextOnAccentBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource AccentFillBrush}" />
+        <Setter Property="Background" Value="{ThemeResource ActionFillBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextOnActionBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ActionFillBrush}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}" />
     </Style>
@@ -480,7 +481,7 @@
     </Style>
 
     <!--
-        The header's icon toggle: a 16px glyph in a 32px square, subtle at rest, and the selected fill with the accent glyph
+        The header's icon toggle: a 16px glyph in a 32px square, subtle at rest, and the selected fill
         while it is on, so "Keep Noto open" reads as on without relying on the fill. The glyph inherits the state's foreground.
     -->
     <Style x:Key="HeaderToggleButtonStyle" TargetType="ToggleButton">
@@ -526,7 +527,7 @@
         <Setter Property="Background" Value="{ThemeResource SurfaceInputBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
         <Setter Property="Padding" Value="{StaticResource ToolbarPadding}" />
     </Style>
 

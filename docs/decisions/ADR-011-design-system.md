@@ -642,6 +642,26 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
   row pixel, the left and right margins are equal within 1 px, and with another window in
   front it is gone (sampled before and after). A failure prints the sampled pixels.
 
+**2026-12-26 — The redesign, phase 1: the look** ([plan](../architecture/responsive-ui-plan.md), decision C).
+
+Paint and corners only. No control changes size and nothing moves.
+
+- **The accent is the sunrise orange of the app icon**, not Noto's blue (replaces D9 of design system v2):
+  `AccentFill` #E5482A Light, #FF7A52 Dark. It means one thing: the New button (phase 3) and a setting
+  that is on. It carries a mark (a switch's knob, a plus), never text, so its bar is 3:1, not 4.5:1.
+- **A primary button is filled with the text colour** (`ActionFill`, its hover and pressed, and
+  `TextOnAction`): dark on Light, light on Dark. In high contrast it is Highlight, as the accent was.
+- **Selection is quiet.** A selected row's pill and an icon toggle that is on take the text colour; the
+  selected or edited card's edge is `BorderCardSelected`, the control border's grey; a focused field's
+  edge is the text colour. High contrast is unchanged, except that no accent is involved.
+- **The neutrals are a warm violet white and a violet black**: the page #F5F3F7 / #17131D, a card
+  #FFFFFF / #241F2D, the text #1C1723 / #F4F1F7. A neutral button and a drop-down have a fill of their
+  own, so they show on a card without a border. Links are the text colour, underlined.
+- **The note colours** are redrawn as softer fills, with their markers at 3:1 or more on a card.
+- **Corners:** the drawer 20, a card 18 (`RadiusCard`), a group and its controls 12 (`RadiusMedium`),
+  a row and an icon button 10 (`RadiusRow`). `RadiusSmall` stays for a part of a text or a picture.
+- **Every bar still holds**: `DesignContrastGuardTests` measures the new values in Light and Dark.
+
 ---
 
 ## Alternatives rejected

@@ -27,19 +27,19 @@ public sealed class VisualRefreshGuardTests
         Assert.Equal("{StaticResource NoteRowStyle}", ListStyle("RecycleBinPage.xaml", "RecycleBinList"));
 
         // A card: its own fill, a subtle edge, the container radius (the focus ring follows it), card padding and the
-        // gap below it; selected, the accent edge and no pill, which a card's edge makes redundant.
+        // gap below it; selected, a stronger quiet edge and no pill, which a card's edge makes redundant.
         XElement template = Template("NoteRow.xaml", "NoteCardTemplate");
         XElement root = template.Descendants(Xaml + "Grid").First();
         Assert.Equal("{ThemeResource SurfaceCardBrush}", (string?)root.Attribute("Background"));
         Assert.Equal("{ThemeResource BorderSubtleBrush}", (string?)root.Attribute("BorderBrush"));
-        Assert.Equal("{StaticResource RadiusMedium}", (string?)root.Attribute("CornerRadius"));
+        Assert.Equal("{StaticResource RadiusCard}", (string?)root.Attribute("CornerRadius"));
         Assert.All(
             template.Descendants(Xaml + "Border").Where(b => (string?)b.Attribute(X + "Name") == "FocusRing").DescendantsAndSelf(Xaml + "Border"),
-            b => Assert.Equal("{StaticResource RadiusMedium}", (string?)b.Attribute("CornerRadius")));
+            b => Assert.Equal("{StaticResource RadiusCard}", (string?)b.Attribute("CornerRadius")));
         Assert.DoesNotContain(template.Descendants(), e => (string?)e.Attribute(X + "Name") == "SelectionIndicator");
         foreach (string state in new[] { "Selected", "PointerOverSelected", "PressedSelected" })
         {
-            Assert.Contains(("Root.BorderBrush", "{ThemeResource SelectionIndicatorBrush}"), Setters(template, state));
+            Assert.Contains(("Root.BorderBrush", "{ThemeResource BorderCardSelectedBrush}"), Setters(template, state));
         }
 
         // In high contrast a card at rest is the window's own colour, edged in window text; only hover and selection

@@ -319,3 +319,12 @@ ADR-011's 2026-12-15 amendment makes Noto's own blue the default accent in Light
 - **Derived keys.** When a theme sets the background, card or text, `ThemePalette.Resolve` also derives `selectedHover`, `selectedPressed`, `control`, `controlHover`, `controlPressed`, `controlDisabled`, `borderControl`, `borderElevated` and `edge`, and ThemeColors sets their brushes. `ThemeFile.ColourKeys` and the schema are untouched: no new theme property.
 - **Not themeable, by design:** `DangerFill*`, `TextOnDanger*`, `BorderFocus*`, `SearchMatch*`, `SurfaceScrim`; `DesignSystemGuardTests.Every_colour_key_is_themeable_or_declared_not` makes a new colour key say which it is.
 - **A focused field's border** (`TextControlBorderBrushFocused`) is `AccentForeground`, so it follows `accent`. WinUI's own accent *underline* remains the gradient brush it was.
+
+## Amendment: the sunrise accent and the action fill (2026-12-26, the redesign, phase 1)
+
+ADR-011's 2026-12-26 amendment changes Noto's own colours. The format, the schema and the readability table (§4) are unchanged: every theme file is still valid. What a theme's colours reach changes in four ways:
+
+- **`accent`, not set:** Noto's own sunrise orange, in place of the blue. Set: it still colours the switch that is on and the selected row's pill. It no longer colours the edited card's edge or a focused field's border, which are neutral.
+- **A primary button** takes `text` as its fill and `background` as its text (it took `accent`). Its hover and pressed fills are derived: the text 12 % and 22 % toward the background (`actionHover`, `actionPressed`).
+- **A control's fill** is derived so that it shows on a card in both modes: the background 6 % toward the text in light (it was the card), the card 8 % toward it in dark (it was 5 %). A selected toggle's hover and pressed are 14 % and 17 % in light (they were 12 % and 14 %).
+- **The edited card's edge** (`BorderCardSelected`) follows `borderControl`.

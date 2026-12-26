@@ -364,7 +364,7 @@ public sealed class DesignStateGuardTests
         XElement tokens = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Root!;
         string Token(string key) => tokens.Elements().Single(e => KeyOf(e) == key) is { } e ? (string?)e.Attribute("ResourceKey") ?? e.Value : string.Empty;
         Assert.Equal("RadiusMedium", Token("RadiusControl"));
-        Assert.Equal("RadiusSmall", Token("RadiusInner"));
+        Assert.Equal("RadiusRow", Token("RadiusInner"));
         Assert.Equal("12,0,12,0", Token("ButtonPadding"));
         Assert.Equal("32", Token("ControlHeightCompact"));
         Assert.Equal("28", Token("ControlHeightSmall"));
@@ -373,13 +373,13 @@ public sealed class DesignStateGuardTests
     [Fact]
     public void The_button_step_and_the_toggle_glyph_exist_in_every_theme_and_name_the_right_ladder()
     {
-        // V3 keys: aliases, so a theme file that recolours the brush they name recolours them. Light steps on the row ladder, because
-        // the control ladder's hover is no step from the sidebar a subtle button sits on; Dark steps on the control ladder; high
-        // contrast on its Highlight; an icon toggle that is on has the accent glyph, and in high contrast HighlightText on Highlight.
+        // V3 keys: aliases, so a theme file that recolours the brush they name recolours them. Light and Dark step on the
+        // control ladder, high contrast on its Highlight; an icon toggle that is on has the selected text's glyph on the selected
+        // fill (the accent is kept for the New button and an on switch), HighlightText on Highlight in high contrast.
         (string Theme, string Hover, string Pressed, string Glyph)[] expected =
         [
-            ("Light", "InteractionHoverBrush", "InteractionPressedBrush", "AccentForegroundBrush"),
-            ("Dark", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "AccentForegroundBrush"),
+            ("Light", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "InteractionSelectedTextBrush"),
+            ("Dark", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "InteractionSelectedTextBrush"),
             ("HighContrast", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "InteractionSelectedTextBrush"),
         ];
 
