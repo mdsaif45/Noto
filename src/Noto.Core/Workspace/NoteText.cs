@@ -121,7 +121,7 @@ public static class NoteText
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(lines, 1);
 
-        return !(lineHeight > 0) || double.IsInfinity(lineHeight) ? double.PositiveInfinity : lines * lineHeight;
+        return !double.IsFinite(lineHeight) || lineHeight <= 0 ? double.PositiveInfinity : lines * lineHeight;
     }
 
     /// <summary>How many lines of the note one notch of the mouse wheel moves it inside its card (#340).</summary>
@@ -135,7 +135,7 @@ public static class NoteText
     /// </summary>
     public static double? WheelTarget(double offset, double scrollableHeight, int wheelDelta, double lineHeight)
     {
-        if (!(scrollableHeight > 0) || wheelDelta == 0 || !(lineHeight > 0))
+        if (double.IsNaN(scrollableHeight) || scrollableHeight <= 0 || wheelDelta == 0 || double.IsNaN(lineHeight) || lineHeight <= 0)
         {
             return null;
         }
