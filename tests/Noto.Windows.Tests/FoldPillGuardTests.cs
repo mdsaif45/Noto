@@ -66,7 +66,7 @@ public sealed class FoldPillGuardTests
         // A switch makes the new card's editor on the next tick (#337), through the same SetEditing.
         Assert.Matches(@"SetEditing\(id, true\);\s*StartEditor\(id, caret\);", Handler("FinishSwitch"));
         Assert.Equal(2, Regex.Count(Window, @"SetEditing\([^)]*true\)"));
-        Assert.Contains("new NoteCard(note, note.Id == _stack.Editing)", Handler("ShowCards"), StringComparison.Ordinal);
+        Assert.Matches(@"string\? editing = _stack\.Editing\?\.Value;[\s\S]*?new NoteCard\(note, note\.Id\.Value == editing\)", Handler("ShowCards"));
 
         // The pill and the chevron show for a folded card only: IsFolded drives both, so one change hides both.
         Assert.Contains("public Visibility FoldedMarkerVisibility => IsFolded ? Visibility.Visible : Visibility.Collapsed;", Card, StringComparison.Ordinal);
