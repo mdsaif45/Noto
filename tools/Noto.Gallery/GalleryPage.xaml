@@ -20,7 +20,7 @@
                             <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" />
                         </Button>
                         <ToggleButton Style="{StaticResource HeaderToggleButtonStyle}" IsChecked="True" AutomationProperties.Name="Keep open">
-                            <FontIcon Glyph="{StaticResource IconPin}" Style="{StaticResource IconStyle}" />
+                            <FontIcon Glyph="{StaticResource IconKeepOpen}" Style="{StaticResource IconStyle}" />
                         </ToggleButton>
                     </StackPanel>
                 </ui:SurfaceHeader>
@@ -47,9 +47,19 @@
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
                     <Button Style="{StaticResource NewButtonStyle}" Content="New note" />
                     <Button Style="{StaticResource CardIconButtonStyle}" AutomationProperties.Name="Colour">
-                        <FontIcon Glyph="{StaticResource IconColor}" Style="{StaticResource IconStyle}" />
+                        <ui:ColorSwatch Color="Note3" />
+                    </Button>
+                    <Button Style="{StaticResource CardIconButtonStyle}" AutomationProperties.Name="No colour">
+                        <ui:ColorSwatch />
                     </Button>
                 </StackPanel>
+
+                <ui:Card>
+                    <StackPanel Padding="{StaticResource CardTextRowPadding}">
+                        <TextBlock Text="A card" Style="{StaticResource TypeRowTitleStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                        <TextBlock Text="One white surface with a soft shadow" TextWrapping="Wrap" Style="{StaticResource TypeCaptionStyle}" Foreground="{ThemeResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </ui:Card>
                 <Button Style="{StaticResource PrimaryButtonStyle}" Content="Not available" IsEnabled="False" />
 
                 <ui:Notice Text="Exported 12 notes." />
@@ -74,7 +84,7 @@
                 <ui:EmptyState
                     Glyph="{StaticResource IconFolder}"
                     Title="No folders yet"
-                    Description="Notes live in folders. Make one to start writing.">
+                    Description="A folder keeps the notes for one thing together.">
                     <Button Style="{StaticResource NewButtonStyle}" Content="New folder" />
                 </ui:EmptyState>
             </StackPanel>

@@ -28,6 +28,8 @@
     -->
     <!-- Between the icon buttons of a card's bar: five of 32 fit a card in the narrowest drawer, 240 (Invoke-Sizes.ps1). -->
     <x:Double x:Key="CardBarSpacing">2</x:Double>
+    <!-- The bar's buttons reach past the text on both sides, so the swatch and the bin stand in line with it. -->
+    <Thickness x:Key="CardBarBleed">-7,0,-7,0</Thickness>
     <x:Double x:Key="SpaceXS">4</x:Double>
     <x:Double x:Key="SpaceS">8</x:Double>
     <x:Double x:Key="SpaceM">12</x:Double>
@@ -40,16 +42,12 @@
         borrowing FolderRowPadding — the same reason the text inputs stopped
         borrowing it.
 
-        It deliberately carries the same value as FolderRowPadding: the two
-        lists replace each other on screen, and a note list denser than the
-        folder list it replaced would read as a glitch. That agreement is a
-        convention held by these two values being equal, NOT a guarantee —
-        they are separate tokens, so changing one does not change the other.
-        Anyone retuning list density has to change both on purpose.
+        A folder's row has its own, FolderRowPadding: since the redesign it is a
+        row of the folder card, with a tile at its left and two lines.
     -->
     <Thickness x:Key="ListRowPadding">12,8,12,8</Thickness>
 
-    <Thickness x:Key="FolderRowPadding">12,8,12,8</Thickness>
+    <Thickness x:Key="FolderRowPadding">8,9,8,9</Thickness>
     <Thickness x:Key="PanePadding">8</Thickness>
 
     <!--
@@ -59,6 +57,32 @@
     -->
     <Thickness x:Key="CardPadding">16,12,16,12</Thickness>
     <Thickness x:Key="CardSpacing">0,0,0,8</Thickness>
+
+    <!--
+        THE CARD (Card, phase 3): one white surface for a list, a note or a group, lifted by a soft shadow and not by a
+        line. The shadow is a picture drawn as nine slices (Assets/CardShadow.png): CardShadowSpread is how far it reaches
+        past the card and CardShadowSlice is the corner that is never stretched, which is why a card is never lower than
+        twice that less twice the spread, 44: one line of a note and its padding. The New button's own is ButtonShadow.
+          CardListInset     the room above the first row and under the last in a card that holds a list.
+          CardRowMargin     a row stands off the card's sides, so its rounded fill follows the card's corners.
+          CardTextRowPadding  inside such a row when it has no tile; a folder's row, which has one, is FolderRowPadding.
+          CardRowDivider    the line between two rows: at the top of the row, from where the words start.
+    -->
+    <Thickness x:Key="CardShadowSpread">-14</Thickness>
+    <Thickness x:Key="CardShadowSlice">36</Thickness>
+    <Thickness x:Key="ButtonShadowSpread">-20</Thickness>
+    <Thickness x:Key="ButtonShadowSlice">42</Thickness>
+    <Thickness x:Key="CardListInset">0,4,0,4</Thickness>
+    <Thickness x:Key="CardRowMargin">4,0,4,0</Thickness>
+    <Thickness x:Key="CardRowDividerMargin">0,-9,0,0</Thickness>
+    <Thickness x:Key="CardTextRowPadding">14,9,14,9</Thickness>
+    <!-- A folder's icon stands on a tile, so a row starts with a shape the eye finds. -->
+    <x:Double x:Key="TileSize">36</x:Double>
+    <!-- The box that names a folder in its row: from where the name starts (less the box's own padding) to the row's end. -->
+    <Thickness x:Key="RowEditorInset">50,0,12,0</Thickness>
+
+    <!-- The notes end this far above the New note button that floats over them: its height, 48, and a gap of 16. -->
+    <x:Double x:Key="FloatingButtonRoom">64</x:Double>
 
     <!--
         Text inputs carry their own padding rather than borrowing the folder
@@ -80,15 +104,16 @@
         the Recycle Bin, Settings, Welcome) has ONE margin, the same on its left and on its right: PanePadding. The scroll
         bar lives in the right margin and never over a card, a row or a Settings control: the viewer bleeds into that
         margin (ScrollBleed, a negative right margin equal to the margin) and pads its content back by the same amount
-        (ScrollInset), so the content ends where it always did and the bar is drawn in the margin beyond it. The margin is
+        (ScrollInset), so the content ends where it always did and the bar is drawn in the margin beyond it. It reaches into
+        the left margin the same way, so a card's soft shadow is not cut at the card's own edge (the redesign, phase 3). The margin is
         8 (a wider one read as too much space): the widened thumb (ScrollBarThumbWidthExpanded, 6) and 1 on each side of it.
 
         PanePadding, ScrollBleed's and ScrollInset's right values are one number written three times (a
         Thickness cannot reference a Double); DesignSystemGuardTests holds that they agree and that the margin holds the
         widened bar and a gap of ScrollBarGapToContent on each side.
     -->
-    <Thickness x:Key="ScrollBleed">0,0,-8,0</Thickness>
-    <Thickness x:Key="ScrollInset">0,0,8,0</Thickness>
+    <Thickness x:Key="ScrollBleed">-8,0,-8,0</Thickness>
+    <Thickness x:Key="ScrollInset">8,0,8,0</Thickness>
     <x:Double x:Key="ScrollBarGapToContent">1</x:Double>
 
     <!--
@@ -201,6 +226,8 @@
         a surface uses are declared.
     -->
     <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
+    <!-- The square before a colour code: about 10 wide, so 3 or 4 would make it a dot. -->
+    <CornerRadius x:Key="RadiusColorChip">2</CornerRadius>
     <!--
         A group of settings, a note's card, and the controls inside a settings group: the owner chose one radius for a
         group and its controls (2026-11-06, #144), as a step down read as a sharp corner inside the rounder group.
@@ -216,9 +243,10 @@
     <CornerRadius x:Key="RadiusCard">18</CornerRadius>
     <CornerRadius x:Key="RadiusRow">10</CornerRadius>
 
-    <!-- A folded card's "+ N lines" (F6, #149): fully round ends on a caption line. -->
+    <!-- A folded card's "3 more lines" (F6, #149): fully round ends on a caption line, reaching past the words, which stay in line with the title. -->
     <CornerRadius x:Key="RadiusPill">10</CornerRadius>
     <Thickness x:Key="PillPadding">8,2,8,2</Thickness>
+    <Thickness x:Key="PillBleed">-9,0,0,0</Thickness>
 
     <!-- The quick-formatting toolbar (F8, #151): a hairline of room around its buttons. -->
     <Thickness x:Key="ToolbarPadding">2</Thickness>
@@ -261,10 +289,27 @@
     <CornerRadius x:Key="RadiusNewButton">24</CornerRadius>
     <CornerRadius x:Key="RadiusNewButtonDisc">17</CornerRadius>
 
-    <!-- An empty state: an icon on a 64 disc over at most 240 of centred text, so its lines stay short. -->
+    <!--
+        An empty state: a picture of three cards, two note colours behind and a white one in front with the icon on a small
+        disc, over at most 240 of centred text, so its lines stay short.
+    -->
     <x:Double x:Key="EmptyStateWidth">240</x:Double>
-    <x:Double x:Key="EmptyStateDiscSize">64</x:Double>
-    <CornerRadius x:Key="RadiusDisc">32</CornerRadius>
+    <x:Double x:Key="EmptyStateArtWidth">112</x:Double>
+    <x:Double x:Key="EmptyStateArtHeight">84</x:Double>
+    <x:Double x:Key="EmptyStateCardWidth">80</x:Double>
+    <x:Double x:Key="EmptyStateCardHeight">66</x:Double>
+    <x:Double x:Key="EmptyStateLeftTilt">-8</x:Double>
+    <x:Double x:Key="EmptyStateRightTilt">7</x:Double>
+    <x:Double x:Key="EmptyStateDiscSize">32</x:Double>
+    <CornerRadius x:Key="RadiusDisc">16</CornerRadius>
+
+    <!-- A note's colour as a disc (ColorSwatch): on its card's bar, where the button shows what it sets. -->
+    <x:Double x:Key="SwatchSize">18</x:Double>
+    <CornerRadius x:Key="RadiusSwatch">9</CornerRadius>
+
+    <!-- The title of a surface as a button (its folders): the title keeps its place, and the fill reaches past it. -->
+    <Thickness x:Key="HeaderTitleButtonPadding">8,0,8,0</Thickness>
+    <Thickness x:Key="HeaderSubtitleInset">9,0,0,0</Thickness>
 
     <!-- A failure notice's icon, clear of its words. -->
     <Thickness x:Key="NoticeMarkMargin">0,0,8,0</Thickness>
@@ -380,5 +425,7 @@
     <x:Double x:Key="FontSizePageTitle">28</x:Double>
     <x:Double x:Key="LineHeightPageTitle">38</x:Double>
     <Thickness x:Key="SettingsNavRowMargin">0,0,0,4</Thickness>
+    <!-- 8 + a 20 line + 8: a page's row is 36 tall. -->
+    <Thickness x:Key="SettingsNavRowPadding">12,8,12,8</Thickness>
 
 </ResourceDictionary>

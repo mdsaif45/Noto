@@ -29,9 +29,6 @@ public static class Icons
     /// <summary>The Recycle Bin, and moving to it.</summary>
     public const string Delete = "\uE74D";
 
-    /// <summary>Make a note or a folder.</summary>
-    public const string New = "\uE70F";
-
     /// <summary>The New button's plus.</summary>
     public const string Add = "\uE710";
 
@@ -55,9 +52,6 @@ public static class Icons
 
     /// <summary>The actions that do not fit, and the quiet ones.</summary>
     public const string More = "\uE712";
-
-    /// <summary>A note's colour.</summary>
-    public const string Color = "\uE790";
 
     /// <summary>Text formatting.</summary>
     public const string Format = "\uE8D2";
@@ -87,7 +81,7 @@ public static class Icons
     public const string List = "\uE8FD";
 
     /// <summary>A task that is done.</summary>
-    public const string CheckOn = "\uE73A";
+    public const string CheckOn = "\uE73D";
 
     /// <summary>A task to do.</summary>
     public const string CheckOff = "\uE739";
@@ -100,4 +94,16 @@ public static class Icons
 
     /// <summary>Something that went wrong.</summary>
     public const string Error = "\uE783";
+
+    /// <summary>Keep Noto open: it stays in sight while another window is used. A pin is a pinned note or folder only.</summary>
+    public const string KeepOpen = "\uE7B3";
+
+    /// <summary>The order of the notes in a folder.</summary>
+    public const string Sort = "\uE8CB";
+
+    /// <summary>Done, and the one chosen.</summary>
+    public const string Check = "\uE73E";
+
+    /// <summary>A note, as something to write.</summary>
+    public const string Note = "\uE70B";
 }

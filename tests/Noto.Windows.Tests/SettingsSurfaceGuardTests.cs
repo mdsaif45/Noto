@@ -17,7 +17,7 @@ public sealed class SettingsSurfaceGuardTests
 
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
     private static readonly string App = Code(Path.Join(Windows, "App.xaml.cs"));
-    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs")) + '\n' + Code(Path.Join(Windows, "MainWindow.Header.cs"));
     private static readonly string Page = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));
     private static readonly string Coordinator = Code(Path.Join(Windows, "WindowCoordinator.cs"));
     private static readonly string Preferences = Code(SourcePath("src", "Noto.UseCases", "Workspace", "WorkspacePreferences.cs"));
@@ -229,7 +229,8 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Matches(@"new KeyboardAccelerator \{ Key = \(VirtualKey\)0xBC, Modifiers = VirtualKeyModifiers\.Control \}", Main);
         Assert.Contains("WorkspaceRoot.KeyboardAccelerators.Add(openSettings);", Main, StringComparison.Ordinal);
 
-        Assert.Equal("OnSettingsClick", (string?)Named(MainXaml, "SettingsButton").Attribute("Click"));
+        // In both headers' More, last, after the separator every surface has.
+        Assert.Matches(@"MenuItem\(""Settings""[^\n]*\n\s*menu\.ShowAt\(", Main);
 
         // The tray's Settings opens the window and nothing else: the drawer is not shown (ADR-014).
         Assert.Contains("new(TrayCommand.Settings, ", App, StringComparison.Ordinal);
@@ -240,7 +241,7 @@ public sealed class SettingsSurfaceGuardTests
     public void Every_opener_goes_through_one_open_in_the_application()
     {
         Assert.Contains("internal event EventHandler? SettingsRequested;", Main, StringComparison.Ordinal);
-        Assert.Contains("private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);", Main, StringComparison.Ordinal);
+        Assert.Contains("MenuItem(\"Settings\", \"Ctrl+,\", () => SettingsRequested?.Invoke(this, EventArgs.Empty))", Main, StringComparison.Ordinal);
         Assert.Matches(@"OnSettingsAccelerator\([^)]*\)\s*\{\s*args\.Handled = true;\s*SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\);", Main);
         Assert.Contains("main.SettingsRequested += (_, _) => OpenSettingsWindow();", App, StringComparison.Ordinal);
 
@@ -476,8 +477,8 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(1, Regex.Count(code, @"\.ProcessKeyboardAccelerators \+="));
         Assert.Equal(1, Regex.Count(code, @"TryInvokeKeyboardAccelerator\("));
 
-        // Still one way in: the header button's click and the root accelerator's handler raise one event, which App opens the window for.
-        Assert.Equal(2, Regex.Count(Main, @"SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\);"));
+        // Still one way in: More's Settings and the root accelerator's handler raise one event, which App opens the window for.
+        Assert.Equal(2, Regex.Count(Main, @"SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\)"));
     }
 
     private static int Index(string text, string value)
@@ -559,7 +560,6 @@ public sealed class SettingsSurfaceGuardTests
 
         var missing = ids.Where(id => !names.Contains(id)).ToList();
         Assert.True(missing.Count == 0, "Missing ids: " + string.Join(", ", missing));
-        Assert.NotNull(Named(MainXaml, "SettingsButton"));
 
         var headings = PageXaml.Descendants().Where(e => e.Attribute("AutomationProperties.HeadingLevel") is not null).ToList();
         // No title row and no Back button (#386): the window's title bar names it, and each page has one level-2 title; the

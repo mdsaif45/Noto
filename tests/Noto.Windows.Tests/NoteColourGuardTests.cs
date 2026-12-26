@@ -49,7 +49,7 @@ public sealed class NoteColourGuardTests
         }
 
         // The tint and the marker sit under the content, so they never take a click or cover the text.
-        var root = template.Elements(Xaml + "Grid").Single();
+        var root = template.Descendants(Xaml + "Grid").Single(g => (string?)g.Attribute(X + "Name") == "Root");
         var children = root.Elements().Select(e => (string?)e.Attribute(X + "Name")).ToList();
         Assert.True(children.IndexOf("ColorTint") < children.IndexOf("Content") && children.IndexOf("ColorMarker") < children.IndexOf("Content"));
     }
@@ -162,7 +162,7 @@ public sealed class NoteColourGuardTests
         }
 
         // Hidden until FillStyle shows them, so the other two styles draw exactly as before; and under the content.
-        XElement root = template.Elements(Xaml + "Grid").Single();
+        XElement root = template.Descendants(Xaml + "Grid").Single(g => (string?)g.Attribute(X + "Name") == "Root");
         Assert.Equal("Collapsed", (string?)root.Elements(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "ColorFill").Attribute("Visibility"));
         Assert.Equal("Collapsed", (string?)root.Elements(Xaml + "Border").Single(b => (string?)b.Attribute(X + "Name") == "StateVeil").Attribute("Visibility"));
         var order = root.Elements().Select(e => (string?)e.Attribute(X + "Name")).ToList();

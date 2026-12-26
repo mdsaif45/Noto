@@ -379,7 +379,7 @@ public sealed class DesignSystemGuardTests
         foreach (string list in new[] { "FolderList", "NoteList" })
         {
             XElement view = window.Descendants().Single(e => (string?)e.Attribute(X + "Name") == list);
-            var texts = view.Descendants(Xaml + "TextBlock").ToList();
+            var texts = view.Descendants(Xaml + "TextBlock").Where(t => !t.Ancestors(Xaml + "Button").Any()).ToList();
             var rendered = view.Descendants("{using:Noto}MarkdownReadView").ToList();
             // The bound title, and on a folder row its note count (#147), whose style sets no colour either.
             Assert.Equal(list == "FolderList" ? 2 : 1, texts.Count(t => ((string?)t.Attribute("Text"))?.StartsWith("{x:Bind", StringComparison.Ordinal) == true)
@@ -627,16 +627,16 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
-    public void The_quote_and_task_mark_tokens_are_the_secondary_text_and_every_alias_a_theme_reaches_names_the_brush()
+    public void The_quote_is_the_secondary_text_the_task_mark_the_text_and_every_alias_a_theme_reaches_names_the_brush()
     {
-        // ADR-023 §7: two new tokens in all three dictionaries; Noto's own look is unchanged by them.
+        // ADR-023 §7: two tokens in all three dictionaries. A checkbox is as dark as the text since the redesign (#375).
         foreach (string theme in Themes)
         {
             XElement dictionary = ThemeDictionary(theme);
             foreach (string token in new[] { "TextQuote", "TaskMark" })
             {
                 Assert.Single(dictionary.Elements(), e => KeyOf(e) == token + "Brush");
-                Assert.Equal(theme == "HighContrast" ? "SystemColorGrayTextColor" : "TextSecondaryColor", (string?)dictionary.Elements().Single(e => KeyOf(e) == token + "Color").Attribute("ResourceKey"));
+                Assert.Equal(theme == "HighContrast" ? "SystemColorGrayTextColor" : token == "TaskMark" ? "TextPrimaryColor" : "TextSecondaryColor", (string?)dictionary.Elements().Single(e => KeyOf(e) == token + "Color").Attribute("ResourceKey"));
             }
         }
 
@@ -668,6 +668,8 @@ public sealed class DesignSystemGuardTests
         ["BorderFocusColor"] = "the two-tone focus ring is fixed (ADR-023 §3), so it shows on every fill",
         ["BorderFocusInnerColor"] = "the two-tone focus ring is fixed (ADR-023 §3), so it shows on every fill",
         ["SurfaceScrimColor"] = "the scrim is translucent black over the drawer: a theme's colour would not make the picture stand out",
+        ["BorderCardColor"] = "no line at all: a card is lifted by its shadow (the redesign, phase 3); high contrast has the line",
+        ["SurfaceTileColor"] = "a translucent tile over whatever a row sits on: black in Light, white in Dark (the redesign, phase 3)",
         ["BorderRimColor"] = "the floating drawer's rim is a fixed translucent ring (white in Dark, black in Light), so it reads on any wallpaper; a theme's opaque colour would not (D10)",
         ["ElevationShadowColor"] = "the floating drawer's shadow is fixed translucent black; a theme's colour would not read as depth (D10)",
         ["SearchMatchColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
@@ -1173,7 +1175,7 @@ public sealed class DesignSystemGuardTests
     {
         // The runtime harness finds elements by their x:Name (their UI Automation id). Renaming one breaks every
         // script that uses it, silently, until the next desktop run.
-        string[] contract = ["FolderList", "NoteList", "NoteEditor", "NoteNoticeText", "FolderNameInput", "BackButton", "PinToggle"];
+        string[] contract = ["FolderList", "NoteList", "NoteEditor", "NoteNoticeText", "FolderNameInput", "BackButton", "FoldersMoreButton", "NotesMoreButton", "NewNoteButton"];
         var names = Views.SelectMany(v => Load(v).Descendants())
             .SelectMany(e => new[] { (string?)e.Attribute(X + "Name"), (string?)e.Attribute("AutomationProperties.AutomationId") })
             .OfType<string>()
@@ -1460,7 +1462,10 @@ public sealed class DesignSystemGuardTests
         // content ends where the page's content area ends and the bar is drawn beyond it.
         Assert.Equal(-page.Right, ThicknessToken("ScrollBleed").Right);
         Assert.Equal(page.Right, ThicknessToken("ScrollInset").Right);
-        Assert.All(new[] { ThicknessToken("ScrollBleed"), ThicknessToken("ScrollInset") }, t => Assert.Equal((0d, 0d, 0d), (t.Left, t.Top, t.Bottom)));
+
+        // It reaches into the left margin by as much, so a card's soft shadow is not cut at the card's own edge.
+        Assert.Equal((-page.Left, page.Left), (ThicknessToken("ScrollBleed").Left, ThicknessToken("ScrollInset").Left));
+        Assert.All(new[] { ThicknessToken("ScrollBleed"), ThicknessToken("ScrollInset") }, t => Assert.Equal((0d, 0d), (t.Top, t.Bottom)));
     }
 
     [Fact]

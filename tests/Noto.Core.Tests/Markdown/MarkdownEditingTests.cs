@@ -104,6 +104,44 @@ public sealed class MarkdownEditingTests
         Assert.DoesNotContain(document.Spans, s => s.Kind is MarkdownSpanKind.Heading or MarkdownSpanKind.Strong);
     }
 
+    // ---------------------------------------------------------------- Title
+
+    [Theory]
+    [InlineData("Project plan\nBrand red", "Project plan")]
+    [InlineData("Buy milk", "Buy milk")]
+    [InlineData("\n  \nAfter blanks\nmore", "After blanks")]
+    [InlineData("# A heading\ntext", null)]
+    [InlineData("- a list\ntext", null)]
+    [InlineData("- [ ] a task\ntext", null)]
+    [InlineData("> a quote\ntext", null)]
+    [InlineData("```\ncode\n```\ntext", null)]
+    [InlineData("", null)]
+    public void The_first_line_of_plain_text_is_the_notes_title(string source, string? title)
+    {
+        MarkdownDocument document = MarkdownDocument.Parse(source);
+
+        Assert.Equal(title, document.Title is { } line ? source.Substring(line.Start, line.Length) : null);
+    }
+
+    [Fact]
+    public void A_long_first_line_is_a_paragraph_and_code_and_plain_text_have_no_title()
+    {
+        Assert.NotNull(MarkdownDocument.Parse(new string('a', MarkdownDocument.TitleLimit)).Title);
+        Assert.Null(MarkdownDocument.Parse(new string('a', MarkdownDocument.TitleLimit + 1)).Title);
+        Assert.Null(MarkdownDocument.Parse("first\nsecond", Noto.Core.Notes.NoteMode.Code).Title);
+        Assert.Null(MarkdownDocument.Parse("first\nsecond", Noto.Core.Notes.NoteMode.PlainText).Title);
+    }
+
+    [Fact]
+    public void A_line_that_stops_or_starts_being_the_title_is_restyled_though_its_text_did_not_change()
+    {
+        (int start, int length) = MarkdownDocument.ChangedRegion(MarkdownDocument.Parse("old\nlast"), MarkdownDocument.Parse("new\nold\nlast"));
+        Assert.Equal("new\nold", "new\nold\nlast".Substring(start, length));
+
+        (start, length) = MarkdownDocument.ChangedRegion(MarkdownDocument.Parse("# a\nold\nlast"), MarkdownDocument.Parse("\nold\nlast"));
+        Assert.Equal("\nold", "\nold\nlast".Substring(start, length));
+    }
+
     // ---------------------------------------------------------------- ChangedRegion
 
     [Fact]

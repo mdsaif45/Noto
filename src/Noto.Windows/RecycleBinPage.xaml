@@ -9,94 +9,130 @@
 
     <!--
         The Recycle Bin (Phase B5; deletion-semantics.md §13): a third surface, opened from the folder list's Recycle
-        Bin button, built when opened and released when left, as Settings is. It lists what is in the bin and offers
-        the engine's own restore, permanent delete and empty; what cannot be undone asks first, Cancel being the
-        default. Every visual value is a token.
+        Bin button, built when opened and released when left. It lists what is in the bin and offers the engine's own
+        restore, permanent delete and empty; what cannot be undone asks first, Cancel being the default. Restore and Delete
+        are for the entry selected, so they are there only with one (the redesign, phase 3); Empty is for the whole bin, and
+        is in the header, or in its More where the drawer is narrow. Every visual value is a token.
     -->
-    <Grid Background="{ThemeResource SurfaceSidebarBrush}"
-          Padding="{StaticResource PanePadding}"
-          RowSpacing="{StaticResource SpaceS}">
+    <ui:AdaptiveHost>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="WidthStates">
+                <VisualState x:Name="Regular" />
+                <VisualState x:Name="Wide" />
+                <VisualState x:Name="Compact">
+                    <VisualState.Setters>
+                        <Setter Target="EmptyBinButton.Visibility" Value="Collapsed" />
+                        <Setter Target="BinMoreButton.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+            <Grid Background="{ThemeResource SurfaceSidebarBrush}"
+              Padding="{StaticResource PanePadding}"
+              RowSpacing="{StaticResource SpaceS}">
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <ui:SurfaceHeader Grid.Row="0" Title="Recycle Bin">
-            <ui:SurfaceHeader.Leading>
-                <Button
-                    x:Name="BinBackButton"
-                    Style="{StaticResource IconButtonStyle}"
-                    Click="OnBackClick"
-                    ToolTipService.ToolTip="Back to folders"
-                    AutomationProperties.Name="Back to folders">
-                    <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
-                </Button>
-            </ui:SurfaceHeader.Leading>
-        </ui:SurfaceHeader>
+            <ui:SurfaceHeader x:Name="BinHeader" Grid.Row="0" Title="Recycle Bin">
+                <ui:SurfaceHeader.Leading>
+                    <Button
+                        x:Name="BinBackButton"
+                        Style="{StaticResource IconButtonStyle}"
+                        Click="OnBackClick"
+                        ToolTipService.ToolTip="Back to folders"
+                        AutomationProperties.Name="Back to folders">
+                        <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
+                    </Button>
+                </ui:SurfaceHeader.Leading>
+                <Grid x:Name="BinHeaderActions" Visibility="Collapsed">
+                    <Button
+                        x:Name="EmptyBinButton"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        Content="Empty bin"
+                        Click="OnEmptyClick"
+                        ToolTipService.ToolTip="Empty the Recycle Bin"
+                        AutomationProperties.Name="Empty the Recycle Bin" />
+                    <Button
+                        x:Name="BinMoreButton"
+                        Style="{StaticResource IconButtonStyle}"
+                        Visibility="Collapsed"
+                        Click="OnBinMoreClick"
+                        ToolTipService.ToolTip="More"
+                        AutomationProperties.Name="More">
+                        <FontIcon Glyph="{StaticResource IconMore}" Style="{StaticResource IconStyle}" />
+                    </Button>
+                </Grid>
+            </ui:SurfaceHeader>
 
-        <StackPanel Grid.Row="1" Spacing="{StaticResource SpaceXS}">
-            <TextBlock
-                x:Name="BinGuidanceText"
-                Style="{StaticResource FolderPaneGuidanceStyle}"
-                Visibility="Collapsed" />
             <!-- No static name: the message is the name, announced as it appears. -->
-            <ui:Notice x:Name="BinNoticeText" Severity="Error" Visibility="Collapsed" />
-        </StackPanel>
+            <ui:Notice x:Name="BinNoticeText" Grid.Row="1" Severity="Error" Visibility="Collapsed" />
 
-        <ListView
-            x:Name="RecycleBinList"
-            local:ScrollBars.Themed="True"
-            Margin="{StaticResource ScrollBleed}"
-            Padding="{StaticResource ScrollInset}"
-            Grid.Row="2"
-            ItemsSource="{x:Bind Entries}"
-            ItemContainerStyle="{StaticResource NoteRowStyle}"
-            SelectionMode="Single"
-            SelectionChanged="OnSelectionChanged"
-            PreviewKeyDown="OnListPreviewKeyDown"
-            ContextRequested="OnListContextRequested"
-            AutomationProperties.Name="Recycle Bin items">
-            <ListView.ItemTemplate>
-                <DataTemplate x:DataType="local:RecycleBinItem">
-                    <StackPanel>
-                        <TextBlock Text="{x:Bind DisplayTitle}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{x:Bind Detail}" FontSize="{StaticResource FontSizeCaption}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+            <ui:EmptyState
+                x:Name="BinEmptyState"
+                Grid.Row="2"
+                Glyph="{StaticResource IconDelete}"
+                Title="The Recycle Bin is empty"
+                Description="Deleted notes and folders are kept here until you delete them permanently."
+                Visibility="Collapsed" />
 
-        <!-- In a narrow drawer, or with large text, what does not fit is in the bar's More: Empty first, Restore last. -->
-        <ui:ActionBar x:Name="BinActions" Grid.Row="3" Spacing="{StaticResource SpaceS}">
-            <Button
-                x:Name="BinRestoreButton"
-                ui:ActionBar.Priority="2"
-                Style="{StaticResource SecondaryButtonStyle}"
-                Content="Restore"
-                Click="OnRestoreClick"
-                ToolTipService.ToolTip="Restore (Enter)"
-                AutomationProperties.AcceleratorKey="Enter"
-                AutomationProperties.Name="Restore" />
-            <Button
-                x:Name="BinPurgeButton"
-                ui:ActionBar.Priority="1"
-                Style="{StaticResource DestructiveButtonStyle}"
-                Content="Delete permanently"
-                Click="OnPurgeClick"
-                ToolTipService.ToolTip="Delete permanently (Delete)"
-                AutomationProperties.AcceleratorKey="Delete"
-                AutomationProperties.Name="Delete permanently" />
-            <Button
-                x:Name="EmptyBinButton"
-                Style="{StaticResource DestructiveButtonStyle}"
-                Content="Empty"
-                Click="OnEmptyClick"
-                ToolTipService.ToolTip="Empty the Recycle Bin"
-                AutomationProperties.Name="Empty the Recycle Bin" />
-        </ui:ActionBar>
-    </Grid>
+            <ui:Card x:Name="BinCard" Grid.Row="2">
+                <ListView
+                    x:Name="RecycleBinList"
+                    local:ScrollBars.Themed="True"
+                    Margin="{StaticResource ScrollBleed}"
+                    Padding="{StaticResource ScrollInset}"
+                    ItemsSource="{x:Bind Entries}"
+                    ItemContainerStyle="{StaticResource CardRowStyle}"
+                    SelectionMode="Single"
+                    SelectionChanged="OnSelectionChanged"
+                    PreviewKeyDown="OnListPreviewKeyDown"
+                    ContextRequested="OnListContextRequested"
+                    AutomationProperties.Name="Recycle Bin items">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:RecycleBinItem">
+                            <Grid>
+                                <Border
+                                    VerticalAlignment="Top"
+                                    Margin="{StaticResource CardRowDividerMargin}"
+                                    BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                    BorderThickness="{StaticResource BorderThicknessDivider}"
+                                    Visibility="{x:Bind DividerVisibility}" />
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind DisplayTitle}" Style="{StaticResource TypeRowTitleStyle}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind Detail}" Style="{StaticResource TypeCaptionStyle}" Opacity="{ThemeResource RowDetailOpacity}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </ui:Card>
+
+            <!-- For the entry selected, and only with one. What does not fit with large text is in the bar's More, Delete first. -->
+            <ui:ActionBar x:Name="BinActions" Grid.Row="3" Spacing="{StaticResource SpaceS}" Visibility="Collapsed">
+                <Button
+                    x:Name="BinRestoreButton"
+                    ui:ActionBar.Priority="2"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Content="Restore"
+                    Click="OnRestoreClick"
+                    ToolTipService.ToolTip="Restore (Enter)"
+                    AutomationProperties.AcceleratorKey="Enter"
+                    AutomationProperties.Name="Restore" />
+                <Button
+                    x:Name="BinPurgeButton"
+                    Style="{StaticResource DestructiveButtonStyle}"
+                    Content="Delete permanently"
+                    Click="OnPurgeClick"
+                    ToolTipService.ToolTip="Delete permanently (Delete)"
+                    AutomationProperties.AcceleratorKey="Delete"
+                    AutomationProperties.Name="Delete permanently" />
+            </ui:ActionBar>
+        </Grid>
+    </ui:AdaptiveHost>
 
 </UserControl>

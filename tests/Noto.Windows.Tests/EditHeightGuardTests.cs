@@ -115,7 +115,7 @@ public sealed class EditHeightGuardTests
     {
         XElement bar = Named("CardBar");
         XElement button = Named("CardExpandButton");
-        Assert.Contains(button, bar.Elements());
+        Assert.Contains(button, bar.Descendants());
 
         // Always there, never disabled, whatever the note's length (#340): no visibility and no enabled binding.
         Assert.Null(button.Attribute("Visibility"));

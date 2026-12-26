@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        The three sizes of an icon. None sets a colour: an icon takes the text colour of what it is in, so it is right on a
+        The two sizes of an icon. None sets a colour: an icon takes the text colour of what it is in, so it is right on a
         hovered button, a selected row and in high contrast.
     -->
     <ResourceDictionary.MergedDictionaries>
@@ -17,10 +17,6 @@
 
     <Style x:Key="IconSmallStyle" TargetType="FontIcon" BasedOn="{StaticResource IconStyle}">
         <Setter Property="FontSize" Value="{StaticResource IconSizeSmall}" />
-    </Style>
-
-    <Style x:Key="IconDisplayStyle" TargetType="FontIcon" BasedOn="{StaticResource IconStyle}">
-        <Setter Property="FontSize" Value="{StaticResource IconSizeDisplay}" />
     </Style>
 
 </ResourceDictionary>

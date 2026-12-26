@@ -182,7 +182,13 @@ public sealed partial class MainWindow
 
         Show();
         _folderChooser = flyout;
-        flyout.ShowAt(WorkspaceHeader);
+        ResourceDictionary tokens = Application.Current.Resources;
+        flyout.ShowAt(WorkspaceContent, new FlyoutShowOptions
+        {
+            // Under the header of whatever surface is showing.
+            Placement = FlyoutPlacementMode.Bottom,
+            Position = new Windows.Foundation.Point(WorkspaceContent.ActualWidth / 2, ((Thickness)tokens["PanePadding"]).Top + (double)tokens["ControlHeight"]),
+        });
         Trace.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Noto.AskFolder shown folders={folders.Count}"));
     }
 }

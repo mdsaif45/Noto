@@ -61,7 +61,7 @@ public sealed class WelcomeTour
             "Organize",
             "Folders hold your notes.",
             [
-                "Press + at the foot of the folder list, or Ctrl+N, to make a folder. Double-click it, or press Ctrl+Down, to open it.",
+                "Press + at the top of the folder list, or Ctrl+N, to make a folder. Double-click it, or press Ctrl+Down, to open it.",
                 "In a folder, Ctrl+N writes a new note.",
                 "Right-click a folder or a note to pin it to the top, fold a note, or move it to another folder.",
                 "Drag to put things in order, or press Ctrl+Alt+Shift+Up or Down.",
@@ -83,7 +83,7 @@ public sealed class WelcomeTour
                 "No account and no cloud: Noto keeps everything in its data folder.",
                 "Settings > Data backs everything up to one file, and restores it.",
                 "Export saves every note as Markdown. Import adds Markdown files.",
-                "Settings > Help shows this tour again.",
+                "Settings > About shows this tour again.",
             ]),
     ]);
 

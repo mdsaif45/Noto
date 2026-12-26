@@ -105,7 +105,10 @@ public sealed class WelcomeTourTests
         Assert.Contains("backs everything up", Text(3), StringComparison.Ordinal);
         Assert.Contains("Export", Text(3), StringComparison.Ordinal);
         Assert.Contains("Import", Text(3), StringComparison.Ordinal);
-        Assert.Contains("Settings > Help", Text(3), StringComparison.Ordinal);
+        Assert.Contains("Settings > About", Text(3), StringComparison.Ordinal);
+
+        // The + is in the folder list's header since the redesign (#375).
+        Assert.Contains("+ at the top of the folder list", Text(1), StringComparison.Ordinal);
     }
 
     [Fact]

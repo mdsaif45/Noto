@@ -7,7 +7,7 @@
     AutomationProperties.Name="Welcome to Noto">
 
     <!--
-        The welcome (ADR-021): four short steps a new workspace opens with, and Settings > Help opens again. A surface
+        The welcome (ADR-021): four short steps a new workspace opens with, and Settings > About opens again. A surface
         of the drawer like Settings, created when it opens and released when it is left; not a window, a dialog or a
         navigation framework.
 

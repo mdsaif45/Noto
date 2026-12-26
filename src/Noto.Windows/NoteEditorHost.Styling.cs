@@ -129,6 +129,15 @@ internal static class MarkdownStyling
 
             lastLines.Add(LastLineStart(text, block));
 
+            // The note's title is bold, as its card shows it.
+            if (ReferenceEquals(block, document.Title))
+            {
+                for (int i = block.Start; i < block.End; i++)
+                {
+                    looks[i] |= Look.Bold;
+                }
+            }
+
             foreach (MarkdownSpan span in block.Spans)
             {
                 Look look = Of(span.Kind, palette.ShowMarkup, block.Kind == MarkdownBlockKind.TaskItem);
@@ -240,6 +249,11 @@ internal static class MarkdownStyling
                 if (lastLine != block.Start && palette.SpaceAfter > 0)
                 {
                     target.GetRange(lastLine, block.End).ParagraphFormat.SpaceAfter = Points(palette.SpaceAfter);
+                }
+
+                if (ReferenceEquals(block, document.Title) && Math.Min(block.End, end) > Math.Max(block.Start, start))
+                {
+                    target.GetRange(Math.Max(block.Start, start), Math.Min(block.End, end)).CharacterFormat.Bold = FormatEffect.On;
                 }
 
                 foreach (MarkdownSpan span in block.Spans)

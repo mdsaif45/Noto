@@ -3,11 +3,12 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Noto.Core.Folders;
 using Noto.Core.Storage;
+using Noto.UI.Controls;
 
 namespace Noto;
 
 /// <summary>
-/// Folder history (#193; parity C5, C6, G10, C14): the folders last opened, listed by Back's menu and its chevron,
+/// Folder history (#193; parity C5, C6, G10, C14): the folders last opened, listed by the open folder's name and by Back's menu,
 /// switched between by Ctrl+Shift+O, and the one a start can open straight into. Every way into a folder records it
 /// (EnterSelectedFolder); every way here leaves the open folder through LeaveFolder, which saves the card being edited
 /// first and stays if that fails.
@@ -52,12 +53,12 @@ public sealed partial class MainWindow
         ShowMenu(RecentFoldersMenu(), BackButton, args);
     }
 
-    /// <summary>The chevron beside Back: the same menu, for a pointer or a keyboard that does not know the context menu.</summary>
+    /// <summary>The folder's name in the header: the same menu, for a pointer or a keyboard that does not know the context menu.</summary>
     private void OnRecentFoldersClick(object sender, RoutedEventArgs e) => RecentFoldersMenu().ShowAt(RecentFoldersButton);
 
     /// <summary>
-    /// The folders opened recently, except the open one, most recent first; choosing one enters it. The first is the one
-    /// Ctrl+Shift+O goes to, and says so.
+    /// The open folder, ticked, then the folders opened recently, most recent first, choosing one entering it; and All
+    /// folders, which goes back to the list. The first after the open one is where Ctrl+Shift+O goes, and says so.
     /// </summary>
     private MenuFlyout RecentFoldersMenu()
     {
@@ -65,10 +66,12 @@ public sealed partial class MainWindow
         ScrollBars.Watch(menu);
         IReadOnlyList<Folder> recent = OtherRecentFolders();
 
+        menu.Items.Add(new ToggleMenuFlyoutItem { Text = NoteFolderTitle.Text, IsChecked = true, Icon = new FontIcon { Glyph = Icons.Folder } });
+
         for (int i = 0; i < recent.Count; i++)
         {
             FolderId id = recent[i].Id;
-            menu.Items.Add(MenuItem(recent[i].Name, i == 0 ? "Ctrl+Shift+O" : string.Empty, () => OpenFolder(id)));
+            menu.Items.Add(WithIcon(MenuItem(recent[i].Name, i == 0 ? "Ctrl+Shift+O" : string.Empty, () => OpenFolder(id)), Icons.Folder));
         }
 
         if (recent.Count == 0)
@@ -76,6 +79,8 @@ public sealed partial class MainWindow
             menu.Items.Add(MenuItem("No other recent folders", string.Empty, static () => { }, enabled: false));
         }
 
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(WithIcon(MenuItem("All folders", string.Empty, LeaveFolder), Icons.Back));
         return menu;
     }
 

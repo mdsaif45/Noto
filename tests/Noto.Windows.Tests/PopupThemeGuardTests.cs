@@ -42,8 +42,8 @@ public sealed partial class PopupThemeGuardTests
             }
         }
 
-        // The audit: 7 in MainWindow.xaml.cs, AskFolder, FolderHistory, the Recycle Bin and the editor's two text menus.
-        Assert.Equal(12, made.Count);
+        // The audit: 7 in MainWindow.xaml.cs, AskFolder, FolderHistory, the header's More, the Recycle Bin's two and the editor's two text menus.
+        Assert.Equal(13, made.Count);
         Assert.Empty(plain);
     }
 
@@ -58,7 +58,7 @@ public sealed partial class PopupThemeGuardTests
             declared.AddRange(XDocument.Load(path).Descendants().Where(e => e.Name.Namespace == Xaml && e.Name.LocalName is "MenuFlyout" or "Flyout" or "TextCommandBarFlyout" or "CommandBarFlyout"));
         }
 
-        Assert.Equal(2, declared.Count);   // the card's Format menu and the + button's menu
+        Assert.Equal(2, declared.Count);   // the card's Format menu and the New note button's menu
 
         foreach (XElement flyout in declared)
         {

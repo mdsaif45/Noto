@@ -30,6 +30,11 @@
     <AssemblyName>Noto.UI</AssemblyName>
   </PropertyGroup>
 
+  <!-- The two soft shadows (Styles/Components.xaml), drawn as nine slices. -->
+  <ItemGroup>
+    <Content Include="Assets\*.png" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
     <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" />

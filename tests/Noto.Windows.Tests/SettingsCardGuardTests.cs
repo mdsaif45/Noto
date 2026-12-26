@@ -178,11 +178,11 @@ public sealed class SettingsCardGuardTests
         Assert.Equal("{StaticResource SettingsNavRowMargin}", Setter(nav, "Margin"));
         Assert.Equal("0,0,0,4", Tokens["SettingsNavRowMargin"]);
 
-        // 8 + 20 + 8: the folder row's padding around a body line is the nav row's 36.
+        // 8 + 20 + 8: the padding around a body line is the nav row's 36. Its own: a folder's row holds two lines and a tile.
         XElement folder = XDocument.Load(Path.Join(Root, "Styles", "FolderRow.xaml")).Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "FolderRowStyle");
-        Assert.Equal("{StaticResource FolderRowPadding}", Setter(folder, "Padding"));
+        Assert.Equal("{StaticResource SettingsNavRowPadding}", Setter(nav, "Padding"));
         Assert.Equal("{StaticResource FontSizeBody}", Setter(folder, "FontSize"));
-        Assert.Equal("12,8,12,8", Tokens["FolderRowPadding"]);
+        Assert.Equal("12,8,12,8", Tokens["SettingsNavRowPadding"]);
         Assert.Equal("20", Tokens["LineHeightBody"]);
         Assert.Equal("14", Tokens["FontSizeBody"]);
     }

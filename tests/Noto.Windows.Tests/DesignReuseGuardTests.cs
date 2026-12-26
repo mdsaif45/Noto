@@ -19,6 +19,8 @@ public sealed class DesignReuseGuardTests
         "CompactButtonStyle", "CardIconButtonStyle", "NewButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle",
         // The landing's search field (D10): a Secondary button laid out as a field, FolderPane.xaml.
         "SearchFieldButtonStyle",
+        // A surface's title that opens a menu (the open folder's): a subtle button around the title's own line.
+        "HeaderTitleButtonStyle",
     ];
 
     /// <summary>A button a view declares without a role style, and why. Empty: none does.</summary>
@@ -78,11 +80,10 @@ public sealed class DesignReuseGuardTests
         {
             var buttons = Load(file).Descendants(Xaml + "Button").ToList();
 
-            // The New button is a surface's one action as Primary is, so they count together. The folder list has two, never shown
-            // together (D10): Create while the name box is open, and the empty state's New folder while it is not
-            // (UpdateCreateRow: the empty state is shown only when the box is closed).
-            string[] together = Path.GetFileName(file) == "MainWindow.xaml" ? ["CreateButton", "EmptyNewFolderButton"] : [];
-            var primaries = buttons.Where(b => (string?)b.Attribute("Style") is "{StaticResource PrimaryButtonStyle}" or "{StaticResource NewButtonStyle}" && !together.Contains((string?)b.Attribute(X + "Name"))).ToList();
+            // The New button is a surface's one action as Primary is, so they count together. The drawer's window has four, one
+            // for each thing it can show, never two together: the folder list, no folders, a folder, an empty folder (below).
+            string[] apart = Path.GetFileName(file) == "MainWindow.xaml" ? ["EmptyNewFolderButton", "FoldersNewNoteButton", "NewNoteButton", "EmptyNewNoteButton"] : [];
+            var primaries = buttons.Where(b => (string?)b.Attribute("Style") is "{StaticResource PrimaryButtonStyle}" or "{StaticResource NewButtonStyle}" && !apart.Contains((string?)b.Attribute(X + "Name"))).ToList();
             Assert.True(primaries.Count <= 1, $"{Path.GetFileName(file)} has more than one Primary or New button");
 
             foreach (XElement destructive in buttons.Where(b => (string?)b.Attribute("Style") is "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}"))
@@ -94,12 +95,17 @@ public sealed class DesignReuseGuardTests
         var primary = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}");
         var destroys = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") is "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}");
         var makes = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource NewButtonStyle}");
-        Assert.Equal(["CreateButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
-        Assert.Equal(["EmptyNewFolderButton"], makes.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
+        Assert.Equal(["BinRestoreButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
+        Assert.Equal(["EmptyNewFolderButton", "FoldersNewNoteButton", "NewNoteButton", "EmptyNewNoteButton"], makes.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
 
-        // ... and they are never on screen together: the empty state gives way to the name box.
+        // ... and they are never on screen together: New note is there with a folder to put it in, and with notes to float over.
+        string header = File.ReadAllText(Path.Join(Windows, "MainWindow.Header.cs"));
+        Assert.Contains("NewFolderButton.Visibility = LandingSearchButton.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);", header, StringComparison.Ordinal);
+        Assert.Contains("bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;", header, StringComparison.Ordinal);
+        Assert.Contains("EmptyNotes.Visibility = When(empty);", header, StringComparison.Ordinal);
+        Assert.Contains("NewNoteButton.Visibility = When(Notes.Count > 0);", header, StringComparison.Ordinal);
         string main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
         Assert.Contains("EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;", main, StringComparison.Ordinal);
-        Assert.Equal(["BinPurgeButton", "EmptyBinButton", "RemoveThemeButton"], destroys.Select(b => (string)b.Attribute(X + "Name")!).Order().ToArray());
+        Assert.Equal(["BinPurgeButton", "RemoveThemeButton"], destroys.Select(b => (string)b.Attribute(X + "Name")!).Order().ToArray());
     }
 }

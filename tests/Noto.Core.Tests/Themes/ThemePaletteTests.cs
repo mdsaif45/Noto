@@ -15,7 +15,7 @@ public sealed class ThemePaletteTests
     {
         [ThemeMode.Light] = Palette(
             ("background", "#f5f3f7"), ("card", "#ffffff"), ("code", "#f1eef4"), ("text", "#1c1723"), ("textSecondary", "#615a6d"),
-            ("textDisabled", "#8a8396"), ("link", "#1c1723"), ("quote", "#615a6d"), ("checkmark", "#615a6d"), ("danger", "#b3203a"),
+            ("textDisabled", "#8a8396"), ("link", "#1c1723"), ("quote", "#615a6d"), ("checkmark", "#1c1723"), ("danger", "#b3203a"),
             ("accent", "#b5351a"), ("border", "#e5e0eb"), ("highlight", "#fff0a0"), ("highlightText", "#1c1723"),
             ("note1.tint", "#edb41136"), ("note1.marker", "#a6780a"), ("note2.tint", "#3fa86836"), ("note2.marker", "#2f8a52"),
             ("note3.tint", "#3b82e636"), ("note3.marker", "#2f6fd0"), ("note4.tint", "#8561e836"), ("note4.marker", "#7a55e0"),
@@ -30,7 +30,7 @@ public sealed class ThemePaletteTests
             (ThemePalette.OnAccent, "#ffffff"), (ThemePalette.Selection, "#e5482a59")),
         [ThemeMode.Dark] = Palette(
             ("background", "#17131d"), ("card", "#241f2d"), ("code", "#322b3e"), ("text", "#f4f1f7"), ("textSecondary", "#b5adc1"),
-            ("textDisabled", "#7d748c"), ("link", "#f4f1f7"), ("quote", "#b5adc1"), ("checkmark", "#b5adc1"), ("danger", "#ff8fa0"),
+            ("textDisabled", "#7d748c"), ("link", "#f4f1f7"), ("quote", "#b5adc1"), ("checkmark", "#f4f1f7"), ("danger", "#ff8fa0"),
             ("accent", "#ff9c7c"), ("border", "#342d3f"), ("highlight", "#5a4b00"), ("highlightText", "#ffffff"),
             ("note1.tint", "#e8be4a1f"), ("note1.marker", "#e8be4a"), ("note2.tint", "#5cc4871f"), ("note2.marker", "#5cc487"),
             ("note3.tint", "#6ba5f51f"), ("note3.marker", "#6ba5f5"), ("note4.tint", "#a98df71f"), ("note4.marker", "#a98df7"),

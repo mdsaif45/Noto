@@ -13,6 +13,29 @@ namespace Noto.Windows.Tests;
 /// </summary>
 public sealed class ComponentGuardTests
 {
+    [Fact]
+    public void A_soft_shadow_is_a_picture_the_theme_sets_the_strength_of_and_the_bar_over_text_wraps_in_a_narrow_drawer()
+    {
+        // The redesign's phase 3. A picture in nine parts, never a blur per card; high contrast has none, by its opacity.
+        string shadow = File.ReadAllText(Path.Join(DesignSystem, "Controls", "SoftShadow.cs"));
+        Assert.DoesNotContain("DropShadow", shadow, StringComparison.Ordinal);
+        Assert.DoesNotContain("ThemeShadow", shadow, StringComparison.Ordinal);
+
+        // A visual, not an Image: an Image past the card's edge makes the card as big as its shadow for Narrator.
+        Assert.Contains("ElementCompositionPreview.SetElementChildVisual(this, _visual);", shadow, StringComparison.Ordinal);
+        Assert.DoesNotContain("new Image", shadow, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Join(DesignSystem, "Assets", "CardShadow.png")) && File.Exists(Path.Join(DesignSystem, "Assets", "ButtonShadow.png")));
+        string styles = string.Concat(Directory.GetFiles(Path.Join(DesignSystem, "Styles"), "*.xaml").Select(File.ReadAllText));
+        Assert.All(
+            Regex.Matches(styles, @"<\w+:SoftShadow\b[^>]*>").Select(m => m.Value),
+            s => Assert.Contains("{ThemeResource ShadowOpacity}", s, StringComparison.Ordinal));
+
+        // The formatting toolbar takes as many columns as fit (Core's rule, tested there), not a width of its own.
+        string toolbar = File.ReadAllText(Path.Join(Windows, "NoteEditorHost.Toolbar.cs"));
+        Assert.Contains("FormatToolbarLayout.Columns(", toolbar, StringComparison.Ordinal);
+        Assert.Contains("FormatButtons.MaximumRowsOrColumns = ", toolbar, StringComparison.Ordinal);
+    }
+
     private static readonly string Windows = Path.GetDirectoryName(MainWindowPath)!;
     private static readonly string Root = Path.GetFullPath(Path.Join(Windows, "..", ".."));
     private static readonly string Controls = Path.Join(DesignSystem, "Controls");
@@ -127,7 +150,7 @@ public sealed class ComponentGuardTests
         // Not by a default style: the framework loads that from a second copy of the dictionaries, whose brushes a theme file
         // (ThemeColors) never reaches.
         var styled = Load(Path.Join(DesignSystem, "Styles", "Components.xaml")).Descendants(Xaml + "Style").Select(s => ((string)s.Attribute("TargetType")!)["ui:".Length..]).Order().ToArray();
-        Assert.Equal(["EmptyState", "Notice", "SettingRow", "SettingsGroup", "SurfaceHeader"], styled);
+        Assert.Equal(["Card", "ColorSwatch", "EmptyState", "Notice", "SettingRow", "SettingsGroup", "SurfaceHeader"], styled);
         Assert.DoesNotContain(Directory.EnumerateFiles(Controls, "*.cs"), f => File.ReadAllText(f).Contains("DefaultStyleKey", StringComparison.Ordinal));
     }
 

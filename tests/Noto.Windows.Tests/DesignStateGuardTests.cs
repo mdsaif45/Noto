@@ -226,7 +226,8 @@ public sealed class DesignStateGuardTests
         // delivery 3.3: a state's change is a colour fade over a motion token, and nothing moves. Every transition or animation in the
         // styles and the views is a BrushTransition on a background (or a colour or opacity animation), its Duration a Motion*Duration
         // token whose value is WinUI's Faster (83 ms) or Fast (167 ms), the numbers Tokens.xaml documents; no storyboard, no
-        // translation in a style, no layout animation. (A view's static RenderTransform, the editor's scroll-follow marks, is not an animation.)
+        // translation in a style, no layout animation. (A view's static RenderTransform, the editor's scroll-follow marks, is not an
+        // animation; nor is a rotation at a token's angle with no name to move it by, the empty state's tilted cards.)
         string tokens = File.ReadAllText(Path.Join(DesignSystem, "Tokens", "Tokens.xaml"));
         var durations = Load(Path.Join(DesignSystem, "Tokens", "Tokens.xaml")).Descendants(X + "String")
             .Where(e => Regex.IsMatch(KeyOf(e) ?? string.Empty, @"^Motion\w+Duration$"))
@@ -246,6 +247,12 @@ public sealed class DesignStateGuardTests
             foreach (XElement e in Load(file).Descendants())
             {
                 string element = e.Name.LocalName;
+
+                if (element == "RotateTransform" && e.Attribute(X + "Name") is null && Key((string?)e.Attribute("Angle") ?? string.Empty).Length > 0)
+                {
+                    continue;
+                }
+
                 bool animated = element.EndsWith("Transition", StringComparison.Ordinal) || element.EndsWith("Animation", StringComparison.Ordinal)
                     || element is "Storyboard" || (file.StartsWith(Path.Join(DesignSystem, "Styles"), StringComparison.Ordinal) && element is "TranslateTransform" or "CompositeTransform" or "RotateTransform" or "ScaleTransform");
                 bool property = element.Contains('.', StringComparison.Ordinal) && element.Split('.')[1].EndsWith("Transition", StringComparison.Ordinal);
@@ -391,12 +398,12 @@ public sealed class DesignStateGuardTests
     public void The_button_step_and_the_toggle_glyph_exist_in_every_theme_and_name_the_right_ladder()
     {
         // V3 keys: aliases, so a theme file that recolours the brush they name recolours them. Light and Dark step on the
-        // control ladder, high contrast on its Highlight; an icon toggle that is on has the selected text's glyph on the selected
-        // fill (the accent is kept for the New button and an on switch), HighlightText on Highlight in high contrast.
+        // control ladder, high contrast on its Highlight; an icon toggle that is on has the accent's glyph on the selected
+        // fill, so Keep Noto open is seen at a glance (the redesign, phase 3), HighlightText on Highlight in high contrast.
         (string Theme, string Hover, string Pressed, string Glyph)[] expected =
         [
-            ("Light", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "InteractionSelectedTextBrush"),
-            ("Dark", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "InteractionSelectedTextBrush"),
+            ("Light", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "AccentForegroundBrush"),
+            ("Dark", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "AccentForegroundBrush"),
             ("HighContrast", "SurfaceControlHoverBrush", "SurfaceControlPressedBrush", "InteractionSelectedTextBrush"),
         ];
 

@@ -97,15 +97,38 @@ public sealed class RecycleBinGuardTests
     }
 
     [Fact]
-    public void The_bins_actions_are_a_bar_that_sends_what_does_not_fit_to_More_with_Restore_the_last_to_go()
+    public void The_bins_actions_are_there_for_the_entry_selected_and_what_does_not_fit_goes_to_More()
     {
-        // At 240 the three buttons are wider than the drawer, and Empty was cut off (the redesign's audit).
         XElement bar = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinActions");
         Assert.Equal(XName.Get("ActionBar", "using:Noto.UI.Controls"), bar.Name);
+        Assert.Equal("Collapsed", (string?)bar.Attribute("Visibility"));
         Assert.Equal(
-            [("BinRestoreButton", "2"), ("BinPurgeButton", "1"), ("EmptyBinButton", null)],
+            [("BinRestoreButton", "2"), ("BinPurgeButton", null)],
             bar.Elements().Select(b => ((string)b.Attribute(X + "Name")!, (string?)b.Attribute(XName.Get("ActionBar.Priority", "using:Noto.UI.Controls")))));
         Assert.Contains("BinActions.MoreMenu.Themed()", Page, StringComparison.Ordinal);
+
+        // With a selection only; opening the bin and finishing an action select nothing, so a second press acts on nothing.
+        Assert.Contains("BinActions.Visibility = Selected is not null ? Visibility.Visible : Visibility.Collapsed;", Page, StringComparison.Ordinal);
+        Assert.Contains("FocusEntry(Entries.Count > 0 ? Entries[0].Id : null, select: false);", Page, StringComparison.Ordinal);
+        Assert.Matches(@"HideNotice\(\);\s*Reload\(next\);\s*Announce\(done\);", Page);
+        Assert.Contains("private void Reload(string? focus, bool select = false)", Page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Emptying_the_bin_is_in_the_header_or_its_More_and_only_with_something_in_it()
+    {
+        XElement header = PageXaml.Descendants(XName.Get("SurfaceHeader", "using:Noto.UI.Controls")).Single();
+        XElement actions = header.Elements().Single(e => (string?)e.Attribute(X + "Name") == "BinHeaderActions");
+        Assert.Equal(
+            [("EmptyBinButton", "OnEmptyClick", null), ("BinMoreButton", "OnBinMoreClick", "Collapsed")],
+            actions.Elements().Select(b => ((string)b.Attribute(X + "Name")!, (string?)b.Attribute("Click"), (string?)b.Attribute("Visibility"))));
+
+        XElement compact = PageXaml.Descendants().Single(e => e.Name.LocalName == "VisualState" && (string?)e.Attribute(X + "Name") == "Compact");
+        Assert.Equal(
+            ["EmptyBinButton.Visibility=Collapsed", "BinMoreButton.Visibility=Visible"],
+            compact.Descendants().Where(e => e.Name.LocalName == "Setter").Select(s => $"{(string?)s.Attribute("Target")}={(string?)s.Attribute("Value")}"));
+        Assert.Contains("Item(\"Empty the Recycle Bin\", string.Empty, ConfirmEmpty)", Page, StringComparison.Ordinal);
+        Assert.Contains("BinHeaderActions.Visibility = BinCard.Visibility = any ? Visibility.Visible : Visibility.Collapsed;", Page, StringComparison.Ordinal);
     }
 
     [Fact]

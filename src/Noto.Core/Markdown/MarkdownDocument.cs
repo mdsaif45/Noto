@@ -18,11 +18,15 @@ namespace Noto.Core.Markdown;
 /// </remarks>
 public sealed class MarkdownDocument
 {
-    private MarkdownDocument(string source, List<MarkdownBlock> blocks)
+    /// <summary>The longest first line that is a title, in characters: a longer one is a paragraph, and all of it in bold is hard to read.</summary>
+    public const int TitleLimit = 120;
+
+    private MarkdownDocument(string source, List<MarkdownBlock> blocks, bool titled)
     {
         Source = source;
         Blocks = blocks;
         Spans = [.. blocks.SelectMany(b => b.Spans)];
+        Title = titled && blocks.Find(b => b.Kind != MarkdownBlockKind.Blank) is { Kind: MarkdownBlockKind.Paragraph, Length: <= TitleLimit } first ? first : null;
     }
 
     /// <summary>The source, the same instance that was parsed.</summary>
@@ -33,6 +37,13 @@ public sealed class MarkdownDocument
 
     /// <summary>Every block's spans: by start, then longest first, then kind.</summary>
     public IReadOnlyList<MarkdownSpan> Spans { get; }
+
+    /// <summary>
+    /// The note's first line when it is plain text no longer than <see cref="TitleLimit"/>: shown in bold, as the note's title
+    /// (the redesign, #375), on its card and in its editor. It is a look and no markup: the source does not change. A heading
+    /// is a title already, and a list, a quote or code is not one; Code and plain text notes have none.
+    /// </summary>
+    public MarkdownBlock? Title { get; }
 
     /// <summary>
     /// Where the destination of the link at <paramref name="position"/> is written (the caret in its text, or just after
@@ -76,7 +87,7 @@ public sealed class MarkdownDocument
 
             if (lineEnd == source.Length)
             {
-                return new MarkdownDocument(source, blocks);
+                return new MarkdownDocument(source, blocks, titled: false);
             }
 
             // CRLF is one break, not two, as Parse reads it.
@@ -138,13 +149,14 @@ public sealed class MarkdownDocument
             lineStart = source[lineEnd] == '\r' && lineEnd + 1 < source.Length && source[lineEnd + 1] == '\n' ? lineEnd + 2 : lineEnd + 1;
         }
 
-        return new MarkdownDocument(source, blocks);
+        return new MarkdownDocument(source, blocks, titled: true);
     }
 
     /// <summary>
     /// The range of <paramref name="after"/>'s source whose styling can differ from <paramref name="before"/>'s: what
     /// an editor restyles after an edit. Blocks that match are skipped from the front, and from the back aligned by
-    /// the change in length; a block matches when its kind, attributes, text and spans are the same. Text counts even
+    /// the change in length; a block matches when its kind, attributes, text and spans are the same, and it is the
+    /// <see cref="Title"/> in both or in neither. Text counts even
     /// when the spans do not change: a replaced character takes its neighbour's format in the editor, so its block is
     /// restyled.
     /// </summary>
@@ -185,6 +197,7 @@ public sealed class MarkdownDocument
     {
         if (x.Kind != y.Kind || x.Level != y.Level || x.Indent != y.Indent || x.IsChecked != y.IsChecked
             || x.Start + shift != y.Start || x.Length != y.Length || x.Spans.Count != y.Spans.Count
+            || ReferenceEquals(x, a.Title) != ReferenceEquals(y, b.Title)
             || !a.Source.AsSpan(x.Start, x.Length).SequenceEqual(b.Source.AsSpan(y.Start, y.Length)))
         {
             return false;

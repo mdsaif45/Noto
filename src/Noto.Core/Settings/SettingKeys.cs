@@ -462,11 +462,12 @@ public static class SettingKeys
     /// How a coloured card shows its colour (#191; parity B15, F10, J23): Background, Bar or Fill.
     /// </summary>
     /// <remarks>
-    /// Default <see cref="NoteColorStyle.Background"/>, the tint and marker Noto drew before the setting existed (#150).
+    /// Default <see cref="NoteColorStyle.Fill"/>: a coloured note is its colour (the redesign, #375). It was Background, the tint
+    /// and marker of #150; who chose a style keeps it.
     /// Stored by member name; a value that is not a member is refused when written and reads as the default.
     /// </remarks>
     public static readonly SettingKey<NoteColorStyle> AppearanceNoteColorStyle =
-        new("appearance.note-color-style", NoteColorStyle.Background, Enum.IsDefined);
+        new("appearance.note-color-style", NoteColorStyle.Fill, Enum.IsDefined);
 
     /// <summary>
     /// The colour a new note starts with (#245, #341; parity J24): <see cref="NewNoteColour.Random"/>, none (empty) or one

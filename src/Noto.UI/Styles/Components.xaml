@@ -63,6 +63,85 @@
         </Setter>
     </Style>
 
+    <!-- One white surface with a soft shadow; a line in place of the shadow in high contrast. -->
+    <Style TargetType="ui:Card">
+        <Setter Property="Padding" Value="{StaticResource CardListInset}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Card">
+                    <Grid>
+                        <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
+                        <Border
+                            Background="{ThemeResource SurfaceCardBrush}"
+                            BorderBrush="{ThemeResource BorderCardBrush}"
+                            BorderThickness="{StaticResource BorderThicknessSubtle}"
+                            CornerRadius="{StaticResource RadiusCard}" />
+                        <ContentPresenter
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A note's colour as a disc: its marker's colour, or all of them for none. An edge in high contrast, where a colour is not drawn. -->
+    <Style TargetType="ui:ColorSwatch">
+        <Setter Property="Width" Value="{StaticResource SwatchSize}" />
+        <Setter Property="Height" Value="{StaticResource SwatchSize}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:ColorSwatch">
+                    <Border
+                        x:Name="Disc"
+                        Background="{ThemeResource NoColorSwatchBrush}"
+                        BorderBrush="{ThemeResource BorderCardBrush}"
+                        BorderThickness="{StaticResource BorderThicknessSubtle}"
+                        BackgroundSizing="OuterBorderEdge"
+                        CornerRadius="{StaticResource RadiusSwatch}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="ColorStates">
+                                <VisualState x:Name="NoColor" />
+                                <VisualState x:Name="Note1">
+                                    <VisualState.Setters>
+                                        <Setter Target="Disc.Background" Value="{ThemeResource Note1MarkerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Note2">
+                                    <VisualState.Setters>
+                                        <Setter Target="Disc.Background" Value="{ThemeResource Note2MarkerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Note3">
+                                    <VisualState.Setters>
+                                        <Setter Target="Disc.Background" Value="{ThemeResource Note3MarkerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Note4">
+                                    <VisualState.Setters>
+                                        <Setter Target="Disc.Background" Value="{ThemeResource Note4MarkerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Note5">
+                                    <VisualState.Setters>
+                                        <Setter Target="Disc.Background" Value="{ThemeResource Note5MarkerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Note6">
+                                    <VisualState.Setters>
+                                        <Setter Target="Disc.Background" Value="{ThemeResource Note6MarkerBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ui:EmptyState">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -70,18 +149,53 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:EmptyState">
                     <StackPanel Spacing="{StaticResource SpaceL}" MaxWidth="{StaticResource EmptyStateWidth}">
-                        <Border
-                            Width="{StaticResource EmptyStateDiscSize}"
-                            Height="{StaticResource EmptyStateDiscSize}"
-                            CornerRadius="{StaticResource RadiusDisc}"
-                            Background="{ThemeResource SurfaceControlBrush}"
-                            HorizontalAlignment="Center">
-                            <FontIcon
-                                Glyph="{TemplateBinding Glyph}"
-                                Style="{StaticResource IconDisplayStyle}"
-                                Foreground="{ThemeResource TextSecondaryBrush}"
-                                AutomationProperties.AccessibilityView="Raw" />
-                        </Border>
+                        <Grid Width="{StaticResource EmptyStateArtWidth}" Height="{StaticResource EmptyStateArtHeight}" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+                            <Border
+                                Width="{StaticResource EmptyStateCardWidth}"
+                                Height="{StaticResource EmptyStateCardHeight}"
+                                CornerRadius="{StaticResource RadiusMedium}"
+                                Background="{ThemeResource Note5FillBrush}"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <RotateTransform Angle="{StaticResource EmptyStateLeftTilt}" />
+                                </Border.RenderTransform>
+                            </Border>
+                            <Border
+                                Width="{StaticResource EmptyStateCardWidth}"
+                                Height="{StaticResource EmptyStateCardHeight}"
+                                CornerRadius="{StaticResource RadiusMedium}"
+                                Background="{ThemeResource Note1FillBrush}"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <RotateTransform Angle="{StaticResource EmptyStateRightTilt}" />
+                                </Border.RenderTransform>
+                            </Border>
+                            <Grid
+                                Width="{StaticResource EmptyStateCardWidth}"
+                                Height="{StaticResource EmptyStateCardHeight}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom">
+                                <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
+                                <Border
+                                    CornerRadius="{StaticResource RadiusMedium}"
+                                    Background="{ThemeResource SurfaceCardBrush}"
+                                    BorderBrush="{ThemeResource BorderCardBrush}"
+                                    BorderThickness="{StaticResource BorderThicknessSubtle}" />
+                                <Border
+                                    Width="{StaticResource EmptyStateDiscSize}"
+                                    Height="{StaticResource EmptyStateDiscSize}"
+                                    CornerRadius="{StaticResource RadiusDisc}"
+                                    Background="{ThemeResource SurfaceControlBrush}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                                    <FontIcon Glyph="{TemplateBinding Glyph}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                </Border>
+                            </Grid>
+                        </Grid>
                         <StackPanel Spacing="{StaticResource SpaceXS}">
                             <TextBlock Text="{TemplateBinding Title}" Style="{StaticResource EmptyStateTitleStyle}" />
                             <TextBlock Text="{TemplateBinding Description}" Style="{StaticResource EmptyStateDescriptionStyle}" />

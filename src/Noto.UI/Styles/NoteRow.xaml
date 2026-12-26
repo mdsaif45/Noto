@@ -1,6 +1,7 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:Noto.UI.Controls">
 
     <!--
         NoteRow — the note list's row, deliberately the same shape as
@@ -51,13 +52,20 @@
         <Setter Property="Template" Value="{StaticResource ListRowTemplate}" />
     </Style>
 
+    <!-- A row of a card that holds a list (the Recycle Bin): it stands off the card's sides, as a folder's does. -->
+    <Style x:Key="CardRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource NoteRowStyle}">
+        <Setter Property="Margin" Value="{StaticResource CardRowMargin}" />
+        <Setter Property="Padding" Value="{StaticResource CardTextRowPadding}" />
+    </Style>
+
     <!--
         NoteCard: a note in the stack (the visual refresh). A note is a page, not a line, so in the stack it is a card
-        raised off the sidebar: its own fill, a subtle edge, the container radius and a step of space below it. Search
+        raised off the sidebar: its own fill, a soft shadow and no line (the redesign, phase 3; a line and no shadow in high
+        contrast), the container radius and a step of space below it. Search
         results and the Recycle Bin stay rows (NoteRowStyle): they are lists to scan.
 
         States, every one in Light, Dark and High Contrast:
-          Normal              the card's fill and subtle edge
+          Normal              the card's fill and its shadow
           PointerOver         the card's hover fill, InteractionText
           Pressed             as PointerOver
           Selected            the card's selected fill, a stronger quiet edge, the selected text: in Light and Dark
@@ -76,49 +84,52 @@
         Every visual value is a semantic token (ADR-011 rule 1).
     -->
     <ControlTemplate x:Key="NoteCardTemplate" TargetType="ListViewItem">
-        <Grid x:Name="Root"
-              Background="{ThemeResource SurfaceCardBrush}"
-              BorderBrush="{ThemeResource BorderSubtleBrush}"
-              BorderThickness="{StaticResource BorderThicknessSubtle}"
-              CornerRadius="{StaticResource RadiusCard}">
+        <Grid>
+            <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
+            <Grid x:Name="Root"
+                  Background="{ThemeResource SurfaceCardBrush}"
+                  BorderBrush="{ThemeResource BorderCardBrush}"
+                  BorderThickness="{StaticResource BorderThicknessSubtle}"
+                  CornerRadius="{StaticResource RadiusCard}">
 
-            <!--
-                The note's colour (F7, #150): a tint over the card's fill, translucent so its hover and selected fills
-                still show, and a marker along its leading edge, so a colour is more than a tint. Set by ColorStates; the
-                tint is hidden in the Bar style (ColorStyleStates, #191).
-            -->
-            <Border x:Name="ColorTint" CornerRadius="{StaticResource RadiusCard}" />
+                <!--
+                    The note's colour (F7, #150): a tint over the card's fill, translucent so its hover and selected fills
+                    still show, and a marker along its leading edge, so a colour is more than a tint. Set by ColorStates; the
+                    tint is hidden in the Bar style (ColorStyleStates, #191).
+                -->
+                <Border x:Name="ColorTint" CornerRadius="{StaticResource RadiusCard}" />
 
-            <!--
-                The Fill style (2026-12-02): the note's colour as the whole card, opaque, in place of the tint. Shown only
-                by FillStyle. Over it, the veil is what the pointer shows on a filled card, since the fill hides the
-                card's own hover fill: translucent, so it follows any colour.
-            -->
-            <Border x:Name="ColorFill" Visibility="Collapsed" CornerRadius="{StaticResource RadiusCard}" />
-            <Border x:Name="StateVeil" Visibility="Collapsed" CornerRadius="{StaticResource RadiusCard}" />
-            <Border x:Name="ColorMarker"
-                    Width="{StaticResource NoteColorMarkerWidth}"
-                    Margin="{StaticResource NoteColorMarkerMargin}"
-                    HorizontalAlignment="Left"
-                    CornerRadius="{StaticResource RadiusNoteColorMarker}" />
+                <!--
+                    The Fill style (2026-12-02): the note's colour as the whole card, opaque, in place of the tint. Shown only
+                    by FillStyle. Over it, the veil is what the pointer shows on a filled card, since the fill hides the
+                    card's own hover fill: translucent, so it follows any colour.
+                -->
+                <Border x:Name="ColorFill" Visibility="Collapsed" CornerRadius="{StaticResource RadiusCard}" />
+                <Border x:Name="StateVeil" Visibility="Collapsed" CornerRadius="{StaticResource RadiusCard}" />
+                <Border x:Name="ColorMarker"
+                        Width="{StaticResource NoteColorMarkerWidth}"
+                        Margin="{StaticResource NoteColorMarkerMargin}"
+                        HorizontalAlignment="Left"
+                        CornerRadius="{StaticResource RadiusNoteColorMarker}" />
 
-            <ContentPresenter x:Name="Content"
-                              Padding="{TemplateBinding Padding}"
-                              Content="{TemplateBinding Content}"
-                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              TextWrapping="NoWrap" />
+                <ContentPresenter x:Name="Content"
+                                  Padding="{TemplateBinding Padding}"
+                                  Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  TextWrapping="NoWrap" />
 
-            <Border x:Name="FocusRing"
-                    BorderBrush="{ThemeResource BorderFocusBrush}"
-                    BorderThickness="{StaticResource BorderThicknessFocus}"
-                    CornerRadius="{StaticResource RadiusCard}"
-                    Opacity="0">
-                <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
-                        BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                        CornerRadius="{StaticResource RadiusCard}" />
-            </Border>
+                <Border x:Name="FocusRing"
+                        BorderBrush="{ThemeResource BorderFocusBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocus}"
+                        CornerRadius="{StaticResource RadiusCard}"
+                        Opacity="0">
+                    <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                            BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                            CornerRadius="{StaticResource RadiusCard}" />
+                </Border>
+            </Grid>
 
             <VisualStateManager.VisualStateGroups>
 

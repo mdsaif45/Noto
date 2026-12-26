@@ -119,14 +119,20 @@ public sealed class FolderListItem
     /// <summary>How many active notes the folder holds (#147); the recycle bin's are not counted.</summary>
     public int NoteCount { get; set; }
 
-    /// <summary>The count as the row shows it.</summary>
-    public string CountText => NoteCount.ToString(System.Globalization.CultureInfo.CurrentCulture);
+    /// <summary>The count as the row shows it, under the name.</summary>
+    public string CountText => MainWindow.NoteCount(NoteCount);
+
+    /// <summary>Whether this is the first row, which has no line above it.</summary>
+    public bool IsFirst { get; set; }
+
+    /// <summary>The line between this row and the one above.</summary>
+    public Visibility DividerVisibility => IsFirst ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>
     /// The folder's state for assistive technology: the pin marker and the count are not read from the screen, so
     /// both are said here.
     /// </summary>
-    public string HelpText => RowState.Of(IsPinned, folded: false, hiddenLines: 0, NoteCount == 1 ? "1 note" : $"{CountText} notes");
+    public string HelpText => RowState.Of(IsPinned, folded: false, hiddenLines: 0, CountText);
 
     /// <summary>
     /// The row's name: the folder's name, then "Pinned" when it is (#201). <b>Accessibility, not debugging.</b> A

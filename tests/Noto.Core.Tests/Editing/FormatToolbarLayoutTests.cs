@@ -35,6 +35,16 @@ public sealed class FormatToolbarLayoutTests
     }
 
     [Theory]
+    [InlineData(8, 262, 300, 8)]
+    [InlineData(8, 262, 262, 8)]
+    [InlineData(8, 262, 261, 4)]
+    [InlineData(7, 230, 160, 4)]
+    public void The_toolbar_is_one_row_where_it_fits_and_two_even_rows_where_it_does_not(int buttons, double width, double room, int expected)
+    {
+        Assert.Equal(expected, FormatToolbarLayout.Columns(buttons, width, room));
+    }
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]

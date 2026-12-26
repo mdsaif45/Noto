@@ -75,7 +75,8 @@
                 x:Name="FormatToolbar"
                 Style="{StaticResource FormatToolbarStyle}"
                 AutomationProperties.Name="Formatting">
-                <StackPanel Orientation="Horizontal">
+                <!-- One row, or two where the note is narrower than that (PlaceToolbar): never past the drawer's edge. -->
+                <VariableSizedWrapGrid x:Name="FormatButtons" Orientation="Horizontal">
                     <Button
                         x:Name="ToolbarBold"
                         Tag="Bold"
@@ -171,7 +172,7 @@
                         AutomationProperties.Name="Bulleted list">
                         <FontIcon Glyph="{StaticResource IconList}" Style="{StaticResource IconStyle}" />
                     </Button>
-                </StackPanel>
+                </VariableSizedWrapGrid>
             </Border>
         </Popup>
         <Canvas

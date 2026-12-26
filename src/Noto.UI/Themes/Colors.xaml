@@ -119,6 +119,8 @@
             <Color x:Key="TextSecondaryColor">#615A6D</Color>
 
             <Color x:Key="BorderSubtleColor">#E5E0EB</Color>
+            <Color x:Key="BorderCardColor">#00FFFFFF</Color>
+            <Color x:Key="SurfaceTileColor">#141C1723</Color>
             <Color x:Key="BorderFocusColor">#E4000000</Color>
             <Color x:Key="BorderFocusInnerColor">#B3FFFFFF</Color>
 
@@ -182,6 +184,20 @@
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1C1723" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#615A6D" />
             <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E5E0EB" />
+            <!-- A card at rest has a shadow and no line; in high contrast the line is what shows it, and there is no shadow. -->
+            <SolidColorBrush x:Key="BorderCardBrush" Color="#00FFFFFF" />
+            <x:Double x:Key="ShadowOpacity">0.8</x:Double>
+            <!-- The tile a folder's icon stands on, and how strong a row's second line is in the row's own colour. -->
+            <SolidColorBrush x:Key="SurfaceTileBrush" Color="#141C1723" />
+            <x:Double x:Key="RowDetailOpacity">0.72</x:Double>
+            <!-- No colour yet: every note colour in one disc. -->
+            <LinearGradientBrush x:Key="NoColorSwatchBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#A6780A" />
+                <GradientStop Offset="0.25" Color="#2F8A52" />
+                <GradientStop Offset="0.5" Color="#2F6FD0" />
+                <GradientStop Offset="0.75" Color="#7A55E0" />
+                <GradientStop Offset="1" Color="#C9447F" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="BorderFocusBrush" Color="#E4000000" />
             <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="#B3FFFFFF" />
             <SolidColorBrush x:Key="InteractionHoverBrush" Color="#E9E5EE" />
@@ -243,7 +259,7 @@
             -->
             <StaticResource x:Key="ButtonHoverBrush" ResourceKey="SurfaceControlHoverBrush" />
             <StaticResource x:Key="ButtonPressedBrush" ResourceKey="SurfaceControlPressedBrush" />
-            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="InteractionSelectedTextBrush" />
+            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="AccentForegroundBrush" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
@@ -352,12 +368,12 @@
 
             <!--
                 #269 (ADR-023 §7): a quote's text and a task's checkbox, which a theme may colour on their own. Noto's own
-                is the secondary text, so the look is as before.
+                quote is the secondary text, and its checkbox the text itself (the redesign, #375).
             -->
             <StaticResource x:Key="TextQuoteColor" ResourceKey="TextSecondaryColor" />
-            <StaticResource x:Key="TaskMarkColor" ResourceKey="TextSecondaryColor" />
+            <StaticResource x:Key="TaskMarkColor" ResourceKey="TextPrimaryColor" />
             <SolidColorBrush x:Key="TextQuoteBrush" Color="#615A6D" />
-            <SolidColorBrush x:Key="TaskMarkBrush" Color="#615A6D" />
+            <SolidColorBrush x:Key="TaskMarkBrush" Color="#1C1723" />
 
             <!--
                 The note palette (F7, #150; ADR-011): note1 to note6 are Yellow, Green, Blue, Purple, Pink and Grey.
@@ -438,6 +454,8 @@
             <Color x:Key="TextSecondaryColor">#B5ADC1</Color>
 
             <Color x:Key="BorderSubtleColor">#342D3F</Color>
+            <Color x:Key="BorderCardColor">#00FFFFFF</Color>
+            <Color x:Key="SurfaceTileColor">#14F4F1F7</Color>
             <Color x:Key="BorderFocusColor">#FFFFFF</Color>
             <Color x:Key="BorderFocusInnerColor">#B3000000</Color>
 
@@ -501,6 +519,20 @@
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F4F1F7" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B5ADC1" />
             <SolidColorBrush x:Key="BorderSubtleBrush" Color="#342D3F" />
+            <!-- A card at rest has a shadow and no line; in high contrast the line is what shows it, and there is no shadow. -->
+            <SolidColorBrush x:Key="BorderCardBrush" Color="#00FFFFFF" />
+            <x:Double x:Key="ShadowOpacity">1</x:Double>
+            <!-- The tile a folder's icon stands on, and how strong a row's second line is in the row's own colour. -->
+            <SolidColorBrush x:Key="SurfaceTileBrush" Color="#14F4F1F7" />
+            <x:Double x:Key="RowDetailOpacity">0.72</x:Double>
+            <!-- No colour yet: every note colour in one disc. -->
+            <LinearGradientBrush x:Key="NoColorSwatchBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#E8BE4A" />
+                <GradientStop Offset="0.25" Color="#5CC487" />
+                <GradientStop Offset="0.5" Color="#6BA5F5" />
+                <GradientStop Offset="0.75" Color="#A98DF7" />
+                <GradientStop Offset="1" Color="#F088B5" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="BorderFocusBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="#B3000000" />
             <SolidColorBrush x:Key="InteractionHoverBrush" Color="#292333" />
@@ -562,7 +594,7 @@
             -->
             <StaticResource x:Key="ButtonHoverBrush" ResourceKey="SurfaceControlHoverBrush" />
             <StaticResource x:Key="ButtonPressedBrush" ResourceKey="SurfaceControlPressedBrush" />
-            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="InteractionSelectedTextBrush" />
+            <StaticResource x:Key="ControlSelectedGlyphBrush" ResourceKey="AccentForegroundBrush" />
 
             <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceInputBrush" />
@@ -673,9 +705,9 @@
                 is the secondary text, so the look is as before.
             -->
             <StaticResource x:Key="TextQuoteColor" ResourceKey="TextSecondaryColor" />
-            <StaticResource x:Key="TaskMarkColor" ResourceKey="TextSecondaryColor" />
+            <StaticResource x:Key="TaskMarkColor" ResourceKey="TextPrimaryColor" />
             <SolidColorBrush x:Key="TextQuoteBrush" Color="#B5ADC1" />
-            <SolidColorBrush x:Key="TaskMarkBrush" Color="#B5ADC1" />
+            <SolidColorBrush x:Key="TaskMarkBrush" Color="#F4F1F7" />
 
             <!--
                 The note palette (F7, #150; ADR-011). Dark tints are fainter than light ones: a brighter hue lifts the
@@ -753,6 +785,8 @@
             <StaticResource x:Key="TextSecondaryColor" ResourceKey="SystemColorGrayTextColor" />
 
             <StaticResource x:Key="BorderSubtleColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="BorderCardColor" ResourceKey="SystemColorWindowTextColor" />
+            <StaticResource x:Key="SurfaceTileColor" ResourceKey="SystemColorWindowColor" />
             <StaticResource x:Key="BorderFocusColor" ResourceKey="SystemColorWindowTextColor" />
             <StaticResource x:Key="BorderFocusInnerColor" ResourceKey="SystemColorWindowColor" />
 
@@ -815,6 +849,13 @@
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="TextSecondaryBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
             <SolidColorBrush x:Key="BorderSubtleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <!-- A card at rest has a shadow and no line; in high contrast the line is what shows it, and there is no shadow. -->
+            <SolidColorBrush x:Key="BorderCardBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <x:Double x:Key="ShadowOpacity">0</x:Double>
+            <!-- The tile a folder's icon stands on, and how strong a row's second line is in the row's own colour. -->
+            <SolidColorBrush x:Key="SurfaceTileBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <x:Double x:Key="RowDetailOpacity">1</x:Double>
+            <SolidColorBrush x:Key="NoColorSwatchBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="BorderFocusBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="BorderFocusInnerBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="InteractionHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />

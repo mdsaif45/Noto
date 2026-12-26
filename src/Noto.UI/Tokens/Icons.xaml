@@ -12,12 +12,10 @@
     -->
     <FontFamily x:Key="FontFamilyIcon">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <!-- 16 beside text and in a button; 12 for a chevron or a marker; 14 on the New button's disc;
-         28 in an empty state. -->
+    <!-- 16 beside text and in a button; 12 for a chevron or a marker; 14 on the New button's disc. -->
     <x:Double x:Key="IconSize">16</x:Double>
     <x:Double x:Key="IconSizeSmall">12</x:Double>
     <x:Double x:Key="IconSizeNew">14</x:Double>
-    <x:Double x:Key="IconSizeDisplay">28</x:Double>
 
     <!-- Find notes and folders. -->
     <x:String x:Key="IconSearch">&#xE721;</x:String>
@@ -35,8 +33,6 @@
     <x:String x:Key="IconPage">&#xE8A5;</x:String>
     <!-- The Recycle Bin, and moving to it. -->
     <x:String x:Key="IconDelete">&#xE74D;</x:String>
-    <!-- Make a note or a folder. -->
-    <x:String x:Key="IconNew">&#xE70F;</x:String>
     <!-- The New button's plus. -->
     <x:String x:Key="IconAdd">&#xE710;</x:String>
     <!-- Leave a surface. -->
@@ -53,8 +49,6 @@
     <x:String x:Key="IconCollapse">&#xE73F;</x:String>
     <!-- The actions that do not fit, and the quiet ones. -->
     <x:String x:Key="IconMore">&#xE712;</x:String>
-    <!-- A note's colour. -->
-    <x:String x:Key="IconColor">&#xE790;</x:String>
     <!-- Text formatting. -->
     <x:String x:Key="IconFormat">&#xE8D2;</x:String>
     <!-- Bold. -->
@@ -74,7 +68,7 @@
     <!-- A bulleted list. -->
     <x:String x:Key="IconList">&#xE8FD;</x:String>
     <!-- A task that is done. -->
-    <x:String x:Key="IconCheckOn">&#xE73A;</x:String>
+    <x:String x:Key="IconCheckOn">&#xE73D;</x:String>
     <!-- A task to do. -->
     <x:String x:Key="IconCheckOff">&#xE739;</x:String>
     <!-- Copy. -->
@@ -84,4 +78,12 @@
     <!-- Something that went wrong. -->
     <x:String x:Key="IconError">&#xE783;</x:String>
 
+    <!-- Keep Noto open: it stays in sight while another window is used. A pin is a pinned note or folder only. -->
+    <x:String x:Key="IconKeepOpen">&#xE7B3;</x:String>
+    <!-- The order of the notes in a folder. -->
+    <x:String x:Key="IconSort">&#xE8CB;</x:String>
+    <!-- Done, and the one chosen. -->
+    <x:String x:Key="IconCheck">&#xE73E;</x:String>
+    <!-- A note, as something to write. -->
+    <x:String x:Key="IconNote">&#xE70B;</x:String>
 </ResourceDictionary>

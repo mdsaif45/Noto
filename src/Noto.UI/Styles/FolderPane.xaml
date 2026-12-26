@@ -125,13 +125,16 @@
     </Style>
 
     <!--
-        The landing's search field (D10): a Secondary button, so its states are the button family's (the control fill, its
-        hover and press steps, the focus ring, high contrast), laid out as a field: full width, its magnifier and the word
-        Search at the left. It is not a box: it opens the Search surface, whose own box takes the typing.
+        The landing's search field (D10): a Secondary button, so its states are the button family's (its hover and press
+        steps, the focus ring, high contrast), laid out as a field: white as a card is, full width, its magnifier and its
+        words at the left and its key at the right. It is not a box: it opens the Search surface, whose own box takes the
+        typing.
     -->
     <Style x:Key="SearchFieldButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BorderCardBrush}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
         <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
     </Style>
@@ -142,14 +145,17 @@
     </Style>
 
     <!--
-        A folder row's note count (#147): at the row's right edge, as SideNotes shows it, quiet by its caption size.
+        A folder row's note count (#147): under its name, quiet by its caption size.
         No colour of its own: everything in a row takes the row's text colour, so it holds on the selected fill in
-        every theme (a secondary colour measured 1.37:1 on Highlight in high contrast, DesignSystemGuardTests). Tabular
+        every theme (a secondary colour measured 1.37:1 on Highlight in high contrast, DesignSystemGuardTests); quieter by its
+        opacity (RowDetailOpacity, whole in high contrast). Tabular
         figures, so counts in a column line up whatever their digits.
     -->
     <Style x:Key="FolderRowCountStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeCaptionStyle}">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="Opacity" Value="{ThemeResource RowDetailOpacity}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
 </ResourceDictionary>

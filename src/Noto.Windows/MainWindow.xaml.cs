@@ -176,10 +176,6 @@ public sealed partial class MainWindow : Window
         _cardMotion = new CardMotion(NoteList, Motion);
         _shadow = new DrawerShadow(DrawerShadowHost, DrawerShadowCaster, DrawerShadowColour);
 
-        // New in the header follows the surface that is showing (RefreshNewItem): a folder on the folder list, a note in a folder.
-        _ = PaneRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => RefreshNewItem());
-        _ = NoteRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => RefreshNewItem());
-
         // Ctrl+, opens Settings from every surface (Slice 1), wherever focus is. On the root, as Ctrl+W is. Added
         // here because XAML cannot name the comma key (VK_OEM_COMMA has no VirtualKey member).
         var openSettings = new KeyboardAccelerator { Key = (VirtualKey)0xBC, Modifiers = VirtualKeyModifiers.Control };
@@ -240,6 +236,7 @@ public sealed partial class MainWindow : Window
         // would be a worse product for a nicer screenshot.
         EnterLoading();
 
+        FolderList.LayoutUpdated += OnFolderListLayoutUpdated;
         PaneRoot.Loaded += OnPaneFirstLoaded;
     }
 
@@ -252,9 +249,19 @@ public sealed partial class MainWindow : Window
         PaneRoot.Loaded -= OnPaneFirstLoaded;
 
         Refresh();
+        FocusEmptyListAtStart();
         OpenLastFolderAtStart();
         OpenWelcomeAtStart();
         RunAutomationAtStart();
+    }
+
+    /// <summary>With no folders the header has no +, so the keyboard starts on the one thing to do here: New folder.</summary>
+    private void FocusEmptyListAtStart()
+    {
+        if (Folders.Count == 0)
+        {
+            MoveFocusToList();
+        }
     }
 
     /// <summary>
@@ -347,7 +354,7 @@ public sealed partial class MainWindow : Window
             Folders.Clear();
             foreach (Folder folder in folders)
             {
-                Folders.Add(new FolderListItem(folder.Id.Value, folder.Name, folder.IsPinned, counts.GetValueOrDefault(folder.Id)) { NoteSort = folder.NoteSort });
+                Folders.Add(new FolderListItem(folder.Id.Value, folder.Name, folder.IsPinned, counts.GetValueOrDefault(folder.Id)) { NoteSort = folder.NoteSort, IsFirst = Folders.Count == 0 });
             }
 
             _state = PaneState.Loaded;
@@ -422,7 +429,7 @@ public sealed partial class MainWindow : Window
         FolderNameInput.IsEnabled = interactive;
         CreateButton.IsEnabled = interactive;
         EmptyNewFolderButton.IsEnabled = interactive;
-        RefreshNewItem();
+        RefreshHeaders();
         UpdateCreateRow();
         FolderList.IsEnabled = interactive;
 
@@ -456,19 +463,19 @@ public sealed partial class MainWindow : Window
 
     private void OnCreateFolderClick(object sender, RoutedEventArgs e) => SubmitCreate();
 
-    /// <summary>Whether the name box was asked for: by New in the header, Ctrl+N, the menu or the empty state (F5, #148; D10).</summary>
+    /// <summary>Whether the name box was asked for: by + in the header, Ctrl+N, the menu or the empty state (F5, #148; D10).</summary>
     private bool _creating;
 
     /// <summary>
-    /// The name box is on the landing only when it was asked for or while it holds a name (D10): the list and the
-    /// search field start at the top otherwise. The empty state is shown when there are no folders, and gives way to the
-    /// box while it is open.
+    /// The name box is at the end of the folder card only when it was asked for or while it holds a name (D10). The empty
+    /// state is shown when there are no folders, and gives way to the card while the box is open.
     /// </summary>
     private void UpdateCreateRow()
     {
         bool open = _creating || FolderNameInput.Text.Length > 0;
         CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;
+        FolderCard.Visibility = Folders.Count > 0 || open ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
@@ -480,45 +487,10 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// New in the header (D10): what the surface showing makes, as Ctrl+N does there. The folder list opens the name
-    /// box; a folder makes a note at the configured placement and edits it (B1, B5). Search, the Recycle Bin and the
-    /// welcome show neither, and the button is off there (<see cref="RefreshNewItem"/>).
+    /// New note under the folder list: in the selected folder, else the first, which is opened with the new note being edited,
+    /// as the global new-note shortcut does from here (<see cref="NewNoteFromShortcut"/>).
     /// </summary>
-    private void OnNewItemClick(object sender, RoutedEventArgs e)
-    {
-        if (NoteRoot.Visibility == Visibility.Visible)
-        {
-            CreateNoteInOpenFolder();
-        }
-        else if (PaneRoot.Visibility == Visibility.Visible)
-        {
-            OnNewFolderClick(sender, e);
-        }
-    }
-
-    /// <summary>The note stack's menu (New note, New note from clipboard) is the stack's alone: the folder list has none.</summary>
-    private void OnNewItemContextRequested(UIElement sender, ContextRequestedEventArgs args)
-    {
-        if (NoteRoot.Visibility != Visibility.Visible)
-        {
-            args.Handled = true;
-        }
-    }
-
-    /// <summary>
-    /// Shows the header's New button for the surface that is showing: its tooltip, accessible name and help text say
-    /// what it makes, and it is on only when that can be made now. Called whenever a surface or a state changes.
-    /// </summary>
-    private void RefreshNewItem()
-    {
-        bool stack = NoteRoot.Visibility == Visibility.Visible;
-        bool list = PaneRoot.Visibility == Visibility.Visible;
-
-        NewItemButton.IsEnabled = stack ? _noteState == NoteState.Loaded : list && _state == PaneState.Loaded;
-        ToolTipService.SetToolTip(NewItemButton, stack ? "New note (Ctrl+N)" : "New folder (Ctrl+N)");
-        AutomationProperties.SetName(NewItemButton, stack ? "New note" : "New folder");
-        AutomationProperties.SetHelpText(NewItemButton, stack ? "Right-click, or press Shift+F10, for New note from clipboard." : string.Empty);
-    }
+    private void OnNewNoteInSelectedFolderClick(object sender, RoutedEventArgs e) => NewNoteFromShortcut();
 
     /// <summary>
     /// Focus leaving an empty name box closes it, unless it went to the box's own Create button. Checked once focus
@@ -654,6 +626,9 @@ public sealed partial class MainWindow : Window
 
         _renamingId = item.Id;
         RenameEditor.Text = item.Name;
+        FolderList.ScrollIntoView(item);
+        FolderList.UpdateLayout();
+        PlaceRenameEditor();
         RenameEditor.Visibility = Visibility.Visible;
         HideNotice();
 
@@ -661,6 +636,37 @@ public sealed partial class MainWindow : Window
         // a rename usually is; the caret is still placeable for an edit.
         _ = RenameEditor.Focus(FocusState.Programmatic);
         RenameEditor.SelectAll();
+    }
+
+    /// <summary>
+    /// Puts the rename box over the name of the row being renamed: from where the name starts to the row's end, and down its
+    /// middle. Again whenever the list has scrolled under it (OnFolderListLayoutUpdated).
+    /// </summary>
+    private void PlaceRenameEditor()
+    {
+        if (Folders.FirstOrDefault(f => f.Id == _renamingId) is not { } item || FolderList.ContainerFromItem(item) is not ListViewItem row)
+        {
+            return;
+        }
+
+        var inset = (Thickness)Application.Current.Resources["RowEditorInset"];
+        double height = (double)Application.Current.Resources["ControlHeight"];
+        double top = row.TransformToVisual((UIElement)RenameEditor.Parent).TransformPoint(default).Y + ((row.ActualHeight - height) / 2);
+        var place = new Thickness(inset.Left, Math.Round(top), inset.Right, 0);
+
+        if (RenameEditor.Margin != place)
+        {
+            RenameEditor.Margin = place;
+        }
+    }
+
+    /// <summary>The list was laid out or scrolled: while a folder is being renamed, its box stays on its row.</summary>
+    private void OnFolderListLayoutUpdated(object? sender, object e)
+    {
+        if (_renamingId is not null)
+        {
+            PlaceRenameEditor();
+        }
     }
 
     private void OnRenameEditorKeyDown(object sender, KeyRoutedEventArgs e)
@@ -812,6 +818,7 @@ public sealed partial class MainWindow : Window
         _selectedNoteId = null;
 
         NoteFolderTitle.Text = item.Name;
+        AutomationProperties.SetName(RecentFoldersButton, $"{item.Name}, recent folders");
 
         PaneRoot.Visibility = Visibility.Collapsed;
         NoteRoot.Visibility = Visibility.Visible;
@@ -979,8 +986,8 @@ public sealed partial class MainWindow : Window
         bool interactive = _noteState == NoteState.Loaded;
 
         NoteList.IsEnabled = interactive;
-        RefreshNewItem();
-        NoteListMenuButton.IsEnabled = interactive;
+        RefreshHeaders();
+        RefreshNoteFoot();
 
         NoteRetryButton.Visibility = _noteState == NoteState.Error
             ? Visibility.Visible
@@ -1000,21 +1007,19 @@ public sealed partial class MainWindow : Window
                 break;
 
             default:
-                if (Notes.Count == 0)
-                {
-                    ShowNoteGuidance("This folder has no notes yet. Press Ctrl+N or select New note to write one.");
-                }
-                else
-                {
-                    HideNoteGuidance();
-                }
-
+                // An empty folder says so in its empty state (RefreshHeaders), not in a line of guidance.
+                HideNoteGuidance();
                 break;
         }
     }
 
-    /// <summary>The list bar's count (C19).</summary>
-    private static string NoteCount(int count) => count == 1 ? "1 note" : $"{count.ToString(CultureInfo.CurrentCulture)} notes";
+    /// <summary>The count under the folder's name (C19), and in a folder's row.</summary>
+    internal static string NoteCount(int count) => count switch
+    {
+        0 => "No notes",
+        1 => "1 note",
+        _ => $"{count.ToString(CultureInfo.CurrentCulture)} notes",
+    };
 
     private void OnBackClick(object sender, RoutedEventArgs e) => LeaveFolder();
 
@@ -1191,14 +1196,23 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// Puts keyboard focus on the note surface: the list when it has notes to
-    /// focus, its Back button when it has none, so Escape and the keyboard
-    /// keep working on it.
+    /// focus, its New note button when the folder is empty, else Back, so
+    /// Escape and the keyboard keep working on it.
     /// </summary>
     private void MoveFocusToNotes()
     {
-        Control destination = _noteState == NoteState.Loaded && Notes.Count > 0 ? NoteList : BackButton;
+        Control destination = _noteState != NoteState.Loaded ? BackButton : Notes.Count > 0 ? NoteList : EmptyNewNoteButton;
 
-        _ = destination.Focus(FocusState.Programmatic);
+        // The empty state may have been shown just now, and its button cannot take focus before it is laid out.
+        if (destination == EmptyNewNoteButton)
+        {
+            EmptyNotes.UpdateLayout();
+        }
+
+        if (!destination.Focus(FocusState.Programmatic))
+        {
+            _ = BackButton.Focus(FocusState.Programmatic);
+        }
     }
 
     /// <summary>
@@ -1464,7 +1478,7 @@ public sealed partial class MainWindow : Window
     /// Marks <paramref name="id"/>'s card editing or not, in place: x:Load adds or removes its editor and bar. Starting
     /// to edit first makes the card match the session: <see cref="NoteStackSession.BeginEdit"/> unfolded the note, in the
     /// store and in the session, and the card is told here, the one place a card starts editing (#323), so it never shows
-    /// its "+ N lines" pill or its fold chevron beside the editor, and reads its whole text once left.
+    /// its "3 more lines" or its fold chevron beside the editor, and reads its whole text once left.
     /// </summary>
     private void SetEditing(string id, bool editing)
     {
@@ -1485,6 +1499,7 @@ public sealed partial class MainWindow : Window
             }
 
             card.IsEditing = editing;
+            RefreshNoteFoot();
 
             if (changes)
             {
@@ -1956,14 +1971,12 @@ public sealed partial class MainWindow : Window
     internal double DrawerInset => _shaped?.Inset ?? 0;
 
     /// <summary>
-    /// Tells the drawer which side it is docked to (F2, #145): the Dock button's glyph, then the card's shape. Called
+    /// Tells the drawer which side it is docked to (F2, #145): the glyph Dock has in More, then the card's shape. Called
     /// from the window's placement, every time its size or place changes.
     /// </summary>
     internal void ShapeDrawer(DockEdge edge)
     {
         _shapedFor = edge;
-        // DockLeft where the drawer is on the left, DockRight on the right: both are in Segoe Fluent Icons and Segoe MDL2 Assets.
-        DockGlyph.Glyph = edge == DockEdge.Right ? Icons.DockRight : Icons.DockLeft;
         ApplyShape();
     }
 
@@ -2001,13 +2014,11 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The user asked for Settings: the header button, or <c>Ctrl+,</c> from any surface, the editor included. Settings is
+    /// The user asked for Settings: in More, or <c>Ctrl+,</c> from any surface, the editor included. Settings is
     /// a window of its own (#386, ADR-007): the application opens it, or focuses it when it is open. The drawer keeps
     /// its surface, its focus and its editor text untouched.
     /// </summary>
     internal event EventHandler? SettingsRequested;
-
-    private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnSettingsAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
@@ -2030,9 +2041,6 @@ public sealed partial class MainWindow : Window
     /// composition root hands this to the coordinator, which saves first.
     /// </summary>
     public event EventHandler? DismissRequested;
-
-    /// <summary>The header's pin toggle changed (parity A9). Session-only: nothing is stored.</summary>
-    public event EventHandler<bool>? PinChanged;
 
     /// <summary>
     /// <c>Ctrl+W</c> hides the workspace from any surface (parity A10, G7).
@@ -2118,73 +2126,8 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Pin keeps the workspace open while another application has the
-    /// keyboard (parity A9) — losing activation no longer hides it. For this
-    /// session only; every launch starts unpinned.
-    /// </summary>
-    private void OnPinToggled(object sender, RoutedEventArgs e) =>
-        PinChanged?.Invoke(this, PinToggle.IsChecked == true);
-
-    /// <summary>
-    /// Sets the pin from outside the header — the global Keep Noto open shortcut (#198; the tray item that did it
-    /// left the menu, 2026-12-15). Through the toggle itself, so the change takes the one pin
-    /// path (<see cref="PinChanged"/>) and the header always shows it. Never
-    /// called at launch: every launch starts unpinned.
-    /// </summary>
-    internal void SetPinned(bool pinned) => PinToggle.IsChecked = pinned;
-
-    /// <summary>The Dock toggle was changed by the user (#203): the new state, to be stored.</summary>
-    public event EventHandler<bool>? DockChanged;
-
-    private bool _settingDock;
-
-    private void OnDockToggled(object sender, RoutedEventArgs e)
-    {
-        if (!_settingDock)
-        {
-            DockChanged?.Invoke(this, DockToggle.IsChecked == true);
-        }
-    }
-
-    /// <summary>
-    /// Shows the stored Dock setting (#203), at launch and whenever it changes. Never raises <see cref="DockChanged"/>,
-    /// so showing a value cannot write it back.
-    /// </summary>
-    internal void SetDock(bool on)
-    {
-        _settingDock = true;
-
-        try
-        {
-            DockToggle.IsChecked = on;
-        }
-        finally
-        {
-            _settingDock = false;
-        }
-
-        // Docked is flush, undocked floats (D10): drawn now, not at the next restart or the next move.
-        _flush = on;
-        ApplyShape();
-        DrawerShapeChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// <c>Ctrl+D</c> toggles Keep Noto open from any surface (#146; inside Noto only: the global keep-open shortcut, #198,
-    /// is a separate, rebindable chord, off by default, that takes the same <see cref="SetPinned"/>). Through the
-    /// toggle, as the tray is, so it takes the one pin path; the new state is announced, as nothing else on screen moves.
-    /// </summary>
-    private void OnKeepOpenAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        bool pinned = PinToggle.IsChecked != true;
-        SetPinned(pinned);
-        Announce(pinned ? "Keep Noto open on" : "Keep Noto open off", PinToggle);
-    }
-
-    /// <summary>
     /// The new-note placement setting (B5, J8), set by the composition root from the stored value and again whenever
-    /// Settings changes it (#188). Every way of making a note (Ctrl+N, the + button, the card menu, the new-note and
+    /// Settings changes it (#188). Every way of making a note (Ctrl+N, New note, the card menu, the new-note and
     /// clipboard shortcuts, the tray) reaches <see cref="CreateNoteInOpenFolder"/>, so all of them follow it.
     /// </summary>
     public NewNotePlacement NewNotePlacement { get; set; }
@@ -2930,36 +2873,6 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The list bar's menu (B13, B18, #190): Fold all and Unfold all, the same commands as Ctrl+Alt+Shift+Left and Right,
-    /// and Sort by (#242, C10), the folder's own order checked. Built when opened, so an item that would change no card
-    /// is disabled.
-    /// </summary>
-    private void OnNoteListMenuClick(object sender, RoutedEventArgs e)
-    {
-        var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
-        ScrollBars.Watch(menu);
-        menu.Items.Add(MenuItem("Fold all", "Ctrl+Alt+Shift+Left", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true)));
-        menu.Items.Add(MenuItem("Unfold all", "Ctrl+Alt+Shift+Right", () => FoldAll(folded: false), _stack.CanFoldAll(folded: false)));
-        menu.Items.Add(new MenuFlyoutSeparator());
-
-        var sortBy = new MenuFlyoutSubItem { Text = "Sort by" };
-        foreach (NoteSort sort in Enum.GetValues<NoteSort>())
-        {
-            var item = new RadioMenuFlyoutItem
-            {
-                Text = NoteSorts.NameOf(sort),
-                GroupName = "NoteSort",
-                IsChecked = _stack.Sort == sort,
-            };
-            item.Click += (_, _) => SortNotes(sort);
-            sortBy.Items.Add(item);
-        }
-
-        menu.Items.Add(sortBy);
-        menu.ShowAt((FrameworkElement)sender);
-    }
-
-    /// <summary>
     /// Orders the open folder's notes by <paramref name="sort"/> (#242), kept on the folder; Manual shows the user's own
     /// order again. Focus stays on the current card, and the card being edited keeps editing with its text.
     /// </summary>
@@ -3008,8 +2921,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>The card bar's Colour button: the palette, above the button.</summary>
-    /// <summary>A folded card's "+ N lines" (F6, #149) unfolds it.</summary>
+    /// <summary>A folded card's "3 more lines" (F6, #149) unfolds it.</summary>
     private void OnUnfoldPillClick(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: NoteCard card })
@@ -3027,11 +2939,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>The card bar's Colour button: the palette, above the button.</summary>
     private void OnCardColorClick(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: NoteCard card } button)
         {
-            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedRight }.Themed();
+            var menu = new MenuFlyout { Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.TopEdgeAlignedLeft }.Themed();
             ScrollBars.Watch(menu);
 
             foreach (MenuFlyoutItemBase item in ColorItems(card))
@@ -3973,6 +3886,12 @@ public sealed partial class MainWindow : Window
         // The list when there is one; when there is not, the name box if it is open, else the empty state's New
         // folder (D10): only the target differs, so it is chosen rather than branched around.
         Control destination = Folders.Count > 0 ? FolderList : _creating ? FolderNameInput : EmptyNewFolderButton;
+
+        // Shown just now, it cannot take focus before it is laid out.
+        if (destination == EmptyNewFolderButton)
+        {
+            EmptyState.UpdateLayout();
+        }
 
         _ = destination.Focus(FocusState.Programmatic);
     }

@@ -8,7 +8,7 @@
 
     <!--
         The workspace: the folder pane (M2-1) and the note stack (ADR-016),
-        under one header. Every colour, spacing, radius and
+        each under its own one-row header (the redesign, phase 3). Every colour, spacing, radius and
         type value below comes from a semantic token of the design system
         (ADR-011); there is no literal visual value in this file.
 
@@ -88,6 +88,7 @@
                                 Foreground="{ThemeResource TextPrimaryBrush}"
                                 MarkupBrush="{ThemeResource TextSecondaryBrush}"
                                 LinkBrush="{ThemeResource TextLinkBrush}"
+                                TaskBrush="{ThemeResource TaskMarkBrush}"
                                 MarkBrush="{ThemeResource MarkBrush}"
                                 MarkTextBrush="{ThemeResource MarkTextBrush}" />
                             <Grid Visibility="Collapsed">
@@ -99,722 +100,820 @@
                 </DataTemplate>
             </Grid.Resources>
 
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
             <!--
                 The theme's shadow colour, read by DrawerShadow: an element of the card, so it takes the theme the user
                 chose, which the shadow beside the card is not under.
             -->
-            <Border x:Name="DrawerShadowColour" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Background="{ThemeResource ElevationShadowBrush}" AutomationProperties.AccessibilityView="Raw" />
+            <Border x:Name="DrawerShadowColour" Visibility="Collapsed" IsHitTestVisible="False" Background="{ThemeResource ElevationShadowBrush}" AutomationProperties.AccessibilityView="Raw" />
 
             <!--
-                The workspace header, shared by every surface. Search (F5, #148)
-                opens the search surface, as Ctrl+F does. Settings (#386)
-                opens the Settings window, as Ctrl+, and the tray's Settings… do.
-                Pin (parity A9) keeps the workspace open while another application
-                has the keyboard. A toggle reachable by Tab, with no global chord:
-                G6, the global pin shortcut, is unbound by default. Session-only.
+                The drawer's surfaces, laid out by the drawer's own width (AdaptiveHost; MainWindow.Header.cs, OnDrawerLayoutChanged). A window
+                has no visual states, so its two surfaces are told; the surfaces made in code are put beside them.
 
-                D10 (2026-12-16): the icons, in this order: New, Search, Settings, Pin, Dock. New is first, as in the
-                reference drawer: it makes a folder on the folder list and a note inside a folder (the bottom + buttons are
-                gone). The application's name is no longer a label here, the landing has its own title; it is this
-                header's accessible name.
+                THE HEADER (the redesign, phase 3; ADR-007, amended): one row on each surface, its title at the left and at
+                the right only what is used all the time: a new folder, or search. Everything else is in More, with its key: Keep
+                Noto open, the folder's order and folding, Dock and Settings. While Keep Noto open is on, an eye beside More
+                says so and turns it off; in the narrowest drawer (Compact) More's own tick says it, and Search is in More
+                too. A pin is a pinned note or folder and nothing else.
             -->
-            <Grid
-                x:Name="WorkspaceHeader"
-                Grid.Row="0"
-                Background="{ThemeResource SurfaceSidebarBrush}"
-                Padding="{StaticResource PanePadding}"
-                AutomationProperties.Name="Noto">
-                <StackPanel
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal"
-                    Spacing="{StaticResource SpaceXS}">
-                    <!--
-                        New (D10): on the folder list a new folder (the name box opens, as Ctrl+N does); in a folder a new
-                        note (B1, B5). Its tooltip, name and help text follow the surface (RefreshNewItem), and its menu
-                        (B3, D43, #187) is the note stack's only: New note, and New note from clipboard.
-                    -->
-                    <Button
-                        x:Name="NewItemButton"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="OnNewItemClick"
-                        ContextRequested="OnNewItemContextRequested"
-                        ToolTipService.ToolTip="New folder (Ctrl+N)"
-                        AutomationProperties.Name="New folder"
-                        AutomationProperties.AcceleratorKey="Control+N">
-                        <FontIcon Glyph="{StaticResource IconNew}" Style="{StaticResource IconStyle}" />
-                        <Button.ContextFlyout>
-                            <MenuFlyout Opening="OnNewNoteMenuOpening" Opened="OnMenuOpened">
-                                <MenuFlyoutItem Text="New note" KeyboardAcceleratorTextOverride="Ctrl+N" Click="OnNewNoteClick" />
-                                <MenuFlyoutItem x:Name="NewNoteFromClipboardItem" Text="New note from clipboard" Click="OnNewNoteFromClipboardClick" />
-                            </MenuFlyout>
-                        </Button.ContextFlyout>
-                    </Button>
-                    <Button
-                        x:Name="SearchButton"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="OnSearchClick"
-                        ToolTipService.ToolTip="Search (Ctrl+F)"
-                        AutomationProperties.Name="Search"
-                        AutomationProperties.AcceleratorKey="Control+F">
-                        <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" />
-                    </Button>
-                    <Button
-                        x:Name="SettingsButton"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="OnSettingsClick"
-                        ToolTipService.ToolTip="Settings (Ctrl+,)"
-                        AutomationProperties.Name="Settings"
-                        AutomationProperties.AcceleratorKey="Control+Comma">
-                        <FontIcon Glyph="{StaticResource IconSettings}" Style="{StaticResource IconStyle}" />
-                    </Button>
-                    <ToggleButton
-                        x:Name="PinToggle"
-                        Style="{StaticResource HeaderToggleButtonStyle}"
-                        Checked="OnPinToggled"
-                        Unchecked="OnPinToggled"
-                        ToolTipService.ToolTip="Keep Noto open (Ctrl+D)"
-                        AutomationProperties.Name="Keep Noto open"
-                        AutomationProperties.AcceleratorKey="Control+D">
-                        <FontIcon Glyph="{StaticResource IconPin}" Style="{StaticResource IconStyle}" />
-                    </ToggleButton>
-                    <!--
-                        Dock (#203): the stored setting, so it is shown and written from code (SetDock), never declared
-                        checked here. The icon is DockRight, or DockLeft on a left edge, set in ShapeDrawer.
-                    -->
-                    <ToggleButton
-                        x:Name="DockToggle"
-                        Style="{StaticResource HeaderToggleButtonStyle}"
-                        Checked="OnDockToggled"
-                        Unchecked="OnDockToggled"
-                        ToolTipService.ToolTip="Dock Noto to the screen edge"
-                        AutomationProperties.Name="Dock Noto to the screen edge"
-                        AutomationProperties.HelpText="Other windows resize to sit beside Noto instead of going under it.">
-                        <FontIcon x:Name="DockGlyph" Glyph="{StaticResource IconDockRight}" Style="{StaticResource IconStyle}" />
-                    </ToggleButton>
-                </StackPanel>
-            </Grid>
+            <ui:AdaptiveHost x:Name="DrawerLayout" LayoutChanged="OnDrawerLayoutChanged">
+                <Grid>
+                                <Grid x:Name="PaneRoot"
+                          Grid.Row="1"
+                          KeyboardAcceleratorPlacementMode="Hidden"
+                          KeyDown="OnPaneRootKeyDown"
+                          Background="{ThemeResource SurfaceSidebarBrush}"
+                          Padding="{StaticResource PanePadding}"
+                          RowSpacing="{StaticResource SpaceS}">
 
-            <Grid x:Name="PaneRoot"
-                  Grid.Row="1"
-                  KeyboardAcceleratorPlacementMode="Hidden"
-                  KeyDown="OnPaneRootKeyDown"
-                  Background="{ThemeResource SurfaceSidebarBrush}"
-                  Padding="{StaticResource PanePadding}"
-                  RowSpacing="{StaticResource SpaceS}">
+                        <!--
+                            Ctrl+N creates a folder (parity C2). Scoped to this pane, not
+                            registered globally: the global activation surface is a separate
+                            M2 concern and principle 7 wants each one independently
+                            disableable.
+                        -->
+                        <Grid.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCreateAccelerator" />
+                            <!-- Ctrl+Shift+O enters the folder last opened (G10, C6, #193). -->
+                            <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="OnLastFolderAccelerator" />
+                            <!-- Pin or unpin the focused folder (C8, G26, #274). Exactly Alt: AltGr and Alt+Shift are not it. -->
+                            <KeyboardAccelerator Key="P" Modifiers="Menu" Invoked="OnPinFolderAccelerator" />
+                        </Grid.KeyboardAccelerators>
 
-                <!--
-                    Ctrl+N creates a folder (parity C2). Scoped to this pane, not
-                    registered globally: the global activation surface is a separate
-                    M2 concern and principle 7 wants each one independently
-                    disableable.
-                -->
-                <Grid.KeyboardAccelerators>
-                    <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCreateAccelerator" />
-                    <!-- Ctrl+Shift+O enters the folder last opened (G10, C6, #193). -->
-                    <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="OnLastFolderAccelerator" />
-                    <!-- Pin or unpin the focused folder (C8, G26, #274). Exactly Alt: AltGr and Alt+Shift are not it. -->
-                    <KeyboardAccelerator Key="P" Modifiers="Menu" Invoked="OnPinFolderAccelerator" />
-                </Grid.KeyboardAccelerators>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+                        <!--
+                            The landing (D10, as the reference's): the list's name as a large title, a new folder and More beside it.
+                        -->
+                        <Grid x:Name="FoldersHeader" Grid.Row="0" MinHeight="{StaticResource ControlHeight}" ColumnSpacing="{StaticResource SpaceS}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                x:Name="LandingTitle"
+                                Text="Folders"
+                                Margin="{StaticResource HeaderTitleInset}"
+                                Style="{StaticResource LandingTitleStyle}"
+                                AutomationProperties.HeadingLevel="Level1" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="{StaticResource SpaceXS}">
+                                <Button
+                                    x:Name="NewFolderButton"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Click="OnNewFolderClick"
+                                    ToolTipService.ToolTip="New folder (Ctrl+N)"
+                                    AutomationProperties.Name="New folder"
+                                    AutomationProperties.AcceleratorKey="Control+N">
+                                    <FontIcon Glyph="{StaticResource IconAdd}" Style="{StaticResource IconStyle}" />
+                                </Button>
+                                <ToggleButton
+                                    x:Name="FoldersKeepOpenToggle"
+                                    Style="{StaticResource HeaderToggleButtonStyle}"
+                                    Visibility="Collapsed"
+                                    Click="OnKeepOpenToggleClick"
+                                    ToolTipService.ToolTip="Noto stays open. Click to let it hide again (Ctrl+D)"
+                                    AutomationProperties.Name="Keep Noto open"
+                                    AutomationProperties.AcceleratorKey="Control+D">
+                                    <FontIcon Glyph="{StaticResource IconKeepOpen}" Style="{StaticResource IconStyle}" />
+                                </ToggleButton>
+                                <Button
+                                    x:Name="FoldersMoreButton"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Click="OnMoreClick"
+                                    ToolTipService.ToolTip="More"
+                                    AutomationProperties.Name="More">
+                                    <FontIcon Glyph="{StaticResource IconMore}" Style="{StaticResource IconStyle}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
 
-                <!--
-                    The landing (D10, as the reference's): the list's name as a large title, and under it a search field that
-                    is always there. The field is a button that looks like one (SearchFieldButtonStyle): a click, or Enter or
-                    Space on it, opens the Search surface as Ctrl+F does, and the Search surface's own box takes the typing,
-                    so nothing typed lands in a second copy. Folders is the title; the application's name is the header's
-                    accessible name.
-                -->
-                <TextBlock
-                    x:Name="LandingTitle"
-                    Grid.Row="0"
-                    Text="Folders"
-                    Style="{StaticResource LandingTitleStyle}"
-                    AutomationProperties.HeadingLevel="Level1" />
-
-                <Button
-                    x:Name="LandingSearchButton"
-                    Grid.Row="1"
-                    Style="{StaticResource SearchFieldButtonStyle}"
-                    Click="OnSearchClick"
-                    AutomationProperties.Name="Search notes and folders"
-                    AutomationProperties.AcceleratorKey="Control+F">
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource IconLabelSpacing}">
-                        <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
-                        <TextBlock Text="Search" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
-                    </StackPanel>
-                </Button>
-
-                <!--
-                    Create: the input and its affordance share one row. It is not on the landing until asked for (D10): by
-                    New in the header, Ctrl+N, the menu's New folder or the empty state's New folder (F5, #148). Hidden
-                    again once the folder is made, on Escape, or when focus leaves it empty.
-                -->
-                <Grid x:Name="CreateRow" Grid.Row="2" ColumnSpacing="{StaticResource SpaceS}" Visibility="Collapsed">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <TextBox
-                        x:Name="FolderNameInput"
-                        Grid.Column="0"
-                        Style="{StaticResource FolderNameInputStyle}"
-                        PlaceholderText="New folder name"
-                        KeyDown="OnCreateInputKeyDown"
-                        LostFocus="OnCreateInputLostFocus"
-                        AutomationProperties.Name="New folder name" />
-
-                    <Button
-                        x:Name="CreateButton"
-                        Grid.Column="1"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Content="Create"
-                        Click="OnCreateFolderClick"
-                        AutomationProperties.Name="Create folder" />
-                </Grid>
-
-                <!--
-                    Guidance and notices are SEPARATE lines, stacked.
-
-                    They answer different questions and can both be true at once: with
-                    no folders and a failed create, the user needs to know that the
-                    list is empty AND that the attempt failed. One shared line made the
-                    notice destroy the empty-state context.
-                -->
-                <StackPanel Grid.Row="3" Spacing="{StaticResource SpaceXS}">
-
-                    <TextBlock
-                        x:Name="GuidanceText"
-                        Style="{StaticResource FolderPaneGuidanceStyle}"
-                        Visibility="Collapsed" />
-
-                    <!--
-                        A Notice's text is its name to assistive technology and is
-                        announced as it appears, which is the whole point of a
-                        validation message: at once for a failure, politely for a result.
-                    -->
-                    <ui:Notice x:Name="NoticeText" Severity="Error" Visibility="Collapsed" />
-
-                    <!--
-                        A result, said quietly: a restore that finished, an export that was written. The secondary
-                        colour, announced politely; a failure is the notice above.
-                    -->
-                    <ui:Notice x:Name="StatusText" Severity="Info" Visibility="Collapsed" />
-
-                    <!-- F9 (#152): files dropped on a folder are one result and one Undo, until anything else is said. -->
-                    <Button
-                        x:Name="UndoImportButton"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        HorizontalAlignment="Left"
-                        Content="Undo"
-                        Visibility="Collapsed"
-                        Click="OnUndoImportClick"
-                        AutomationProperties.Name="Undo the import" />
-
-                    <!--
-                        Recovery from Error. Only visible in Error, because there is
-                        nothing to retry otherwise — and without it the pane is a dead
-                        end: Error disables the list, the input and Create, so the
-                        query can never be reattempted.
-                    -->
-                    <Button
-                        x:Name="RetryButton"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        HorizontalAlignment="Left"
-                        Content="Retry"
-                        Visibility="Collapsed"
-                        Click="OnRetryClick"
-                        AutomationProperties.Name="Retry loading folders" />
-
-                </StackPanel>
-
-                <!--
-                    The inline rename editor (parity C13). One editor reused for
-                    whichever row is being renamed rather than an editable template on
-                    every row: a TextBox per row would be created for every folder in
-                    the list and only one can ever be active.
-                -->
-                <TextBox
-                    x:Name="RenameEditor"
-                    Grid.Row="4"
-                    VerticalAlignment="Top"
-                    Style="{StaticResource FolderNameInputStyle}"
-                    Visibility="Collapsed"
-                    KeyDown="OnRenameEditorKeyDown"
-                    LostFocus="OnRenameEditorLostFocus"
-                    Canvas.ZIndex="1"
-                    AutomationProperties.Name="Rename folder" />
-
-                <ListView
-                    x:Name="FolderList"
-                    local:ScrollBars.Themed="True"
-                    Margin="{StaticResource ScrollBleed}"
-                    Padding="{StaticResource ScrollInset}"
-                    Grid.Row="4"
-                    ItemsSource="{x:Bind Folders}"
-                    ItemContainerStyle="{StaticResource FolderRowStyle}"
-                    SelectionMode="Single"
-                    SelectionChanged="OnFolderSelectionChanged"
-                    KeyDown="OnFolderListKeyDown"
-                    Tapped="OnFolderListTapped"
-                    DoubleTapped="OnFolderListDoubleTapped"
-                    PreviewKeyDown="OnFolderListPreviewKeyDown"
-                    ContextRequested="OnFolderListContextRequested"
-                    CanDragItems="True"
-                    CanReorderItems="True"
-                    AllowDrop="True"
-                    DragItemsStarting="OnFolderDragStarting"
-                    DragItemsCompleted="OnFolderDragCompleted"
-                    AutomationProperties.Name="Folders">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="local:FolderListItem">
-                            <!--
-                                Pinned folders sort to the top (O2). The marker makes
-                                that grouping visible; without it the order looks
-                                arbitrary to the user.
-                            -->
-                            <Grid ColumnSpacing="{StaticResource IconLabelSpacing}"
-                                  AutomationProperties.Name="{x:Bind Name}"
-                                  AutomationProperties.HelpText="{x:Bind HelpText}">
+                        <!--
+                            A search field under the title. The field is a button that looks like one (SearchFieldButtonStyle): a click, or
+                            Enter or Space on it, opens the Search surface as Ctrl+F does, and the Search surface's own box takes the
+                            typing, so nothing typed lands in a second copy. Gone while there is no folder to search in.
+                        -->
+                        <Button
+                            x:Name="LandingSearchButton"
+                            Grid.Row="1"
+                            Style="{StaticResource SearchFieldButtonStyle}"
+                            Click="OnSearchClick"
+                            AutomationProperties.Name="Search notes and folders"
+                            AutomationProperties.AcceleratorKey="Control+F">
+                            <Grid ColumnSpacing="{StaticResource IconLabelSpacing}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <!--
-                                    Glyphs from the system's icon font, in the row's own colour: a colour emoji keeps its
-                                    own palette, so it would ignore the theme and high contrast, where the user's colours
-                                    must win. The pin marker is after the name, as the stack's cards place theirs.
-                                -->
-                                <FontIcon
-                                    Grid.Column="0"
-                                    Glyph="{StaticResource IconFolder}"
-                                    Style="{StaticResource IconStyle}"
-                                    AutomationProperties.AccessibilityView="Raw" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Text="{x:Bind Name}"
-                                    VerticalAlignment="Center"
-                                    TextTrimming="CharacterEllipsis" />
-                                <FontIcon
-                                    Grid.Column="2"
-                                    Glyph="{StaticResource IconPin}"
-                                    Style="{StaticResource IconSmallStyle}"
-                                    Visibility="{x:Bind PinnedMarkerVisibility}"
-                                    AutomationProperties.AccessibilityView="Raw" />
-                                <!-- The note count (#147): read by screen readers in the row's help text, not twice. -->
-                                <TextBlock
-                                    Grid.Column="3"
-                                    Text="{x:Bind CountText}"
-                                    Style="{StaticResource FolderRowCountStyle}"
-                                    AutomationProperties.AccessibilityView="Raw" />
+                                <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock Grid.Column="1" Text="Search notes" Foreground="{ThemeResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock Grid.Column="2" Text="Ctrl F" Style="{StaticResource TypeCaptionStyle}" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
                             </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                        </Button>
 
-                <!--
-                    The empty state (D10): no folders yet, centred in the list's place, with the one action that makes sense: New
-                    folder, the New button. No New note: a note goes in a folder, and there is none
-                    (a new note with no folder says so and opens the name box instead). It opens the name box, as New in the
-                    header and Ctrl+N do, and is gone while the box is open.
-                -->
-                <ui:EmptyState
-                    x:Name="EmptyState"
-                    Grid.Row="4"
-                    Glyph="{StaticResource IconFolder}"
-                    Title="No folders yet"
-                    Description="Notes live in folders. Make one to start writing."
-                    Visibility="Collapsed">
-                    <Button
-                        x:Name="EmptyNewFolderButton"
-                        Style="{StaticResource NewButtonStyle}"
-                        Content="New folder"
-                        AutomationProperties.Name="New folder"
-                        Click="OnNewFolderClick" />
-                </ui:EmptyState>
+                        <!--
+                            Guidance and notices are SEPARATE lines, stacked.
 
-                <!-- The foot: the Recycle Bin (Phase B5), a surface of its own opened from here. A new folder is New in the header. -->
-                <Button
-                    x:Name="RecycleBinButton"
-                    Grid.Row="5"
-                    HorizontalAlignment="Left"
-                    Style="{StaticResource SubtleButtonStyle}"
-                    Click="OnRecycleBinClick"
-                    ToolTipService.ToolTip="Deleted notes and folders"
-                    AutomationProperties.Name="Recycle Bin">
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource IconLabelSpacing}">
-                        <FontIcon Glyph="{StaticResource IconDelete}" Style="{StaticResource IconStyle}" />
-                        <TextBlock Text="Recycle Bin" />
-                    </StackPanel>
-                </Button>
-            </Grid>
+                            They answer different questions and can both be true at once: with
+                            no folders and a failed create, the user needs to know that the
+                            list is empty AND that the attempt failed. One shared line made the
+                            notice destroy the empty-state context.
+                        -->
+                        <StackPanel Grid.Row="2" Spacing="{StaticResource SpaceXS}">
 
-            <!--
-                The note stack (ADR-016): the second of two surfaces. Entering a folder swaps it in and Back or Escape
-                swaps the folder list back (C1, C5). Its notes are cards, each edited in place; exactly one card at a
-                time holds the editor and its bar, so a realised card that is not being edited is only its read view.
-            -->
-            <Grid x:Name="NoteRoot"
-                  Grid.Row="1"
-                  KeyboardAcceleratorPlacementMode="Hidden"
-                  KeyDown="OnNoteRootKeyDown"
-                  Background="{ThemeResource SurfaceSidebarBrush}"
-                  Padding="{StaticResource PanePadding}"
-                  RowSpacing="{StaticResource SpaceS}"
-                  Visibility="Collapsed">
+                            <TextBlock
+                                x:Name="GuidanceText"
+                                Style="{StaticResource FolderPaneGuidanceStyle}"
+                                Visibility="Collapsed" />
 
-                <!--
-                    Ctrl+N creates a note at the configured placement and edits it (B1, B5), from anywhere in the
-                    stack, the editor included. On the surface's root, not the list: an empty folder has no card to
-                    take focus (#69).
-                -->
-                <Grid.KeyboardAccelerators>
-                    <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCreateNoteAccelerator" />
-                    <!-- Move the current card to another folder (B11, G16), from a card or its editor. -->
-                    <KeyboardAccelerator Key="M" Modifiers="Control,Shift" Invoked="OnMoveAccelerator" />
-                    <!-- Duplicate the current card below it (B22, #232), from a card or its editor. -->
-                    <KeyboardAccelerator Key="D" Modifiers="Control,Shift" Invoked="OnDuplicateAccelerator" />
-                    <!-- Switch to the folder open before this one (G10, C6, #193), from a card or its editor, saving first. -->
-                    <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="OnLastFolderAccelerator" />
-                    <!-- Print the current card (B21, G25, I6, #248) in Windows' print dialog, from a card or its editor. -->
-                    <KeyboardAccelerator Key="P" Modifiers="Control" Invoked="OnPrintAccelerator" />
-                    <!-- Pin or unpin the current card (B14, G26, #274), from a card or its editor. Exactly Alt: AltGr and Alt+Shift are not it. -->
-                    <KeyboardAccelerator Key="P" Modifiers="Menu" Invoked="OnPinCardAccelerator" />
-                </Grid.KeyboardAccelerators>
+                            <!--
+                                A Notice's text is its name to assistive technology and is
+                                announced as it appears, which is the whole point of a
+                                validation message: at once for a failure, politely for a result.
+                            -->
+                            <ui:Notice x:Name="NoticeText" Severity="Error" Visibility="Collapsed" />
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+                            <!--
+                                A result, said quietly: a restore that finished, an export that was written. The secondary
+                                colour, announced politely; a failure is the notice above.
+                            -->
+                            <ui:Notice x:Name="StatusText" Severity="Info" Visibility="Collapsed" />
 
-                <!--
-                    The stack's heading: Back, then the folder's name, as Settings and the Recycle Bin head theirs. Back is
-                    the pointer route out; Escape is the keyboard's (C5). Back's context menu (right-click, Shift+F10, the
-                    Menu key) and the chevron beside it list the folders opened recently (#193).
-                -->
-                <Grid Grid.Row="0" ColumnSpacing="{StaticResource SpaceXS}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Name="BackButton"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="OnBackClick"
-                        ContextRequested="OnBackContextRequested"
-                        ToolTipService.ToolTip="Back to folders"
-                        AutomationProperties.Name="Back to folders">
-                        <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
-                    </Button>
-                    <Button
-                        x:Name="RecentFoldersButton"
-                        Grid.Column="1"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="OnRecentFoldersClick"
-                        ToolTipService.ToolTip="Recent folders"
-                        AutomationProperties.Name="Recent folders">
-                        <FontIcon Glyph="{StaticResource IconChevronDown}" Style="{StaticResource IconSmallStyle}" />
-                    </Button>
-                    <TextBlock
-                        x:Name="NoteFolderTitle"
-                        Grid.Column="2"
-                        Style="{StaticResource SurfaceTitleStyle}"
-                        AutomationProperties.HeadingLevel="Level1" />
-                </Grid>
+                            <!-- F9 (#152): files dropped on a folder are one result and one Undo, until anything else is said. -->
+                            <Button
+                                x:Name="UndoImportButton"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Content="Undo"
+                                Visibility="Collapsed"
+                                Click="OnUndoImportClick"
+                                AutomationProperties.Name="Undo the import" />
 
-                <StackPanel Grid.Row="1" Spacing="{StaticResource SpaceXS}">
+                            <!--
+                                Recovery from Error. Only visible in Error, because there is
+                                nothing to retry otherwise — and without it the pane is a dead
+                                end: Error disables the list, the input and Create, so the
+                                query can never be reattempted.
+                            -->
+                            <Button
+                                x:Name="RetryButton"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Content="Retry"
+                                Visibility="Collapsed"
+                                Click="OnRetryClick"
+                                AutomationProperties.Name="Retry loading folders" />
 
-                    <TextBlock
-                        x:Name="NoteGuidanceText"
-                        Style="{StaticResource FolderPaneGuidanceStyle}"
-                        Visibility="Collapsed" />
+                        </StackPanel>
 
-                    <!--
-                        As the folder list's: a Notice's text is its name, and is announced as it appears.
-                    -->
-                    <ui:Notice x:Name="NoteNoticeText" Severity="Error" Visibility="Collapsed" />
-
-                    <ui:Notice x:Name="NoteStatusText" Severity="Info" Visibility="Collapsed" />
-
-                    <!-- F9 (#152): files dropped on the stack, as on a folder. -->
-                    <Button
-                        x:Name="NoteUndoImportButton"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        HorizontalAlignment="Left"
-                        Content="Undo"
-                        Visibility="Collapsed"
-                        Click="OnUndoImportClick"
-                        AutomationProperties.Name="Undo the import" />
-
-                    <Button
-                        x:Name="NoteRetryButton"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        HorizontalAlignment="Left"
-                        Content="Retry"
-                        Visibility="Collapsed"
-                        Click="OnNoteRetryClick"
-                        AutomationProperties.Name="Retry loading notes" />
-
-                </StackPanel>
-
-                <!--
-                    The stack. A ListView (ADR-016 §4): virtualisation, single selection, keyboard movement, list
-                    semantics and, later, reorder come from the framework. Selection is the focused or editing card.
-                -->
-                <ListView
-                    x:Name="NoteList"
-                    local:ScrollBars.Themed="True"
-                    Margin="{StaticResource ScrollBleed}"
-                    Padding="{StaticResource ScrollInset}"
-                    Grid.Row="2"
-                    ItemsSource="{x:Bind Notes}"
-                    ItemContainerStyle="{StaticResource NoteCardStyle}"
-                    SelectionMode="Single"
-                    SelectionChanged="OnNoteSelectionChanged"
-                    PreviewKeyDown="OnNoteListPreviewKeyDown"
-                    Tapped="OnNoteListTapped"
-                    ContextRequested="OnNoteListContextRequested"
-                    CanDragItems="True"
-                    CanReorderItems="True"
-                    AllowDrop="True"
-                    DragItemsStarting="OnNoteDragStarting"
-                    DragItemsCompleted="OnNoteDragCompleted"
-                    AutomationProperties.Name="Notes">
-                    <!--
-                        Virtualised, keeping its scroll offset when a card changes size. The default (KeepItemsInView)
-                        re-anchors on the items as they change, and a card being edited can be tens of thousands of
-                        pixels tall (a note shown at full length, #326): replacing all of a ~100 KB note's text twice in a
-                        folder of 50 cards ended Noto inside WinUI (0xC000027B, measured 2026-11-05; never with this mode,
-                        10 cycles at 100 KB and 6 at 150 KB). The card being edited is 10 lines tall unless the user
-                        expands it, and the caret is brought into view by the editor (NoteEditorHost.Height.cs).
-                    -->
-                    <ListView.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <ItemsStackPanel ItemsUpdatingScrollMode="KeepScrollOffset" />
-                        </ItemsPanelTemplate>
-                    </ListView.ItemsPanel>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="local:NoteCard">
-                            <Grid ColumnSpacing="{StaticResource SpaceXS}"
-                                  RowSpacing="{StaticResource SpaceXS}"
-                                  AutomationProperties.Name="{x:Bind DisplayTitle, Mode=OneWay}"
-                                  AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                        <!-- The folders: one card, as tall as they are, and then they scroll in it. -->
+                        <ui:Card x:Name="FolderCard" Grid.Row="3">
+                            <Grid>
                                 <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <!--
-                                    The read view: the whole note rendered from the same parse the editor styles with,
-                                    markup left out (ADR-017), or its title when folded. Not selectable: a click edits.
+                                    The inline rename editor (parity C13). One editor reused for
+                                    whichever row is being renamed, put over that row's name
+                                    (MainWindow.BeginRename), rather than an editable template on
+                                    every row: a TextBox per row would be created for every folder in
+                                    the list and only one can ever be active.
                                 -->
-                                <local:MarkdownReadView
-                                    x:Name="CardReadView"
-                                    IsCard="True"
-                                    Visibility="{x:Bind ReadVisibility, Mode=OneWay}"
-                                    Grid.Column="0"
-                                    MarkupBrush="{ThemeResource TextSecondaryBrush}"
-                                    LinkBrush="{ThemeResource TextLinkBrush}"
-                                    QuoteBrush="{ThemeResource TextQuoteBrush}"
-                                    TaskBrush="{ThemeResource TaskMarkBrush}"
-                                    MarkBrush="{ThemeResource MarkBrush}"
-                                    MarkTextBrush="{ThemeResource MarkTextBrush}"
-                                    Mode="{x:Bind Mode, Mode=OneWay}"
-                                    Source="{x:Bind ReadText, Mode=OneWay}" />
-
-                                <!-- The editor, only on the card being edited. -->
-                                <local:NoteEditorHost
-                                    x:Name="CardEditor"
-                                    x:Load="{x:Bind IsEditing, Mode=OneWay}"
-                                    Grid.Column="0"
-                                    Loaded="OnEditorHostLoaded"
-                                    DataContextChanged="OnEditorHostDataContextChanged"
-                                    Unloaded="OnEditorHostUnloaded" />
-
-                                <!--
-                                    Glyphs from the system's icon font, in the card's own colour: a colour emoji keeps its
-                                    own palette, so it would ignore high contrast, where the user's colours must win.
-                                -->
-                                <StackPanel
-                                    Grid.Column="1"
-                                    Orientation="Horizontal"
+                                <TextBox
+                                    x:Name="RenameEditor"
                                     VerticalAlignment="Top"
-                                    Spacing="{StaticResource SpaceXS}">
-                                    <FontIcon
-                                        Glyph="{StaticResource IconPin}"
-                                        Style="{StaticResource IconSmallStyle}"
-                                        Visibility="{x:Bind PinnedMarkerVisibility}"
-                                        AutomationProperties.AccessibilityView="Raw" />
-                                    <!-- Folded (B12): a chevron in the row's own colour, so high contrast keeps it. -->
-                                    <FontIcon
-                                        Glyph="{StaticResource IconChevronRight}"
-                                        Style="{StaticResource IconSmallStyle}"
-                                        Visibility="{x:Bind FoldedMarkerVisibility, Mode=OneWay}"
-                                        AutomationProperties.AccessibilityView="Raw" />
-                                </StackPanel>
+                                    Style="{StaticResource FolderNameInputStyle}"
+                                    Visibility="Collapsed"
+                                    KeyDown="OnRenameEditorKeyDown"
+                                    LostFocus="OnRenameEditorLostFocus"
+                                    Canvas.ZIndex="1"
+                                    AutomationProperties.Name="Rename folder" />
+
+                                <ListView
+                                    x:Name="FolderList"
+                                    local:ScrollBars.Themed="True"
+                                    Margin="{StaticResource ScrollBleed}"
+                                    Padding="{StaticResource ScrollInset}"
+                                    ItemsSource="{x:Bind Folders}"
+                                    ItemContainerStyle="{StaticResource FolderRowStyle}"
+                                    SelectionMode="Single"
+                                    SelectionChanged="OnFolderSelectionChanged"
+                                    KeyDown="OnFolderListKeyDown"
+                                    Tapped="OnFolderListTapped"
+                                    DoubleTapped="OnFolderListDoubleTapped"
+                                    PreviewKeyDown="OnFolderListPreviewKeyDown"
+                                    ContextRequested="OnFolderListContextRequested"
+                                    CanDragItems="True"
+                                    CanReorderItems="True"
+                                    AllowDrop="True"
+                                    DragItemsStarting="OnFolderDragStarting"
+                                    DragItemsCompleted="OnFolderDragCompleted"
+                                    AutomationProperties.Name="Folders">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="local:FolderListItem">
+                                            <!--
+                                                Pinned folders sort to the top (O2). The marker makes
+                                                that grouping visible; without it the order looks
+                                                arbitrary to the user.
+                                            -->
+                                            <Grid ColumnSpacing="{StaticResource IconLabelSpacing}"
+                                                  AutomationProperties.Name="{x:Bind Name}"
+                                                  AutomationProperties.HelpText="{x:Bind HelpText}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <!-- Between two rows, from where the words start; the first has none. -->
+                                                <Border
+                                                    Grid.Column="1"
+                                                    Grid.ColumnSpan="3"
+                                                    VerticalAlignment="Top"
+                                                    Margin="{StaticResource CardRowDividerMargin}"
+                                                    BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                                    BorderThickness="{StaticResource BorderThicknessDivider}"
+                                                    Visibility="{x:Bind DividerVisibility}" />
+                                                <!--
+                                                    Glyphs from the system's icon font, in the row's own colour: a colour emoji keeps its
+                                                    own palette, so it would ignore the theme and high contrast, where the user's colours
+                                                    must win. The pin marker is after the name, as the stack's cards place theirs.
+                                                -->
+                                                <Border
+                                                    Width="{StaticResource TileSize}"
+                                                    Height="{StaticResource TileSize}"
+                                                    CornerRadius="{StaticResource RadiusRow}"
+                                                    Background="{ThemeResource SurfaceTileBrush}">
+                                                    <FontIcon
+                                                        Glyph="{StaticResource IconFolder}"
+                                                        Style="{StaticResource IconStyle}"
+                                                        AutomationProperties.AccessibilityView="Raw" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock
+                                                        Text="{x:Bind Name}"
+                                                        Style="{StaticResource TypeRowTitleStyle}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <!-- The note count (#147): read by screen readers in the row's help text, not twice. -->
+                                                    <TextBlock
+                                                        Text="{x:Bind CountText}"
+                                                        Style="{StaticResource FolderRowCountStyle}"
+                                                        AutomationProperties.AccessibilityView="Raw" />
+                                                </StackPanel>
+                                                <FontIcon
+                                                    Grid.Column="2"
+                                                    Glyph="{StaticResource IconPin}"
+                                                    Style="{StaticResource IconSmallStyle}"
+                                                    Visibility="{x:Bind PinnedMarkerVisibility}"
+                                                    AutomationProperties.AccessibilityView="Raw" />
+                                                <FontIcon
+                                                    Grid.Column="3"
+                                                    Glyph="{StaticResource IconChevronRight}"
+                                                    Style="{StaticResource IconSmallStyle}"
+                                                    Opacity="{ThemeResource RowDetailOpacity}"
+                                                    AutomationProperties.AccessibilityView="Raw" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
 
                                 <!--
-                                    F6 (#149): a folded card's "+ N lines", which unfolds it. Not a tab stop: a card is
-                                    one stop, and Ctrl+Alt+Right (Alt+Shift+Right with Narrator, #202) unfolds it from the
-                                    keyboard. A folded card is never the one being edited (editing unfolds, and the card
-                                    is told the moment it starts: MainWindow.SetEditing, #323), so it never meets the
-                                    card's bar in this row.
+                                    A new folder is named in a row at the end of the card, where it will be. Not there until asked for (D10): by
+                                    + in the header, Ctrl+N, the menu's New folder or the empty state's New folder (F5, #148). Hidden again
+                                    once the folder is made, on Escape, or when focus leaves it empty.
                                 -->
-                                <Button
-                                    x:Name="UnfoldPill"
+                                <Grid
+                                    x:Name="CreateRow"
                                     Grid.Row="1"
-                                    Grid.Column="0"
-                                    HorizontalAlignment="Left"
-                                    Style="{StaticResource FoldPillButtonStyle}"
-                                    IsTabStop="False"
-                                    Visibility="{x:Bind UnfoldPillVisibility, Mode=OneWay}"
-                                    Content="{x:Bind HiddenLinesText, Mode=OneWay}"
-                                    Click="OnUnfoldPillClick"
-                                    ToolTipService.ToolTip="Unfold (Ctrl+Alt+Right or Alt+Shift+Right)"
-                                    AutomationProperties.Name="{x:Bind UnfoldName, Mode=OneWay}"
-                                    AutomationProperties.AcceleratorKey="Control+Alt+Right or Alt+Shift+Right" />
-
-                                <!-- The card's bar (B17), on the card being edited. Phase B adds pin, fold and move. -->
-                                <StackPanel
-                                    x:Name="CardBar"
-                                    x:Load="{x:Bind IsEditing, Mode=OneWay}"
-                                    Grid.Row="1"
-                                    Grid.ColumnSpan="2"
-                                    HorizontalAlignment="Right"
-                                    Orientation="Horizontal"
-                                    Spacing="{StaticResource CardBarSpacing}">
-                                    <!--
-                                        Formatting (ADR-017): one quiet button, every command with its key, so the menu
-                                        teaches the keys. Keyboard formatting never needs it.
-                                    -->
-                                    <!-- Colour (F7, #150): the palette with its keys, as the card's menu has it. -->
+                                    Margin="{StaticResource CardRowMargin}"
+                                    Padding="{StaticResource FolderRowPadding}"
+                                    ColumnSpacing="{StaticResource SpaceS}"
+                                    Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border
+                                        Width="{StaticResource TileSize}"
+                                        Height="{StaticResource TileSize}"
+                                        CornerRadius="{StaticResource RadiusRow}"
+                                        Background="{ThemeResource SurfaceTileBrush}">
+                                        <FontIcon Glyph="{StaticResource IconFolder}" Style="{StaticResource IconStyle}" AutomationProperties.AccessibilityView="Raw" />
+                                    </Border>
+                                    <TextBox
+                                        x:Name="FolderNameInput"
+                                        Grid.Column="1"
+                                        Style="{StaticResource FolderNameInputStyle}"
+                                        PlaceholderText="New folder name"
+                                        KeyDown="OnCreateInputKeyDown"
+                                        LostFocus="OnCreateInputLostFocus"
+                                        AutomationProperties.Name="New folder name" />
                                     <Button
-                                        x:Name="CardColorButton"
-                                        Style="{StaticResource CardIconButtonStyle}"
-                                        Click="OnCardColorClick"
-                                        ToolTipService.ToolTip="Colour (Ctrl+1 to Ctrl+6; Ctrl+0 for none)"
-                                        AutomationProperties.Name="Colour">
-                                        <FontIcon Glyph="{StaticResource IconColor}" Style="{StaticResource IconStyle}" />
+                                        x:Name="CreateButton"
+                                        Grid.Column="2"
+                                        Style="{StaticResource IconButtonStyle}"
+                                        Click="OnCreateFolderClick"
+                                        ToolTipService.ToolTip="Create folder (Enter)"
+                                        AutomationProperties.Name="Create folder">
+                                        <FontIcon Glyph="{StaticResource IconCheck}" Style="{StaticResource IconStyle}" />
                                     </Button>
-                                    <Button
-                                        x:Name="CardFormatButton"
-                                        Style="{StaticResource CardIconButtonStyle}"
-                                        Visibility="{x:Bind FormatVisibility, Mode=OneWay}"
-                                        ToolTipService.ToolTip="Format"
-                                        AutomationProperties.Name="Format">
-                                        <FontIcon Glyph="{StaticResource IconFormat}" Style="{StaticResource IconStyle}" />
-                                        <Button.Flyout>
-                                            <MenuFlyout Placement="TopEdgeAlignedRight" Opening="OnFormatMenuOpening" Opened="OnMenuOpened">
-                                                <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Italic" Tag="Italic" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Underline" Tag="Underline" KeyboardAcceleratorTextOverride="Ctrl+U" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Highlight" Tag="Highlight" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Strikethrough" Tag="Strikethrough" KeyboardAcceleratorTextOverride="Ctrl+Shift+E" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Code" Tag="Code" KeyboardAcceleratorTextOverride="Ctrl+E" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Link" Tag="Link" KeyboardAcceleratorTextOverride="Ctrl+K" Click="OnFormatClick" />
-                                                <!-- #235 (D21): the selection's inline formatting removed, its text kept. -->
-                                                <MenuFlyoutItem Text="Clear formatting" Tag="ClearFormatting" KeyboardAcceleratorTextOverride="Ctrl+\" Click="OnFormatClick" />
-                                                <MenuFlyoutSeparator />
-                                                <MenuFlyoutItem Text="Heading" Tag="Heading" KeyboardAcceleratorTextOverride="Ctrl+Shift+H" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Bulleted list" Tag="Bullets" KeyboardAcceleratorTextOverride="Ctrl+L" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Numbered list" Tag="Numbers" KeyboardAcceleratorTextOverride="Ctrl+Shift+L" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Checklist" Tag="Tasks" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Check or uncheck" Tag="TaskDone" KeyboardAcceleratorTextOverride="Ctrl+." Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Clear checked tasks" Tag="ClearCheckedTasks" KeyboardAcceleratorTextOverride="Ctrl+Shift+T" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Code block" Tag="CodeBlock" Click="OnFormatClick" />
-                                                <MenuFlyoutSeparator />
-                                                <!-- #194: a separator line (D16), and a picture from Windows' picker (G35). -->
-                                                <MenuFlyoutItem Text="Insert separator" Tag="Separator" Click="OnFormatClick" />
-                                                <MenuFlyoutItem Text="Insert picture" Tag="Picture" KeyboardAcceleratorTextOverride="Ctrl+Shift+P" Click="OnFormatClick" />
-                                                <MenuFlyoutSeparator />
-                                                <MenuFlyoutItem Text="Show or hide markup" Tag="ShowMarkup" KeyboardAcceleratorTextOverride="Ctrl+Shift+R" Click="OnFormatClick" />
-                                            </MenuFlyout>
-                                        </Button.Flyout>
-                                    </Button>
-                                    <!--
-                                        Expand / collapse (#326, #340): the note at its full length, or its 10 lines. Always
-                                        there while a card is edited, and always enabled, whatever the note's length. Name and
-                                        tooltip say what a press does.
-                                    -->
-                                    <Button
-                                        x:Name="CardExpandButton"
-                                        Style="{StaticResource CardIconButtonStyle}"
-                                        Click="OnExpandCardClick"
-                                        ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
-                                        AutomationProperties.Name="{x:Bind ExpandName, Mode=OneWay}">
-                                        <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" Style="{StaticResource IconStyle}" />
-                                    </Button>
-                                    <!-- Fold (F6, #149): the card being edited saves, folds and is left. -->
-                                    <Button
-                                        x:Name="CardFoldButton"
-                                        Style="{StaticResource CardIconButtonStyle}"
-                                        Click="OnFoldCardClick"
-                                        ToolTipService.ToolTip="Fold (Ctrl+Alt+Left or Alt+Shift+Left)"
-                                        AutomationProperties.Name="Fold"
-                                        AutomationProperties.AcceleratorKey="Control+Alt+Left or Alt+Shift+Left">
-                                        <FontIcon Glyph="{StaticResource IconChevronUp}" Style="{StaticResource IconStyle}" />
-                                    </Button>
-                                    <Button
-                                        Style="{StaticResource CardIconButtonStyle}"
-                                        Click="OnDeleteCardClick"
-                                        ToolTipService.ToolTip="Move to the Recycle Bin (Ctrl+Alt+Backspace)"
-                                        AutomationProperties.Name="Move to the Recycle Bin"
-                                        AutomationProperties.AcceleratorKey="Control+Alt+Back">
-                                        <FontIcon Glyph="{StaticResource IconDelete}" Style="{StaticResource IconStyle}" />
-                                    </Button>
-                                </StackPanel>
+                                </Grid>
                             </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                        </ui:Card>
 
-                <!-- The list's bar (B18, C19): how many notes, and the list's menu (#190). A new note is New in the header (D10). -->
-                <Grid Grid.Row="3" ColumnSpacing="{StaticResource SpaceS}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                        <!--
+                            The empty state (D10): no folders yet, centred in the list's place, with the one action that makes sense: New
+                            folder, the New button. No New note: a note goes in a folder, and there is none
+                            (a new note with no folder says so and opens the name box instead). It opens the name box, as New in the
+                            header and Ctrl+N do, and is gone while the box is open.
+                        -->
+                        <ui:EmptyState
+                            x:Name="EmptyState"
+                            Grid.Row="3"
+                            Glyph="{StaticResource IconFolder}"
+                            Title="No folders yet"
+                            Description="A folder keeps the notes for one thing together."
+                            Visibility="Collapsed">
+                            <Button
+                                x:Name="EmptyNewFolderButton"
+                                Style="{StaticResource NewButtonStyle}"
+                                Content="New folder"
+                                AutomationProperties.Name="New folder"
+                                Click="OnNewFolderClick" />
+                        </ui:EmptyState>
 
-                    <TextBlock
-                        x:Name="NoteCountText"
-                        Grid.Column="0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource FolderPaneGuidanceStyle}" />
+                        <!--
+                            The foot: the Recycle Bin (Phase B5), a surface of its own opened from here, and New note, which writes in the
+                            selected folder and opens it. No New note while there is no folder: a note goes in one.
+                        -->
+                        <Grid Grid.Row="4" ColumnSpacing="{StaticResource SpaceS}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button
+                                x:Name="RecycleBinButton"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                Padding="{StaticResource ButtonPaddingRow}"
+                                Click="OnRecycleBinClick"
+                                ToolTipService.ToolTip="Deleted notes and folders"
+                                AutomationProperties.Name="Recycle Bin">
+                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource IconLabelSpacing}">
+                                    <FontIcon Glyph="{StaticResource IconDelete}" Style="{StaticResource IconStyle}" />
+                                    <TextBlock x:Name="RecycleBinLabel" Text="Recycle Bin" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                x:Name="FoldersNewNoteButton"
+                                Grid.Column="1"
+                                Style="{StaticResource NewButtonStyle}"
+                                Content="New note"
+                                Visibility="Collapsed"
+                                Click="OnNewNoteInSelectedFolderClick"
+                                ToolTipService.ToolTip="New note in the selected folder"
+                                AutomationProperties.Name="New note"
+                                AutomationProperties.HelpText="Opens the selected folder with a new note in it." />
+                        </Grid>
+                    </Grid>
 
-                    <!-- The list's menu (B13, B18, #190): Fold all and Unfold all, with their keys. -->
-                    <Button
-                        x:Name="NoteListMenuButton"
-                        Grid.Column="1"
-                        Style="{StaticResource IconButtonStyle}"
-                        Click="OnNoteListMenuClick"
-                        ToolTipService.ToolTip="More"
-                        AutomationProperties.Name="More">
-                        <FontIcon Glyph="{StaticResource IconMore}" Style="{StaticResource IconStyle}" />
-                    </Button>
+                    <!--
+                        The note stack (ADR-016): the second of two surfaces. Entering a folder swaps it in and Back or Escape
+                        swaps the folder list back (C1, C5). Its notes are cards, each edited in place; exactly one card at a
+                        time holds the editor and its bar, so a realised card that is not being edited is only its read view.
+                    -->
+                    <Grid x:Name="NoteRoot"
+                          KeyboardAcceleratorPlacementMode="Hidden"
+                          KeyDown="OnNoteRootKeyDown"
+                          Background="{ThemeResource SurfaceSidebarBrush}"
+                          Padding="{StaticResource PanePadding}"
+                          RowSpacing="{StaticResource SpaceS}"
+                          Visibility="Collapsed">
+
+                        <!--
+                            Ctrl+N creates a note at the configured placement and edits it (B1, B5), from anywhere in the
+                            stack, the editor included. On the surface's root, not the list: an empty folder has no card to
+                            take focus (#69).
+                        -->
+                        <Grid.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="OnCreateNoteAccelerator" />
+                            <!-- Move the current card to another folder (B11, G16), from a card or its editor. -->
+                            <KeyboardAccelerator Key="M" Modifiers="Control,Shift" Invoked="OnMoveAccelerator" />
+                            <!-- Duplicate the current card below it (B22, #232), from a card or its editor. -->
+                            <KeyboardAccelerator Key="D" Modifiers="Control,Shift" Invoked="OnDuplicateAccelerator" />
+                            <!-- Switch to the folder open before this one (G10, C6, #193), from a card or its editor, saving first. -->
+                            <KeyboardAccelerator Key="O" Modifiers="Control,Shift" Invoked="OnLastFolderAccelerator" />
+                            <!-- Print the current card (B21, G25, I6, #248) in Windows' print dialog, from a card or its editor. -->
+                            <KeyboardAccelerator Key="P" Modifiers="Control" Invoked="OnPrintAccelerator" />
+                            <!-- Pin or unpin the current card (B14, G26, #274), from a card or its editor. Exactly Alt: AltGr and Alt+Shift are not it. -->
+                            <KeyboardAccelerator Key="P" Modifiers="Menu" Invoked="OnPinCardAccelerator" />
+                        </Grid.KeyboardAccelerators>
+
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!--
+                            The stack's header: Back, the folder's name over how many notes it has (C19), then Search and More. Back is the
+                            pointer route out; Escape is the keyboard's (C5). The name is a button: its menu, which is also Back's
+                            context menu (right-click, Shift+F10, the Menu key), goes to the folders opened recently (#193).
+                        -->
+                        <Grid x:Name="NotesHeader" Grid.Row="0" MinHeight="{StaticResource ControlHeight}" ColumnSpacing="{StaticResource SpaceXS}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button
+                                x:Name="BackButton"
+                                Style="{StaticResource IconButtonStyle}"
+                                Click="OnBackClick"
+                                ContextRequested="OnBackContextRequested"
+                                ToolTipService.ToolTip="Back to folders"
+                                AutomationProperties.Name="Back to folders">
+                                <FontIcon Glyph="{StaticResource IconBack}" Style="{StaticResource IconStyle}" />
+                            </Button>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <Button
+                                    x:Name="RecentFoldersButton"
+                                    Style="{StaticResource HeaderTitleButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Click="OnRecentFoldersClick"
+                                    ToolTipService.ToolTip="Recent folders"
+                                    AutomationProperties.Name="Recent folders">
+                                    <Grid ColumnSpacing="{StaticResource SpaceS}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            x:Name="NoteFolderTitle"
+                                            Style="{StaticResource TypeTitleStyle}"
+                                            TextTrimming="CharacterEllipsis"
+                                            AutomationProperties.HeadingLevel="Level1" />
+                                        <FontIcon Grid.Column="1" Glyph="{StaticResource IconChevronDown}" Style="{StaticResource IconSmallStyle}" AutomationProperties.AccessibilityView="Raw" />
+                                    </Grid>
+                                </Button>
+                                <TextBlock
+                                    x:Name="NoteCountText"
+                                    Margin="{StaticResource HeaderSubtitleInset}"
+                                    Style="{StaticResource SurfaceSubtitleStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="{StaticResource SpaceXS}">
+                                <Button
+                                    x:Name="SearchButton"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Click="OnSearchClick"
+                                    ToolTipService.ToolTip="Search (Ctrl+F)"
+                                    AutomationProperties.Name="Search"
+                                    AutomationProperties.AcceleratorKey="Control+F">
+                                    <FontIcon Glyph="{StaticResource IconSearch}" Style="{StaticResource IconStyle}" />
+                                </Button>
+                                <ToggleButton
+                                    x:Name="KeepOpenToggle"
+                                    Style="{StaticResource HeaderToggleButtonStyle}"
+                                    Visibility="Collapsed"
+                                    Click="OnKeepOpenToggleClick"
+                                    ToolTipService.ToolTip="Noto stays open. Click to let it hide again (Ctrl+D)"
+                                    AutomationProperties.Name="Keep Noto open"
+                                    AutomationProperties.AcceleratorKey="Control+D">
+                                    <FontIcon Glyph="{StaticResource IconKeepOpen}" Style="{StaticResource IconStyle}" />
+                                </ToggleButton>
+                                <Button
+                                    x:Name="NotesMoreButton"
+                                    Style="{StaticResource IconButtonStyle}"
+                                    Click="OnMoreClick"
+                                    ToolTipService.ToolTip="More"
+                                    AutomationProperties.Name="More">
+                                    <FontIcon Glyph="{StaticResource IconMore}" Style="{StaticResource IconStyle}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Spacing="{StaticResource SpaceXS}">
+
+                            <TextBlock
+                                x:Name="NoteGuidanceText"
+                                Style="{StaticResource FolderPaneGuidanceStyle}"
+                                Visibility="Collapsed" />
+
+                            <!--
+                                As the folder list's: a Notice's text is its name, and is announced as it appears.
+                            -->
+                            <ui:Notice x:Name="NoteNoticeText" Severity="Error" Visibility="Collapsed" />
+
+                            <ui:Notice x:Name="NoteStatusText" Severity="Info" Visibility="Collapsed" />
+
+                            <!-- F9 (#152): files dropped on the stack, as on a folder. -->
+                            <Button
+                                x:Name="NoteUndoImportButton"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Content="Undo"
+                                Visibility="Collapsed"
+                                Click="OnUndoImportClick"
+                                AutomationProperties.Name="Undo the import" />
+
+                            <Button
+                                x:Name="NoteRetryButton"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Content="Retry"
+                                Visibility="Collapsed"
+                                Click="OnNoteRetryClick"
+                                AutomationProperties.Name="Retry loading notes" />
+
+                        </StackPanel>
+
+                        <!--
+                            The stack. A ListView (ADR-016 §4): virtualisation, single selection, keyboard movement, list
+                            semantics and, later, reorder come from the framework. Selection is the focused or editing card.
+                        -->
+                        <ListView
+                            x:Name="NoteList"
+                            local:ScrollBars.Themed="True"
+                            Margin="{StaticResource ScrollBleed}"
+                            Padding="{StaticResource ScrollInset}"
+                            Grid.Row="2"
+                            ItemsSource="{x:Bind Notes}"
+                            ItemContainerStyle="{StaticResource NoteCardStyle}"
+                            SelectionMode="Single"
+                            SelectionChanged="OnNoteSelectionChanged"
+                            PreviewKeyDown="OnNoteListPreviewKeyDown"
+                            Tapped="OnNoteListTapped"
+                            ContextRequested="OnNoteListContextRequested"
+                            CanDragItems="True"
+                            CanReorderItems="True"
+                            AllowDrop="True"
+                            DragItemsStarting="OnNoteDragStarting"
+                            DragItemsCompleted="OnNoteDragCompleted"
+                            AutomationProperties.Name="Notes">
+                            <!--
+                                Virtualised, keeping its scroll offset when a card changes size. The default (KeepItemsInView)
+                                re-anchors on the items as they change, and a card being edited can be tens of thousands of
+                                pixels tall (a note shown at full length, #326): replacing all of a ~100 KB note's text twice in a
+                                folder of 50 cards ended Noto inside WinUI (0xC000027B, measured 2026-11-05; never with this mode,
+                                10 cycles at 100 KB and 6 at 150 KB). The card being edited is 10 lines tall unless the user
+                                expands it, and the caret is brought into view by the editor (NoteEditorHost.Height.cs).
+                            -->
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsStackPanel ItemsUpdatingScrollMode="KeepScrollOffset" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                            <!-- The last card can be scrolled clear of the New note button that floats over the list. -->
+                            <ListView.Footer>
+                                <Border Height="{StaticResource FloatingButtonRoom}" AutomationProperties.AccessibilityView="Raw" />
+                            </ListView.Footer>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="local:NoteCard">
+                                    <Grid ColumnSpacing="{StaticResource SpaceXS}"
+                                          RowSpacing="{StaticResource SpaceXS}"
+                                          AutomationProperties.Name="{x:Bind DisplayTitle, Mode=OneWay}"
+                                          AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <!--
+                                            The read view: the whole note rendered from the same parse the editor styles with,
+                                            markup left out (ADR-017), or its title when folded. Not selectable: a click edits.
+                                        -->
+                                        <local:MarkdownReadView
+                                            x:Name="CardReadView"
+                                            IsCard="True"
+                                            Visibility="{x:Bind ReadVisibility, Mode=OneWay}"
+                                            Grid.Column="0"
+                                            MarkupBrush="{ThemeResource TextSecondaryBrush}"
+                                            LinkBrush="{ThemeResource TextLinkBrush}"
+                                            QuoteBrush="{ThemeResource TextQuoteBrush}"
+                                            TaskBrush="{ThemeResource TaskMarkBrush}"
+                                            MarkBrush="{ThemeResource MarkBrush}"
+                                            MarkTextBrush="{ThemeResource MarkTextBrush}"
+                                            Mode="{x:Bind Mode, Mode=OneWay}"
+                                            Source="{x:Bind ReadText, Mode=OneWay}" />
+
+                                        <!-- The editor, only on the card being edited. -->
+                                        <local:NoteEditorHost
+                                            x:Name="CardEditor"
+                                            x:Load="{x:Bind IsEditing, Mode=OneWay}"
+                                            Grid.Column="0"
+                                            Loaded="OnEditorHostLoaded"
+                                            DataContextChanged="OnEditorHostDataContextChanged"
+                                            Unloaded="OnEditorHostUnloaded" />
+
+                                        <!--
+                                            Glyphs from the system's icon font, in the card's own colour: a colour emoji keeps its
+                                            own palette, so it would ignore high contrast, where the user's colours must win.
+                                        -->
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Top"
+                                            Spacing="{StaticResource SpaceXS}">
+                                            <FontIcon
+                                                Glyph="{StaticResource IconPin}"
+                                                Style="{StaticResource IconSmallStyle}"
+                                                Visibility="{x:Bind PinnedMarkerVisibility}"
+                                                AutomationProperties.AccessibilityView="Raw" />
+                                            <!-- Folded with nothing below its title (B12): a chevron, as there are no "more lines" to say it. -->
+                                            <FontIcon
+                                                Glyph="{StaticResource IconChevronRight}"
+                                                Style="{StaticResource IconSmallStyle}"
+                                                Visibility="{x:Bind FoldedMarkerVisibility, Mode=OneWay}"
+                                                AutomationProperties.AccessibilityView="Raw" />
+                                        </StackPanel>
+
+                                        <!--
+                                            F6 (#149): a folded card's "3 more lines", which unfolds it. Not a tab stop: a card is
+                                            one stop, and Ctrl+Alt+Right (Alt+Shift+Right with Narrator, #202) unfolds it from the
+                                            keyboard. A folded card is never the one being edited (editing unfolds, and the card
+                                            is told the moment it starts: MainWindow.SetEditing, #323), so it never meets the
+                                            card's bar in this row.
+                                        -->
+                                        <Button
+                                            x:Name="UnfoldPill"
+                                            Grid.Row="1"
+                                            Grid.Column="0"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource FoldPillButtonStyle}"
+                                            IsTabStop="False"
+                                            Visibility="{x:Bind UnfoldPillVisibility, Mode=OneWay}"
+                                            Click="OnUnfoldPillClick"
+                                            ToolTipService.ToolTip="Unfold (Ctrl+Alt+Right or Alt+Shift+Right)"
+                                            AutomationProperties.Name="{x:Bind UnfoldName, Mode=OneWay}"
+                                            AutomationProperties.AcceleratorKey="Control+Alt+Right or Alt+Shift+Right">
+                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpaceS}">
+                                                <TextBlock Text="{x:Bind HiddenLinesText, Mode=OneWay}" AutomationProperties.AccessibilityView="Raw" />
+                                                <FontIcon Glyph="{StaticResource IconChevronDown}" Style="{StaticResource IconSmallStyle}" AutomationProperties.AccessibilityView="Raw" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!--
+                                            The card's bar (B17), on the card being edited: what changes the note at the left, and deleting it alone
+                                            at the right, away from the rest.
+                                        -->
+                                        <Grid
+                                            x:Name="CardBar"
+                                            x:Load="{x:Bind IsEditing, Mode=OneWay}"
+                                            Margin="{StaticResource CardBarBleed}"
+                                            Grid.Row="1"
+                                            Grid.ColumnSpan="2">
+                                            <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" Spacing="{StaticResource CardBarSpacing}">
+                                            <!--
+                                                Formatting (ADR-017): one quiet button, every command with its key, so the menu
+                                                teaches the keys. Keyboard formatting never needs it.
+                                            -->
+                                            <!-- Colour (F7, #150): the palette with its keys, as the card's menu has it. The button shows the note's own. -->
+                                            <Button
+                                                x:Name="CardColorButton"
+                                                Style="{StaticResource CardIconButtonStyle}"
+                                                Click="OnCardColorClick"
+                                                ToolTipService.ToolTip="Colour (Ctrl+1 to Ctrl+6; Ctrl+0 for none)"
+                                                AutomationProperties.Name="Colour"
+                                                AutomationProperties.HelpText="{x:Bind ColorName, Mode=OneWay}">
+                                                <ui:ColorSwatch Color="{x:Bind ColorState, Mode=OneWay}" />
+                                            </Button>
+                                            <Button
+                                                x:Name="CardFormatButton"
+                                                Style="{StaticResource CardIconButtonStyle}"
+                                                Visibility="{x:Bind FormatVisibility, Mode=OneWay}"
+                                                ToolTipService.ToolTip="Format"
+                                                AutomationProperties.Name="Format">
+                                                <FontIcon Glyph="{StaticResource IconFormat}" Style="{StaticResource IconStyle}" />
+                                                <Button.Flyout>
+                                                    <MenuFlyout Placement="TopEdgeAlignedLeft" Opening="OnFormatMenuOpening" Opened="OnMenuOpened">
+                                                        <MenuFlyoutItem Text="Bold" Tag="Bold" KeyboardAcceleratorTextOverride="Ctrl+B" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Italic" Tag="Italic" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Underline" Tag="Underline" KeyboardAcceleratorTextOverride="Ctrl+U" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Highlight" Tag="Highlight" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Strikethrough" Tag="Strikethrough" KeyboardAcceleratorTextOverride="Ctrl+Shift+E" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Code" Tag="Code" KeyboardAcceleratorTextOverride="Ctrl+E" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Link" Tag="Link" KeyboardAcceleratorTextOverride="Ctrl+K" Click="OnFormatClick" />
+                                                        <!-- #235 (D21): the selection's inline formatting removed, its text kept. -->
+                                                        <MenuFlyoutItem Text="Clear formatting" Tag="ClearFormatting" KeyboardAcceleratorTextOverride="Ctrl+\" Click="OnFormatClick" />
+                                                        <MenuFlyoutSeparator />
+                                                        <MenuFlyoutItem Text="Heading" Tag="Heading" KeyboardAcceleratorTextOverride="Ctrl+Shift+H" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Bulleted list" Tag="Bullets" KeyboardAcceleratorTextOverride="Ctrl+L" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Numbered list" Tag="Numbers" KeyboardAcceleratorTextOverride="Ctrl+Shift+L" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Checklist" Tag="Tasks" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Check or uncheck" Tag="TaskDone" KeyboardAcceleratorTextOverride="Ctrl+." Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Clear checked tasks" Tag="ClearCheckedTasks" KeyboardAcceleratorTextOverride="Ctrl+Shift+T" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Code block" Tag="CodeBlock" Click="OnFormatClick" />
+                                                        <MenuFlyoutSeparator />
+                                                        <!-- #194: a separator line (D16), and a picture from Windows' picker (G35). -->
+                                                        <MenuFlyoutItem Text="Insert separator" Tag="Separator" Click="OnFormatClick" />
+                                                        <MenuFlyoutItem Text="Insert picture" Tag="Picture" KeyboardAcceleratorTextOverride="Ctrl+Shift+P" Click="OnFormatClick" />
+                                                        <MenuFlyoutSeparator />
+                                                        <MenuFlyoutItem Text="Show or hide markup" Tag="ShowMarkup" KeyboardAcceleratorTextOverride="Ctrl+Shift+R" Click="OnFormatClick" />
+                                                    </MenuFlyout>
+                                                </Button.Flyout>
+                                            </Button>
+                                            <!--
+                                                Expand / collapse (#326, #340): the note at its full length, or its 10 lines. Always
+                                                there while a card is edited, and always enabled, whatever the note's length. Name and
+                                                tooltip say what a press does.
+                                            -->
+                                            <Button
+                                                x:Name="CardExpandButton"
+                                                Style="{StaticResource CardIconButtonStyle}"
+                                                Click="OnExpandCardClick"
+                                                ToolTipService.ToolTip="{x:Bind ExpandName, Mode=OneWay}"
+                                                AutomationProperties.Name="{x:Bind ExpandName, Mode=OneWay}">
+                                                <FontIcon Glyph="{x:Bind ExpandGlyph, Mode=OneWay}" Style="{StaticResource IconStyle}" />
+                                            </Button>
+                                            <!-- Fold (F6, #149): the card being edited saves, folds and is left. -->
+                                            <Button
+                                                x:Name="CardFoldButton"
+                                                Style="{StaticResource CardIconButtonStyle}"
+                                                Click="OnFoldCardClick"
+                                                ToolTipService.ToolTip="Fold (Ctrl+Alt+Left or Alt+Shift+Left)"
+                                                AutomationProperties.Name="Fold"
+                                                AutomationProperties.AcceleratorKey="Control+Alt+Left or Alt+Shift+Left">
+                                                <FontIcon Glyph="{StaticResource IconChevronUp}" Style="{StaticResource IconStyle}" />
+                                            </Button>
+                                            </StackPanel>
+                                            <Button
+                                                x:Name="CardDeleteButton"
+                                                HorizontalAlignment="Right"
+                                                Style="{StaticResource CardIconButtonStyle}"
+                                                Click="OnDeleteCardClick"
+                                                ToolTipService.ToolTip="Move to the Recycle Bin (Ctrl+Alt+Backspace)"
+                                                AutomationProperties.Name="Move to the Recycle Bin"
+                                                AutomationProperties.AcceleratorKey="Control+Alt+Back">
+                                                <FontIcon Glyph="{StaticResource IconDelete}" Style="{StaticResource IconStyle}" />
+                                            </Button>
+                                        </Grid>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <!--
+                            New note (B1, B5) floats over the end of the list, at the bottom right. While a card is edited the list ends above
+                            it instead (NoteFootRoom), so it never covers the card's text or its bar. Its context menu (B3, D43, #187;
+                            right-click, Shift+F10) also makes one from the clipboard.
+                        -->
+                        <Button
+                            x:Name="NewNoteButton"
+                            Grid.Row="2"
+                            Grid.RowSpan="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Style="{StaticResource NewButtonStyle}"
+                            Content="New note"
+                            Click="OnNewNoteClick"
+                            ToolTipService.ToolTip="New note (Ctrl+N)"
+                            AutomationProperties.Name="New note"
+                            AutomationProperties.HelpText="Right-click, or press Shift+F10, for New note from clipboard."
+                            AutomationProperties.AcceleratorKey="Control+N">
+                            <Button.ContextFlyout>
+                                <MenuFlyout Opening="OnNewNoteMenuOpening" Opened="OnMenuOpened">
+                                    <MenuFlyoutItem Text="New note" KeyboardAcceleratorTextOverride="Ctrl+N" Click="OnNewNoteClick" />
+                                    <MenuFlyoutItem x:Name="NewNoteFromClipboardItem" Text="New note from clipboard" Click="OnNewNoteFromClipboardClick" />
+                                </MenuFlyout>
+                            </Button.ContextFlyout>
+                        </Button>
+                        <Border x:Name="NoteFootRoom" Grid.Row="3" Height="{StaticResource NewButtonHeight}" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw" />
+
+                        <!-- An empty folder (C15): what is missing, and the one thing to do about it. -->
+                        <ui:EmptyState
+                            x:Name="EmptyNotes"
+                            Grid.Row="2"
+                            Glyph="{StaticResource IconNote}"
+                            Title="No notes yet"
+                            Description="Write the first one. Noto saves as you type."
+                            Visibility="Collapsed">
+                            <Button
+                                x:Name="EmptyNewNoteButton"
+                                Style="{StaticResource NewButtonStyle}"
+                                Content="New note"
+                                Click="OnNewNoteClick"
+                                ToolTipService.ToolTip="New note (Ctrl+N)"
+                                AutomationProperties.Name="New note"
+                                AutomationProperties.AcceleratorKey="Control+N" />
+                        </ui:EmptyState>
+                    </Grid>
                 </Grid>
-            </Grid>
+            </ui:AdaptiveHost>
 
             <!--
                 The Recycle Bin, Search and the Welcome, the drawer's other surfaces, are not declared here: each is
@@ -834,7 +933,6 @@
             -->
             <local:PicturePreview
                 x:Name="PreviewSurface"
-                Grid.RowSpan="2"
                 Visibility="Collapsed"
                 IsTabStop="True"
                 UseSystemFocusVisuals="False"
@@ -895,7 +993,6 @@
             -->
             <Border
                 x:Name="DrawerEdge"
-                Grid.RowSpan="2"
                 Canvas.ZIndex="{StaticResource ZIndexDrawerEdge}"
                 BorderBrush="{ThemeResource BorderRimBrush}"
                 IsHitTestVisible="False"

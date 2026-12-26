@@ -80,6 +80,7 @@
 
     <!-- A page in the Settings list: a folder row (36 tall, the list-row template and its pill), 4 apart. -->
     <Style x:Key="SettingsNavRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource FolderRowStyle}">
+        <Setter Property="Padding" Value="{StaticResource SettingsNavRowPadding}" />
         <Setter Property="Margin" Value="{StaticResource SettingsNavRowMargin}" />
     </Style>
 

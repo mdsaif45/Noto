@@ -12,15 +12,15 @@ namespace Noto.Windows.Tests;
 public sealed class FolderSortGuardTests
 {
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
-    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs")) + '\n' + Code(Path.Join(Windows, "MainWindow.Header.cs"));
     private static readonly string App = Code(Path.Join(Windows, "App.xaml.cs"));
     private static readonly string Row = Code(Path.Join(Windows, "FolderListItem.cs"));
 
     [Fact]
     public void The_more_menu_offers_sort_by_with_every_sort_and_the_folders_own_checked()
     {
-        string menu = Body(Main, "OnNoteListMenuClick");
-        Assert.Contains("var sortBy = new MenuFlyoutSubItem { Text = \"Sort by\" };", menu, StringComparison.Ordinal);
+        string menu = Body(Main, "SortByMenu");
+        Assert.Contains("var sortBy = new MenuFlyoutSubItem { Text = \"Sort by\", Icon = new FontIcon { Glyph = Icons.Sort }, IsEnabled = _noteState == NoteState.Loaded };", menu, StringComparison.Ordinal);
         Assert.Contains("foreach (NoteSort sort in Enum.GetValues<NoteSort>())", menu, StringComparison.Ordinal);
         Assert.Contains("Text = NoteSorts.NameOf(sort),", menu, StringComparison.Ordinal);
         Assert.Contains("GroupName = \"NoteSort\",", menu, StringComparison.Ordinal);
@@ -28,7 +28,8 @@ public sealed class FolderSortGuardTests
         Assert.Contains("item.Click += (_, _) => SortNotes(sort);", menu, StringComparison.Ordinal);
 
         // After Fold all and Unfold all, which keep their place.
-        Assert.True(Index(menu, "\"Unfold all\"") < Index(menu, "menu.Items.Add(sortBy);"));
+        string more = Body(Main, "OnMoreClick");
+        Assert.True(Index(more, "\"Unfold all\"") < Index(more, "menu.Items.Add(SortByMenu());"));
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public sealed class FolderSortGuardTests
     public void The_stack_opens_in_the_folders_stored_sort()
     {
         Assert.Contains("public NoteSort NoteSort { get; set; }", Row, StringComparison.Ordinal);
-        Assert.Contains("{ NoteSort = folder.NoteSort }", Body(Main, "Refresh"), StringComparison.Ordinal);
+        Assert.Contains("{ NoteSort = folder.NoteSort, ", Body(Main, "Refresh"), StringComparison.Ordinal);
         Assert.Contains("_stack.Open(_openFolderId.Value, item.NoteSort);", Body(Main, "EnterSelectedFolder"), StringComparison.Ordinal);
     }
 

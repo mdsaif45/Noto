@@ -18,6 +18,9 @@ public sealed partial class NoteEditorHost
     /// <summary>The space between the toolbar and the selected text.</summary>
     private const double ToolbarGap = 4;
 
+    // The toolbar's width with every button in one row; measured once, as nothing in it changes size.
+    private double _toolbarRow;
+
     // The left button is down in the text: a selection is still being made, and the toolbar waits for it.
     private bool _selecting;
 
@@ -74,7 +77,18 @@ public sealed partial class NoteEditorHost
         }
 
         NoteEditor.Document.Selection.GetRect(PointOptions.ClientCoordinates, out Rect selected, out _);
-        FormatToolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        int buttons = FormatButtons.Children.Count;
+
+        if (_toolbarRow == 0)
+        {
+            FormatButtons.MaximumRowsOrColumns = buttons;
+            FormatToolbar.Measure(unbounded);
+            _toolbarRow = FormatToolbar.DesiredSize.Width;
+        }
+
+        FormatButtons.MaximumRowsOrColumns = FormatToolbarLayout.Columns(buttons, _toolbarRow, ActualWidth);
+        FormatToolbar.Measure(unbounded);
         Size bar = FormatToolbar.DesiredSize;
 
         double left = selected.X + NoteEditor.BorderThickness.Left + NoteEditor.Padding.Left;

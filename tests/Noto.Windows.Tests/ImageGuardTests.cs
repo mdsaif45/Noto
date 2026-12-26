@@ -220,7 +220,11 @@ public sealed class ImageGuardTests
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement surface = MainXaml.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "PreviewSurface");
         Assert.Equal("PicturePreview", surface.Name.LocalName);
-        Assert.Equal("2", (string?)surface.Attribute("Grid.RowSpan"));   // over the whole drawer, the header too
+        // Over the whole drawer, the header too: beside the surfaces' own host in the drawer's one cell, and after it.
+        XElement drawer = surface.Parent!;
+        Assert.Equal("WorkspaceContent", (string?)drawer.Attribute(x + "Name"));
+        Assert.DoesNotContain(drawer.Elements(), e => e.Name.LocalName == "Grid.RowDefinitions");
+        Assert.Contains(surface.ElementsBeforeSelf(), e => (string?)e.Attribute(x + "Name") == "DrawerLayout");
         Assert.Equal("True", (string?)surface.Attribute("IsTabStop"));
         Assert.Equal("PicturePreview", (string?)surface.Attribute("AutomationProperties.AutomationId"));
         Assert.Equal("OnPictureKeyDown", (string?)surface.Attribute("KeyDown"));
