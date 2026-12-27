@@ -211,7 +211,7 @@ $PageControls = [ordered]@{
     Sidebar = @('SideSetting', 'EscapeSetting', 'HotSideSetting', 'DragRevealSetting', 'OpenBarSetting', 'OpenBarDropSetting', 'NotificationIconSetting')
     Appearance = @('ThemeSetting', 'ThemeFileSetting', 'InstallThemeButton', 'RevealThemeButton', 'RemoveThemeButton', 'NoteColorStyleSetting', 'NewNoteColorSetting', 'ColorChipsSetting', 'NoteFontSetting', 'NoteSizeSetting', 'LineHeightSetting', 'ParagraphSpacingSetting')
     Editor = @('FormatToolbarSetting', 'FileLinksSetting', 'ColorCopyFormatSetting', 'PasteCodeBlockSetting', 'CheckedTasksToBottomSetting', 'PictureDropSetting', 'TextFileDropSetting', 'RecycleImportedFilesSetting')
-    Shortcuts = @('HotkeyEnabledSetting', 'HotkeyRecorder', 'NewNoteHotkeySetting', 'NewNoteHotkeyRecorder', 'ClipboardNoteHotkeySetting', 'ClipboardNoteHotkeyRecorder', 'SearchHotkeySetting', 'SearchHotkeyRecorder', 'ChangeSideHotkeySetting', 'ChangeSideHotkeyRecorder', 'KeepOpenHotkeySetting', 'KeepOpenHotkeyRecorder', 'CtrlEnterHidesSetting')
+    Shortcuts = @('HotkeyRecorder', 'HotkeyEnabledSetting', 'NewNoteHotkeyRecorder', 'NewNoteHotkeySetting', 'ClipboardNoteHotkeyRecorder', 'ClipboardNoteHotkeySetting', 'SearchHotkeyRecorder', 'SearchHotkeySetting', 'ChangeSideHotkeyRecorder', 'ChangeSideHotkeySetting', 'KeepOpenHotkeyRecorder', 'KeepOpenHotkeySetting', 'CtrlEnterHidesSetting')
     Data = @('RevealDataFolderButton', 'BackupButton', 'AutomaticBackupSetting', 'BackupFrequencySetting', 'DefaultBackupFolderButton', 'BackupFolderButton', 'RestoreButton', 'ExportButton', 'ImportButton', 'DataCancelButton', 'PictureBackgroundSetting', 'PictureMarginsSetting', 'PictureShapeSetting', 'PictureFooterSetting')
     About = @('ShowWelcomeButton', 'CopyVersionButton', 'OpenLogsButton')
 }
@@ -610,7 +610,18 @@ try {
             if (-not (Note-Chord-Free $VkN) -or -not (Note-Chord-Free $VkJ)) { Add-Invalid $run '17 Ctrl+Shift+Win+N or J is already held on this machine'; return }
             Noto-Front '17'
             To-FolderList; Open-Settings-ByButton
-            $offByDefault = -not (Is-On 'NewNoteHotkeySetting') -and -not (Is-Enabled 'NewNoteHotkeyRecorder')
+            $offByDefault = -not (Is-On 'NewNoteHotkeySetting') -and (Is-Enabled 'NewNoteHotkeyRecorder')
+            # Off, its keys change all the same: tried and let go, stored, and nothing held until it is on.
+            $null = Show-Id 'ClipboardNoteHotkeySetting'
+            foreach ($key in $VkJ, $VkN) {
+                (Find-ById 'NewNoteHotkeyRecorder').SetFocus(); Start-Sleep -Milliseconds 200
+                Send-ToNoto @() 0x20
+                if (-not (Until { (Note-Recorder-Status) -match '^Recording' })) { throw "the new-note recorder did not start while off: '$(Note-Recorder-Status)'" }
+                $m = Trace-Mark; $letter = [char] $key
+                Send-ToNoto @($VK.CTRL, $VK.SHIFT, $VK.LWIN) $key
+                $stored = Wait-Trace $m "Noto\.Hotkey rebind outcome=StoredOff .*to=Ctrl\+Shift\+Win\+$letter registered=False action=NewNote"
+                Add-Result $run "17 turned off, its keys change to Ctrl+Shift+Win+$letter`: stored, said, and not held" ($stored -and (Stored 'activation.new-note.binding') -eq "Ctrl+Shift+Win+$letter" -and (Note-Chord-Free $key) -and (Note-Recorder-Status) -match "now Ctrl\+Shift\+Win\+$letter\. Turn it on") "status='$(Note-Recorder-Status)'; trace: $(Trace-Since $m)"
+            }
             $m = Trace-Mark; Set-Toggle 'NewNoteHotkeySetting' $true
             $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=NewNote') -and -not (Note-Chord-Free $VkN) -and (Stored 'activation.new-note.enabled') -eq 'true'
             Add-Result $run '17 off by default; turned on, Ctrl+Shift+Win+N is registered and stored' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
@@ -660,7 +671,7 @@ try {
             try {
                 Noto-Front '18'
                 To-FolderList; Open-Settings-ByButton
-                $offByDefault = -not (Is-On 'ClipboardNoteHotkeySetting') -and -not (Is-Enabled 'ClipboardNoteHotkeyRecorder')
+                $offByDefault = -not (Is-On 'ClipboardNoteHotkeySetting') -and (Is-Enabled 'ClipboardNoteHotkeyRecorder')
                 $m = Trace-Mark; Set-Toggle 'ClipboardNoteHotkeySetting' $true
                 $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=NoteFromClipboard') -and -not (Note-Chord-Free $VkV)
                 Add-Result $run '18 off by default; turned on, Ctrl+Shift+Win+V is registered' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
@@ -700,7 +711,7 @@ try {
             if (-not (Note-Chord-Free $VkF)) { Add-Invalid $run '19 Ctrl+Shift+Win+F is already held on this machine'; return }
             Noto-Front '19'
             To-FolderList; Open-Settings-ByButton
-            $offByDefault = -not (Is-On 'SearchHotkeySetting') -and -not (Is-Enabled 'SearchHotkeyRecorder')
+            $offByDefault = -not (Is-On 'SearchHotkeySetting') -and (Is-Enabled 'SearchHotkeyRecorder')
             $m = Trace-Mark; Set-Toggle 'SearchHotkeySetting' $true
             $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=Search') -and -not (Note-Chord-Free $VkF)
             Add-Result $run '19 off by default; turned on, Ctrl+Shift+Win+F is registered' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
@@ -765,7 +776,7 @@ try {
             if (-not (Note-Chord-Free $VkS) -or -not (Note-Chord-Free $VkK)) { Add-Invalid $run '21 Ctrl+Shift+Win+S or K is already held on this machine'; return }
             Noto-Front '21'
             To-FolderList; Open-Settings-ByButton
-            $offByDefault = -not (Is-On 'ChangeSideHotkeySetting') -and -not (Is-Enabled 'ChangeSideHotkeyRecorder') -and -not (Is-On 'KeepOpenHotkeySetting') -and -not (Is-Enabled 'KeepOpenHotkeyRecorder')
+            $offByDefault = -not (Is-On 'ChangeSideHotkeySetting') -and (Is-Enabled 'ChangeSideHotkeyRecorder') -and -not (Is-On 'KeepOpenHotkeySetting') -and (Is-Enabled 'KeepOpenHotkeyRecorder')
             $m = Trace-Mark; Set-Toggle 'ChangeSideHotkeySetting' $true; Set-Toggle 'KeepOpenHotkeySetting' $true
             $on = (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=ChangeSide') -and (Wait-Trace $m 'Noto\.Hotkey enabled=True registered=True action=KeepOpen') -and -not (Note-Chord-Free $VkS) -and -not (Note-Chord-Free $VkK)
             Add-Result $run '21 off by default; turned on, Ctrl+Shift+Win+S and K are registered' ($offByDefault -and $on) "off by default=$offByDefault trace: $(Trace-Since $m)"
@@ -1091,7 +1102,10 @@ try {
             $product = (Get-Item $NotoExe).VersionInfo.ProductVersion
             $null = Show-Id 'OpenLogsButton'
             $shown = (Element 'AboutVersionText').Current.Name
-            Add-Result $run '29 About Noto shows the version, equal to the frozen Noto.exe product version, with no path' ($shown -eq "Version $product" -and $shown.Contains('\') -eq $false -and $shown.Contains('/') -eq $false) "shown='$shown' product='$product'"
+            # A release's number alone; a test build's (given no version, so 1.0.0) with the first seven of its commit.
+            $number, $commit = $product -split '\+', 2
+            $brief = if ($number -eq '1.0.0' -and $commit) { "$number ($($commit.Substring(0, 7)))" } else { $number }
+            Add-Result $run '29 About Noto shows the short version of the frozen Noto.exe product version, with no path' ($shown -eq "Version $brief" -and $shown.Contains('\') -eq $false -and $shown.Contains('/') -eq $false) "shown='$shown' product='$product'"
 
             $saved = Get-Clipboard -Raw
             try {
@@ -1279,12 +1293,12 @@ try {
             $null = Until { (Focused-Id) -ne '' -or (Focus-Key) -ne '' }
             $login = Login-Expected
             # The Tab sequence of each page, in visual order, from the page list: the controls that can take the keyboard
-            # (a shortcut's recorder only while its shortcut is on), and back to the list. Start with Windows' row is
+            # (a shortcut's keys, on or off, before its switch), and back to the list. Start with Windows' row is
             # its switch, or the button to Startup apps where Windows has turned it off.
             $order = @{}
             foreach ($page in $PageControls.Keys) {
                 $order[$page] = @($PageControls[$page] | Where-Object {
-                    $_ -notin 'RevealThemeButton', 'RemoveThemeButton', 'DefaultBackupFolderButton', 'DataCancelButton', 'NewNoteHotkeyRecorder', 'ClipboardNoteHotkeyRecorder', 'SearchHotkeyRecorder', 'ChangeSideHotkeyRecorder', 'KeepOpenHotkeyRecorder' -and
+                    $_ -notin 'RevealThemeButton', 'RemoveThemeButton', 'DefaultBackupFolderButton', 'DataCancelButton' -and
                     -not ($_ -eq 'LaunchAtLoginSetting' -and $login -eq 'WindowsDisabled') -and -not ($_ -eq 'OpenStartupAppsButton' -and $login -ne 'WindowsDisabled')
                 })
             }

@@ -3,8 +3,9 @@
 .SYNOPSIS
   The size matrix (docs/architecture/responsive-ui-plan.md, section 6): the drawer at 240, 360 and 480, one
   surface at a time, and at 576 and 900, folders beside notes. Each is captured, and every enabled control is fully
-  inside it or in a More menu. Then the Settings window at 760, 560 and its
-  narrowest: every page, every enabled control inside the window and as wide as it is in the widest.
+  inside it or in a More menu. Then the Settings window at 1500 (or the screen's
+  width), 972, 760, 560 and its narrowest: every page, every enabled control inside the window and as wide as it is in the
+  widest, and every page's column in the middle of the room, at the same place.
 
 .DESCRIPTION
   A fresh isolated data root with four folders and five notes. Noto is started once per width and driven through UI
@@ -58,7 +59,7 @@ $CT = [System.Windows.Automation.ControlType]
 $Widths = 480, 360, 240
 $BesideWidths = 900, 576
 $Fields = 'SearchBox', 'NoteEditor'
-$SettingsWidths = 760, 560, 400
+$SettingsWidths = 1500, 972, 760, 560, 400
 $SettingsPages = 'General', 'Sidebar', 'Appearance', 'Editor', 'Shortcuts', 'Data', 'About'
 # Narrower on purpose: a folder's name is cut with an ellipsis, and the bin's button is its icon alone.
 $Shrinks = 'RecentFoldersButton', 'RecycleBinButton'
@@ -225,6 +226,18 @@ function Test-SettingsPage([IntPtr] $Hwnd, [string] $Page, [int] $Width) {
         }
         foreach ($key in $wide.Keys) { if (-not $now.Contains($key)) { "$key is not shown" } }
         if ($scroll.Current.HorizontallyScrollable) { 'the page scrolls sideways' }
+        # The column is SettingsMaxWidth (640), or the room there is less its 16 at each side, in the middle: never where the
+        # page's own words would put it. Its title starts at its left edge, and the pane is only there where there is a title.
+        $scroll.SetScrollPercent(-1, $(if ($scroll.Current.VerticallyScrollable) { 0 } else { -1 }))
+        Start-Sleep -Milliseconds 150
+        $title = Find-ById $Hwnd 'SettingsPageTitle' 1
+        if ($title -and -not $title.Current.IsOffscreen) {
+            $dpi = [NotoVal.Capture]::GetDpiForWindow($Hwnd) / 96.0
+            $view = (Find-ById $Hwnd 'SettingsScroll').Current.BoundingRectangle
+            $start = $view.Left + ($view.Width - [Math]::Min(640 * $dpi, $view.Width - 32 * $dpi)) / 2
+            if ([Math]::Abs($title.Current.BoundingRectangle.Left - $start) -gt 2) { "the page starts at $([int] $title.Current.BoundingRectangle.Left), not $([int] $start)" }
+        }
+        elseif ($Width -ge 760) { 'the page has no title' }
     )
     Add-Result $run "Settings, $Page at $Width`: every enabled control is inside the window and not cut" (-not $problems -and $now.Count -gt 0) "controls=$($now.Count) $($problems -join '; ')"
 }
@@ -280,8 +293,9 @@ try {
             $settingsWindow = Get-SettingsWindow
             $scale = [NotoVal.Capture]::GetDpiForWindow($settingsWindow) / 96.0
             foreach ($settingsWidth in $SettingsWidths) {
-                # Its size alone (SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE).
-                [void] [NotoVal.Capture]::SetWindowPos($settingsWindow, [IntPtr]::Zero, 0, 0, [int]($settingsWidth * $scale), [int](600 * $scale), 0x16)
+                # At the screen's left, so the widest is all on it (SWP_NOZORDER, SWP_NOACTIVATE).
+                $screen = [System.Windows.Forms.Screen]::FromHandle($settingsWindow).WorkingArea
+                [void] [NotoVal.Capture]::SetWindowPos($settingsWindow, [IntPtr]::Zero, $screen.Left, $screen.Top, [Math]::Min([int]($settingsWidth * $scale), $screen.Width), [int](600 * $scale), 0x14)
                 Start-Sleep -Milliseconds 700
                 foreach ($page in $SettingsPages) { Select-SettingsPage $settingsWindow $page; Test-SettingsPage $settingsWindow $page $settingsWidth }
             }

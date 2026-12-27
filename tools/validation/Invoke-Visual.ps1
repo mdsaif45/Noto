@@ -711,8 +711,8 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
             $controls = @($settings.FindAll($Scope::Descendants, [System.Windows.Automation.OrCondition]::new(
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
-                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.ClassName -ne 'RepeatButton' })   # not the scroll bar's own parts
-            # Every setting is a row with its control at the end, the shortcut recorders' too, so no control is left out. A
+                    Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.ClassName -ne 'RepeatButton' -and $_.Current.AutomationId -notlike '*HotkeyRecorder' })   # not the scroll bar's own parts, nor a shortcut's keys, which stand before its switch
+            # Every setting is a row with its control at the end. A
             # switch's box has WinUI's 12 for its words after its track (SettingSwitchMargin): its track is what ends there.
             $rights += @($controls | ForEach-Object { [int]($_.Current.BoundingRectangle.Right - $(if ($_.Current.ClassName -eq 'ToggleSwitch') { 12 * $scale } else { 0 })) })
             if ($page -eq 'Sidebar') {
