@@ -32,11 +32,17 @@ function Install([string] $Exe) {
 }
 function Version { ([xml](Get-Content (Join-Path $app 'current\sq.version') -Raw)).package.metadata.version }
 function Open-Noto {
-    $p = Start-Process (Join-Path $app 'current\Noto.exe') -PassThru
-    for ($i = 0; $i -lt 60 -and -not (Test-Path (Join-Path $data 'noto.db')) -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500 }
+    # A build machine runs everything as administrator, and Noto refuses that (ADR-013). A program is never started above its
+    # file's own level, so the file is marked with a person's ordinary one.
+    $exe = Join-Path $app 'current\Noto.exe'
+    icacls $exe /setintegritylevel M | Out-Null
+    $p = Start-Process $exe -PassThru
+    for ($i = 0; $i -lt 120 -and -not (Test-Path (Join-Path $data 'noto.db')) -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500 }
     Start-Sleep -Seconds 8
     $p.Refresh()
     Assert (-not $p.HasExited) 'Noto starts and stays open'
+    # Running is not enough: a message box runs too. Its database is made once it has really started.
+    Assert (Test-Path (Join-Path $data 'noto.db')) 'Noto has made its database'
     $p
 }
 # The build machine's own Python reads the database, so nothing of Noto's is trusted to say its notes are there.
