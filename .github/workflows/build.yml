@@ -48,6 +48,15 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: tools/packaging/New-Release.ps1 -Version $env:VERSION
 
+      - name: Install it on this new computer, over the latest release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A build machine never had Noto: a clean install, an upgrade with a note in it, a start and an uninstall (ADR-024 R8).
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern Noto.App-win-Setup.exe --dir artifacts/previous
+          tools/packaging/Test-Install.ps1 -Setup artifacts/release/Noto.App-win-Setup.exe -From artifacts/previous/Noto.App-win-Setup.exe
+
       - name: Portable zip and checksums
         shell: pwsh
         env:
