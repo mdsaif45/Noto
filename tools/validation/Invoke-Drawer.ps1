@@ -455,6 +455,13 @@ try {
         [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
         $e = Ev $noto
         Add-Result $run '9  an inner-edge resize dragged over another window -> still shown, docked, wider' ((Is-Shown-Docked $e) -and ($e.FrameRight - $e.FrameLeft) -gt ($e9.FrameRight - $e9.FrameLeft)) "before $($e9.Frame) after $($e.Frame) grab=$x end=$endX target right=$($tr.Right)"
+        # Back to where it was: this wide, the folders are beside the notes, and the cases below go from one surface to the other.
+        $x2 = $e.FrameLeft + ($x - $e9.FrameLeft)
+        if ((Root-At $x2 $y) -ne $noto.Hwnd) { throw "refusing to drag at ($x2,$y): it is not Noto's inner edge" }
+        [void][NotoVal.Win32]::SetCursorPos($x2, $y); Start-Sleep -Milliseconds 200
+        [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
+        for ($i = 1; $i -le 10; $i++) { [void][NotoVal.Win32]::SetCursorPos([int]($x2 + ($x - $x2) * $i / 10), $y); Start-Sleep -Milliseconds 60 }
+        [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
 
         # 15 - minimize is not a hide; the hotkey restores, topmost
         Set-Pin 'Off'
