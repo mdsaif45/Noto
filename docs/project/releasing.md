@@ -60,7 +60,7 @@ Replace `X.Y.Z[-stage.N]` with the version, for example `0.3.0`. The version's *
    gh run list --workflow=release.yml --limit 1
    gh run watch          # pick the run
    ```
-   The workflow validates (ref, version, precedence, tag, commit on `main`, CHANGELOG heading and date, CI), builds, creates the **annotated tag** `vX.Y.Z` on that commit and a **draft** release. It does not publish.
+   The workflow validates (ref, version, precedence, tag, commit on `main`, CHANGELOG heading and date, CI), builds, installs the result on the new build machine over the latest release (`Test-Install.ps1`), creates the **annotated tag** `vX.Y.Z` on that commit and a **draft** release. It does not publish.
 6. **Check the draft** (list below).
 7. **Smoke-test the installer** from the draft on a Windows machine (it is unsigned: SmartScreen and Smart App Control may warn or block; ADR-008). Install, start, make a note, quit, start again. With no rc, run the rc gates on this draft too. Then **write the release page** from [the template](release-page-template.md) and put it on the draft:
    ```bash
