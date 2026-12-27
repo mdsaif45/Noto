@@ -42,6 +42,9 @@ format or behavior. Breaking changes are always called out explicitly.
 - Menus and questions, the fifth step (#375): every menu has one look, with an icon on each command, the colours as dots and a tick on
   what is on. What deletes is red, and nothing else is. *Move up*, *Move down*, *Move to top* and *Move to bottom* are under *Reorder* in
   a note's and a folder's menu. Questions fit the narrowest drawer; Enter still means *Cancel*.
+- Settings, the sixth step (#375): the pages have icons and stand in a pane at the side; each group of settings is one card.
+  *Appearance* opens with a note drawn as your settings draw it, and *Mode* shows its three choices at once. The window can be
+  made as narrow as 400: the pages are then one button at the top, and each choice goes under its text.
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when

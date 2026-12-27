@@ -161,13 +161,13 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 **Order changed (2026-12-27).** After phase 4 the owner chose menus and dialogs, then Settings, before Wide: they are what still looked
 like the old app. They were the first half of Finish and phase 6. Wide is now phase 7 and Finish phase 8.
 
-**Progress:** phases 1 to 5 are built (2026-12-27). Phase 6 is next.
+**Progress:** phases 1 to 6 are built (2026-12-27). Phase 7 is next.
 
 What phase 2 left for later phases:
 
 - `AdaptiveHost` holds the drawer and the Recycle Bin since phase 3. It sets the visual states itself, because state triggers below a surface's root are never made.
 - `SettingRow` and `SettingsGroup` are in the gallery only: phase 6 moves the Settings pages to them.
-- `Invoke-Sizes.ps1` covers the drawer, not the Settings window: phase 6 adds that.
+- `Invoke-Sizes.ps1` covers the drawer, not the Settings window: phase 6 added that.
 
 What phase 3 left for later phases:
 
@@ -195,6 +195,12 @@ What phase 5 left for later phases, and where it differs from the drawings:
 - *Copy link* was drawn on a note's menu. Only a folder has a link in Noto, so it is on the folder's.
 - The heading "Recent folders" over that list is not there.
 - The editor's right-click menu (Cut, Copy, Paste) and drop-down lists are the framework's own, in Noto's colours: phase 8, with the inputs.
+
+What phase 6 left for later phases, and where it differs from the drawings:
+
+- The preview note at the top of Appearance and the choice of Mode shown whole were drawn for the narrow window only. Both are there at
+  every width.
+- A page's settings stop at 640 and stay in the middle of a wider window.
 
 Order: 2 needs 1; 3 needs 2; 4, 5 and 7 need 3. 6 needs only 2.
 

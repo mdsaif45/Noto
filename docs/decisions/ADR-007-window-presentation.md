@@ -980,6 +980,15 @@ drawer, and activation moving to another application hides the drawer (if
 allowed) and leaves Settings open (D8). This is from the documented behaviour
 and Noto's own measurements of popups and the IME.
 
+**Amended 2026-12-27 by the redesign, phase 6** (#375). D5 and D7 change:
+
+- The least size is 400 x 360 (it was about 640 x 480). From 640 wide the pages are a pane at the side; narrower they are one
+  button that opens the same list as a menu, and each control goes under its text. The settings stop at 640 and stay in the
+  middle, however wide the window is.
+- The title bar's place is the page's own (`ExtendsContentIntoTitleBar`): the pane runs up to the top edge and the name is
+  drawn in the page's colours. Windows still draws the three buttons and does the dragging, the double-click and the menu.
+  The background is still solid, with no backdrop.
+
 **Not verified (built from the documentation, not run).** Whether moving focus
 between the drawer and the Settings window raises `WM_ACTIVATEAPP` on the
 drawer; the placement on a real display, including a second display and Dock

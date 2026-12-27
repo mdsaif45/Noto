@@ -718,6 +718,21 @@ These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validatio
 - **A menu is given a placement only when it needs one.** `FlyoutPlacementMode.Auto` is refused when the menu is shown
   (measured, WinUI 2.7.2: E_INVALIDARG, which ended Noto), though it is the enumeration's own value.
 
+**2026-12-27 — The redesign, phase 6: the Settings window** ([plan](../architecture/responsive-ui-plan.md)).
+
+- **A group is one card**, with a hairline between its settings (`SettingsGroup`, `SettingRow`). This reverses D16, a card for
+  every setting: a page read as a column of boxes and not as a few subjects.
+- **A switch has no words beside it.** This reverses D15. Where the thumb is and the accent fill say it, and a screen reader
+  hears On or Off from the control.
+- **A drop-down has no edge** in Light and Dark, as the button beside it has none: it is a fill, and its chevron (3:1 on that
+  fill) says what it is. A text field and an off switch keep the 3:1 edge, and high contrast keeps the drop-down's.
+- **New parts:** `PaneRow` (a row of a pane of places: the chosen one is a card with its icon in the accent's colour),
+  `SegmentedChoice` (a choice of two or three shown whole: Mode) and `SurfacePane` (the pane's fill, a veil over whatever the
+  window is, so it follows a theme file and is not one of its colours).
+- **`SettingRow.Notes`** is what else a setting says under its name (a path, a result, a button about it). The row places it
+  itself: a `ContentPresenter` bound to nothing takes the control's own Content, and one element in two places throws.
+- **`AdaptiveHost.WideFrom`** lets a window say from what width it is Wide: 640 for Settings, 560 for the drawer.
+
 ---
 
 ## Alternatives rejected
