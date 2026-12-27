@@ -20,7 +20,7 @@ internal sealed class VelopackInstall
     public VelopackInstall(SetupArguments arguments)
     {
         _arguments = arguments;
-        Folder = arguments.InstallFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Metadata("PackId") ?? "Noto.App");
+        Folder = arguments.InstallFolder ?? Under(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Metadata("PackId") ?? "Noto.App");
     }
 
     /// <summary>How much an install writes, as the release script measured it; 0 when it is not known.</summary>
@@ -30,18 +30,18 @@ internal sealed class VelopackInstall
     public string Folder { get; }
 
     /// <summary>What to start once it is installed: what the Start menu's shortcut starts.</summary>
-    public string Executable => Path.Combine(Folder, "current", "Noto.exe");
+    public string Executable => Under(Folder, @"current\Noto.exe");
 
     /// <summary>Installs, and returns Velopack's exit code: 0 when Noto is installed. Blocks; not for the window's own thread.</summary>
     public int Run()
     {
-        string work = Path.Combine(Path.GetTempPath(), "Noto.Setup-" + Guid.NewGuid().ToString("N"));
+        string work = Under(Path.GetTempPath(), "Noto.Setup-" + Guid.NewGuid().ToString("N"));
 
         try
         {
             using Stream payload = typeof(VelopackInstall).Assembly.GetManifestResourceStream(Payload) ?? throw new FileNotFoundException("This build carries no installer.");
             _ = Directory.CreateDirectory(work);
-            string setup = Path.Combine(work, "Noto.App-win-Setup.exe");
+            string setup = Under(work, "Noto.App-win-Setup.exe");
 
             using (FileStream file = File.Create(setup))
             {
@@ -79,6 +79,9 @@ internal sealed class VelopackInstall
             return 0;
         }
     }
+
+    /// <summary>Always inside <paramref name="folder"/>: .NET Framework has no Path.Join, and Path.Combine drops the folder before a rooted name.</summary>
+    private static string Under(string folder, string name) => folder.TrimEnd('\\') + '\\' + name;
 
     private static string? Metadata(string key) =>
         typeof(VelopackInstall).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == key)?.Value;

@@ -72,5 +72,5 @@ public static class LayoutRules
     private static double Effective(double size, double textScale) => textScale > 1 ? size / textScale : size;
 
     /// <summary>The boundary as seen from the side the surface is on now: further away from it by <see cref="Margin"/>.</summary>
-    private static double Boundary(double at, bool? above) => above switch { null => at, true => at - Margin, false => at + Margin };
+    private static double Boundary(double at, bool? above) => above switch { null => at, true => at - Margin, _ => at + Margin };
 }

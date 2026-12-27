@@ -80,7 +80,7 @@ public sealed class MenuGuardTests
                 .. type switch
                 {
                     "MenuFlyoutSubItem" => ["SubItemChevron", "SubMenuOpened", "CheckPlaceholderStates", "NoPlaceholder", "CheckPlaceholder", "IconPlaceholder", "CheckAndIconPlaceholder"],
-                    "MenuFlyoutItem" => (string[])["KeyboardAcceleratorTextBlock", "KeyboardAcceleratorTextVisible", "KeyboardAcceleratorTextCollapsed", "CheckPlaceholderStates", "NoPlaceholder", "CheckPlaceholder", "IconPlaceholder", "CheckAndIconPlaceholder"],
+                    "MenuFlyoutItem" => new[] { "KeyboardAcceleratorTextBlock", "KeyboardAcceleratorTextVisible", "KeyboardAcceleratorTextCollapsed", "CheckPlaceholderStates", "NoPlaceholder", "CheckPlaceholder", "IconPlaceholder", "CheckAndIconPlaceholder" },
                     _ => ["KeyboardAcceleratorTextBlock", "KeyboardAcceleratorTextVisible", "KeyboardAcceleratorTextCollapsed", "CheckGlyph", "CheckStates", "Unchecked", "Checked", "UncheckedWithIcon", "CheckedWithIcon"],
                 },
             ];

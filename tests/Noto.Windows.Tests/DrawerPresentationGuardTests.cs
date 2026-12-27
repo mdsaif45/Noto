@@ -13,6 +13,8 @@ namespace Noto.Windows.Tests;
 /// </summary>
 public sealed class DrawerPresentationGuardTests
 {
+    private static readonly string[] SearchFields = ["FolderSearchField", "NoteSearchField"];
+
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
@@ -193,9 +195,8 @@ public sealed class DrawerPresentationGuardTests
 
         // The search field: there with a folder to search in, directly under the title, typed in where it stands (ADR-018,
         // amended); the same one, in the same row, under a folder's header while search is open there. As tall and as round as a control.
-        foreach (string name in new[] { "FolderSearchField", "NoteSearchField" })
+        foreach (XElement search in SearchFields.Select(Named))
         {
-            XElement search = Named(name);
             Assert.Equal(XName.Get("SearchField", "using:Noto.UI.Controls"), search.Name);
             Assert.Equal("1", (string?)search.Attribute("Grid.Row"));
             Assert.Equal("Search notes", (string?)search.Attribute("PlaceholderText"));

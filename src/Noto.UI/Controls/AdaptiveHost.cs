@@ -102,7 +102,7 @@ public sealed partial class AdaptiveHost : ContentControl
         LayoutClass width = LayoutRules.WidthClass(size.Width, scale, _measured ? LayoutClass : null, WideFrom);
         bool isShort = LayoutRules.IsShort(size.Height, scale, _measured ? IsShort : null);
         double pane = width == LayoutClass.Wide ? LayoutRules.PaneWidth(size.Width, scale, _measured && LayoutClass == LayoutClass.Wide ? PaneWidth : null) : PaneWidth;
-        bool changed = !_measured || width != LayoutClass || isShort != IsShort || pane != PaneWidth;
+        bool changed = !_measured || width != LayoutClass || isShort != IsShort || Math.Abs(pane - PaneWidth) > 0.01;
         _measured = true;
 
         if (changed)

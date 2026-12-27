@@ -80,7 +80,7 @@ public sealed partial class NoteEditorHost
         var unbounded = new Size(double.PositiveInfinity, double.PositiveInfinity);
         int buttons = FormatButtons.Children.Count;
 
-        if (_toolbarRow == 0)
+        if (_toolbarRow <= 0)
         {
             FormatButtons.MaximumRowsOrColumns = buttons;
             FormatToolbar.Measure(unbounded);
