@@ -52,7 +52,6 @@ public sealed class DesignContrastGuardTests
         new("T5m", "TextOnAccentBrush", ["AccentFillBrush", "AccentFillHoverBrush", "AccentFillPressedBrush"], 3, "1.4.11"),
         new("T5d", "TextOnDangerBrush", ["DangerFillBrush"], 4.5, "1.4.3"),
         new("T5dh", "TextOnDangerHoverBrush", ["DangerFillHoverBrush", "DangerFillPressedBrush"], 4.5, "1.4.3"),
-        new("N4", "TextPrimaryBrush", ["TextSelectionBrush"], 4.5, "1.4.3", Under: "SurfaceInputBrush"),
 
         // Non-text, 3:1 (1.4.11): a control's boundary. A text field and an off switch, on every surface they sit on and on
         // the control fill. A drop-down is a fill with no edge, as a neutral button is: its chevron says what it is. (Control boundaries only: not dividers, card edges or BorderSubtle.)
@@ -219,6 +218,18 @@ public sealed class DesignContrastGuardTests
             Assert.Equal(Wired(theme, "BorderControlBrush"), Wired(theme, "TextControlBorderBrush"));
             Assert.Equal(Wired(theme, "BorderCardBrush"), Wired(theme, "ComboBoxBorderBrush"));
             Assert.Equal(Wired(theme, "TextDisabledBrush"), Wired(theme, "TextControlForegroundDisabled"));
+        }
+    }
+
+    [Fact]
+    public void Selected_text_is_readable_as_the_editor_draws_it()
+    {
+        // An editor ignores the selection colour's alpha and writes the selected text in white, whatever the text's own colour.
+        foreach (string theme in LightAndDark)
+        {
+            ThemeColor selection = Wired(theme, "TextSelectionBrush");
+            Assert.True(selection.IsOpaque, $"{theme}: the selection is drawn solid, so it is measured solid");
+            Assert.True(ThemeColor.Contrast(new ThemeColor(255, 255, 255), selection) >= 4.5, $"{theme}: {selection}");
         }
     }
 

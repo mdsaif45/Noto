@@ -235,7 +235,9 @@ public static class ThemePalette
         palette[AccentHover] = accent.Opaque.Toward(opposite, 0.08);
         palette[AccentPressed] = accent.Opaque.Toward(opposite, 0.16);
         palette[OnAccent] = on;
-        palette[Selection] = accent.Opaque with { A = 0x59 };
+
+        // An editor draws its selection solid, whatever its alpha, with white text on it (measured): the accent, as dark as that needs.
+        palette[Selection] = LeastMix(accent.Opaque, black, 4.5, white);
     }
 
     /// <summary>The least mix of <paramref name="from"/> toward <paramref name="toward"/>, in whole percents, that reads <paramref name="minimum"/>:1 on each of <paramref name="backs"/>.</summary>

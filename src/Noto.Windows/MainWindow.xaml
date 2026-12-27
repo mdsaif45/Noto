@@ -1023,6 +1023,15 @@
                                 </MenuFlyout>
                             </Button.ContextFlyout>
                         </Button>
+                        <!-- After a delete, in New note's place for a few seconds (ADR-016 §7). -->
+                        <ui:Toast
+                            x:Name="NoteToast"
+                            Grid.Row="3"
+                            Grid.RowSpan="2"
+                            Text="Note moved to the Recycle Bin"
+                            ActionLabel="Undo"
+                            ActionClick="OnUndoDeleteClick"
+                            OpenChanged="OnNoteToastOpenChanged" />
                         <Border x:Name="NoteFootRoom" Grid.Row="4" Height="{StaticResource NewButtonHeight}" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw" />
 
                         <!-- An empty folder (C15): what is missing, and the one thing to do about it. -->

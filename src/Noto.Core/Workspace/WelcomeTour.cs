@@ -1,7 +1,34 @@
 namespace Noto.Core.Workspace;
 
+/// <summary>The mark beside a line of the welcome: what the line is about. The surface chooses the picture.</summary>
+public enum WelcomeMark
+{
+    Keys,
+    App,
+    Close,
+    Add,
+    Pin,
+    Order,
+    Edit,
+    Markup,
+    Format,
+    Picture,
+    Search,
+    Folder,
+    Backup,
+    Export,
+    About,
+}
+
+/// <summary>One thing a step says. <paramref name="Lead"/>, the words it starts with, stand out, so a step can be read at a glance.</summary>
+public sealed record WelcomeLine(WelcomeMark Mark, string Lead, string Rest)
+{
+    /// <summary>The line as it is read.</summary>
+    public string Text => Lead + Rest;
+}
+
 /// <summary>One page of the welcome: its title, one line under it, and what it says.</summary>
-public sealed record WelcomeStep(string Title, string Summary, IReadOnlyList<string> Lines);
+public sealed record WelcomeStep(string Title, string Summary, IReadOnlyList<WelcomeLine> Lines);
 
 /// <summary>
 /// The welcome's four steps and where the reader is in them (ADR-021).
@@ -52,38 +79,38 @@ public sealed class WelcomeTour
             "Notes that wait at the edge of your screen.",
             [
                 string.IsNullOrWhiteSpace(hotkey)
-                    ? "Turn on Show and hide Noto in Settings to bring Noto up from any app."
-                    : $"Press {hotkey} in any app to show or hide Noto.",
-                "Noto's icon in the notification area shows it too.",
-                "Ctrl+W puts Noto away. What you write is kept.",
+                    ? new(WelcomeMark.Keys, "Turn on Show and hide Noto", " in Settings to bring Noto up from any app.")
+                    : new(WelcomeMark.Keys, $"Press {hotkey}", " in any app to show or hide Noto."),
+                new(WelcomeMark.App, "Noto's icon", " in the notification area shows it too."),
+                new(WelcomeMark.Close, "Ctrl+W", " puts Noto away. What you write is kept."),
             ]),
         new(
             "Organize",
             "Folders hold your notes.",
             [
-                "Press + at the top of the folder list, or Ctrl+N, to make a folder. Double-click it, or press Ctrl+Down, to open it.",
-                "In a folder, Ctrl+N writes a new note.",
-                "Right-click a folder or a note to pin it to the top, fold a note, or move it to another folder.",
-                "Drag to put things in order, or press Ctrl+Alt+Shift+Up or Down.",
+                new(WelcomeMark.Add, "Press +", " at the top of the folder list, or Ctrl+N, to make a folder. Double-click it, or press Enter, to open it."),
+                new(WelcomeMark.App, "In a folder, Ctrl+N", " writes a new note."),
+                new(WelcomeMark.Pin, "Right-click", " a folder or a note to pin it to the top, fold a note, or move it to another folder."),
+                new(WelcomeMark.Order, "Drag", " to put things in order, or press Ctrl+Alt+Shift+Up or Down."),
             ]),
         new(
             "Write",
             "Every note is a card.",
             [
-                "Select a card to write in it. Noto saves as you type.",
-                "Markdown works as you type: # for a heading, - for a list, **bold** for bold.",
-                "Ctrl+B, Ctrl+I and Ctrl+K format text and add links. The Format button has the rest.",
-                "Paste or drop a picture into a note to keep it there.",
-                "The search button, or Ctrl+F, searches every note.",
+                new(WelcomeMark.Edit, "Select a card", " to write in it. Noto saves as you type."),
+                new(WelcomeMark.Markup, "Markdown works", " as you type: # for a heading, - for a list, **bold** for bold."),
+                new(WelcomeMark.Format, "Ctrl+B, Ctrl+I and Ctrl+K", " format text and add links. The Format button has the rest."),
+                new(WelcomeMark.Picture, "Paste or drop a picture", " into a note to keep it there."),
+                new(WelcomeMark.Search, "Search, or Ctrl+F,", " looks through every note."),
             ]),
         new(
             "Your data",
             "Your notes stay on this PC.",
             [
-                "No account and no cloud: Noto keeps everything in its data folder.",
-                "Settings > Data backs everything up to one file, and restores it.",
-                "Export saves every note as Markdown. Import adds Markdown files.",
-                "Settings > About shows this tour again.",
+                new(WelcomeMark.Folder, "No account and no cloud:", " Noto keeps everything in its data folder."),
+                new(WelcomeMark.Backup, "Settings > Data", " backs everything up to one file, and restores it."),
+                new(WelcomeMark.Export, "Export", " saves every note as Markdown. Import adds Markdown files."),
+                new(WelcomeMark.About, "Settings > About", " shows this tour again."),
             ]),
     ]);
 

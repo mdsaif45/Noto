@@ -20,7 +20,7 @@ public sealed class FormatToolbarGuardTests
         XElement bar = XDocument.Load(Path.Join(Windows, "NoteEditorHost.xaml")).Descendants(Xaml + "Popup").Single(p => (string?)p.Attribute(X + "Name") == "FormatBar");
         var buttons = bar.Descendants(Xaml + "Button").ToList();
 
-        Assert.Equal(["Bold", "Italic", "Highlight", "Strikethrough", "Underline", "Link", "Code", "Bullets"], buttons.Select(b => (string?)b.Attribute("Tag")));
+        Assert.Equal(["Bold", "Italic", "Underline", "Strikethrough", "Link", "Bullets", "Highlight", "Code"], buttons.Select(b => (string?)b.Attribute("Tag")));
         Assert.All(buttons, b =>
         {
             Assert.Equal("False", (string?)b.Attribute("IsTabStop"));

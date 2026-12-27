@@ -261,6 +261,19 @@ public sealed class NoteStackSession(ListNotesInFolderQuery list, CommandDispatc
         return result;
     }
 
+    /// <summary>Takes a delete back (ADR-016 §7): the note comes out of the recycle bin to where it was.</summary>
+    public CommandResult Undelete(NoteId note)
+    {
+        CommandResult result = _commands.Dispatch(new RestoreNote(note));
+
+        if (result.IsSuccess)
+        {
+            Read();
+        }
+
+        return result;
+    }
+
     /// <summary>
     /// Moves <paramref name="note"/> to <paramref name="target"/> (B11), saving it first if it is the card being
     /// edited; a failed save moves nothing. A move to the open folder is not a move: nothing is written.

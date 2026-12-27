@@ -413,6 +413,7 @@ public sealed partial class MainWindow
     private void ForgetUndo()
     {
         _undoable = null;
+        NoteToast.Close();
         UndoImportButton.Visibility = Visibility.Collapsed;
         NoteUndoImportButton.Visibility = Visibility.Collapsed;
     }

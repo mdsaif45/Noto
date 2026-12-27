@@ -43,7 +43,9 @@ public sealed partial class GalleryPage : UserControl
             // Inside everything it is in, not only the page: a part's own box cuts off what is wider than it.
             for (var at = VisualTreeHelper.GetParent(control) as FrameworkElement; at is not null; at = at == this ? null : VisualTreeHelper.GetParent(at) as FrameworkElement)
             {
-                Rect box = control.TransformToVisual(at).TransformBounds(new Rect(0, 0, control.ActualWidth, control.ActualHeight));
+                // A negative margin is room the control says it does not need: a switch's, after its track.
+                double needed = Math.Max(0, control.ActualWidth + Math.Min(0, control.Margin.Right));
+                Rect box = control.TransformToVisual(at).TransformBounds(new Rect(0, 0, needed, control.ActualHeight));
 
                 if (box.Left < -0.5 || box.Right > at.ActualWidth + 0.5)
                 {

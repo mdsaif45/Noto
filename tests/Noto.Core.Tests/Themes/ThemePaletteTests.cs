@@ -27,7 +27,7 @@ public sealed class ThemePaletteTests
             (ThemePalette.BorderControl, "#848288"), (ThemePalette.BorderElevated, "#dbdadc"), (ThemePalette.Edge, "#a7a4ab"),
             (ThemePalette.ActionHover, "#36313c"), (ThemePalette.ActionPressed, "#4c4752"),
             (ThemePalette.AccentFill, "#e5482a"), (ThemePalette.AccentHover, "#d34227"), (ThemePalette.AccentPressed, "#c03c23"),
-            (ThemePalette.OnAccent, "#ffffff"), (ThemePalette.Selection, "#e5482a59")),
+            (ThemePalette.OnAccent, "#ffffff"), (ThemePalette.Selection, "#d54327")),
         [ThemeMode.Dark] = Palette(
             ("background", "#17131d"), ("card", "#241f2d"), ("code", "#322b3e"), ("text", "#f4f1f7"), ("textSecondary", "#b5adc1"),
             ("textDisabled", "#7d748c"), ("link", "#f4f1f7"), ("quote", "#b5adc1"), ("checkmark", "#f4f1f7"), ("danger", "#ff8fa0"),
@@ -42,7 +42,7 @@ public sealed class ThemePaletteTests
             (ThemePalette.BorderControl, "#807b86"), (ThemePalette.BorderElevated, "#45414d"), (ThemePalette.Edge, "#504d56"),
             (ThemePalette.ActionHover, "#d9d6dd"), (ThemePalette.ActionPressed, "#c3c0c7"),
             (ThemePalette.AccentFill, "#ff7a52"), (ThemePalette.AccentHover, "#ff8763"), (ThemePalette.AccentPressed, "#ff9575"),
-            (ThemePalette.OnAccent, "#1c1723"), (ThemePalette.Selection, "#ff7a5259")),
+            (ThemePalette.OnAccent, "#1c1723"), (ThemePalette.Selection, "#ba593c")),
     };
 
     [Theory]
@@ -123,7 +123,8 @@ public sealed class ThemePaletteTests
         Dictionary<string, ThemeColor> palette = ThemePalette.Resolve(Own[mode], set);
 
         Assert.Equal(Colour(accent), palette[ThemePalette.AccentFill]);
-        Assert.Equal(0x59, palette[ThemePalette.Selection].A);
+        Assert.True(palette[ThemePalette.Selection].IsOpaque);
+        Assert.True(ThemeColor.Contrast(new ThemeColor(255, 255, 255), palette[ThemePalette.Selection]) >= 4.5);
 
         // White or black, whichever is better: at least sqrt(21) - 0.05 = 4.58:1 on every accent, and the hover and
         // pressed fills (8 % and 16 % toward the other colour) keep the text above 4.5:1 too.

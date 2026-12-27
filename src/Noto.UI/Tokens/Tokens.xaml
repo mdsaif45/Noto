@@ -82,8 +82,8 @@
     <x:Double x:Key="TileSize">36</x:Double>
     <!-- The box that names a folder in its row: from where the name starts (less the box's own padding) to the row's end. -->
     <Thickness x:Key="RowEditorInset">50,0,12,0</Thickness>
-    <!-- The same box over a folder's name in the pane beside the notes: 12 + a 16 icon + 8, less the box's own 10. -->
-    <Thickness x:Key="PaneRowEditorInset">26,0,0,0</Thickness>
+    <!-- The same box over a folder's name in the pane beside the notes: clear of the icon, which ends at 28. -->
+    <Thickness x:Key="PaneRowEditorInset">32,0,0,0</Thickness>
 
     <!-- The notes end this far above the New note button that floats over them: its height, 48, and a gap of 16. -->
     <x:Double x:Key="FloatingButtonRoom">64</x:Double>
@@ -273,7 +273,7 @@
     <Thickness x:Key="PillBleed">-9,0,0,0</Thickness>
 
     <!-- The quick-formatting toolbar (F8, #151): a hairline of room around its buttons. -->
-    <Thickness x:Key="ToolbarPadding">2</Thickness>
+    <Thickness x:Key="ToolbarPadding">4</Thickness>
 
     <!--
         BORDER WIDTHS — the focus ring is 2px because a 1px ring is easy to
@@ -327,6 +327,18 @@
     <x:Double x:Key="EmptyStateLeftTilt">-8</x:Double>
     <x:Double x:Key="EmptyStateRightTilt">7</x:Double>
     <x:Double x:Key="EmptyStateDiscSize">32</x:Double>
+    <!-- A toast's text starts where a card's does; its button is as far from the end as from the top. -->
+    <Thickness x:Key="ToastPadding">16,6,6,6</Thickness>
+    <!-- The welcome's picture, larger: a folder's card over two notes on the sunrise; and the room round its words and actions. -->
+    <x:Double x:Key="WelcomeArtHeight">200</x:Double>
+    <x:Double x:Key="WelcomeCardsWidth">208</x:Double>
+    <x:Double x:Key="WelcomeCardsHeight">128</x:Double>
+    <x:Double x:Key="WelcomeCardWidth">136</x:Double>
+    <x:Double x:Key="WelcomeCardHeight">100</x:Double>
+    <x:Double x:Key="WelcomeMiddleTilt">-3</x:Double>
+    <Thickness x:Key="WelcomePadding">24,20,24,20</Thickness>
+    <Thickness x:Key="WelcomeActionsPadding">12,8,16,16</Thickness>
+    <x:Double x:Key="StepMarkHeight">4</x:Double>
     <CornerRadius x:Key="RadiusDisc">16</CornerRadius>
 
     <!-- A note's colour as a disc (ColorSwatch): on its card's bar, where the button shows what it sets. -->
@@ -359,6 +371,9 @@
     <Thickness x:Key="MenuSeparatorPadding">12,5,12,5</Thickness>
     <!-- A small form in a pop-up of its own (a folder's name, a question at a row). -->
     <Thickness x:Key="FlyoutPadding">16</Thickness>
+    <!-- A name field and a list of folders in a pop-up: the field fits the narrowest drawer, whose pop-ups may reach past it. -->
+    <x:Double x:Key="FlyoutFieldMinWidth">240</x:Double>
+    <x:Double x:Key="FlyoutListMaxHeight">280</x:Double>
 
     <!-- A question over the whole surface: as round as the drawer, at most 400 wide, and 16 clear of a narrow window's sides. -->
     <CornerRadius x:Key="RadiusDialog">20</CornerRadius>

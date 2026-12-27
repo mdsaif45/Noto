@@ -157,7 +157,7 @@
             <Color x:Key="TextOnAccentHoverColor">#FFFFFF</Color>
             <Color x:Key="TextOnDangerColor">#A81C35</Color>
             <Color x:Key="TextOnDangerHoverColor">#981830</Color>
-            <Color x:Key="TextSelectionColor">#59E5482A</Color>
+            <Color x:Key="TextSelectionColor">#D54327</Color>
             <Color x:Key="BorderControlColor">#848288</Color>
             <Color x:Key="BorderStrongColor">#615A6D</Color>
             <Color x:Key="BorderElevatedColor">#DBDADC</Color>
@@ -226,7 +226,7 @@
             <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextOnDangerBrush" Color="#A81C35" />
             <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#981830" />
-            <SolidColorBrush x:Key="TextSelectionBrush" Color="#59E5482A" />
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="#D54327" />
             <SolidColorBrush x:Key="BorderControlBrush" Color="#848288" />
             <SolidColorBrush x:Key="BorderStrongBrush" Color="#615A6D" />
             <SolidColorBrush x:Key="BorderElevatedBrush" Color="#DBDADC" />
@@ -495,7 +495,7 @@
             <Color x:Key="TextOnAccentHoverColor">#1C1723</Color>
             <Color x:Key="TextOnDangerColor">#FF8FA0</Color>
             <Color x:Key="TextOnDangerHoverColor">#FFA3B1</Color>
-            <Color x:Key="TextSelectionColor">#59FF7A52</Color>
+            <Color x:Key="TextSelectionColor">#BA593C</Color>
             <Color x:Key="BorderControlColor">#807B86</Color>
             <Color x:Key="BorderStrongColor">#B5ADC1</Color>
             <Color x:Key="BorderElevatedColor">#45414D</Color>
@@ -564,7 +564,7 @@
             <SolidColorBrush x:Key="TextOnAccentHoverBrush" Color="#1C1723" />
             <SolidColorBrush x:Key="TextOnDangerBrush" Color="#FF8FA0" />
             <SolidColorBrush x:Key="TextOnDangerHoverBrush" Color="#FFA3B1" />
-            <SolidColorBrush x:Key="TextSelectionBrush" Color="#59FF7A52" />
+            <SolidColorBrush x:Key="TextSelectionBrush" Color="#BA593C" />
             <SolidColorBrush x:Key="BorderControlBrush" Color="#807B86" />
             <SolidColorBrush x:Key="BorderStrongBrush" Color="#B5ADC1" />
             <SolidColorBrush x:Key="BorderElevatedBrush" Color="#45414D" />

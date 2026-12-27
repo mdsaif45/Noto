@@ -2279,7 +2279,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     /// <remarks>
     /// No confirmation (ADR-016 §7): the delete is recoverable, a soft delete into the recycle bin, so a blocking
-    /// prompt would cost time and buy nothing. A note deleted while being edited takes its unsaved text with it.
+    /// prompt would cost time and buy nothing. Undo is offered instead (MainWindow.Toast.cs). A note deleted while being edited takes its unsaved text with it.
     /// </remarks>
     private void DeleteCard(string id)
     {
@@ -2306,6 +2306,7 @@ public sealed partial class MainWindow : Window
             HideNoteNotice();
             ApplyNoteState();
             Announce("Note moved to the Recycle Bin");
+            OfferUndo(note);
 
             if (next is { } target)
             {
@@ -2530,14 +2531,14 @@ public sealed partial class MainWindow : Window
         }
 
         ResourceDictionary resources = Microsoft.UI.Xaml.Application.Current.Resources;
-        var name = new TextBox { PlaceholderText = "New folder name", Style = (Style)resources["FolderNameInputStyle"], MinWidth = 220 };
+        var name = new TextBox { PlaceholderText = "New folder name", Style = (Style)resources["FolderNameInputStyle"], MinWidth = (double)resources["FlyoutFieldMinWidth"] };
         AutomationProperties.SetName(name, "New folder name");
         AutomationProperties.SetAutomationId(name, "MoveNewFolderName");
         var refusal = new TextBlock { Style = (Style)resources["FolderPaneNoticeStyle"], TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         AutomationProperties.SetAutomationId(refusal, "MoveNewFolderNotice");
         AutomationProperties.SetLiveSetting(refusal, AutomationLiveSetting.Assertive);
         Accessible.SetAnnounces(refusal, true);
-        var move = new Button { Content = "Move", Style = (Style)resources["SecondaryButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
+        var move = new Button { Content = "Move", Style = (Style)resources["PrimaryButtonStyle"], HorizontalAlignment = HorizontalAlignment.Right };
         AutomationProperties.SetName(move, "Create folder and move the note");
         var body = new StackPanel { Spacing = (double)resources["SpaceS"] };
         body.Children.Add(name);

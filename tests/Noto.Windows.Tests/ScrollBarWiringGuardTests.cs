@@ -123,6 +123,17 @@ public sealed class ScrollBarWiringGuardTests
             {
                 string name = $"{file}: {viewer.Name.LocalName} {(string?)viewer.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))}".TrimEnd();
                 viewers.Add(name);
+
+                // Welcome's picture goes from edge to edge, so its page has no margin and its viewer nothing to reach into: what
+                // scrolls has the margin, the same on both sides, and the bar is in it.
+                if (file == "WelcomePage.xaml")
+                {
+                    Assert.DoesNotContain(viewer.Attributes(), a => a.Name.LocalName is "Margin" or "Padding");
+                    Assert.DoesNotContain(viewer.Ancestors(), a => a.Attribute("Padding") is not null);
+                    Assert.Equal("{StaticResource WelcomePadding}", (string?)viewer.Elements().Single().Attribute("Padding"));
+                    continue;
+                }
+
                 // A window has more room than the drawer: Settings' margin is 16, by the same rule with its own three tokens.
                 string own = file == "SettingsPage.xaml" ? "Settings" : string.Empty;
                 Assert.True((string?)viewer.Attribute("Margin") == $"{{StaticResource {own}ScrollBleed}}", $"{name}: Margin is not ScrollBleed");
@@ -146,6 +157,7 @@ public sealed class ScrollBarWiringGuardTests
         Assert.Contains("<Thickness x:Key=\"SettingsContentPadding\">16,12,16,0</Thickness>", tokens, StringComparison.Ordinal);
         Assert.Contains("<Thickness x:Key=\"SettingsScrollBleed\">-16,0,-16,0</Thickness>", tokens, StringComparison.Ordinal);
         Assert.Contains("<Thickness x:Key=\"SettingsScrollInset\">16,0,16,0</Thickness>", tokens, StringComparison.Ordinal);
+        Assert.Contains("<Thickness x:Key=\"WelcomePadding\">24,20,24,20</Thickness>", tokens, StringComparison.Ordinal);
 
         // The stack and the folder list, Search, the Recycle Bin, Settings and Welcome.
         Assert.Equal(6, viewers.Count);

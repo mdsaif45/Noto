@@ -95,7 +95,7 @@ public sealed class DesignReuseGuardTests
         var primary = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButtonStyle}");
         var destroys = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") is "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}");
         var makes = Views.SelectMany(f => Load(f).Descendants(Xaml + "Button")).Where(b => (string?)b.Attribute("Style") == "{StaticResource NewButtonStyle}");
-        Assert.Equal(["BinRestoreButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
+        Assert.Equal(["BinRestoreButton", "WelcomeNextButton"], primary.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
         Assert.Equal(["EmptyNewFolderButton", "FoldersNewNoteButton", "NewNoteButton", "EmptyNewNoteButton"], makes.Select(b => (string)b.Attribute(X + "Name")!).ToArray());
 
         // ... and they are never on screen together: New note is there with a folder to put it in, and with notes to float over.
@@ -104,7 +104,7 @@ public sealed class DesignReuseGuardTests
         Assert.Contains("FoldersNewNoteButton.Visibility = When(Folders.Count > 0 && !IsSideBySide);", header, StringComparison.Ordinal);
         Assert.Contains("bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;", header, StringComparison.Ordinal);
         Assert.Contains("EmptyNotes.Visibility = When(empty && !ShowsResults);", header, StringComparison.Ordinal);
-        Assert.Contains("NewNoteButton.Visibility = When(Notes.Count > 0);", header, StringComparison.Ordinal);
+        Assert.Contains("NewNoteButton.Visibility = When(Notes.Count > 0 && !NoteToast.IsOpen);", header, StringComparison.Ordinal);
         string main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
         Assert.Contains("EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;", main, StringComparison.Ordinal);
         Assert.Equal(["BinPurgeButton", "RemoveThemeButton"], destroys.Select(b => (string)b.Attribute(X + "Name")!).Order().ToArray());

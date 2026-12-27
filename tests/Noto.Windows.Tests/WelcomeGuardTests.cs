@@ -107,7 +107,8 @@ public sealed class WelcomeGuardTests
         Assert.Contains("new FrameworkElementAutomationPeer(this)", Page, StringComparison.Ordinal);
 
         Assert.Equal("Level1", (string?)Named("WelcomeTitle").Attribute("AutomationProperties.HeadingLevel"));
-        Assert.Equal("Raw", (string?)Named("WelcomeProgressBar").Attribute("AutomationProperties.AccessibilityView"));
+        Assert.Equal("Raw", (string?)Named("WelcomeMarks").Attribute("AutomationProperties.AccessibilityView"));
+        Assert.Equal("Raw", (string?)Named("WelcomeArt").Attribute("AutomationProperties.AccessibilityView"));
         Assert.Contains("WelcomeProgressText.Text = tour.Progress;", Page, StringComparison.Ordinal);
         Assert.Contains("RaiseNotificationEvent(", Body(Page, "ShowStep"), StringComparison.Ordinal);
 
@@ -134,13 +135,19 @@ public sealed class WelcomeGuardTests
     {
         var buttons = PageXaml.Descendants().Where(e => e.Name.LocalName == "Button").ToList();
 
-        Assert.Equal(["WelcomeSkipButton", "WelcomeBackButton", "WelcomeNextButton"], buttons.Select(b => (string?)b.Attribute(X + "Name")));
+        Assert.Equal(["WelcomeBackButton", "WelcomeSkipButton", "WelcomeNextButton"], buttons.Select(b => (string?)b.Attribute(X + "Name")));
         Assert.Equal(["0", "2", "3"], buttons.Select(b => (string?)b.Attribute("Grid.Column")));
         Assert.Equal(
-            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource SecondaryButtonStyle}"],
+            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource PrimaryButtonStyle}"],
             buttons.Select(b => (string?)b.Attribute("Style")));
         Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Attribute("MaxWidth"));
-        Assert.Equal("Center", (string?)Named("WelcomeLayout").Attribute("VerticalAlignment"));
+
+        // The actions are at the page's foot, outside what scrolls, so Next is in one place on every step.
+        Assert.DoesNotContain(buttons, b => b.Ancestors().Any(a => a.Name.LocalName == "ScrollViewer"));
+
+        // A short surface leaves the picture out.
+        XElement low = Named("Short");
+        Assert.Equal("WelcomeArt.Visibility", (string?)low.Descendants().Single(e => e.Name.LocalName == "Setter").Attribute("Target"));
     }
 
     private static XElement Named(string name) =>

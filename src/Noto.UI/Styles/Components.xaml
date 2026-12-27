@@ -394,6 +394,52 @@
         </Setter>
     </Style>
 
+    <!--
+        Over the notes, so it is the one dark surface (light on Dark): the action fill, whose text is its own. Its button is
+        a primary button on the same fill: only its weight and the states show it, and its place at the end.
+    -->
+    <Style TargetType="ui:Toast">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="MaxWidth" Value="{StaticResource DialogMaxWidth}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Toast">
+                    <Grid>
+                        <ui:SoftShadow Shape="Button" Opacity="{ThemeResource ShadowOpacity}" />
+                        <Border
+                            MinHeight="{StaticResource NewButtonHeight}"
+                            Padding="{StaticResource ToastPadding}"
+                            CornerRadius="{StaticResource RadiusCard}"
+                            Background="{ThemeResource ActionFillBrush}">
+                            <Grid ColumnSpacing="{StaticResource SpaceS}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Text="{TemplateBinding Text}"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource TypeBodyStyle}"
+                                    Foreground="{ThemeResource TextOnActionBrush}" />
+                                <Button
+                                    x:Name="Action"
+                                    Grid.Column="1"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    MinHeight="{StaticResource ControlHeightRow}"
+                                    Padding="{StaticResource ButtonPaddingRow}"
+                                    CornerRadius="{StaticResource RadiusRow}"
+                                    Content="{TemplateBinding ActionLabel}"
+                                    AutomationProperties.AutomationId="ToastAction" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ui:SettingRow">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Template">

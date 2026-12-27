@@ -124,6 +124,19 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <!--
+        The welcome's marks, one for each step: the ones the reader has reached are in the sunrise. "Step 2 of 4" is written under
+        them, so nothing rests on the colour.
+    -->
+    <Style x:Key="StepMarkStyle" TargetType="Border">
+        <Setter Property="Height" Value="{StaticResource StepMarkHeight}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusColorChip}" />
+        <Setter Property="Background" Value="{ThemeResource InteractionSelectedBrush}" />
+    </Style>
+    <Style x:Key="StepMarkDoneStyle" TargetType="Border" BasedOn="{StaticResource StepMarkStyle}">
+        <Setter Property="Background" Value="{ThemeResource SunriseBrush}" />
+    </Style>
+
     <Style x:Key="FolderPaneGuidanceStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeBodyStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />

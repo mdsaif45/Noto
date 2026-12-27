@@ -1199,7 +1199,8 @@ public sealed class DesignSystemGuardTests
         // The runtime harness finds elements by their x:Name (their UI Automation id). Renaming one breaks every
         // script that uses it, silently, until the next desktop run.
         string[] contract = ["FolderList", "NoteList", "NoteEditor", "NoteNoticeText", "FolderNameInput", "BackButton", "FoldersMoreButton", "NotesMoreButton", "NewNoteButton"];
-        var names = Views.SelectMany(v => Load(v).Descendants())
+        // A component's own parts are named in its template.
+        var names = Views.Append(Path.Join(DesignSystem, "Styles", "Components.xaml")).SelectMany(v => Load(v).Descendants())
             .SelectMany(e => new[] { (string?)e.Attribute(X + "Name"), (string?)e.Attribute("AutomationProperties.AutomationId") })
             .OfType<string>()
             // A shared component names the parts it makes in code (the action bar's More).

@@ -63,8 +63,8 @@ public sealed class NoticeWordingGuardTests
             }
         }
 
-        // The 31 sites of the issue: a site dropped or added is a decision, not an accident.
-        Assert.Equal(31, shown);
+        // The issue's 31 sites and the Undo of a delete (#375): a site dropped or added is a decision, not an accident.
+        Assert.Equal(32, shown);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class NoticeWordingGuardTests
             }
         }
 
-        Assert.Equal(31, sentences.Count);
+        Assert.Equal(32, sentences.Count);
         Assert.All(sentences, what => Assert.Matches(@"^[a-z]+ the [A-Za-z' ]+$", what));
     }
 

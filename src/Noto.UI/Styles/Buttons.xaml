@@ -642,11 +642,11 @@
     </Style>
 
     <!--
-        The quick-formatting toolbar (F8, #151): the header's icon buttons on an input's surface, edged as a field is,
-        floating above the selected text.
+        The quick-formatting toolbar (F8, #151): the header's icon buttons on the floating surface, as a menu is, above the
+        selected text. Its shadow is the soft one, put under it where it is used.
     -->
     <Style x:Key="FormatToolbarStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource SurfaceInputBrush}" />
+        <Setter Property="Background" Value="{ThemeResource SurfaceFloatingBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />

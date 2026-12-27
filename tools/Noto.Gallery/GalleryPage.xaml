@@ -71,6 +71,8 @@
                 <ui:Notice Text="Exported 12 notes." />
                 <ui:Notice Severity="Error" Text="The Recycle Bin could not be emptied. A note in it is open in another window." />
 
+                <ui:Toast Text="Note moved to the Recycle Bin" ActionLabel="Undo" Visibility="Visible" />
+
                 <!-- A menu, open: the presenter alone, so it can be captured without a pop-up. -->
                 <MenuFlyoutPresenter HorizontalAlignment="Left">
                     <MenuFlyoutItem Text="Edit" KeyboardAcceleratorTextOverride="Enter">

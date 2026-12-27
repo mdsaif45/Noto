@@ -90,7 +90,7 @@ public sealed class WidePaneGuardTests
         Assert.Contains(style.Descendants(Xaml + "Border"), b => (string?)b.Attribute(X + "Name") == "FocusRing");
 
         // The rename box starts where the name does: the row's padding, its icon and the gap, less the box's own padding of 10.
-        Assert.Equal("26,0,0,0", Token("PaneRowEditorInset"));
+        Assert.Equal("32,0,0,0", Token("PaneRowEditorInset"));
         Assert.Contains("IsSideBySide ? \"PaneRowEditorInset\" : \"RowEditorInset\"", Body(Main, "PlaceRenameEditor"), StringComparison.Ordinal);
     }
 

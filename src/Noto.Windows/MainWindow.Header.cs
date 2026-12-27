@@ -113,7 +113,7 @@ public sealed partial class MainWindow
         bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;
         NoteList.Visibility = When(!ShowsResults);
         EmptyNotes.Visibility = When(empty && !ShowsResults);
-        NewNoteButton.Visibility = When(Notes.Count > 0);
+        NewNoteButton.Visibility = When(Notes.Count > 0 && !NoteToast.IsOpen);
         SearchButton.Visibility = When(roomy && Notes.Count > 0 && !IsSideBySide);
         SearchButton.IsChecked = SearchSurface is not null;
         NewNoteButton.IsEnabled = _noteState == NoteState.Loaded;
