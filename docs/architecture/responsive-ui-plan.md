@@ -161,7 +161,7 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 **Order changed (2026-12-27).** After phase 4 the owner chose menus and dialogs, then Settings, before Wide: they are what still looked
 like the old app. They were the first half of Finish and phase 6. Wide is now phase 7 and Finish phase 8.
 
-**Progress:** phases 1 to 7 are built (2026-12-27). Phase 8 is next.
+**Progress:** all eight phases are built (2026-12-27). What is left is by hand, by the owner (section 6).
 
 What phase 2 left for later phases:
 
@@ -209,6 +209,14 @@ What phase 7 decided on the way, and where it differs from the drawings:
 - The folders pane is not created only when Wide is reached: it is the folder list there always was. Wide adds no list to a start.
 - The Recycle Bin keeps its Back button beside the folders: it is the one place there with something to go back to.
 - Dragging a note onto a folder in the pane does nothing yet. It is worth having, as a feature of its own.
+
+What phase 8 decided on the way, and where it differs from the drawings:
+
+- *Undo* in the toast is the toast's own text colour, bold, not orange: the accent carries marks, never words.
+- The formatting toolbar has every button it had, in two rows where a note is narrow. It was drawn with five and a More button.
+- The editor's right-click menu (Cut, Copy, Paste) is still Windows' own, in Noto's colours and corners: it has the spelling
+  suggestions, which Noto cannot make itself.
+- The welcome's picture is the same on all four steps.
 
 Order: 2 needs 1; 3 needs 2; 4, 5 and 7 need 3. 6 needs only 2.
 

@@ -49,6 +49,8 @@ format or behavior. Breaking changes are always called out explicitly.
   folder's notes beside them. Choosing a folder opens it. Search results and the Recycle Bin take the notes' place. Escape goes
   from the notes to the folders. Make the drawer narrower and it is one at a time again; a note you are writing stays as it is.
   At any width, Enter now opens the selected folder.
+- The last parts, the eighth step (#375): the welcome tour has a picture, a mark for each step and an icon beside each line, and its
+  buttons stay in one place. The formatting toolbar floats over the note like a menu. Selected text is easier to read.
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
@@ -64,6 +66,8 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Added
 
+- *Undo* after deleting a note: it is offered at the foot of the notes for a few seconds and puts the note back where it was.
+  Deleted notes still wait in the Recycle Bin as before (#375).
 - Settings › Appearance › *Formatting toolbar* is now Above the selection (the default, as before), Below the selection
   or Off. Below puts the bar under the selection's last line; when there is no room on the chosen side the bar takes
   the other. The change applies on the next selection. A toolbar you had turned off stays off after the update (#316).

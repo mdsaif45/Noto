@@ -332,6 +332,9 @@ The **read view** has the same kind of seam: one method builds a card's body fro
 | Restore | none | "Restored", announced |
 | Delete permanently / Empty Recycle Bin | dialog; Cancel is the default; the wording says it cannot be undone | announced |
 
+**Undo (2026-12-27, #375).** It is a toast at the foot of the notes, in the New note button's place, for 8 seconds (ADR-011, `Toast`).
+Undo brings the note back where it was, selected and with focus. It goes sooner when something else is said or the folder is left.
+
 The Recycle Bin is its own surface, opened from the folder surface (P1.3). Its rules are deletion-semantics §13.
 
 ### 8. Accessibility contract (every P1 PR; decision 10)

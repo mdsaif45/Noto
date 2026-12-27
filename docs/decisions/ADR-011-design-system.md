@@ -735,6 +735,23 @@ These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validatio
 
 ---
 
+## Amendment: the last parts of the redesign (2026-12-27, #375, phase 8)
+
+- **`Toast`** says what just happened over the foot of the surface it is about, with one button that takes it back. It is the action
+  fill, dark on Light and light on Dark, so it is the one surface that stands out from the notes; its button is a primary button on
+  the same fill. It goes after 8 seconds, never while the pointer is on it or focus is in it, and never takes focus. What it offers
+  must be possible another way, since it goes: a deleted note is in the Recycle Bin.
+- **The formatting toolbar** floats as a menu does: the floating surface and the soft shadow, its buttons in the order of the Format
+  menu's first group. It still wraps to two rows in a narrow note, instead of moving buttons to a menu: a menu would take focus from
+  the text, and the toolbar goes when the text has no focus.
+- **`TextSelection` is solid.** Windows' editor ignores its alpha and writes the selected text in white, so 35 % of the accent was
+  drawn as the whole accent: 3.9:1 in Light and 2.6:1 in Dark. It is now the accent darkened as little as white text needs
+  (4.5:1), for a theme file's accent too.
+- **The welcome** has Noto's one picture, in the sunrise (ADR-021). With the app's icon and the disc on New, that is everywhere the
+  gradient is used as a surface.
+
+---
+
 ## Alternatives rejected
 
 | Option | Why |

@@ -81,6 +81,16 @@ Moving is bounded by the tour: Back on the first step and Next on the last do no
   - **Amended 2026-12-15 (#386):** Settings is its own window now (ADR-007, "The Settings window"), so there is nothing to open the tour over. Settings > About > Show tour shows the drawer and opens the tour there; the Settings window stays open, and leaving the tour does not return to Settings. A tour already open is brought forward.
 - No motion beyond the existing surface transition.
 
+**Amended 2026-12-27 (#375, the redesign's phase 8): how it looks.** What it says, when it shows and how it ends are unchanged.
+
+- **A picture** across the top, a folder's card over two notes on the sunrise: decoration, raw to UI Automation. A short surface
+  (under 480 high, or large text on a small screen) leaves it out.
+- **A mark for each step** in place of the ProgressBar, filled as far as the reader is; "Step 2 of 4" is still written under them.
+- **Each line has an icon and starts with the words that stand out** (`WelcomeLine`: the mark, the lead, the rest), on the surface
+  itself, not in a card. It is still one sentence to a screen reader.
+- **The actions stay at the foot** while the words scroll, so Next is in one place on every step: Back on the left, Skip and the
+  primary action on the right. Next is a Primary button (ADR-011). Tab order is Back, Skip, Next.
+
 ## Rationale
 
 - The database's creation is the one fact that tells a new workspace from an old one without guessing from data: an upgraded empty workspace and a fresh one look the same in their tables.
