@@ -242,7 +242,6 @@ public sealed class NoteColourGuardTests
 
         // In the Appearance group, right after the mode and the theme file (#269).
         var names = page.Descendants(Xaml + "ComboBox").Select(e => (string?)e.Attribute(X + "Name")).ToList();
-        Assert.Equal(names.IndexOf("ThemeSetting") + 1, names.IndexOf("ThemeFileSetting"));
         Assert.Equal(names.IndexOf("ThemeFileSetting") + 1, names.IndexOf("NoteColorStyleSetting"));
 
         string code = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));

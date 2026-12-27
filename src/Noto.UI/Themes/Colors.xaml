@@ -121,6 +121,7 @@
             <Color x:Key="BorderSubtleColor">#E5E0EB</Color>
             <Color x:Key="BorderCardColor">#00FFFFFF</Color>
             <Color x:Key="SurfaceTileColor">#141C1723</Color>
+            <Color x:Key="SurfacePaneColor">#0F5F3C93</Color>
             <Color x:Key="BorderFocusColor">#E4000000</Color>
             <Color x:Key="BorderFocusInnerColor">#B3FFFFFF</Color>
 
@@ -189,6 +190,8 @@
             <x:Double x:Key="ShadowOpacity">0.8</x:Double>
             <!-- The tile a folder's icon stands on, and how strong a row's second line is in the row's own colour. -->
             <SolidColorBrush x:Key="SurfaceTileBrush" Color="#141C1723" />
+            <!-- The pane beside a surface: a veil that darkens the surface's own colour, so it follows a theme. -->
+            <SolidColorBrush x:Key="SurfacePaneBrush" Color="#0F5F3C93" />
             <x:Double x:Key="RowDetailOpacity">0.72</x:Double>
             <!-- No colour yet: every note colour in one disc. -->
             <LinearGradientBrush x:Key="NoColorSwatchBrush" StartPoint="0,0" EndPoint="1,1">
@@ -288,10 +291,10 @@
             <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="TextDisabledBrush" />
             <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="InteractionTextBrush" />
             <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="InteractionTextBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderControlBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderCardBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderCardBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderCardBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderCardBrush" />
             <!-- The editor's own text menu (#327): opaque, so the acrylic behind it, which follows the window's pinned Dark, never shows. -->
             <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
@@ -456,6 +459,7 @@
             <Color x:Key="BorderSubtleColor">#342D3F</Color>
             <Color x:Key="BorderCardColor">#00FFFFFF</Color>
             <Color x:Key="SurfaceTileColor">#14F4F1F7</Color>
+            <Color x:Key="SurfacePaneColor">#42000000</Color>
             <Color x:Key="BorderFocusColor">#FFFFFF</Color>
             <Color x:Key="BorderFocusInnerColor">#B3000000</Color>
 
@@ -524,6 +528,8 @@
             <x:Double x:Key="ShadowOpacity">1</x:Double>
             <!-- The tile a folder's icon stands on, and how strong a row's second line is in the row's own colour. -->
             <SolidColorBrush x:Key="SurfaceTileBrush" Color="#14F4F1F7" />
+            <!-- The pane beside a surface: a veil that darkens the surface's own colour, so it follows a theme. -->
+            <SolidColorBrush x:Key="SurfacePaneBrush" Color="#42000000" />
             <x:Double x:Key="RowDetailOpacity">0.72</x:Double>
             <!-- No colour yet: every note colour in one disc. -->
             <LinearGradientBrush x:Key="NoColorSwatchBrush" StartPoint="0,0" EndPoint="1,1">
@@ -623,10 +629,10 @@
             <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="TextDisabledBrush" />
             <StaticResource x:Key="ComboBoxForegroundPointerOver" ResourceKey="InteractionTextBrush" />
             <StaticResource x:Key="ComboBoxForegroundPressed" ResourceKey="InteractionTextBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderControlBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderStrongBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderStrongBrush" />
-            <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderSubtleBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="BorderCardBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="BorderCardBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="BorderCardBrush" />
+            <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="BorderCardBrush" />
             <StaticResource x:Key="CommandBarFlyoutBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceFloatingBrush" />
             <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="BorderElevatedBrush" />
@@ -787,6 +793,7 @@
             <StaticResource x:Key="BorderSubtleColor" ResourceKey="SystemColorWindowTextColor" />
             <StaticResource x:Key="BorderCardColor" ResourceKey="SystemColorWindowTextColor" />
             <StaticResource x:Key="SurfaceTileColor" ResourceKey="SystemColorWindowColor" />
+            <StaticResource x:Key="SurfacePaneColor" ResourceKey="SystemColorWindowColor" />
             <StaticResource x:Key="BorderFocusColor" ResourceKey="SystemColorWindowTextColor" />
             <StaticResource x:Key="BorderFocusInnerColor" ResourceKey="SystemColorWindowColor" />
 
@@ -854,6 +861,8 @@
             <x:Double x:Key="ShadowOpacity">0</x:Double>
             <!-- The tile a folder's icon stands on, and how strong a row's second line is in the row's own colour. -->
             <SolidColorBrush x:Key="SurfaceTileBrush" Color="{ThemeResource SystemColorWindowColor}" Opacity="0" />
+            <!-- The pane beside a surface: a veil that darkens the surface's own colour, so it follows a theme. -->
+            <SolidColorBrush x:Key="SurfacePaneBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <x:Double x:Key="RowDetailOpacity">1</x:Double>
             <SolidColorBrush x:Key="NoColorSwatchBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="BorderFocusBrush" Color="{ThemeResource SystemColorWindowTextColor}" />

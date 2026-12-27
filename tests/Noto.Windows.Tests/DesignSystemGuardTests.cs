@@ -670,6 +670,7 @@ public sealed class DesignSystemGuardTests
         ["SurfaceScrimColor"] = "the scrim is translucent black over the drawer: a theme's colour would not make the picture stand out",
         ["BorderCardColor"] = "no line at all: a card is lifted by its shadow (the redesign, phase 3); high contrast has the line",
         ["SurfaceTileColor"] = "a translucent tile over whatever a row sits on: black in Light, white in Dark (the redesign, phase 3)",
+        ["SurfacePaneColor"] = "a translucent veil that darkens the surface's own colour, so the pane follows a theme (the redesign, phase 6)",
         ["BorderRimColor"] = "the floating drawer's rim is a fixed translucent ring (white in Dark, black in Light), so it reads on any wallpaper; a theme's opaque colour would not (D10)",
         ["ElevationShadowColor"] = "the floating drawer's shadow is fixed translucent black; a theme's colour would not read as depth (D10)",
         ["SearchMatchColor"] = "a search match is fixed (ADR-018) so it reads the same under every theme",
@@ -745,9 +746,6 @@ public sealed class DesignSystemGuardTests
             Assert.Equal("BorderStrongBrush", Target(dictionary, "TextControlBorderBrushPointerOver"));
             Assert.Equal("TextSelectionBrush", Target(dictionary, "TextControlSelectionHighlightColor"));
             Assert.Equal("SurfaceControlDisabledBrush", Target(dictionary, "TextControlBackgroundDisabled"));
-            Assert.Equal("BorderControlBrush", Target(dictionary, "ComboBoxBorderBrush"));
-            Assert.Equal("BorderStrongBrush", Target(dictionary, "ComboBoxBorderBrushPointerOver"));
-            Assert.Equal("BorderStrongBrush", Target(dictionary, "ComboBoxBorderBrushPressed"));
             Assert.Equal("SurfaceFloatingBrush", Target(dictionary, "ComboBoxDropDownBackground"));
             Assert.Equal("BorderElevatedBrush", Target(dictionary, "ComboBoxDropDownBorderBrush"));
             Assert.Equal("SurfaceControlBrush", Target(dictionary, "ComboBoxBackground"));
@@ -761,7 +759,15 @@ public sealed class DesignSystemGuardTests
         Assert.All(LightAndDark, theme => Assert.Equal("TextPrimaryBrush", Target(ThemeDictionary(theme), "TextControlBorderBrushFocused")));
         Assert.Equal("AccentForegroundBrush", Target(ThemeDictionary("HighContrast"), "TextControlBorderBrushFocused"));
         Assert.All(LightAndDark, theme => Assert.Equal("BorderSubtleBrush", Target(ThemeDictionary(theme), "TextControlBorderBrushDisabled")));
-        Assert.All(LightAndDark, theme => Assert.Equal("BorderSubtleBrush", Target(ThemeDictionary(theme), "ComboBoxBorderBrushDisabled")));
+
+        // A drop-down has no edge in Light and Dark, as the button beside it has none; in high contrast its fill is the window's, so the edge is all there is.
+        foreach (string state in new[] { "", "PointerOver", "Pressed", "Disabled" })
+        {
+            Assert.All(LightAndDark, theme => Assert.Equal("BorderCardBrush", Target(ThemeDictionary(theme), "ComboBoxBorderBrush" + state)));
+        }
+
+        Assert.Equal("BorderControlBrush", Target(ThemeDictionary("HighContrast"), "ComboBoxBorderBrush"));
+        Assert.Equal("BorderStrongBrush", Target(ThemeDictionary("HighContrast"), "ComboBoxBorderBrushPointerOver"));
 
         // The switch: on is Noto's accent fill with a TextOnAccent knob, so it reads as on whatever Windows' accent is (BTN-8, S12).
         Assert.All(LightAndDark, theme =>

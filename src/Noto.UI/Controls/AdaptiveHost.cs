@@ -27,6 +27,9 @@ public sealed partial class AdaptiveHost : ContentControl
     public static readonly DependencyProperty IsShortProperty =
         DependencyProperty.Register(nameof(IsShort), typeof(bool), typeof(AdaptiveHost), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty WideFromProperty =
+        DependencyProperty.Register(nameof(WideFrom), typeof(double), typeof(AdaptiveHost), new PropertyMetadata(LayoutRules.WideFrom));
+
     private readonly UISettings _settings = new();
     private bool _measured;
 
@@ -54,6 +57,13 @@ public sealed partial class AdaptiveHost : ContentControl
 
     /// <summary>Whether the surface is too low for optional space.</summary>
     public bool IsShort => (bool)GetValue(IsShortProperty);
+
+    /// <summary>The effective width from which this surface has room for two panes; Settings, whose controls are wide, says a larger one.</summary>
+    public double WideFrom
+    {
+        get => (double)GetValue(WideFromProperty);
+        set => SetValue(WideFromProperty, value);
+    }
 
     /// <summary>The nearest host <paramref name="element"/> is in, or null outside one.</summary>
     public static AdaptiveHost? Of(DependencyObject element)
@@ -86,7 +96,7 @@ public sealed partial class AdaptiveHost : ContentControl
         }
 
         double scale = _settings.TextScaleFactor;
-        LayoutClass width = LayoutRules.WidthClass(size.Width, scale, _measured ? LayoutClass : null);
+        LayoutClass width = LayoutRules.WidthClass(size.Width, scale, _measured ? LayoutClass : null, WideFrom);
         bool isShort = LayoutRules.IsShort(size.Height, scale, _measured ? IsShort : null);
         bool changed = !_measured || width != LayoutClass || isShort != IsShort;
         _measured = true;

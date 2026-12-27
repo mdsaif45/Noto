@@ -27,7 +27,8 @@ public sealed class ThemeGuardTests
         // ADR-023 §8: the Light/Dark/System row is Mode, as Windows names it; its id is kept for the harnesses.
         XElement mode = Named("ThemeSetting");
         Assert.Equal("Mode", (string?)mode.Attribute("AutomationProperties.Name"));
-        Assert.Contains(mode.Parent!.Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("Text") == "Mode");
+        Assert.Equal("Mode", (string?)mode.Parent!.Attribute("Header"));
+        Assert.Equal([("Light", "Light"), ("Dark", "Dark"), ("Use Windows setting", "System")], mode.Elements().Select(i => ((string)i.Attribute("AutomationProperties.Name")!, (string)i.Attribute("Tag")!)));
 
         XElement theme = Named("ThemeFileSetting");
         Assert.Equal("Theme", (string?)theme.Attribute("AutomationProperties.Name"));
@@ -35,8 +36,8 @@ public sealed class ThemeGuardTests
         // Each of the three theme-file buttons is a row of its own, in the same column as the Theme row's drop-down (not under its label).
         foreach (string id in new[] { "InstallThemeButton", "RevealThemeButton", "RemoveThemeButton" })
         {
-            Assert.NotSame(theme.Parent, Named(id).Ancestors(Xaml + "Grid").First());
-            Assert.Equal("1", (string?)Named(id).Attribute("Grid.Column"));
+            Assert.NotSame(theme.Parent, Named(id).Parent);
+            Assert.Equal("SettingRow", Named(id).Parent!.Name.LocalName);
         }
 
         foreach ((string button, string click) in new[] { ("InstallThemeButton", "OnInstallThemeClick"), ("RevealThemeButton", "OnRevealThemeClick"), ("RemoveThemeButton", "OnRemoveThemeClick") })

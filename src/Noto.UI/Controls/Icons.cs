@@ -163,4 +163,16 @@ public static class Icons
 
     /// <summary>No colour, in a menu.</summary>
     public const string SwatchNone = "\uEA3A";
+
+    /// <summary>Settings: how Noto behaves.</summary>
+    public const string Sliders = "\uE9E9";
+
+    /// <summary>Settings: shortcuts.</summary>
+    public const string Keyboard = "\uE765";
+
+    /// <summary>Settings: the notes as files, backups.</summary>
+    public const string Library = "\uE8F1";
+
+    /// <summary>Settings: about Noto.</summary>
+    public const string Info = "\uE946";
 }

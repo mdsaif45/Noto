@@ -16,10 +16,14 @@ public sealed partial class SettingRow : ContentControl
     public static readonly DependencyProperty DescriptionProperty =
         DependencyProperty.Register(nameof(Description), typeof(string), typeof(SettingRow), new PropertyMetadata(string.Empty, (sender, _) => ((SettingRow)sender).ApplyStates()));
 
+    public static readonly DependencyProperty NotesProperty =
+        DependencyProperty.Register(nameof(Notes), typeof(UIElement), typeof(SettingRow), new PropertyMetadata(null, (sender, _) => ((SettingRow)sender).PlaceNotes()));
+
     public static readonly DependencyProperty KeepsSideProperty =
         DependencyProperty.Register(nameof(KeepsSide), typeof(bool), typeof(SettingRow), new PropertyMetadata(false, (sender, _) => ((SettingRow)sender).ApplyStates()));
 
     private AdaptiveHost? _host;
+    private Border? _notesHost;
     private bool _first;
 
     public SettingRow()
@@ -59,6 +63,13 @@ public sealed partial class SettingRow : ContentControl
         set => SetValue(DescriptionProperty, value);
     }
 
+    /// <summary>What else is said under the name: text that changes (a path, a result), or a button about this setting.</summary>
+    public UIElement? Notes
+    {
+        get => (UIElement?)GetValue(NotesProperty);
+        set => SetValue(NotesProperty, value);
+    }
+
     /// <summary>The control stays at the right in every width: a switch.</summary>
     public bool KeepsSide
     {
@@ -80,7 +91,24 @@ public sealed partial class SettingRow : ContentControl
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+
+        // An element is in one place at a time: out of the last template's part before it goes into this one's.
+        if (_notesHost is not null)
+        {
+            _notesHost.Child = null;
+        }
+
+        _notesHost = GetTemplateChild("NotesHost") as Border;
+        PlaceNotes();
         ApplyStates();
+    }
+
+    private void PlaceNotes()
+    {
+        if (_notesHost is not null)
+        {
+            _notesHost.Child = Notes;
+        }
     }
 
     /// <summary>
@@ -89,7 +117,7 @@ public sealed partial class SettingRow : ContentControl
     /// </summary>
     private void PlaceControl(bool side)
     {
-        if (Content is not (Button or ComboBox))
+        if (Content is not (Button or ComboBox or SegmentedChoice))
         {
             return;
         }
@@ -116,6 +144,7 @@ public sealed partial class SettingRow : ContentControl
         _ = VisualStateManager.GoToState(this, side ? "Side" : "Under", useTransitions: false);
         PlaceControl(side);
         _ = VisualStateManager.GoToState(this, _first ? "First" : "Following", useTransitions: false);
+        _ = VisualStateManager.GoToState(this, string.IsNullOrEmpty(Header) ? "NoHeader" : "WithHeader", useTransitions: false);
         _ = VisualStateManager.GoToState(this, string.IsNullOrEmpty(Description) ? "NoDescription" : "WithDescription", useTransitions: false);
         _ = VisualStateManager.GoToState(this, IsEnabled ? "Enabled" : "Disabled", useTransitions: false);
     }

@@ -226,7 +226,7 @@ public sealed class NewNoteShortcutGuardTests
         Assert.Equal("ToggleSwitch", toggle.Name.LocalName);
         Assert.Equal("Ask which folder for a note from a shortcut", (string?)toggle.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnAskFolderToggled", (string?)toggle.Attribute("Toggled"));
-        Assert.Contains(toggle.Ancestors(), a => a.Elements().Any(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2" && (string?)h.Attribute("Text") == "General"));
+        Assert.Contains(toggle.Ancestors(), a => (string?)a.Attribute(x + "Name") == "GeneralPage");
 
         string page = File.ReadAllText(SourcePath("src", "Noto.Windows", "SettingsPage.xaml.cs"));
         Assert.Contains("AskFolderSetting.IsOn = preferences.AskFolder;", page, StringComparison.Ordinal);

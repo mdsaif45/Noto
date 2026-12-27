@@ -19,6 +19,8 @@ public sealed class DesignReuseGuardTests
         "CompactButtonStyle", "CardIconButtonStyle", "NewButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle",
         // A surface's title that opens a menu (the open folder's): a subtle button around the title's own line.
         "HeaderTitleButtonStyle",
+        // The page shown in a narrow Settings window, which opens the others: as wide as the settings (the redesign, phase 6).
+        "SettingsPageButtonStyle",
     ];
 
     /// <summary>A button a view declares without a role style, and why. Empty: none does.</summary>

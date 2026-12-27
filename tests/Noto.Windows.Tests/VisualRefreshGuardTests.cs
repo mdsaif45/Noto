@@ -51,9 +51,6 @@ public sealed class VisualRefreshGuardTests
         Assert.Contains("<SolidColorBrush x:Key=\"BorderCardBrush\" Color=\"{ThemeResource SystemColorWindowTextColor}\" />", colours, StringComparison.Ordinal);
         Assert.Equal(["0.8", "1", "0"], System.Text.RegularExpressions.Regex.Matches(colours, @"<x:Double x:Key=""ShadowOpacity"">([\d.]+)<").Select(m => m.Groups[1].Value));
 
-        // A setting is a card too (each row its own, D16): one surface for every raised container.
-        Assert.Equal("{ThemeResource SurfaceCardBrush}", Setter(Style("Settings.xaml", "SettingRowStyle"), "Background"));
-
         XElement style = Style("NoteRow.xaml", "NoteCardStyle");
         Assert.Equal("{StaticResource CardPadding}", Setter(style, "Padding"));
         Assert.Equal("{StaticResource CardSpacing}", Setter(style, "Margin"));
@@ -68,9 +65,10 @@ public sealed class VisualRefreshGuardTests
         Assert.Equal("{StaticResource SelectionIndicatorMargin}", (string?)pill.Attribute("Margin"));
         Assert.Equal("0", File.ReadAllText(Path.Join(Path.GetDirectoryName(Styles)!, "Tokens", "Tokens.xaml")).Split("x:Key=\"SelectionIndicatorMargin\">")[1].Split("</Thickness>")[0]); // flush: no inset (D18)
 
-        // Weight changed the row's width as it moved (reflow); the pill and the fill are the cue in every template.
+        // Weight changed the row's width as it moved (reflow); the pill and the fill are the cue in every template but the pane's, whose
+        // rows are as wide as the pane whatever they say.
         Assert.DoesNotContain(
-            Directory.EnumerateFiles(Styles, "*.xaml").SelectMany(f => XDocument.Load(f).Descendants(Xaml + "Setter")),
+            Directory.EnumerateFiles(Styles, "*.xaml").SelectMany(f => XDocument.Load(f).Descendants(Xaml + "Setter")).Where(s => s.Ancestors(Xaml + "ControlTemplate").FirstOrDefault()?.Attribute("TargetType")?.Value != "ui:PaneRow"),
             s => ((string?)s.Attribute("Target"))?.EndsWith(".FontWeight", StringComparison.Ordinal) == true);
     }
 

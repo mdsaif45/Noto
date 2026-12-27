@@ -406,6 +406,8 @@
                             <StackPanel x:Name="Texts" VerticalAlignment="Center">
                                 <TextBlock x:Name="HeaderText" Text="{TemplateBinding Header}" Style="{StaticResource SettingLabelStyle}" />
                                 <TextBlock x:Name="DescriptionText" Text="{TemplateBinding Description}" Style="{StaticResource SettingDescriptionStyle}" />
+                                <!-- Filled by the row: a ContentPresenter bound to no Notes shows the row's own Content, the control, a second time, and that throws. -->
+                                <Border x:Name="NotesHost" />
                             </StackPanel>
                             <ContentPresenter x:Name="Control" Grid.Column="1" Content="{TemplateBinding Content}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
@@ -429,6 +431,14 @@
                                 <VisualState x:Name="First">
                                     <VisualState.Setters>
                                         <Setter Target="Divider.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="HeaderStates">
+                                <VisualState x:Name="WithHeader" />
+                                <VisualState x:Name="NoHeader">
+                                    <VisualState.Setters>
+                                        <Setter Target="HeaderText.Visibility" Value="Collapsed" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -456,6 +466,207 @@
         </Setter>
     </Style>
 
+    <!--
+        A choice shown whole: a track in the control fill, and the chosen name on a card raised off it. High contrast
+        gives the chosen one Highlight, as a selected row has.
+    -->
+    <Style x:Key="SegmentStyle" TargetType="ListViewItem">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightSmall}" />
+        <Setter Property="Padding" Value="{StaticResource SegmentPadding}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeSecondary}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="UseSystemFocusVisuals" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusSegment}">
+                        <ContentPresenter
+                            x:Name="Content"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            TextWrapping="NoWrap" />
+                        <Border x:Name="FocusRing" BorderBrush="{ThemeResource BorderFocusBrush}" BorderThickness="{StaticResource BorderThicknessFocus}" CornerRadius="{StaticResource RadiusSegment}" Opacity="0">
+                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}" BorderThickness="{StaticResource BorderThicknessFocusInner}" CornerRadius="{StaticResource RadiusSegment}" />
+                        </Border>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayHoverBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionOverlayPressedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerOverSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PressedSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="FocusRing.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerFocused" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ui:SegmentedChoice">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TabNavigation" Value="Once" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SegmentStyle}" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:SegmentedChoice">
+                    <Border
+                        Background="{ThemeResource SurfaceControlBrush}"
+                        BorderBrush="{ThemeResource BorderCardBrush}"
+                        BorderThickness="{StaticResource BorderThicknessSubtle}"
+                        CornerRadius="{StaticResource RadiusRow}"
+                        Padding="{StaticResource SegmentTrackPadding}">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        A place in the pane beside a surface: the list row's room and rounding, an icon before the name. The one shown is a card
+        on the pane, its name stronger and its icon in the accent. High contrast gives it Highlight, as every selected row.
+    -->
+    <Style TargetType="ui:PaneRow">
+        <Setter Property="Padding" Value="{StaticResource SettingsNavRowPadding}" />
+        <Setter Property="Margin" Value="{StaticResource SettingsNavRowMargin}" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
+        <Setter Property="UseSystemFocusVisuals" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:PaneRow">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusRow}">
+                        <Grid Padding="{TemplateBinding Padding}" ColumnSpacing="{StaticResource IconLabelSpacing}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon x:Name="Icon" Glyph="{TemplateBinding Glyph}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                            <ContentPresenter
+                                x:Name="Content"
+                                Grid.Column="1"
+                                Content="{TemplateBinding Content}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                TextWrapping="NoWrap" />
+                        </Grid>
+                        <Border x:Name="FocusRing" BorderBrush="{ThemeResource BorderFocusBrush}" BorderThickness="{StaticResource BorderThicknessFocus}" CornerRadius="{StaticResource RadiusRow}" Opacity="0">
+                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}" BorderThickness="{StaticResource BorderThicknessFocusInner}" CornerRadius="{StaticResource RadiusRow}" />
+                        </Border>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                        <Setter Target="Icon.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                        <Setter Target="Icon.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                        <Setter Target="Content.FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+                                        <Setter Target="Icon.Foreground" Value="{ThemeResource ControlSelectedGlyphBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerOverSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                        <Setter Target="Content.FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+                                        <Setter Target="Icon.Foreground" Value="{ThemeResource ControlSelectedGlyphBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PressedSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                        <Setter Target="Content.FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+                                        <Setter Target="Icon.Foreground" Value="{ThemeResource ControlSelectedGlyphBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="FocusRing.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerFocused" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="ui:SettingsGroup">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Template">
@@ -463,13 +674,7 @@
                 <ControlTemplate TargetType="ui:SettingsGroup">
                     <StackPanel Spacing="{StaticResource SpaceS}">
                         <TextBlock Text="{TemplateBinding Caption}" Style="{StaticResource SettingsGroupLabelStyle}" AutomationProperties.HeadingLevel="Level3" />
-                        <Border
-                            Background="{ThemeResource SurfaceCardBrush}"
-                            BorderBrush="{ThemeResource BorderSubtleBrush}"
-                            BorderThickness="{StaticResource BorderThicknessSubtle}"
-                            CornerRadius="{StaticResource RadiusCard}">
-                            <ContentPresenter Content="{TemplateBinding Content}" />
-                        </Border>
+                        <ui:Card Padding="0" Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" />
                     </StackPanel>
                 </ControlTemplate>
             </Setter.Value>

@@ -139,13 +139,14 @@
     <x:String x:Key="ScrollBarWidenDuration">00:00:00.167</x:String>
 
     <!--
-        A settings switch as wide as its track as drawn. WinUI's switch template lays the track out from its left and
-        keeps the On/Off text's column after it: measured (UI Automation, Settings page), a switch that sized itself
-        stopped 86px short of the row's right edge. As wide as the track, it is flush with the other controls. The track
-        is drawn 44 wide (measured in pixels, Invoke-Visual.ps1 case 6): at 40, the element's box was flush but the
-        template clipped the track's rounded end. Not a step of the scale: the template's.
+        A setting's switch ends where the other controls do. WinUI's template keeps a column of 12 after the track for the
+        words On and Off, which Noto does not show, so the switch goes 12 past the row's edge and its track ends at it
+        (measured in pixels, Invoke-Visual.ps1 case 6). A width of the track's own would clip the focus ring at the track.
+        The ring is 5 clear of the track on both sides, so 7 short of the switch's own right edge.
     -->
-    <x:Double x:Key="SettingSwitchWidth">44</x:Double>
+    <x:Double x:Key="SettingSwitchWidth">56</x:Double>
+    <Thickness x:Key="SettingSwitchMargin">0,0,-12,0</Thickness>
+    <Thickness x:Key="SettingSwitchFocusMargin">-5,0,7,0</Thickness>
 
     <!--
         The narrowest a setting's choice (a ComboBox) is: its longest item today, "Use Windows setting", measured 174
@@ -161,10 +162,27 @@
     <x:Double x:Key="ReadingWidth">440</x:Double>
 
     <!--
-        The width of the Settings window's page list (#386): the longest page name, "Appearance", at Body size with the
-        row's padding and the pill, and room. Not a step of the scale: the width of a list of words.
+        THE SETTINGS WINDOW (#386; the redesign, phase 6). The pane is as wide as the longest page name, "Appearance", at Body
+        size with its icon, the row's padding and room; the groups stop at SettingsMaxWidth however wide the window is; from
+        SettingsWideFrom there is room for both, so narrower the pane is a button and each control goes under its text.
+        The caption is as tall as the buttons Windows draws in it. The page's side margin is 16, and the scroll bar
+        lives in it as it does in PanePadding.
     -->
-    <GridLength x:Key="SettingsNavWidth">168</GridLength>
+    <x:Double x:Key="SettingsPaneWidth">184</x:Double>
+    <x:Double x:Key="SettingsMaxWidth">640</x:Double>
+    <x:Double x:Key="SettingsWideFrom">640</x:Double>
+    <x:Double x:Key="CaptionHeight">32</x:Double>
+    <Thickness x:Key="CaptionPadding">16,0,0,0</Thickness>
+    <Thickness x:Key="SettingsPanePadding">8,44,8,8</Thickness>
+    <Thickness x:Key="SettingsContentPadding">16,12,16,0</Thickness>
+    <Thickness x:Key="SettingsScrollBleed">-16,0,-16,0</Thickness>
+    <Thickness x:Key="SettingsScrollInset">16,0,16,0</Thickness>
+    <!-- Under the last group, inside what scrolls: a viewer's own padding would cut the page short of the window's edge. -->
+    <Thickness x:Key="SettingsPagesMargin">0,0,0,24</Thickness>
+    <Thickness x:Key="SettingsPageButtonMargin">0,0,0,16</Thickness>
+    <Thickness x:Key="SettingsNoticeMargin">0,0,0,12</Thickness>
+    <Thickness x:Key="SettingsPageTitleMargin">0,0,0,16</Thickness>
+    <Thickness x:Key="SettingsPreviewPadding">20,20,20,16</Thickness>
 
     <!--
         The gap between an icon and its label, everywhere one leads a label: a folder row, the Recycle Bin button. One
@@ -242,6 +260,8 @@
     -->
     <CornerRadius x:Key="RadiusCard">18</CornerRadius>
     <CornerRadius x:Key="RadiusRow">10</CornerRadius>
+    <!-- A segment inside its track: the track's radius less the room between them. -->
+    <CornerRadius x:Key="RadiusSegment">7</CornerRadius>
 
     <!-- A folded card's "3 more lines" (F6, #149): fully round ends on a caption line, reaching past the words, which stay in line with the title. -->
     <CornerRadius x:Key="RadiusPill">10</CornerRadius>
@@ -354,6 +374,9 @@
     <Thickness x:Key="SettingRowPadding">18,14,18,14</Thickness>
     <Thickness x:Key="SettingDividerInset">18,0,18,0</Thickness>
     <Thickness x:Key="SettingControlUnderGap">0,12,0,0</Thickness>
+    <!-- A choice shown whole, side by side (SegmentedChoice): 3 between its track and its segments. -->
+    <Thickness x:Key="SegmentTrackPadding">3</Thickness>
+    <Thickness x:Key="SegmentPadding">12,0,12,0</Thickness>
     <Thickness x:Key="BorderThicknessDivider">0,1,0,0</Thickness>
 
     <!--
@@ -441,19 +464,13 @@
     <x:Double x:Key="FontSizeTitle">26</x:Double>
     <x:Double x:Key="LineHeightTitle">34</x:Double>
     <!--
-        SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20): every setting is its own card on the page,
-        in a group with a caption, as Windows 11 Settings draws it.
-          GapCard                  the gap between the cards of one group (4: Windows 3, kept on the 4 px grid).
-          SettingCardPadding       inside a setting's card: 16 either side, 12 above and below.
-          SettingsGroupCaptionMargin  24 above a group's caption (the previous group's end), 12 below it (its first card).
+        SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20; the redesign, phase 6: a group is one card with a
+        hairline between its settings, so the gap and the padding of a card for each are gone).
           SettingTextMaxWidth      the widest a setting's name or description grows, so it never runs under its control:
                                    the reading width (about 60 characters).
           FontSizePageTitle        a Settings page's title, 28/38 bold; the drawer's own title is Heading.
           SettingsNavRowMargin     4 under every page in the Settings list (pitch 36 + 4).
     -->
-    <x:Double x:Key="GapCard">4</x:Double>
-    <Thickness x:Key="SettingCardPadding">16,12,16,12</Thickness>
-    <Thickness x:Key="SettingsGroupCaptionMargin">0,24,0,12</Thickness>
     <StaticResource x:Key="SettingTextMaxWidth" ResourceKey="ReadingWidth" />
     <x:Double x:Key="FontSizePageTitle">28</x:Double>
     <x:Double x:Key="LineHeightPageTitle">38</x:Double>

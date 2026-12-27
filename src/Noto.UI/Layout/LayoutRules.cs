@@ -33,12 +33,13 @@ public static class LayoutRules
 
     /// <summary>
     /// The class of a surface <paramref name="width"/> wide. The width is divided by the Windows text size, so large text is
-    /// laid out as if in a narrower surface. <paramref name="current"/> is the class it has now, or null for the first time.
+    /// laid out as if in a narrower surface. <paramref name="current"/> is the class it has now, or null for the first time;
+    /// <paramref name="wideFrom"/> is where this surface has room for two panes, which one with wide controls has later.
     /// </summary>
-    public static LayoutClass WidthClass(double width, double textScale, LayoutClass? current = null)
+    public static LayoutClass WidthClass(double width, double textScale, LayoutClass? current = null, double wideFrom = WideFrom)
     {
         double effective = Effective(width, textScale);
-        return effective >= Boundary(WideFrom, current is null ? null : current == LayoutClass.Wide) ? LayoutClass.Wide
+        return effective >= Boundary(wideFrom, current is null ? null : current == LayoutClass.Wide) ? LayoutClass.Wide
             : effective >= Boundary(RegularFrom, current is null ? null : current != LayoutClass.Compact) ? LayoutClass.Regular
             : LayoutClass.Compact;
     }

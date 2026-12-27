@@ -95,15 +95,35 @@
                     <Button Style="{StaticResource DestructiveButtonStyle}" Content="Delete permanently" />
                 </ui:DialogButtons>
 
+                <Border Background="{ThemeResource SurfacePaneBrush}" Padding="{StaticResource PanePadding}">
+                    <ListView SelectionMode="Single" SelectedIndex="0" AutomationProperties.Name="Places">
+                        <ui:PaneRow Content="General" Glyph="{StaticResource IconSliders}" />
+                        <ui:PaneRow Content="Shortcuts" Glyph="{StaticResource IconKeyboard}" />
+                    </ListView>
+                </Border>
+
                 <ui:SettingsGroup Caption="Opening notes">
                     <StackPanel>
                         <ui:SettingRow Header="Hide when I click elsewhere" Description="Unless Keep Noto open is on." KeepsSide="True">
-                            <ToggleSwitch IsOn="True" OnContent="" OffContent="" MinWidth="0" Width="{StaticResource SettingSwitchWidth}" AutomationProperties.Name="Hide when I click elsewhere" />
+                            <ToggleSwitch IsOn="True" Style="{StaticResource SettingToggleSwitchStyle}" AutomationProperties.Name="Hide when I click elsewhere" />
                         </ui:SettingRow>
                         <ui:SettingRow Header="New notes go" Description="Where a new note is put in its folder.">
                             <ComboBox Style="{StaticResource SettingComboBoxStyle}" SelectedIndex="0" AutomationProperties.Name="New notes go">
                                 <ComboBoxItem Content="At the top" />
                             </ComboBox>
+                        </ui:SettingRow>
+                        <ui:SettingRow Header="Mode" Description="High contrast, when on in Windows, is used instead.">
+                            <ui:SegmentedChoice AutomationProperties.Name="Mode">
+                                <ListViewItem Content="Light" />
+                                <ListViewItem Content="Dark" IsSelected="True" />
+                                <ListViewItem Content="Windows" />
+                            </ui:SegmentedChoice>
+                        </ui:SettingRow>
+                        <ui:SettingRow Header="Folder for backups" Description="A copy is made each day.">
+                            <ui:SettingRow.Notes>
+                                <TextBlock Text="Documents\Noto backups" Style="{StaticResource SettingDescriptionStyle}" />
+                            </ui:SettingRow.Notes>
+                            <Button Style="{StaticResource SettingButtonStyle}" Content="Choose…" />
                         </ui:SettingRow>
                         <ui:SettingRow Header="Not available now" IsEnabled="False">
                             <Button Style="{StaticResource SettingButtonStyle}" Content="Choose…" IsEnabled="False" />

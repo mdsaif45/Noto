@@ -230,6 +230,9 @@ internal sealed partial class MarkdownReadView : UserControl
     /// </summary>
     internal static Action<string>? CopyColor { get; set; }
 
+    /// <summary>A picture of a note (Settings > Appearance): a colour's square is only shown, not a button that copies it.</summary>
+    internal bool IsPreview { get; set; }
+
     /// <summary>How a swatch copies its code (#257; parity J17): the Colour copy format setting, set by the composition root.</summary>
     internal static ColorCopyFormat ColorCopyFormat { get; set; }
 
@@ -802,6 +805,11 @@ internal sealed partial class MarkdownReadView : UserControl
             Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, colour.R, colour.G, colour.B)),
         };
         AutomationProperties.SetAccessibilityView(swatch, AccessibilityView.Raw);
+
+        if (IsPreview)
+        {
+            return new InlineUIContainer { Child = swatch };
+        }
 
         // The subtle button's states and focus ring, with no padding: the square stays the size it was in the line.
         var button = new Button

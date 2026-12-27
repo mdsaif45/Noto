@@ -54,10 +54,10 @@ public sealed class DesignContrastGuardTests
         new("T5dh", "TextOnDangerHoverBrush", ["DangerFillHoverBrush", "DangerFillPressedBrush"], 4.5, "1.4.3"),
         new("N4", "TextPrimaryBrush", ["TextSelectionBrush"], 4.5, "1.4.3", Under: "SurfaceInputBrush"),
 
-        // Non-text, 3:1 (1.4.11): a control's boundary. A text field, a drop-down and an off switch, on every surface they sit on and on
-        // the control fill the drop-down wears. (Control boundaries only: not dividers, card edges or BorderSubtle.)
+        // Non-text, 3:1 (1.4.11): a control's boundary. A text field and an off switch, on every surface they sit on and on
+        // the control fill. A drop-down is a fill with no edge, as a neutral button is: its chevron says what it is. (Control boundaries only: not dividers, card edges or BorderSubtle.)
         new("N1-field", "TextControlBorderBrush", [.. Surfaces, "SurfaceControlBrush"], 3, "1.4.11"),
-        new("N1-combo", "ComboBoxBorderBrush", [.. Surfaces, "SurfaceControlBrush"], 3, "1.4.11"),
+        new("N1-combo", "ComboBoxDropDownGlyphForeground", ["SurfaceControlBrush"], 3, "1.4.11"),
         new("N1-switch", "ToggleSwitchStrokeOff", [.. Surfaces, "SurfaceControlBrush"], 3, "1.4.11"),
         new("N2", "BorderFocusBrush", ["SurfaceCardBrush", "SurfaceSidebarBrush", "SurfaceControlBrush", "SurfaceControlPressedBrush", "SurfaceFloatingBrush"], 3, "1.4.11"),
         new("N3", "AccentFillBrush", ["SurfaceCardBrush", "SurfaceSidebarBrush"], 3, "1.4.11"),
@@ -217,7 +217,7 @@ public sealed class DesignContrastGuardTests
         foreach (string theme in LightAndDark)
         {
             Assert.Equal(Wired(theme, "BorderControlBrush"), Wired(theme, "TextControlBorderBrush"));
-            Assert.Equal(Wired(theme, "BorderControlBrush"), Wired(theme, "ComboBoxBorderBrush"));
+            Assert.Equal(Wired(theme, "BorderCardBrush"), Wired(theme, "ComboBoxBorderBrush"));
             Assert.Equal(Wired(theme, "TextDisabledBrush"), Wired(theme, "TextControlForegroundDisabled"));
         }
     }

@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Globalization;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Noto.Core.Activation;
 using Noto.Core.Editing;
@@ -12,6 +14,8 @@ using Noto.Core.Notes;
 using Noto.Core.Portability;
 using Noto.Core.Workspace;
 using Noto.Platform.Windows;
+using Noto.UI.Controls;
+using Noto.UI.Layout;
 using Noto.UseCases.Workspace;
 
 namespace Noto;
@@ -129,6 +133,43 @@ public sealed partial class SettingsPage : UserControl
         }
 
         _ = SettingsScroll.ChangeView(null, 0, null, disableAnimation: true);
+
+        SettingsPageTitle.Text = CurrentPage;
+        SettingsPageText.Text = CurrentPage;
+        SettingsPageIcon.Glyph = (SettingsNav.SelectedItem as PaneRow)?.Glyph ?? string.Empty;
+        AutomationProperties.SetName(SettingsPageButton, $"Settings page: {CurrentPage}");
+    }
+
+    /// <summary>
+    /// The window went between the pane and the button (the redesign, phase 6): the keyboard, on the one that is going, moves to the one
+    /// that takes its place. Anywhere else it stays where it is.
+    /// </summary>
+    private void OnLayoutChanged(object? sender, EventArgs e)
+    {
+        bool wide = SettingsAdaptive.LayoutClass == LayoutClass.Wide;
+        Trace.WriteLine($"Noto.Settings layout={SettingsAdaptive.LayoutClass}");
+
+        if (XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused
+            && (wide ? ReferenceEquals(focused, SettingsPageButton) : focused is PaneRow))
+        {
+            _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusFirst);
+        }
+    }
+
+    /// <summary>The pages as a menu under the button, the one shown ticked; choosing one is choosing it in the list.</summary>
+    private void OnPageButtonClick(object sender, RoutedEventArgs e)
+    {
+        MenuFlyout menu = NotoMenu.Create(FlyoutPlacementMode.BottomEdgeAlignedLeft);
+
+        foreach (PaneRow page in SettingsNav.Items.OfType<PaneRow>())
+        {
+            var name = (string)page.Tag;
+            RadioMenuFlyoutItem row = NotoMenu.Choice(name, "SettingsPages", name == CurrentPage, () => SelectPage(name));
+            row.Icon = new FontIcon { Glyph = page.Glyph };
+            menu.Items.Add(row);
+        }
+
+        menu.ShowAt(SettingsPageButton);
     }
 
     // A page chosen with the pointer takes focus to its first control. By the arrow keys it stays in the list, so the
@@ -144,9 +185,18 @@ public sealed partial class SettingsPage : UserControl
         }
     }
 
-    /// <summary>Puts keyboard focus on the page list's selected entry, from which the arrow keys change page and Tab enters it.</summary>
+    /// <summary>
+    /// Puts keyboard focus on the page list's selected entry, from which the arrow keys change page and Tab enters it; in a narrow
+    /// window, on the button that names the page.
+    /// </summary>
     internal void FocusFirst()
     {
+        if (SettingsPageButton.Visibility == Visibility.Visible)
+        {
+            _ = SettingsPageButton.Focus(FocusState.Programmatic);
+            return;
+        }
+
         if (SettingsNav.ContainerFromItem(SettingsNav.SelectedItem) is Control selected)
         {
             _ = selected.Focus(FocusState.Programmatic);
@@ -258,11 +308,34 @@ public sealed partial class SettingsPage : UserControl
             KeepOpenHotkeySetting.IsOn = preferences.KeepOpenHotkeyEnabled;
             ShowShortcut(preferences);
             ShowLogin(_context.LoginState());
+            ShowPreview(preferences);
         }
         finally
         {
             _showing = false;
         }
+    }
+
+    /// <summary>
+    /// Appearance's note, drawn as the stored settings draw a note: the colour a new note takes (blue when it takes none or any,
+    /// so the colour style can be seen), its style, font and size. The spacing and the colour chips reach its reader by themselves.
+    /// </summary>
+    private void ShowPreview(WorkspacePreferences preferences)
+    {
+        NotePreviewText.IsPreview = true;
+
+        // A bold line, a plain one, and a colour as it is written in a note, so the chips setting shows.
+        NotePreviewText.Source = "**Weekly sync**\nThis is how your notes look.\nBrand red #E81123";
+
+        var body = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["FontFamilyBody"];
+        string font = preferences.NoteFont;
+        NotePreview.FontFamily = font.Length == 0 ? body : new Microsoft.UI.Xaml.Media.FontFamily($"{font}, {body.Source}");
+        NotePreview.FontSize = preferences.NoteSize;
+
+        string color = NotePalette.StateOf(preferences.NewNoteColor);
+        _ = NotePreview.ApplyTemplate();
+        _ = VisualStateManager.GoToState(NotePreview, color == NotePalette.StateOf(null) ? "Note3" : color, useTransitions: false);
+        _ = VisualStateManager.GoToState(NotePreview, NotePalette.StateOf(preferences.NoteColorStyle), useTransitions: false);
     }
 
     // As the tray shows it (LoginStartupRow): on, off, or turned off in Windows, where Noto may not turn it back on.
@@ -289,12 +362,12 @@ public sealed partial class SettingsPage : UserControl
         }
     }
 
-    private static void Select(ComboBox box, string tag) =>
-        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == tag);
+    private static void Select(Selector choice, string tag) =>
+        choice.SelectedItem = choice.Items.OfType<SelectorItem>().FirstOrDefault(i => (string)i.Tag == tag);
 
-    private static TEnum Selected<TEnum>(ComboBox box)
+    private static TEnum Selected<TEnum>(Selector choice)
         where TEnum : struct, Enum =>
-        Enum.Parse<TEnum>((string)((ComboBoxItem)box.SelectedItem).Tag);
+        Enum.Parse<TEnum>((string)((SelectorItem)choice.SelectedItem).Tag);
 
     /// <summary>Writes one change; a refused or failed write is reported and the stored value shown again.</summary>
     private void Write(Func<WorkspacePreferences, bool> write)
@@ -310,7 +383,10 @@ public sealed partial class SettingsPage : UserControl
         if (!kept)
         {
             ShowStored();
+            return;
         }
+
+        ShowPreview(_context.Preferences);
     }
 
     private void ShowNotice(string? notice)
@@ -595,6 +671,9 @@ public sealed partial class SettingsPage : UserControl
 
     /// <summary>Whether a recorder is listening: it owns the keyboard, Ctrl+Enter included (#255).</summary>
     internal bool IsRecording => _recording;
+
+    /// <summary>The caption the page draws, which the window drags by.</summary>
+    internal UIElement Caption => SettingsCaption;
 
     /// <summary>The page's own surface colour in the theme it is in now: the Settings window's caption is drawn in it (WindowChrome).</summary>
     internal global::Windows.UI.Color? SurfaceColor => (SettingsLayout.Background as Microsoft.UI.Xaml.Media.SolidColorBrush)?.Color;

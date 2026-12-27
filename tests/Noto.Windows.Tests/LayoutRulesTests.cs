@@ -46,6 +46,15 @@ public sealed class LayoutRulesTests
         Assert.Equal(expected, LayoutRules.WidthClass(width, scale));
 
     [Theory]
+    // Settings, whose controls are wide, has its two panes from 640 (SettingsWideFrom), with the same margin.
+    [InlineData(639.9, null, LayoutClass.Regular)]
+    [InlineData(640, null, LayoutClass.Wide)]
+    [InlineData(624, LayoutClass.Wide, LayoutClass.Wide)]
+    [InlineData(655.9, LayoutClass.Regular, LayoutClass.Regular)]
+    public void A_surface_can_say_where_it_has_room_for_two_panes(double width, LayoutClass? current, LayoutClass expected) =>
+        Assert.Equal(expected, LayoutRules.WidthClass(width, 1, current, 640));
+
+    [Theory]
     [InlineData(479.9, null, true)]
     [InlineData(480, null, false)]
     [InlineData(495.9, true, true)]

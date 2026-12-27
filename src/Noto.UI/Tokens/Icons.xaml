@@ -124,4 +124,12 @@
     <x:String x:Key="IconSwatch">&#xEA3B;</x:String>
     <!-- No colour, in a menu. -->
     <x:String x:Key="IconSwatchNone">&#xEA3A;</x:String>
+    <!-- Settings: how Noto behaves. -->
+    <x:String x:Key="IconSliders">&#xE9E9;</x:String>
+    <!-- Settings: shortcuts. -->
+    <x:String x:Key="IconKeyboard">&#xE765;</x:String>
+    <!-- Settings: the notes as files, backups. -->
+    <x:String x:Key="IconLibrary">&#xE8F1;</x:String>
+    <!-- Settings: about Noto. -->
+    <x:String x:Key="IconInfo">&#xE946;</x:String>
 </ResourceDictionary>
