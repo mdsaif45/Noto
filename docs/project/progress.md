@@ -2,7 +2,7 @@
 
 ```
 Project:            Noto — a Windows-native notes application
-Phase:              v0.2.0 released (2026-11-15); v0.3.0 built, its checklist (#411) open
+Phase:              v0.3.0 released (2026-12-27); v0.4.0 is next
 Last updated:       2026-12-27 (this block and the milestone table; the rest is of 2026-12-01)
 Evidence baseline:  main @ 71e4384 (#287's spike write-up, after PR #297, exclusive full-screen)
 In review:          #282, theme files, waiting for its harness run (section 10)
@@ -45,8 +45,8 @@ not implemented · not started · deferred · dropped.
 
 ## 1. Milestones
 
-> **Since 2026-12-27 a milestone on GitHub is a version** ([roadmap.md](../roadmap/roadmap.md), *Releases*): v0.1.0 and v0.2.0 are closed, v0.3.0 is
-> next and holds what this document calls v0.3 and v0.4, then v0.4.0, v1.0.0 and *Backlog*. M0 to M9 below are phases of the plan.
+> **Since 2026-12-27 a milestone on GitHub is a version** ([roadmap.md](../roadmap/roadmap.md), *Releases*): v0.1.0, v0.2.0 and v0.3.0 (which
+> holds what this document calls v0.3 and v0.4) are released; v0.4.0 is next, then v1.0.0 and *Backlog*. M0 to M9 below are phases of the plan.
 
 | Milestone | Status | GitHub on 2026-12-01 (open / closed) |
 | --------- | ------ | ---------------------- |

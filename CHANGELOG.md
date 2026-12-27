@@ -10,97 +10,31 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ## [Unreleased]
 
-### Changed
+## [0.3.0] - 2026-12-27
 
-- A new look, the first step of the redesign: warm violet-tinted light and dark colours, softer note colours and rounder
-  corners. Orange, from Noto's icon, replaces blue and marks a setting that is on; main buttons are dark on Light and light
-  on Dark; the note being edited has a quiet grey edge. A theme file's accent no longer colours main buttons, that edge or
-  a focused field (#375).
-- Bigger, calmer controls, the second step of the redesign: larger titles, 40-high buttons and 36-high icon buttons. Buttons
-  that delete are a soft red instead of a solid one. An empty folder list says what to do and has a *New folder* button with a
-  plus on an orange disc (#375).
-- In a narrow drawer, the Recycle Bin's buttons that do not fit are in a *More* menu instead of being cut off, and the bar of
-  the note being edited fits at the narrowest width (#375).
-- The drawer, redesigned, the third step (#375):
-  - One header row instead of two. *Keep Noto open*, *Dock to the edge* and *Settings* are in its *More* menu (⋯), with
-    *Fold all*, *Unfold all* and *Sort by* in a folder. An eye shows in the header while Noto is kept open; press it to turn
-    that off.
-  - The folders are one card, each with its number of notes. *New note* is at the bottom right, on the folder list too, where
-    it puts the note in the selected folder. + in the header makes a folder.
-  - Notes and lists have soft shadows instead of outlines. The colour button shows the note's colour, and *Delete* is apart
-    from the other buttons.
-  - A folded note says "3 more lines". The folder's name opens your recent folders.
-  - The Recycle Bin opens with nothing selected; *Restore* and *Delete permanently* appear when you select something.
-  - In a narrow drawer the formatting toolbar is two rows instead of running out of the window.
-  - A coloured note is filled with its colour, with no bar at its edge, unless you chose another *Note colour style*. A note's
-    first line is bold, as its title. Checkboxes are larger and dark, and filled when done. The square of a colour code
-    stands before the code.
-- Search, the fourth step (#375): type in the search field where it is. The folders stay until you type, then what is found takes
-  their place under the field; *Clear* (×) or Escape brings them back. In a folder, *Search* or Ctrl+F shows the same field under
-  the folder's name, and pressing *Search* again puts it away. There is no separate search page any more. The box that keeps a
-  search to the open folder now says *This folder only*.
-- Menus and questions, the fifth step (#375): every menu has one look, with an icon on each command, the colours as dots and a tick on
-  what is on. What deletes is red, and nothing else is. *Move up*, *Move down*, *Move to top* and *Move to bottom* are under *Reorder* in
-  a note's and a folder's menu. Questions fit the narrowest drawer; Enter still means *Cancel*.
-- Settings, the sixth step (#375): the pages have icons and stand in a pane at the side; each group of settings is one card.
-  *Appearance* opens with a note drawn as your settings draw it, and *Mode* shows its three choices at once. The window can be
-  made as narrow as 400: the pages are then one button at the top, and each choice goes under its text.
-- Folders beside notes, the seventh step (#375): make the drawer wide and the folders stay in sight at its left, with the open
-  folder's notes beside them. Choosing a folder opens it. Search results and the Recycle Bin take the notes' place. Escape goes
-  from the notes to the folders. Make the drawer narrower and it is one at a time again; a note you are writing stays as it is.
-  At any width, Enter now opens the selected folder.
-- The last parts, the eighth step (#375): the welcome tour has a picture, a mark for each step and an icon beside each line, and its
-  buttons stay in one place. The formatting toolbar floats over the note like a menu. Selected text is easier to read.
-- Settings › Shortcuts has one line for each shortcut: its name, its keys and its switch. Select the keys to change them, also while
-  the shortcut is off. The shortcuts that work *From any app* are apart from the ones *Inside Noto*, which are now listed (#375).
-- Settings › About shows a short version, such as 0.4.0. *Copy version* still copies all of it (#375).
-- The installer has a window of its own: Noto's logo, a line that shows how far it is, then *Noto installed successfully* and *OK*,
-  which starts Noto. If something goes wrong it says so and offers *Try again*. As before, it asks for no administrator (#408).
-- The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
-  (#375).
-- A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
-  the note is at that end or fits), touch and pen pan it, and the caret still follows what you type. There is no scroll bar.
-  Clicking a note, or pressing Enter or F2 on it, now shows it from its first line with the caret at the start, instead of
-  from its last line. The expand / collapse button (*Show full note* / *Show 10 lines*) is always on the card's bar while you
-  edit, next to Fold, whatever the note's length (#340).
-- A note that is not being edited shows at most 5 lines, whatever it holds: a note with two pictures shows the first. One
-  click on it edits it at 10 lines, the expand button on its bar shows the whole note, and leaving it shows 5 lines again.
-  There is no double-click on a note any more, so a second click is a click in the editor; the mini view (the title and
-  "+ N lines") is entered by the bar's Fold button and left by the "+ N lines" pill, and the menu and shortcuts for it are
-  unchanged. A double-click on a folder still opens it (#339).
+A new look on every screen, folders beside your notes, themes, printing and an installer with a window of its own. It holds everything
+since 0.2.0, the work once planned as 0.4 included.
 
 ### Added
 
 - *Undo* after deleting a note: it is offered at the foot of the notes for a few seconds and puts the note back where it was.
   Deleted notes still wait in the Recycle Bin as before (#375).
-- Settings › Appearance › *Formatting toolbar* is now Above the selection (the default, as before), Below the selection
+- Settings › Editor › *Formatting toolbar* is now Above the selection (the default, as before), Below the selection
   or Off. Below puts the bar under the selection's last line; when there is no room on the chosen side the bar takes
   the other. The change applies on the next selection. A toolbar you had turned off stays off after the update (#316).
-- Settings › Appearance › *Note colour style* has a third choice, *Fill*: a coloured note is that colour as the whole
-  card, in Light and Dark, with text that stays readable on it (4.5:1 or better, checked in CI) and no bar. The pointer
-  shows on a filled card through a soft veil. Background stays the default, and high contrast keeps your own colours
-  (#331).
+- Settings › Appearance › *Note colour style*: *Fill*, the default, makes a coloured note that colour as the whole card, in Light and
+  Dark, with text that stays readable on it (4.5:1 or better, checked in CI). *Background* tints the note and marks its edge, as before;
+  *Bar* shows only the coloured edge. A style you chose is kept, and high contrast keeps your own colours (#191, #331).
 - Clicking outside the note you are editing, on the empty space, the header or the bottom bar, saves it and shows its read
   view, as Escape does. Clicks on the note itself, its bar, its menus and the scroll bar leave it editing (#325).
 - A new note now starts in a random one of the six colours, never the one the folder's newest note has, so two notes in
   a row differ. Settings › Appearance › *New note colour* has a new choice, *Random*, which is the default. *None* and a
   named colour work as before, and a choice you already made is kept (#341).
-- The drawer looks different. Not docked, it floats as a rounded card with a little room around it, a thin light rim
-  and a soft shadow; docked, it sits flush against the screen edge with square corners, no border and no shadow, and
-  switching Dock changes the look at once. New is now the first icon in the header (a new folder on the folder list, a
-  new note inside a folder, same Ctrl+N), and the + at the bottom is gone. The folder list has a large *Folders*
-  title, a Search field under it that opens Search, and, with no folders yet, a centred *No folders yet* with a
-  *New folder* button. The name box appears only when you ask for a new folder (D10).
-- Settings looks like Windows 11 Settings: every setting is its own card instead of one big box, grouped under short captions
-  (for example Startup, Opening notes and New notes on General), with larger page titles. Each switch says On or Off beside
-  it, and long descriptions wrap before they reach the control. The page list and the cards line up.
-- A selected row in the Settings page list and in the folder list shows one small blue marker on its left edge, the same
-  size everywhere, flush with the edge of the row; it stays visible when the row has keyboard focus.
 - Settings › Sidebar › *Dock Noto to the screen edge* (off by default). On, Noto keeps its edge of the screen while it
   is shown, so other windows resize to sit beside it instead of going under it, and it gives the space back when Noto is
   hidden or closed. Clicking another window no longer hides Noto while it is on. Changing the side or the width, or
   turning it off, takes effect at once. Built and tested, not yet run on a second monitor or Windows 10 (#203).
-- Settings › Help › *About Noto* shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
+- Settings › About shows the version and has *Copy version*, which puts `Noto <version>, Windows <build>`
   on the clipboard for a bug report, and *Logs* has *Open logs folder*, which shows the folder in Explorer. Before Noto
   has logged anything there is no folder, and it says so instead of making one (#315).
 - Settings › Sidebar › *Show the Noto icon in the notification area* (on by default). Off removes the icon at once,
@@ -116,7 +50,7 @@ format or behavior. Breaking changes are always called out explicitly.
   (#269, ADR-023).
 - Space shows a picture full size inside Noto: on a card it opens the note's first picture, and in a note being
   edited the selected picture. Left and Right move between the note's pictures; Escape or Space closes it (#268).
-- Settings › Importing › *Move imported files to the Windows Recycle Bin* (off by default): files dropped on Noto
+- Settings › Editor › *Move imported files to the Windows Recycle Bin* (off by default): files dropped on Noto
   go to Windows' Recycle Bin once their notes are saved. Files on a network or removable drive, read-only files and
   files in use stay where they are, and the status says how many moved and how many stayed (#267).
 - The Open Bar: a small handle at the screen edge, shown while Noto is hidden, that shows Noto when clicked and imports
@@ -126,19 +60,19 @@ format or behavior. Breaking changes are always called out explicitly.
   *More* menu. Pinned notes stay first, and Manual brings back the order you made (#242).
 - Settings › General › *Ask which folder for a note from a shortcut*: the global new-note and clipboard shortcuts
   first ask where the note goes. Recent folders come first; type to filter, Enter to choose, Escape to cancel (#243).
-- Settings › *Move checked tasks to the bottom*: when on, checking a task moves it, with its nested items, below the
+- Settings › Editor › *Move checked tasks to the bottom*: when on, checking a task moves it, with its nested items, below the
   open tasks in its list, and unchecking moves it back. The check and the move are one undo step (#244).
 - Settings › Appearance › *New note colour*: every new note can start in one of the six colours. *Show colour chips*
   hides the colour square shown after a hex colour code in a card (#245).
 - Ctrl+P, or *Print…* on a note's menu, prints the note through Windows' print dialog, with a preview: dark ink on
   white, laid out like the card, pictures included, while the drawer stays open (#248).
-- *Save as picture…* and *Copy as picture* on a note's menu make a PNG of the note as its card draws it. Settings ›
+- *Save as picture…* and *Copy as picture* on a note's menu make a PNG of the note as its card draws it. Settings › Data ›
   *Export pictures* chooses the background, margins, shape and an optional footer (#254).
 - Settings › Shortcuts › *Ctrl+Enter hides Noto* (off by default): Ctrl+Enter hides Noto from the note list,
   Search, Settings or a note you are writing, saving the note first. On a link, Ctrl+Enter still opens it (#255).
 - An empty note shows a quiet hint while you edit it (a Markdown note suggests `#` for a heading and `-` for a list),
   and an empty card in the list reads *Empty note* (#256).
-- Click a colour swatch on a note, or press Enter or Space on it, to copy its colour. Settings › Appearance ›
+- Click a colour swatch on a note, or press Enter or Space on it, to copy its colour. Settings › Editor ›
   *Colour copy format* copies it as written, as `#RRGGBB`, as `rgb()` or as `hsl()` (#257).
 - Noto can show itself when the pointer rests at the screen edge it docks to, or when you drag something to that edge
   to drop it in. Both are off by default, and each is turned on separately in Settings › Sidebar (#185).
@@ -164,23 +98,21 @@ format or behavior. Breaking changes are always called out explicitly.
 - Two more global shortcuts, off by default and rebindable in Settings › Shortcuts: *change side*
   (Ctrl+Shift+Win+S) moves Noto to the other edge, and *keep open* (Ctrl+Shift+Win+K) turns Keep Noto open on or off.
   Neither shows or hides Noto; Ctrl+D inside Noto is unchanged (#198).
-- The note list's bar has a *More* menu with Fold all and Unfold all (#190).
-- Settings › Appearance › *Note colour style*: Background tints a coloured note and marks its edge, as before; Bar
-  shows only the coloured edge (#191).
-- The note list's **+** button has a menu (right-click or Shift+F10) with *New note from clipboard*, and a picture in a
+- A folder's *More* menu has *Fold all* and *Unfold all* (#190).
+- The *New note* button in a folder has a menu (right-click or Shift+F10) with *New note from clipboard*, and a picture in a
   note can be copied as a picture from the editor's menu, or with Ctrl+C when it alone is selected (#187).
-- Noto remembers the folders you open: Ctrl+Shift+O switches back to the folder you were in, Back's menu and its
-  chevron list your recent folders, and Settings can open the last folder when Noto starts (#193).
-- Settings › *Paste code as a code block*: lines of code pasted with Ctrl+V go in a fenced code block. Off by default;
+- Noto remembers the folders you open: Ctrl+Shift+O switches back to the folder you were in, the open folder's
+  name and Back's menu list your recent folders, and Settings can open the last folder when Noto starts (#193).
+- Settings › Editor › *Paste code as a code block*: lines of code pasted with Ctrl+V go in a fenced code block. Off by default;
   Ctrl+Shift+V always pastes plain text (#187).
 - A file or folder dropped or pasted into a note shows as a shortcut with its icon, in a Standard or Compact style
-  chosen in Settings, and a double-click opens it. Settings › Importing also chooses whether a dropped picture is kept
+  chosen in Settings, and a double-click opens it. Settings › Editor also chooses whether a dropped picture is kept
   in the note or linked, and whether a dropped text file is linked or its text inserted (#196).
 - Noto can be driven by `noto://` links and from the command line: make a note with text (in a folder if named),
   open a folder, show the folder list, make a folder, or open Search with a query. A folder's menu has *Copy link*, and
   the installed Noto registers the link for the current user (#192).
 - A note can be Markdown, Code or Plain text, from the card's menu under *Mode*. Code shows the text exactly as typed,
-  in a monospace font with spell check off. Settings › *New notes are* sets the mode for new notes (#195).
+  in a monospace font with spell check off. Settings › General › *New notes are* sets the mode for new notes (#195).
 - A note you are editing is 10 lines tall, in the note's own font size, line height and paragraph spacing. Text beyond the
   10 lines is reached with the caret (typing, arrow keys, Find), the wheel, touch or pen (#340). A button on the card's bar,
   *Show full note* / *Show 10 lines*, shows the note at its full length and back. A shorter note is as tall as its text, and
@@ -198,33 +130,77 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Changed
 
+- The drawer floats as a rounded card with a little room around it, a thin light rim and a soft shadow. Docked, it sits flush against the
+  screen edge with square corners, and switching *Dock* changes the look at once.
+- A new look: warm violet-tinted light and dark colours, softer note colours and rounder
+  corners. Orange, from Noto's icon, replaces blue and marks a setting that is on; main buttons are dark on Light and light
+  on Dark; the note being edited has a quiet grey edge. A theme file's accent no longer colours main buttons, that edge or
+  a focused field (#375).
+- Bigger, calmer controls: larger titles, 40-high buttons and 36-high icon buttons. Buttons
+  that delete are a soft red instead of a solid one. An empty folder list says what to do and has a *New folder* button with a
+  plus on an orange disc (#375).
+- In a narrow drawer, the Recycle Bin's buttons that do not fit are in a *More* menu instead of being cut off, and the bar of
+  the note being edited fits at the narrowest width (#375).
+- The drawer, redesigned (#375):
+  - One header row instead of two. *Keep Noto open*, *Dock to the edge* and *Settings* are in its *More* menu (⋯), with
+    *Fold all*, *Unfold all* and *Sort by* in a folder. An eye shows in the header while Noto is kept open; press it to turn
+    that off.
+  - The folders are one card, each with its number of notes. *New note* is at the bottom right, on the folder list too, where
+    it puts the note in the selected folder. + in the header makes a folder.
+  - Notes and lists have soft shadows instead of outlines. The colour button shows the note's colour, and *Delete* is apart
+    from the other buttons.
+  - A folded note says "3 more lines". The folder's name opens your recent folders.
+  - The Recycle Bin opens with nothing selected; *Restore* and *Delete permanently* appear when you select something.
+  - In a narrow drawer the formatting toolbar is two rows instead of running out of the window.
+  - A coloured note is filled with its colour, with no bar at its edge, unless you chose another *Note colour style*. A note's
+    first line is bold, as its title. Checkboxes are larger and dark, and filled when done. The square of a colour code
+    stands before the code.
+- Search in place (#375): type in the search field where it is. The folders stay until you type, then what is found takes
+  their place under the field; *Clear* (×) or Escape brings them back. In a folder, *Search* or Ctrl+F shows the same field under
+  the folder's name, and pressing *Search* again puts it away. There is no separate search page any more. The box that keeps a
+  search to the open folder now says *This folder only*.
+- Menus and questions (#375): every menu has one look, with an icon on each command, the colours as dots and a tick on
+  what is on. What deletes is red, and nothing else is. *Move up*, *Move down*, *Move to top* and *Move to bottom* are under *Reorder* in
+  a note's and a folder's menu. Questions fit the narrowest drawer; Enter still means *Cancel*.
+- Settings (#375): the pages have icons and stand in a pane at the side; each group of settings is one card.
+  *Appearance* opens with a note drawn as your settings draw it, and *Mode* shows its three choices at once. The window can be
+  made as narrow as 400: the pages are then one button at the top, and each choice goes under its text.
+- Folders beside notes (#375): make the drawer wide and the folders stay in sight at its left, with the open
+  folder's notes beside them. Choosing a folder opens it. Search results and the Recycle Bin take the notes' place. Escape goes
+  from the notes to the folders. Make the drawer narrower and it is one at a time again; a note you are writing stays as it is.
+  At any width, Enter now opens the selected folder.
+- The welcome tour has a picture, a mark for each step and an icon beside each line, and its
+  buttons stay in one place. The formatting toolbar floats over the note like a menu. Selected text is easier to read (#375).
+- Settings › Shortcuts has one line for each shortcut: its name, its keys and its switch. Select the keys to change them, also while
+  the shortcut is off. The shortcuts that work *From any app* are apart from the ones *Inside Noto*, which are now listed (#375).
+- Settings › About shows a short version, such as 0.3.0. *Copy version* still copies all of it (#375).
+- The installer has a window of its own: Noto's logo, a line that shows how far it is, then *Noto installed successfully* and *OK*,
+  which starts Noto. If something goes wrong it says so and offers *Try again*. As before, it asks for no administrator (#408).
+- The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
+  (#375).
+- A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
+  the note is at that end or fits), touch and pen pan it, and the caret still follows what you type. There is no scroll bar.
+  Clicking a note, or pressing Enter or F2 on it, now shows it from its first line with the caret at the start, instead of
+  from its last line. The expand / collapse button (*Show full note* / *Show 10 lines*) is always on the card's bar while you
+  edit, next to Fold, whatever the note's length (#340).
+- A note that is not being edited shows at most 5 lines, whatever it holds: a note with two pictures shows the first. One
+  click on it edits it at 10 lines, the expand button on its bar shows the whole note, and leaving it shows 5 lines again.
+  There is no double-click on a note any more, so a second click is a click in the editor; the mini view (the title and
+  "+ N lines") is entered by the bar's Fold button and left by the "+ N lines" pill, and the menu and shortcuts for it are
+  unchanged. A double-click on a folder still opens it (#339).
 - Hovering or pressing an icon button (the card's Colour, Format, Fold and Delete, the header buttons, the formatting
   toolbar) now shades whatever is behind it, a few per cent toward the text colour, instead of drawing a flat grey box.
   On a coloured card the button's box is a darker (Dark: lighter) shade of the card's colour. List rows, filled buttons
   and High Contrast look as before (#324).
 - Settings opens in its own window, with a list of pages on the left (General, Sidebar, Appearance, Editor, Shortcuts, Data and
   About), instead of inside the drawer. It has the usual title bar, can be resized, and stays open when the drawer hides;
-  closing it never closes Noto. The header button, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
+  closing it never closes Noto. The *More* menu, Ctrl+, and the tray's Settings… open it, or focus it when it is open,
   and the tray's Settings… no longer shows the drawer. Escape closes it, or cancels a shortcut being recorded first.
   Closing it hides it and the next open shows the same window again, on the page you left; nothing is made at launch.
-  Settings › About › Show tour now shows the drawer and opens the tour there. Built and tested, not yet run on a real
-  desktop (#386).
+  Settings › About › Show tour now shows the drawer and opens the tour there (#386).
 - The icon's menu in the notification area is now Show Noto, New note from clipboard, Settings and Quit. Hide Noto,
   Keep Noto open and Start Noto with Windows left it: Escape, the shortcut, a click on the icon or a click away already
-  hide Noto, Keep Noto open is the header's pin (Ctrl+D), and Start Noto with Windows is in Settings âº General.
-- The release process: a release is cut from `main` only, with an annotated tag made by the workflow, a dated CHANGELOG
-  section, a checksum file and a portable zip, and `-alpha.N`, `-beta.N` and `-rc.N` stages with written gates
-  (ADR-024) (#343).
-- Noto's own blue is now the accent, in Light and Dark, instead of the Windows accent: a switch that is on, the selected
-  row's pill and a focused text field's border are blue even when the Windows accent is grey. A theme file that sets
-  `accent` still wins. Text fields and drop-downs have a visible outline, disabled text is easier to read in Light,
-  and buttons and drop-downs show a visible hover and pressed fill in Dark (they were the same grey as at rest). The
-  drawer's edge is drawn in a stronger colour. High Contrast still uses only your Windows colours.
-- A disabled button no longer grows a border (design system v2, colour and state ladder).
-- Buttons have roles: the Create folder button is filled with the accent, and Delete permanently, Empty and Remove (a theme) are
-  red, with their words still on them. Buttons are all 32 tall with rounder corners, and
-  hover and pressed now fade in over 83 ms. A selected header toggle (Keep Noto open) shows its icon in the accent colour, and a
-  disabled button keeps its shape and only dims its text (design system v2, button roles).
+  hide Noto, Keep Noto open is in the header's *More* menu (Ctrl+D), and Start Noto with Windows is in Settings › General.
 
 ### Fixed
 
@@ -270,6 +246,15 @@ format or behavior. Breaking changes are always called out explicitly.
   Ctrl+K, Ctrl+E and Ctrl+L on the formatting toolbar's buttons, and Enter and Delete on the Recycle Bin's Restore and
   Delete permanently (their tooltips show them too). Search's help text names Ctrl+Shift+C. The note list's Back
   tooltip no longer says "(Esc)", which was false when Settings › Escape hides Noto or does nothing (#314).
+
+### Known limitations
+
+- The redesigned screens are not yet checked by hand with Narrator, in high contrast or with very large text (#161). The automated checks
+  hold the names, the focus order and the contrast.
+- Two monitors with different scaling, Windows 10 and full-screen games are not checked (#30, #32, #186).
+- The installer is not signed: Windows shows *Windows protected your PC* the first time (choose *More info*, then *Run anyway*), and Smart
+  App Control blocks it (#410).
+- Noto never uses the network, so it does not update itself. Run a newer installer over it; your notes are kept.
 
 ## [0.2.0] - 2026-11-14
 
@@ -475,6 +460,7 @@ newer version, run its installer; your notes are kept.
 
 Your notes are stored in `%LOCALAPPDATA%\Noto`.
 
-[Unreleased]: https://github.com/mdsaif45/Noto/compare/v0.2.0...main
+[Unreleased]: https://github.com/mdsaif45/Noto/compare/v0.3.0...main
+[0.3.0]: https://github.com/mdsaif45/Noto/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/mdsaif45/Noto/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mdsaif45/Noto/releases/tag/v0.1.0

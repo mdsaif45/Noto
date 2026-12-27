@@ -19,7 +19,7 @@ Native, local-first, keyboard-first, and quiet.
 
 ---
 
-> **Status: v0.2.0 is the latest release** (2026-11-15), and v0.3.0 is next. What each release holds,
+> **Status: v0.3.0 is the latest release** (2026-12-27). What each release holds,
 > and what is not yet released, is in the [CHANGELOG](CHANGELOG.md).
 >
 > Noto is a drawer docked to a screen edge, shown and hidden by a global hotkey

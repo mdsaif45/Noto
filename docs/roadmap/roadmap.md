@@ -31,9 +31,9 @@ version is in *Backlog*. The capability milestones (M0 to M9) are this document'
 | Version | State | What it is | Plan |
 |---|---|---|---|
 | [**v0.1.0**](https://github.com/mdsaif45/Noto/milestone/1) | released 2026-11-06 | The Basic Release: the drawer, the engine, the editor, search, backup, the installer | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) |
-| [**v0.2.0**](https://github.com/mdsaif45/Noto/milestone/11) | released 2026-11-15, *Latest* | Capture from any app, note colours, fonts, automatic backups, the sliding drawer | [release-v0.2.md](release-v0.2.md) |
-| [**v0.3.0**](https://github.com/mdsaif45/Noto/milestone/12) | **next**; built, its [checklist](https://github.com/mdsaif45/Noto/issues/411) is open | Everything since: the last MUST rows of parity, themes, printing, the Open Bar, Settings in its own window, the redesign of every screen and the installer's window | [release-v0.3.md](release-v0.3.md), [responsive-ui-plan.md](../architecture/responsive-ui-plan.md) |
-| [**v0.4.0**](https://github.com/mdsaif45/Noto/milestone/13) | planned | Writing and finding faster: find and replace, a command palette, structured paste, templates, a choice of display, an update check | the milestone |
+| [**v0.2.0**](https://github.com/mdsaif45/Noto/milestone/11) | released 2026-11-15 | Capture from any app, note colours, fonts, automatic backups, the sliding drawer | [release-v0.2.md](release-v0.2.md) |
+| [**v0.3.0**](https://github.com/mdsaif45/Noto/milestone/12) | released 2026-12-27, *Latest* | Everything since: the last MUST rows of parity, themes, printing, the Open Bar, Settings in its own window, the redesign of every screen and the installer's window | [release-v0.3.md](release-v0.3.md), [responsive-ui-plan.md](../architecture/responsive-ui-plan.md) |
+| [**v0.4.0**](https://github.com/mdsaif45/Noto/milestone/13) | **next**, planned | Writing and finding faster: find and replace, a command palette, structured paste, templates, a choice of display, an update check | the milestone |
 | [**v1.0.0**](https://github.com/mdsaif45/Noto/milestone/10) | later | Signed, and checked by hand on Windows 10, several monitors and full-screen games | [quality-gates.md](../architecture/quality-gates.md) |
 | [**Backlog**](https://github.com/mdsaif45/Noto/milestone/9) | no version | Good ideas that are not planned yet, contextual notes (M6) among them | - |
 
