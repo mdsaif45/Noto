@@ -10,6 +10,8 @@
     2  the new installer, silent, while that Noto is open: it ends, the version is the new one, the note is there
     3  the new Noto starts, stays, and still has the note
     4  uninstall: the program, the Apps entry and the shortcut are gone; the notes are not
+  A build machine runs everything as administrator, which Noto refuses (ADR-013) and nobody needs. So there it makes an ordinary
+  user first, one who never had Noto, and does all of it as that user.
   On a person's desktop, Invoke-Install.ps1 does this and more in a folder of its own.
 
 .EXAMPLE
@@ -17,12 +19,31 @@
 #>
 param([Parameter(Mandatory)] [string] $Setup, [Parameter(Mandatory)] [string] $From)
 $ErrorActionPreference = 'Stop'
-$app = Join-Path $env:LOCALAPPDATA 'Noto.App'
-$data = Join-Path $env:LOCALAPPDATA 'Noto'
+$Setup = (Resolve-Path $Setup).Path; $From = (Resolve-Path $From).Path
+
+if (([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    if (-not $env:GITHUB_ACTIONS) { throw 'Run this as an ordinary user. Only on a build machine does it make one.' }
+    $public = New-Item -ItemType Directory -Force (Join-Path $env:PUBLIC 'noto-install')
+    Copy-Item $PSCommandPath (Join-Path $public 'test.ps1'); Copy-Item $Setup (Join-Path $public 'new.exe'); Copy-Item $From (Join-Path $public 'old.exe')
+    $password = ConvertTo-SecureString "Aa1!$([guid]::NewGuid())" -AsPlainText -Force
+    $null = New-LocalUser 'noto-person' -Password $password -Description 'Never had Noto'
+    Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'noto-person'
+    $person = [pscredential]::new("$env:COMPUTERNAME\noto-person", $password)
+    $log = Join-Path $public 'log.txt'; $errors = Join-Path $public 'errors.txt'
+    $run = Start-Process (Get-Process -Id $PID).Path "-NoProfile -File `"$public\test.ps1`" -Setup `"$public\new.exe`" -From `"$public\old.exe`"" -Credential $person -LoadUserProfile -UseNewEnvironment -WorkingDirectory $public -RedirectStandardOutput $log -RedirectStandardError $errors -PassThru
+    $null = $run.Handle   # kept, so the exit code can be read
+    if (-not $run.WaitForExit(600000)) { Get-Content $log; throw 'it did not finish in 10 minutes' }
+    Get-Content $log, $errors
+    exit $run.ExitCode
+}
+
+$local = [Environment]::GetFolderPath('LocalApplicationData')
+Write-Host "as $([Environment]::UserName), in $local"
+$app = Join-Path $local 'Noto.App'
+$data = Join-Path $local 'Noto'
 $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Noto.App'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Noto.lnk'
 foreach ($path in $app, $data, $entry, $shortcut) { if (Test-Path $path) { throw "Noto is or was on this computer ($path): this is for a computer that never had it." } }
-$Setup = (Resolve-Path $Setup).Path; $From = (Resolve-Path $From).Path
 
 function Assert([bool] $Ok, [string] $What) { if (-not $Ok) { throw "NOT OK: $What" }; Write-Host "  ok  $What" }
 function Install([string] $Exe) {
@@ -32,11 +53,7 @@ function Install([string] $Exe) {
 }
 function Version { ([xml](Get-Content (Join-Path $app 'current\sq.version') -Raw)).package.metadata.version }
 function Open-Noto {
-    # A build machine runs everything as administrator, and Noto refuses that (ADR-013). A program is never started above its
-    # file's own level, so the file is marked with a person's ordinary one.
-    $exe = Join-Path $app 'current\Noto.exe'
-    icacls $exe /setintegritylevel M | Out-Null
-    $p = Start-Process $exe -PassThru
+    $p = Start-Process (Join-Path $app 'current\Noto.exe') -PassThru
     for ($i = 0; $i -lt 120 -and -not (Test-Path (Join-Path $data 'noto.db')) -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500 }
     Start-Sleep -Seconds 8
     $p.Refresh()
