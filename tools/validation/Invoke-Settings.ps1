@@ -349,6 +349,11 @@ function Close-Settings {
 }
 function To-FolderList {
     if ((Settings-Hwnd) -ne [IntPtr]::Zero) { Close-Settings }
+    # One look can miss both: the drawer's automation tree is rebuilt for a moment after a pop-up over it closes (seen after case 25's chooser).
+    if (-not (Until { (Visible-Id 'BackButton') -or (Visible-Id 'FolderList') })) {
+        $seen = @('NoteList', 'NoteEditor', 'AskFolderBox', 'SearchBox' | Where-Object { Visible-Id $_ }) -join ','
+        throw "neither the folder list nor Back is visible (visible: '$seen'; focus: $(Focused); drawer shown: $((Ev).WsVisible))"
+    }
     if (Visible-Id 'BackButton') { (Find-ById 'BackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500 }
     $null = Find-ById 'FolderList'
 }
