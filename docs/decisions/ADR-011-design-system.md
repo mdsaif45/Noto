@@ -79,10 +79,12 @@ this does *not* work, however carefully ordered:
 </ResourceDictionary.MergedDictionaries>
 ```
 
-Each dictionary must merge its own dependencies instead: `FolderRow.xaml` merges
-Colors, Tokens and the `ListRow` template it uses. The entry point then lists the
-leaves in any order, because order carries no meaning. `DesignSystemGuardTests`
-holds every dictionary to this: each reference must resolve in its own merge
+So what a dictionary uses must come by what it merges itself. **Amended 2026-12-27 (#375): the dictionaries are one chain.**
+Each merges the one before it and nothing else, and `Generic.xaml` merges the last, so each sees every one before it. Until
+then each merged everything it used, and WinUI reads and keeps a dictionary again for every place it is merged: `Colors.xaml`
+was read 13 times at each start before the redesign and 24 times after it, and `ThemeColors` went through every copy. As a
+chain each is read once. A new dictionary goes after what it uses, and the next one merges it. `DesignSystemGuardTests`
+holds the chain, and every dictionary to this: each reference must resolve in its own merge
 tree, a `StaticResource` must be defined before it is used, and a reference
 inside a theme dictionary must resolve in that theme.
 
@@ -278,8 +280,8 @@ against. This ADR is what makes that decision coherent.
 3. Every interactive component has a visible focus state.
 4. New tokens are added when a surface needs one — not speculatively.
 5. A component is built once and reused; a second copy is a bug.
-6. Every dictionary merges the dictionaries it consumes; none relies on a
-   consumer's merge order (see *Each dictionary merges what it consumes*).
+6. The dictionaries are one chain: each merges the one before it, and none relies
+   on its consumer (see *Each dictionary merges what it consumes*).
 
 ### Testing requirements
 

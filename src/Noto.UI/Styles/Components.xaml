@@ -12,13 +12,6 @@
         search field shows it as a text box does, with a stronger edge.
     -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderPane.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Settings.xaml" />
     </ResourceDictionary.MergedDictionaries>
 

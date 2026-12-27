@@ -20,7 +20,7 @@
         ListRow.xaml: selection is the pill AND the fill, and
         focus is a two-tone ring, so no state relies on colour alone.
 
-        The dictionaries this style consumes are merged HERE. A resource
+        What this style uses comes by the one dictionary merged HERE. A resource
         reference inside a merged dictionary resolves against that dictionary
         and its own merge tree only — never against a sibling merged next to it
         in the parent, so a style cannot rely on the consumer merging its tokens
@@ -30,8 +30,6 @@
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ListRow.xaml" />
     </ResourceDictionary.MergedDictionaries>
 

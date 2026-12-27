@@ -7,7 +7,7 @@
         hovered button, a selected row and in high contrast.
     -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="IconStyle" TargetType="FontIcon">

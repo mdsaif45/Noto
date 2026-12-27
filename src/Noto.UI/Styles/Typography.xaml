@@ -19,7 +19,7 @@
         text has a fixed height, so it grows with Windows' text size. Large titles are set a little tighter.
     -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="TypeBodyStyle" TargetType="TextBlock">

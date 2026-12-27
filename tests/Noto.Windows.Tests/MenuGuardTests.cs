@@ -33,13 +33,9 @@ public sealed class MenuGuardTests
         Assert.Single(Menus.Root!.Elements(Xaml + "Style"), s => (string?)s.Attribute("TargetType") == type && s.Attribute(X + "Key") is null);
 
     [Fact]
-    public void A_dialog_takes_the_look_with_no_key_and_both_files_are_merged()
-    {
+    public void A_dialog_takes_the_look_with_no_key() =>
+        // That Menus.xaml and Dialogs.xaml reach the application is DesignSystemGuardTests' (the dictionaries are one chain).
         Assert.Single(Dialogs.Root!.Elements(Xaml + "Style"), s => (string?)s.Attribute("TargetType") == "ContentDialog" && s.Attribute(X + "Key") is null);
-        string generic = File.ReadAllText(Path.Join(Styles, "..", "Themes", "Generic.xaml"));
-        Assert.Contains("ms-appx:///Noto.UI/Styles/Menus.xaml", generic, StringComparison.Ordinal);
-        Assert.Contains("ms-appx:///Noto.UI/Styles/Dialogs.xaml", generic, StringComparison.Ordinal);
-    }
 
     [Fact]
     public void A_rows_fill_and_every_ink_on_it_change_together_and_the_focus_ring_is_the_systems()

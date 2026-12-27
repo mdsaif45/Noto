@@ -17,11 +17,7 @@
         a menu item is the framework's to focus, and it hides its own ring for a pointer.
     -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Components.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- The panel: opaque, so nothing under it shows through its words. The framework's acrylic follows the window's pinned Dark (#327). -->

@@ -13,16 +13,12 @@
         every state is Noto's in Light, Dark and High Contrast and the focus
         ring has one source. These styles only lay the page out.
 
-        Every visual value is a semantic token (ADR-011 rule 1), and the
-        dictionaries consumed are merged here (rule 6).
+        Every visual value is a semantic token (ADR-011 rule 1), and what
+        this uses comes by the one dictionary merged here (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderRow.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ScrollBar.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- A Settings page's title: 28/38 bold. Not the drawer's SurfaceTitleStyle. -->

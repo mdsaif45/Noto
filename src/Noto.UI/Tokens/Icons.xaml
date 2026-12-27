@@ -10,6 +10,10 @@
         The font is Windows' own: Segoe Fluent Icons on Windows 11, Segoe MDL2 Assets on Windows 10. Every glyph here is in
         both (ComponentGuardTests reads the list; it was checked against the two font files).
     -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <FontFamily x:Key="FontFamilyIcon">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- 16 beside text and in a button; 12 for a chevron or a marker; 14 on the New button's disc. -->

@@ -26,8 +26,8 @@ internal sealed record ThemeCheck(byte[]? Bytes, ThemeFile? Theme, string? Refus
 /// on those same objects, Light's from its light colours and Dark's from its dark ones, and Default sets the recorded
 /// colours back. Every element holding the brush repaints, popups and style setters included. Brushes are changed in place;
 /// only the six switch colours (below) are written to and removed from the application's own theme dictionaries, and no
-/// key is resolved again. Colors.xaml is merged by several style dictionaries, so each instance of it is found and set
-/// alike. Every brush carries a literal colour (the sunrise orange is Noto's own accent: none keeps a
+/// key is resolved again. Colors.xaml is merged once (ADR-011 rule 6), so there is one of each brush; were it merged again,
+/// each instance would be found and set alike. Every brush carries a literal colour (the sunrise orange is Noto's own accent: none keeps a
 /// <c>ThemeResource</c> of a Windows accent shade), so Default sets back exactly what was recorded.
 /// </para>
 /// <para>

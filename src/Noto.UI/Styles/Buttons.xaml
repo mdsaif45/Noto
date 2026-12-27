@@ -39,13 +39,11 @@
         a neutral button only dims its ink (BTN-1), and a filled one, whose ink would not read on its fill, takes the
         disabled fill and hairline of a Secondary button. Rest, hover and pressed cross-fade over MotionStateDuration.
 
-        Every visual value is a semantic token (ADR-011 rule 1), and the dictionaries consumed are merged here (rule 6).
+        Every visual value is a semantic token (ADR-011 rule 1), and what this uses comes by the one dictionary merged here (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <ControlTemplate x:Key="ButtonTemplate" TargetType="Button">

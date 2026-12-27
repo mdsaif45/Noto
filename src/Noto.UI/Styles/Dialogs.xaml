@@ -13,10 +13,7 @@
         stays on the button that says what will happen. Which one Enter presses is shown by the focus ring.
     -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Menus.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <Style TargetType="ContentDialog">

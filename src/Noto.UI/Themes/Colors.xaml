@@ -104,6 +104,10 @@
         as a Highlight border on the window colour, never as a Highlight fill
         under window text.
     -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
 
     <ResourceDictionary.ThemeDictionaries>
 

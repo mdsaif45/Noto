@@ -28,16 +28,15 @@
         Highlight, as in WinUI's own list; the pill tells them
         apart, and the text on either is HighlightText.
 
-        Every visual value is a semantic token (ADR-011 rule 1). The
-        dictionaries the template consumes are merged HERE (rule 6): a resource
+        Every visual value is a semantic token (ADR-011 rule 1). What
+        the template uses comes by the one dictionary merged HERE (rule 6): a resource
         reference inside a merged dictionary resolves against that dictionary
         and its own merge tree only, and an unresolved one ends the process
         (0xC0000C04) before any handler could see it.
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <ControlTemplate x:Key="ListRowTemplate" TargetType="ListViewItem">

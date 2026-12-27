@@ -9,16 +9,13 @@
         The buttons are in Buttons.xaml.
 
         Every visual value is a semantic token; there is no literal colour,
-        size, spacing or radius in this file (ADR-011 rule 1). The dictionaries
-        these styles consume are merged here rather than assumed present in the
-        consumer, per rule 6.
+        size, spacing or radius in this file (ADR-011 rule 1). What
+        these styles use comes by the one dictionary merged here, never from
+        the consumer (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/NoteRow.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!--

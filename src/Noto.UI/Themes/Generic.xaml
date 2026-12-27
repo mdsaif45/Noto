@@ -7,27 +7,18 @@
         dictionary and gets the whole system; the internal file split stays an
         implementation detail it never has to know about.
 
-        Order does NOT matter here, and must not be made to. Each dictionary
-        merges whatever it consumes itself (FolderRow pulls in Colors, Tokens
-        and the ListRow template), because a resource reference inside a
-        merged dictionary cannot see a sibling merged beside it in the parent.
-        Listing the leaves in dependency order would only disguise that.
+        The dictionaries are ONE CHAIN (ADR-011 rule 6): each merges the one
+        before it and nothing else, and this file merges the last. A resource
+        reference inside a merged dictionary sees only what that dictionary
+        merges, never a sibling, and a dictionary merged in two places is read
+        and kept twice. In a chain each sees every one before it, and is read once.
+
+        Tokens, Icons, Colors; then Styles: Icons, Typography, Buttons, ListRow,
+        FolderRow, NoteRow, FolderPane, ScrollBar, Settings, Components, Menus,
+        Dialogs. A new one goes after what it uses, and the next one merges it.
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Icons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Icons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderRow.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/NoteRow.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderPane.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ScrollBar.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Settings.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Components.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Menus.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Dialogs.xaml" />
     </ResourceDictionary.MergedDictionaries>
 

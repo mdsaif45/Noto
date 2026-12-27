@@ -911,6 +911,33 @@ public sealed class DesignSystemGuardTests
     }
 
     [Fact]
+    public void The_dictionaries_are_one_chain_so_each_is_read_once()
+    {
+        // ADR-011 rule 6. A dictionary merged in two places is read, kept and searched for theme colours twice: with each
+        // merging all it used, Colors.xaml was read 24 times at every start (#375).
+        const string Prefix = "ms-appx:///Noto.UI/";
+        string file = Path.Join(DesignSystem, "Themes", "Generic.xaml");
+        var chain = new List<string>();
+
+        while (true)
+        {
+            chain.Add(Path.GetFullPath(file));
+            var merged = Load(file).Descendants(Xaml + "ResourceDictionary").Select(d => (string?)d.Attribute("Source")).OfType<string>().ToList();
+            Assert.True(merged.Count <= 1, $"{Path.GetFileName(file)} merges {merged.Count} dictionaries, not one");
+
+            if (merged.Count == 0)
+            {
+                break;
+            }
+
+            file = Path.Join(DesignSystem, merged[0][Prefix.Length..]);
+            Assert.DoesNotContain(Path.GetFullPath(file), chain);
+        }
+
+        Assert.Equal(DesignSystemFiles().Select(Path.GetFullPath).Order(), chain.Order());
+    }
+
+    [Fact]
     public void The_window_uses_only_the_design_systems_own_resources()
     {
         // Views consume Noto's semantic tokens and components, never WinUI's or a primitive (ADR-011), and every one it
