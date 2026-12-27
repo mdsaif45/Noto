@@ -33,9 +33,13 @@ public sealed class AboutGuardTests
 
         // Shown without the whole commit: a release its number, a test build (one given no version) its number and a short commit.
         Assert.Contains("AboutVersionText.Text = $\"Version {AppVersion.BriefOf(typeof(SettingsPage).Assembly)}\";", About, StringComparison.Ordinal);
-        XElement mark = XDocument.Load(Path.Join(Windows, "Noto.Windows.csproj")).Descendants("AssemblyMetadata").Single();
+        XDocument project = XDocument.Load(Path.Join(Windows, "Noto.Windows.csproj"));
+        XElement mark = project.Descendants("AssemblyMetadata").Single();
         Assert.Equal(("TestBuild", "true"), ((string?)mark.Attribute("Include"), (string?)mark.Attribute("Value")));
-        Assert.Equal("'$(Version)' == ''", (string?)mark.Parent!.Attribute("Condition"));
+        Assert.Equal("'$(NotoTestBuild)' == 'true'", (string?)mark.Parent!.Attribute("Condition"));
+
+        // Asked in a property: an item is read after the SDK has given every build a version, so there it would never be empty.
+        Assert.Equal("'$(Version)' == ''", (string?)project.Descendants("NotoTestBuild").Single().Attribute("Condition"));
         Assert.Contains("\"-p:Version=$Version\"", File.ReadAllText(SourcePath("tools", "packaging", "New-Release.ps1")), StringComparison.Ordinal);
     }
 
