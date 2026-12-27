@@ -1,13 +1,14 @@
 #Requires -Version 7.4
 <#
 .SYNOPSIS
-  The size matrix (docs/architecture/responsive-ui-plan.md, section 6): the drawer at 240, 360 and 600, each surface
-  captured, and every enabled control fully inside it or in a More menu. Then the Settings window at 760, 560 and its
+  The size matrix (docs/architecture/responsive-ui-plan.md, section 6): the drawer at 240, 360 and 480, one
+  surface at a time, and at 576 and 900, folders beside notes. Each is captured, and every enabled control is fully
+  inside it or in a More menu. Then the Settings window at 760, 560 and its
   narrowest: every page, every enabled control inside the window and as wide as it is in the widest.
 
 .DESCRIPTION
   A fresh isolated data root with four folders and five notes. Noto is started once per width and driven through UI
-  Automation alone: no key, no pointer, and nothing is taken from the person at the computer. About two minutes.
+  Automation alone: no key, no pointer, and nothing is taken from the person at the computer. About three minutes.
 
   A control's own rectangle is what Windows reports of it, already cut to what can be seen. So a button is compared with
   itself in the widest drawer: narrower there means cut off, and absent means it has to be in More. Fields that are as wide
@@ -53,7 +54,9 @@ Write-Host "run $($run.Id)  exe $NotoExe"
 $AE = [System.Windows.Automation.AutomationElement]
 $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
-$Widths = 600, 360, 240
+# Each surface is compared with itself in the first width it is seen at, the widest of its layout.
+$Widths = 480, 360, 240
+$BesideWidths = 900, 576
 $Fields = 'SearchBox', 'NoteEditor'
 $SettingsWidths = 760, 560, 400
 $SettingsPages = 'General', 'Sidebar', 'Appearance', 'Editor', 'Shortcuts', 'Data', 'About'
@@ -154,7 +157,7 @@ $cut = [System.Collections.Generic.List[string]]::new()
 function Test-Surface([IntPtr] $Hwnd, [string] $Surface, [int] $Width) {
     Save-Window $Hwnd (Join-Path $run.Root "$Surface-$Width.png")
     $now = Get-Controls $Hwnd
-    if ($Width -eq $Widths[0]) { $seen[$Surface] = $now }
+    if (-not $seen.ContainsKey($Surface)) { $seen[$Surface] = $now }
     $wide = $seen[$Surface]
     $root = $AE::FromHandle($Hwnd).Current.BoundingRectangle
     $missing = @($wide.Keys | Where-Object { -not $now.Contains($_) })
@@ -283,6 +286,25 @@ try {
                 foreach ($page in $SettingsPages) { Select-SettingsPage $settingsWindow $page; Test-SettingsPage $settingsWindow $page $settingsWidth }
             }
         }
+        [void] (Stop-Noto $noto)
+    }
+
+    foreach ($width in $BesideWidths) {
+        Set-NotoSetting $run -Exe $NotoExe -DataRoot $data -Key 'workspace.width' -Value "$width"
+        Set-NotoSetting $run -Exe $NotoExe -DataRoot $data -Key 'workspace.recent-folders' -Value $work
+        $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $data
+        $hwnd = $noto.Hwnd
+        Test-Surface $hwnd 'beside' $width
+        Set-Search $hwnd 'the'
+        Test-Surface $hwnd 'besidesearch' $width
+        Invoke-ById $hwnd 'NewNoteButton'
+        Start-Sleep -Milliseconds 400
+        Test-Surface $hwnd 'besideediting' $width
+        Invoke-ById $hwnd 'RecycleBinButton'
+        $entry = (Find-ById $hwnd 'RecycleBinList').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ListItem))
+        $entry.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Start-Sleep -Milliseconds 400
+        Test-Surface $hwnd 'besidebin' $width
         [void] (Stop-Noto $noto)
     }
 
