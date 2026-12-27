@@ -712,8 +712,9 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::Button),
                         [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::ComboBox))) |
                     Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 -and $_.Current.ClassName -ne 'RepeatButton' })   # not the scroll bar's own parts
-            # Every setting is its own card (D16), the shortcut recorders' too, so no control is left out.
-            $rights += @($controls | ForEach-Object { [int]($_.Current.BoundingRectangle.X + $_.Current.BoundingRectangle.Width) })
+            # Every setting is a row with its control at the end, the shortcut recorders' too, so no control is left out. A
+            # switch's box has WinUI's 12 for its words after its track (SettingSwitchMargin): its track is what ends there.
+            $rights += @($controls | ForEach-Object { [int]($_.Current.BoundingRectangle.Right - $(if ($_.Current.ClassName -eq 'ToggleSwitch') { 12 * $scale } else { 0 })) })
             if ($page -eq 'Sidebar') {
                 $side = Find-ById 'SideSetting'
                 $side.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 600
@@ -727,8 +728,8 @@ exit (Invoke-IsolatedRun $run -Title 'Visual acceptance' -Body {
             $tracks += @($on | ForEach-Object { Switch-Track $_ })
         }
         $spread = if ($rights.Count) { ($rights | Measure-Object -Maximum).Maximum - ($rights | Measure-Object -Minimum).Minimum } else { -1 }
-        $whole = $tracks.Count -ge 1 -and @($tracks | Where-Object { $null -eq $_ -or [Math]::Abs($_.TopLeftInset - $_.TopRightInset) -gt 1 -or $_.FromEdge -gt 2 }).Count -eq 0
-        $drawn = ($tracks | ForEach-Object { if ($_) { "w$($_.Width) ends $($_.TopLeftInset)/$($_.TopRightInset) edge+$($_.FromEdge)" } else { 'none' } }) -join '; '
+        $whole = $tracks.Count -ge 1 -and @($tracks | Where-Object { $null -eq $_ -or [Math]::Abs($_.TopLeftInset - $_.TopRightInset) -gt 1 -or [Math]::Abs($_.FromEdge - 12 * $scale) -gt 2 }).Count -eq 0
+        $drawn = ($tracks | ForEach-Object { if ($_) { "w$($_.Width) ends $($_.TopLeftInset)/$($_.TopRightInset) edge+$($_.FromEdge) (12 of it the switch own)" } else { 'none' } }) -join '; '
         Add-Result $run "$($base + 6)  ${theme}: every Settings control ends at the same right edge; a switch is drawn whole, flush with it" ($rights.Count -ge 6 -and $spread -le 1 -and $whole) "controls=$($rights.Count) right edges=$(($rights | Sort-Object -Unique) -join ',') spread=$spread; on switches: $drawn"
         Select-SettingsPage 'General'
         $shots += Shot "$t-settings" (Settings-Hwnd)

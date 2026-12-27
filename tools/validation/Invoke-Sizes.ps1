@@ -2,11 +2,12 @@
 <#
 .SYNOPSIS
   The size matrix (docs/architecture/responsive-ui-plan.md, section 6): the drawer at 240, 360 and 600, each surface
-  captured, and every enabled control fully inside it or in a More menu.
+  captured, and every enabled control fully inside it or in a More menu. Then the Settings window at 760, 560 and its
+  narrowest: every page, every enabled control inside the window and as wide as it is in the widest.
 
 .DESCRIPTION
   A fresh isolated data root with four folders and five notes. Noto is started once per width and driven through UI
-  Automation alone: no key, no pointer, and nothing is taken from the person at the computer. About a minute.
+  Automation alone: no key, no pointer, and nothing is taken from the person at the computer. About two minutes.
 
   A control's own rectangle is what Windows reports of it, already cut to what can be seen. So a button is compared with
   itself in the widest drawer: narrower there means cut off, and absent means it has to be in More. Fields that are as wide
@@ -38,6 +39,8 @@ namespace NotoVal {
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         // PW_RENDERFULLCONTENT (2): the composited content, which is what a WinUI window draws.
         [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+        [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
     }
 }
 '@
@@ -52,6 +55,8 @@ $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $Widths = 600, 360, 240
 $Fields = 'SearchBox', 'NoteEditor'
+$SettingsWidths = 760, 560, 400
+$SettingsPages = 'General', 'Sidebar', 'Appearance', 'Editor', 'Shortcuts', 'Data', 'About'
 # Narrower on purpose: a folder's name is cut with an ellipsis, and the bin's button is its icon alone.
 $Shrinks = 'RecentFoldersButton', 'RecycleBinButton'
 # The same command under another name in More.
@@ -168,6 +173,59 @@ function Test-Surface([IntPtr] $Hwnd, [string] $Surface, [int] $Width) {
     Add-Result $run "$Surface at $Width`: every enabled control is inside the drawer or in More" (-not $unexpected -and $now.Count -gt 0) "controls=$($now.Count) more=[$($listed -join ', ')] $($problems -join '; ')"
 }
 
+function Get-SettingsWindow {
+    for ($i = 0; $i -lt 50; $i++) {
+        $found = [NotoVal.Win32]::TopWindows([uint32] $script:noto.Pid) | Where-Object { [NotoVal.Win32]::Text($_) -eq 'Noto Settings' -and [NotoVal.Win32]::IsWindowVisible($_) } | Select-Object -First 1
+        if ($found) { return $found }
+        Start-Sleep -Milliseconds 100
+    }
+    throw 'Settings did not open'
+}
+
+# A page by the list at the side, or, where the window has no room for the list, by the menu under the page's name.
+function Select-SettingsPage([IntPtr] $Hwnd, [string] $Page) {
+    $named = [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Page)
+    $nav = Find-ById $Hwnd 'SettingsNav' 1
+    if ($nav -and -not $nav.Current.IsOffscreen) { $nav.FindFirst($Scope::Children, $named).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+    else {
+        Invoke-ById $Hwnd 'SettingsPageButton'
+        $item = $AE::RootElement.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new($named,
+            [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $script:noto.Pid),
+            [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $CT::MenuItem)))
+        if (-not $item) { throw "the page menu does not list $Page" }
+        # A choice of several offers Toggle, not Invoke.
+        $pattern = $null
+        if ($item.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref] $pattern)) { $pattern.Invoke() }
+        else { $item.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+    }
+    Start-Sleep -Milliseconds 500
+}
+
+# A page's controls are read from its top to its end: what is scrolled out of view has no rectangle.
+function Test-SettingsPage([IntPtr] $Hwnd, [string] $Page, [int] $Width) {
+    $scroll = (Find-ById $Hwnd 'SettingsScroll').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+    $now = [ordered]@{}
+    foreach ($percent in $(if ($scroll.Current.VerticallyScrollable) { 0, 20, 40, 60, 80, 100 } else { , 0 })) {
+        if ($scroll.Current.VerticallyScrollable) { $scroll.SetScrollPercent(-1, $percent); Start-Sleep -Milliseconds 250 }
+        if ($percent -eq 0) { Save-Window $Hwnd (Join-Path $run.Root "settings-$Page-$Width.png") }
+        $part = Get-Controls $Hwnd
+        foreach ($key in $part.Keys) { if (-not $now.Contains($key)) { $now[$key] = $part[$key] } }
+    }
+    if ($Width -eq $SettingsWidths[0]) { $seen["settings $Page"] = $now }
+    $wide = $seen["settings $Page"]
+    $root = $AE::FromHandle($Hwnd).Current.BoundingRectangle
+    $problems = @(
+        foreach ($key in $now.Keys) {
+            $rect = $now[$key].Rect
+            if ($rect.Left -lt $root.Left -1 -or $rect.Right -gt $root.Right + 1) { "$key is outside the window" }
+            elseif ($wide.Contains($key) -and $rect.Width -lt $wide[$key].Rect.Width - 1) { "$key is cut to $([int] $rect.Width) of $([int] $wide[$key].Rect.Width)" }
+        }
+        foreach ($key in $wide.Keys) { if (-not $now.Contains($key)) { "$key is not shown" } }
+        if ($scroll.Current.HorizontallyScrollable) { 'the page scrolls sideways' }
+    )
+    Add-Result $run "Settings, $Page at $Width`: every enabled control is inside the window and not cut" (-not $problems -and $now.Count -gt 0) "controls=$($now.Count) $($problems -join '; ')"
+}
+
 $data = Join-Path $run.Root 'data'
 New-Item -ItemType Directory $data | Out-Null
 try {
@@ -213,6 +271,18 @@ try {
         $entry.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Start-Sleep -Milliseconds 400
         Test-Surface $hwnd 'binselected' $width
+        if ($width -eq $Widths[1]) {
+            Invoke-ById $hwnd 'BinBackButton'
+            Invoke-NotoMore $noto 'Settings'
+            $settingsWindow = Get-SettingsWindow
+            $scale = [NotoVal.Capture]::GetDpiForWindow($settingsWindow) / 96.0
+            foreach ($settingsWidth in $SettingsWidths) {
+                # Its size alone (SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE).
+                [void] [NotoVal.Capture]::SetWindowPos($settingsWindow, [IntPtr]::Zero, 0, 0, [int]($settingsWidth * $scale), [int](600 * $scale), 0x16)
+                Start-Sleep -Milliseconds 700
+                foreach ($page in $SettingsPages) { Select-SettingsPage $settingsWindow $page; Test-SettingsPage $settingsWindow $page $settingsWidth }
+            }
+        }
         [void] (Stop-Noto $noto)
     }
 

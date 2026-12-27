@@ -228,9 +228,15 @@ function Select-Page([string] $Page) {
     $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 400
 }
 function Focus-Key {
-    <# The focused element's id; a page-list entry has none of its own, so it is named for the list. #>
+    <# The focused element's id; a page-list entry or a segment (Mode) has none of its own, so it is named for its list. #>
     $f = $AE::FocusedElement
-    if ($f.Current.AutomationId) { $f.Current.AutomationId } elseif ($f.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem -and [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($f).Current.AutomationId -eq 'SettingsNav') { 'SettingsNav' } else { '' }
+    if ($f.Current.AutomationId) { $f.Current.AutomationId } elseif ($f.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem -and [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($f).Current.AutomationId -in 'SettingsNav', 'ThemeSetting') { [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($f).Current.AutomationId } else { '' }
+}
+function Focus-Setting([string] $Id) {
+    <# The keyboard on a setting: on its chosen segment, for the one shown whole. #>
+    $e = Find-ById $Id
+    if ($Id -eq 'ThemeSetting') { $e = $e.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()[0] }
+    $e.SetFocus(); Start-Sleep -Milliseconds 200
 }
 function Settings-Wrong {
     <# What is wrong with the open page as UI Automation has it: one SettingsRoot named Settings, each control exactly once in the window and inside it. Empty when nothing. #>
@@ -256,7 +262,8 @@ function Settings-Wrong {
 function Settings-Focusable {
     <# Every control on the open page a keyboard can reach, by id, as UI Automation reports it: what the Tab sequence must name. #>
     $condition = [System.Windows.Automation.PropertyCondition]::new($AE::IsKeyboardFocusableProperty, $true)
-    @((Element 'SettingsRoot').FindAll($Scope::Descendants, $condition) | ForEach-Object { $_.Current.AutomationId } | Where-Object { $_ } | Sort-Object -Unique)
+    # A segment is named for its choice: the track itself never has the keyboard.
+    @((Element 'SettingsRoot').FindAll($Scope::Descendants, $condition) | ForEach-Object { if ($_.Current.AutomationId) { $_.Current.AutomationId } else { [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($_).Current.AutomationId } } | Where-Object { $_ } | Sort-Object -Unique)
 }
 function Explorer-Windows([string] $Uri, [switch] $Close) {
     <# The Explorer windows on $Uri, counted (and closed) by a child process, never through this process's COM (helpers/explorer-windows.ps1). #>
@@ -278,11 +285,13 @@ function Combo-Value([string] $Id) {
 function Choose([string] $Id, [string] $Name) {
     <#
       Through UI Automation: expand, select the item by its name, collapse. No key or click involved. Only a list item
-      counts: a switch now says On or Off in text beside it (D15), and 'Off' is also a choice.
+      counts, since a switch's state and a choice can have the same word. A choice shown whole (Mode) has nothing to expand.
     #>
     $box = Find-ById $Id
+    $patterns = @($box.GetSupportedPatterns() | ForEach-Object { $_.ProgrammaticName })
+    $opens = $patterns -contains 'ExpandCollapsePatternIdentifiers.Pattern'
     $isItem = [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
-    $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 400
+    if ($opens) { $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 400 }
     $item = $box.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name), $isItem))
     if (-not $item) { $item = $AE::RootElement.FindFirst($Scope::Descendants, [System.Windows.Automation.AndCondition]::new($isItem, [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, $Name), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $noto.Pid))) }
     if (-not $item) { throw "no item '$Name' in $Id" }
@@ -533,19 +542,19 @@ try {
             To-FolderList; Open-Settings-ByButton; Start-Sleep -Milliseconds 400
             $scale = [NotoVal.Dpi]::GetDpiForWindow((Settings-Hwnd)) / 96.0
             $scroll = (Find-ById 'SettingsScroll').Current.BoundingRectangle
-            # Every setting is its own card (D16), ending SettingsScrollInset (4) before the viewer's right edge, and its
-            # control sits inside the card's border (1) and SettingCardPadding (16): so no control's right edge passes
-            # the viewer's right edge less 21 DIP (1px rounding allowed), clear of the scroll bar's 16.
-            $limit = $scroll.Right - (4 + 1 + 16) * $scale + 1
+            # A group's card ends SettingsScrollInset (16) before the viewer's right edge, and its controls SettingRowPadding
+            # (18) inside that: so no control's right edge passes the viewer's right edge less 34 DIP (1px rounding allowed).
+            # A switch's box has WinUI's 12 for its words after its track (SettingSwitchMargin): its track is what ends there.
+            $limit = $scroll.Right - (16 + 18) * $scale + 1
             # Each page in turn (#386): only the selected page is in the tree.
             $over = @(foreach ($page in $PageControls.Keys) {
                 Select-Page $page
                 $scroll = (Find-ById 'SettingsScroll').Current.BoundingRectangle
-                $limit = $scroll.Right - (4 + 1 + 16) * $scale + 1
-                foreach ($id in $PageControls[$page]) { $e = Element $id; if ($e -and -not $e.Current.IsOffscreen -and $e.Current.BoundingRectangle.Right -gt $limit) { "$page/$id right=$($e.Current.BoundingRectangle.Right)" } }
+                $limit = $scroll.Right - (16 + 18) * $scale + 1
+                foreach ($id in $PageControls[$page]) { $e = Element $id; if ($e -and -not $e.Current.IsOffscreen -and $e.Current.BoundingRectangle.Right -gt $limit + $(if ($e.Current.ClassName -eq 'ToggleSwitch') { 12 * $scale } else { 0 })) { "$page/$id right=$($e.Current.BoundingRectangle.Right)" } }
             })
-            Add-Result $run '15 no setting reaches under the scroll bar, on any page: every control ends 21 DIP before the viewer edge (inset 4, card border 1, card padding 16)' ($over.Count -eq 0) "viewer right=$($scroll.Right) limit=$limit scale=$scale over: $($over -join '; ')"
-            foreach ($id in 'SideSetting', 'EscapeSetting', 'ThemeSetting') {
+            Add-Result $run '15 no setting reaches under the scroll bar, on any page: every control ends 34 DIP before the viewer edge (inset 16, row padding 18)' ($over.Count -eq 0) "viewer right=$($scroll.Right) limit=$limit scale=$scale over: $($over -join '; ')"
+            foreach ($id in 'SideSetting', 'EscapeSetting', 'NoteColorStyleSetting') {
                 $box = Find-ById $id; $field = $box.Current.BoundingRectangle
                 $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 500
                 $items = @($AE::RootElement.FindAll($Scope::Descendants, [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem), [System.Windows.Automation.PropertyCondition]::new($AE::ProcessIdProperty, $noto.Pid))) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Top -ge $field.Top - 400 * $scale -and $_.Current.ClassName -eq 'ComboBoxItem' })
@@ -1282,7 +1291,7 @@ try {
                 $reachable = Settings-Focusable | Where-Object { $_ -ne 'SettingsNav' -and $PageOf.ContainsKey($_) }
                 $unnamed = @($reachable | Where-Object { $_ -notin $expected }); $absent = @($expected | Where-Object { $_ -notin $reachable })
                 Add-Result $run "2  the $page page's Tab sequence names every keyboard-reachable control on it" ($unnamed.Count -eq 0 -and $absent.Count -eq 0) "not in the sequence=[$($unnamed -join ',')] not reachable=[$($absent -join ',')]"
-                (Find-ById $expected[0]).SetFocus(); Start-Sleep -Milliseconds 200
+                Focus-Setting $expected[0]
                 $seen = @(Focus-Key)
                 for ($i = 1; $i -lt $expected.Count; $i++) { Send-ToNoto @() 0x09; $seen += Focus-Key }
                 Send-ToNoto @() 0x09
@@ -1304,10 +1313,10 @@ try {
             Add-Result $run '2  Space toggles the focused switch, stored and applied' ($flipped -and (Stored 'workspace.hide-on-deactivation') -eq "$(-not $was)" -and (Wait-Trace $m 'Noto\.Settings applied key=workspace\.hide-on-deactivation')) "stored=$(Stored 'workspace.hide-on-deactivation'); trace: $(Trace-Since $m)"
             Send-ToNoto @() 0x20   # back
 
-            (Find-ById 'ThemeSetting').SetFocus(); Start-Sleep -Milliseconds 200
+            Focus-Setting 'ThemeSetting'
             $m = Trace-Mark
-            Send-ToNoto @(0x12) 0x28; Send-ToNoto @() 0x28; Send-ToNoto @() 0x0D   # Alt+Down opens, Down, Enter
-            Add-Result $run '2  Alt+Down, Down, Enter changes the theme' ((Combo-Value 'ThemeSetting') -eq 'Light' -and (Stored 'appearance.theme') -eq 'Light' -and (Wait-Trace $m 'theme=Light actual=Light')) "value=$(Combo-Value 'ThemeSetting'); trace: $(Trace-Since $m)"
+            Send-ToNoto @() 0x25; Send-ToNoto @() 0x25   # Left, Left: Windows, Dark, Light
+            Add-Result $run '2  Left in Mode chooses the segment before, and the theme changes with it' ((Combo-Value 'ThemeSetting') -eq 'Light' -and (Stored 'appearance.theme') -eq 'Light' -and (Wait-Trace $m 'theme=Light actual=Light')) "value=$(Combo-Value 'ThemeSetting'); trace: $(Trace-Since $m)"
             Choose 'ThemeSetting' 'Use Windows setting'
             (Find-ById 'HideOnDeactivationSetting').SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
@@ -1342,12 +1351,16 @@ try {
         if (Want 5) {
             # The stored Escape behaviour is the drawer's (#386, ADR-007): Escape in the Settings window closes it in every
             # mode and never touches the drawer; on the drawer's folder list the stored behaviour applies as before.
+            function Escape-Evidence {
+                $focused = $AE::FocusedElement
+                "settings open=$((Settings-Hwnd) -ne [IntPtr]::Zero) drawer shown=$((Ev).WsVisible) focus=$(if ($focused) { "$($focused.Current.AutomationId) $($focused.Current.ClassName) $($focused.Current.Name)" })"
+            }
             Noto-Front '5'
             if (-not (Visible-Id 'SettingsRoot')) { Open-Settings-ByButton }
             Choose 'EscapeSetting' 'Do nothing'
             (Find-ById 'HotkeyEnabledSetting').SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
-            Add-Result $run '5  Do nothing: Escape still closes the Settings window, and the drawer stays shown' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Ev).WsVisible -and (Stored 'workspace.escape') -eq 'None') ''
+            Add-Result $run '5  Do nothing: Escape still closes the Settings window, and the drawer stays shown' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Ev).WsVisible -and (Stored 'workspace.escape') -eq 'None') (Escape-Evidence)
             Noto-Front '5 drawer'
             To-FolderList; (Items 'FolderList')[0].SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
@@ -1356,7 +1369,7 @@ try {
             Open-Settings-ByButton; Choose 'EscapeSetting' 'Hide Noto'
             (Find-ById 'HotkeyEnabledSetting').SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
-            Add-Result $run '5  Hide Noto: Escape in the Settings window closes only it; the drawer is not hidden' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Ev).WsVisible) ''
+            Add-Result $run '5  Hide Noto: Escape in the Settings window closes only it; the drawer is not hidden' ((Until { (Settings-Hwnd) -eq [IntPtr]::Zero }) -and (Ev).WsVisible) (Escape-Evidence)
             Noto-Front '5 drawer'
             To-FolderList; (Items 'FolderList')[0].SetFocus(); Start-Sleep -Milliseconds 200
             Send-ToNoto @() 0x1B
