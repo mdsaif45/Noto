@@ -399,7 +399,12 @@ made and gives it the same file name, so the feed, the download page and the upg
 - **.NET Framework 4.7.2, not .NET 9.** It is part of every Windows Noto runs on, so the window needs nothing installed first and
   ships as one small file. It references no other Noto project.
 - **The line is measured.** Velopack says nothing while it installs silently, so what it has written is compared with what an
-  install writes, which the release script measures. The line never goes back, and is full only once Velopack has succeeded.
+  install writes, which the release script measures. The files fill 70 % of the line: they take 2 of the 6 seconds (measured), and
+  the shortcut, Noto's hook and the Apps entry the rest. The line never goes back, and is full only once Velopack has succeeded.
 - **Its arguments pass through** (`--silent`, `--installto`, `--log`), so `Invoke-Install.ps1` runs it as it ran Velopack's. With
   `--silent` there is no window, and it ends with Velopack's exit code.
 - **Signing.** `-SignParams` signs this file too, with `signtool` from the PATH. Not tried: there is no certificate.
+- **Tried for real (2026-12-27)** with a stand-in app of Noto's size under another pack id, started by Windows' shell: a clean install
+  (3 seconds), an upgrade while the app was open (Velopack ended it), an upgrade with a file locked (*Noto could not be installed*,
+  the old version still there; *Try again* then succeeded) and an uninstall that left nothing. `New-Release.ps1` was run from start
+  to end. Not yet: `Invoke-Install.ps1` with these installers, on a computer without Noto; a download with Windows' own warning.

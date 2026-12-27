@@ -46,13 +46,13 @@ public sealed class SetupTests
             }
         }
 
-        Assert.InRange(before, 0.9, SetupProgress.Most);
+        Assert.InRange(before, 0.75, SetupProgress.Most);
         Assert.Equal(before, progress.Next(0, 5000));
         Assert.Equal(before, progress.Next(-1, 5000));
     }
 
     [Fact]
-    public void Half_written_is_about_half_the_line()
+    public void The_files_fill_most_of_the_line_and_it_still_moves_while_velopack_finishes()
     {
         var progress = new SetupProgress(1000);
 
@@ -61,7 +61,23 @@ public sealed class SetupTests
             _ = progress.Next(0.033, 500);
         }
 
-        Assert.InRange(progress.Shown, 0.45, 0.55);
+        Assert.InRange(progress.Shown, 0.35, 0.4);
+
+        for (int i = 0; i < 60; i++)
+        {
+            _ = progress.Next(0.033, 1000);
+        }
+
+        // The files are there. The shortcut, the first start and the Apps entry take another four seconds: each one is seen to pass.
+        double written = progress.Shown;
+        Assert.InRange(written, 0.68, 0.8);
+
+        for (int second = 0; second < 4; second++)
+        {
+            double before = progress.Shown;
+            _ = progress.Next(1, 1000);
+            Assert.InRange(progress.Shown - before, 0.015, 0.1);
+        }
     }
 
     [Fact]
