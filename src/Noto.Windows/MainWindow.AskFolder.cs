@@ -69,7 +69,7 @@ public sealed partial class MainWindow
             PlaceholderText = "Type to filter folders",
             Style = (Style)resources["FolderNameInputStyle"],
             IsSpellCheckEnabled = false,
-            MinWidth = 260,
+            MinWidth = (double)resources["FlyoutFieldMinWidth"],
         };
         AutomationProperties.SetName(box, "Folder for the new note");
         AutomationProperties.SetAutomationId(box, "AskFolderBox");
@@ -78,7 +78,11 @@ public sealed partial class MainWindow
         AutomationProperties.SetAutomationId(status, "AskFolderStatus");
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         Accessible.SetAnnounces(status, true);
-        var list = new ListView { SelectionMode = ListViewSelectionMode.Single, MaxHeight = 280 };
+        var list = new ListView
+        {
+            SelectionMode = ListViewSelectionMode.Single,
+            MaxHeight = (double)resources["FlyoutListMaxHeight"],
+        };
         AutomationProperties.SetName(list, "Folders");
         AutomationProperties.SetAutomationId(list, "AskFolderList");
         var body = new StackPanel { Spacing = (double)resources["SpaceS"] };
@@ -182,7 +186,13 @@ public sealed partial class MainWindow
 
         Show();
         _folderChooser = flyout;
-        flyout.ShowAt(WorkspaceHeader);
+        ResourceDictionary tokens = Application.Current.Resources;
+        flyout.ShowAt(WorkspaceContent, new FlyoutShowOptions
+        {
+            // Under the header of whatever surface is showing.
+            Placement = FlyoutPlacementMode.Bottom,
+            Position = new Windows.Foundation.Point(WorkspaceContent.ActualWidth / 2, ((Thickness)tokens["PanePadding"]).Top + (double)tokens["ControlHeight"]),
+        });
         Trace.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Noto.AskFolder shown folders={folders.Count}"));
     }
 }

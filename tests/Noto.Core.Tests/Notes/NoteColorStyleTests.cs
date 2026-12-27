@@ -4,15 +4,15 @@ using Xunit;
 
 namespace Noto.Core.Tests.Notes;
 
-/// <summary>The note colour style setting (#191; parity F10, J23): Background, Bar or Fill, Background the default.</summary>
+/// <summary>The note colour style setting (#191; parity F10, J23): Background, Bar or Fill, Fill the default.</summary>
 public sealed class NoteColorStyleTests
 {
     [Fact]
-    public void The_style_is_an_appearance_setting_that_defaults_to_background()
+    public void The_style_is_an_appearance_setting_that_defaults_to_fill()
     {
-        // Background is #150's look exactly, so nobody's cards change until they choose Bar or Fill.
+        // The redesign (#375): a coloured note is its colour, with no bar at its edge. A stored choice is kept.
         Assert.Equal("appearance.note-color-style", SettingKeys.AppearanceNoteColorStyle.Name);
-        Assert.Equal(NoteColorStyle.Background, SettingKeys.AppearanceNoteColorStyle.Default);
+        Assert.Equal(NoteColorStyle.Fill, SettingKeys.AppearanceNoteColorStyle.Default);
         Assert.Equal(SettingValueKind.Enumeration, SettingKeys.AppearanceNoteColorStyle.Kind);
         Assert.Contains(SettingKeys.AppearanceNoteColorStyle, SettingKeys.All);
     }

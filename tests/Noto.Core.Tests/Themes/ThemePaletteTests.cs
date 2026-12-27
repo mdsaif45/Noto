@@ -9,38 +9,40 @@ public sealed class ThemePaletteTests
 {
     /// <summary>
     /// Noto's own colours as Colors.xaml has them (DesignSystemGuardTests holds the real dictionaries to the same rules);
-    /// the accent is Noto's own blue (design system v2: the default accent in Light and Dark).
+    /// the accent is Noto's own sunrise orange (the redesign, decision C).
     /// </summary>
     internal static readonly Dictionary<ThemeMode, Dictionary<string, ThemeColor>> Own = new()
     {
         [ThemeMode.Light] = Palette(
-            ("background", "#f3f3f3"), ("card", "#ffffff"), ("code", "#f0f0f0"), ("text", "#1a1a1a"), ("textSecondary", "#5e5e5e"),
-            ("textDisabled", "#8a8a8a"), ("link", "#0b5cad"), ("quote", "#5e5e5e"), ("checkmark", "#5e5e5e"), ("danger", "#b42318"),
-            ("accent", "#0f6cbd"), ("border", "#e0e0e0"), ("highlight", "#fff0a0"), ("highlightText", "#1a1a1a"),
-            ("note1.tint", "#f5c40040"), ("note1.marker", "#a6780a"), ("note2.tint", "#3fb95040"), ("note2.marker", "#2d8a3e"),
-            ("note3.tint", "#3a96f540"), ("note3.marker", "#1f6fd1"), ("note4.tint", "#a371f740"), ("note4.marker", "#8250df"),
-            ("note5.tint", "#ec6cb040"), ("note5.marker", "#c2387f"), ("note6.tint", "#8b949e40"), ("note6.marker", "#6e7781"),
-            (ThemePalette.Hover, "#eaeaea"), (ThemePalette.Pressed, "#dadada"), (ThemePalette.Selected, "#e1e1e1"),
-            (ThemePalette.CardHover, "#f9f9f9"), (ThemePalette.Focus, "#000000e4"), (ThemePalette.FocusInner, "#ffffffb3"),
-            (ThemePalette.SelectedHover, "#d9d9d9"), (ThemePalette.SelectedPressed, "#d5d5d5"), (ThemePalette.Control, "#ffffff"),
-            (ThemePalette.ControlHover, "#f1f1f1"), (ThemePalette.ControlPressed, "#e6e6e6"), (ThemePalette.ControlDisabled, "#f9f9f9"),
-            (ThemePalette.BorderControl, "#8a8a8a"), (ThemePalette.BorderElevated, "#dadada"), (ThemePalette.Edge, "#a5a5a5"),
-            (ThemePalette.AccentFill, "#0f6cbd"), (ThemePalette.AccentHover, "#0e63ae"), (ThemePalette.AccentPressed, "#0d5b9f"),
-            (ThemePalette.OnAccent, "#ffffff"), (ThemePalette.Selection, "#0f6cbd59")),
+            ("background", "#f5f3f7"), ("card", "#ffffff"), ("code", "#f1eef4"), ("text", "#1c1723"), ("textSecondary", "#615a6d"),
+            ("textDisabled", "#8a8396"), ("link", "#1c1723"), ("quote", "#615a6d"), ("checkmark", "#1c1723"), ("danger", "#b3203a"),
+            ("accent", "#b5351a"), ("border", "#e5e0eb"), ("highlight", "#fff0a0"), ("highlightText", "#1c1723"),
+            ("note1.tint", "#edb41136"), ("note1.marker", "#a6780a"), ("note2.tint", "#3fa86836"), ("note2.marker", "#2f8a52"),
+            ("note3.tint", "#3b82e636"), ("note3.marker", "#2f6fd0"), ("note4.tint", "#8561e836"), ("note4.marker", "#7a55e0"),
+            ("note5.tint", "#e0619a36"), ("note5.marker", "#c9447f"), ("note6.tint", "#847b9236"), ("note6.marker", "#847b92"),
+            (ThemePalette.Hover, "#e9e5ee"), (ThemePalette.Pressed, "#ddd6e5"), (ThemePalette.Selected, "#e2dce9"),
+            (ThemePalette.CardHover, "#f9f9fa"), (ThemePalette.Focus, "#000000e4"), (ThemePalette.FocusInner, "#ffffffb3"),
+            (ThemePalette.SelectedHover, "#d7d4d9"), (ThemePalette.SelectedPressed, "#d0ced3"), (ThemePalette.Control, "#e8e6ea"),
+            (ThemePalette.ControlHover, "#dcdade"), (ThemePalette.ControlPressed, "#d2cfd4"), (ThemePalette.ControlDisabled, "#faf9fb"),
+            (ThemePalette.BorderControl, "#848288"), (ThemePalette.BorderElevated, "#dbdadc"), (ThemePalette.Edge, "#a7a4ab"),
+            (ThemePalette.ActionHover, "#36313c"), (ThemePalette.ActionPressed, "#4c4752"),
+            (ThemePalette.AccentFill, "#e5482a"), (ThemePalette.AccentHover, "#d34227"), (ThemePalette.AccentPressed, "#c03c23"),
+            (ThemePalette.OnAccent, "#ffffff"), (ThemePalette.Selection, "#d54327")),
         [ThemeMode.Dark] = Palette(
-            ("background", "#202020"), ("card", "#2d2d2d"), ("code", "#3a3a3a"), ("text", "#f2f2f2"), ("textSecondary", "#a8a8a8"),
-            ("textDisabled", "#7c7c7c"), ("link", "#8cc2ff"), ("quote", "#a8a8a8"), ("checkmark", "#a8a8a8"), ("danger", "#ff99a4"),
-            ("accent", "#60a5fa"), ("border", "#424242"), ("highlight", "#5a4b00"), ("highlightText", "#ffffff"),
-            ("note1.tint", "#f5c40014"), ("note1.marker", "#f5c400"), ("note2.tint", "#3fb9501c"), ("note2.marker", "#3fb950"),
-            ("note3.tint", "#3a96f521"), ("note3.marker", "#3a96f5"), ("note4.tint", "#a371f721"), ("note4.marker", "#a371f7"),
-            ("note5.tint", "#ec6cb01f"), ("note5.marker", "#ec6cb0"), ("note6.tint", "#8b949e1f"), ("note6.marker", "#8b949e"),
-            (ThemePalette.Hover, "#2d2d2d"), (ThemePalette.Pressed, "#333333"), (ThemePalette.Selected, "#383838"),
-            (ThemePalette.CardHover, "#323232"), (ThemePalette.Focus, "#ffffff"), (ThemePalette.FocusInner, "#000000b3"),
-            (ThemePalette.SelectedHover, "#404040"), (ThemePalette.SelectedPressed, "#484848"), (ThemePalette.Control, "#373737"),
-            (ThemePalette.ControlHover, "#424242"), (ThemePalette.ControlPressed, "#4c4c4c"), (ThemePalette.ControlDisabled, "#272727"),
-            (ThemePalette.BorderControl, "#828282"), (ThemePalette.BorderElevated, "#4d4d4d"), (ThemePalette.Edge, "#575757"),
-            (ThemePalette.AccentFill, "#2d6ef5"), (ThemePalette.AccentHover, "#2965e1"), (ThemePalette.AccentPressed, "#265cce"),
-            (ThemePalette.OnAccent, "#ffffff"), (ThemePalette.Selection, "#2d6ef559")),
+            ("background", "#17131d"), ("card", "#241f2d"), ("code", "#322b3e"), ("text", "#f4f1f7"), ("textSecondary", "#b5adc1"),
+            ("textDisabled", "#7d748c"), ("link", "#f4f1f7"), ("quote", "#b5adc1"), ("checkmark", "#f4f1f7"), ("danger", "#ff8fa0"),
+            ("accent", "#ff9c7c"), ("border", "#342d3f"), ("highlight", "#5a4b00"), ("highlightText", "#ffffff"),
+            ("note1.tint", "#e8be4a1f"), ("note1.marker", "#e8be4a"), ("note2.tint", "#5cc4871f"), ("note2.marker", "#5cc487"),
+            ("note3.tint", "#6ba5f51f"), ("note3.marker", "#6ba5f5"), ("note4.tint", "#a98df71f"), ("note4.marker", "#a98df7"),
+            ("note5.tint", "#f088b51f"), ("note5.marker", "#f088b5"), ("note6.tint", "#a79eb51f"), ("note6.marker", "#a79eb5"),
+            (ThemePalette.Hover, "#292333"), (ThemePalette.Pressed, "#30293b"), (ThemePalette.Selected, "#342d40"),
+            (ThemePalette.CardHover, "#292432"), (ThemePalette.Focus, "#ffffff"), (ThemePalette.FocusInner, "#000000b3"),
+            (ThemePalette.SelectedHover, "#38343e"), (ThemePalette.SelectedPressed, "#413d46"), (ThemePalette.Control, "#35303d"),
+            (ThemePalette.ControlHover, "#403c48"), (ThemePalette.ControlPressed, "#4a4551"), (ThemePalette.ControlDisabled, "#1e1925"),
+            (ThemePalette.BorderControl, "#807b86"), (ThemePalette.BorderElevated, "#45414d"), (ThemePalette.Edge, "#504d56"),
+            (ThemePalette.ActionHover, "#d9d6dd"), (ThemePalette.ActionPressed, "#c3c0c7"),
+            (ThemePalette.AccentFill, "#ff7a52"), (ThemePalette.AccentHover, "#ff8763"), (ThemePalette.AccentPressed, "#ff9575"),
+            (ThemePalette.OnAccent, "#1c1723"), (ThemePalette.Selection, "#ba593c")),
     };
 
     [Theory]
@@ -89,7 +91,7 @@ public sealed class ThemePaletteTests
         var set = new Dictionary<string, ThemeColor> { ["background"] = Own[mode]["background"], ["card"] = Own[mode]["card"], ["text"] = Own[mode]["text"] };
         Dictionary<string, ThemeColor> palette = ThemePalette.Resolve(Own[mode], set);
 
-        foreach (string key in new[] { ThemePalette.SelectedHover, ThemePalette.SelectedPressed, ThemePalette.Control, ThemePalette.ControlHover, ThemePalette.ControlPressed, ThemePalette.ControlDisabled, ThemePalette.BorderControl, ThemePalette.BorderElevated, ThemePalette.Edge })
+        foreach (string key in new[] { ThemePalette.SelectedHover, ThemePalette.SelectedPressed, ThemePalette.Control, ThemePalette.ControlHover, ThemePalette.ControlPressed, ThemePalette.ControlDisabled, ThemePalette.BorderControl, ThemePalette.BorderElevated, ThemePalette.Edge, ThemePalette.ActionHover, ThemePalette.ActionPressed })
         {
             // Within a channel: Core rounds a half to even (#262626), Colors.xaml's literal is the half rounded up (#272727).
             ThemeColor own = Own[mode][key], derived = palette[key];
@@ -103,7 +105,7 @@ public sealed class ThemePaletteTests
         var set = new Dictionary<string, ThemeColor> { ["background"] = Colour("#e8eef3"), ["card"] = Colour("#f7fafc") };
         Dictionary<string, ThemeColor> palette = ThemePalette.Resolve(Own[ThemeMode.Light], set);
 
-        Assert.Equal(palette["card"], palette[ThemePalette.Control]);
+        Assert.Equal(palette["background"].Toward(palette["text"], 0.06), palette[ThemePalette.Control]);
         Assert.NotEqual(Own[ThemeMode.Light][ThemePalette.ControlDisabled], palette[ThemePalette.ControlDisabled]);
         Assert.True(ThemeColor.Contrast(palette[ThemePalette.Edge], palette["background"]) >= 2.2);
         Assert.All(new[] { "card", "background", ThemePalette.Control }, back => Assert.True(ThemeColor.Contrast(palette[ThemePalette.BorderControl], palette[back]) >= 3.05));
@@ -121,7 +123,8 @@ public sealed class ThemePaletteTests
         Dictionary<string, ThemeColor> palette = ThemePalette.Resolve(Own[mode], set);
 
         Assert.Equal(Colour(accent), palette[ThemePalette.AccentFill]);
-        Assert.Equal(0x59, palette[ThemePalette.Selection].A);
+        Assert.True(palette[ThemePalette.Selection].IsOpaque);
+        Assert.True(ThemeColor.Contrast(new ThemeColor(255, 255, 255), palette[ThemePalette.Selection]) >= 4.5);
 
         // White or black, whichever is better: at least sqrt(21) - 0.05 = 4.58:1 on every accent, and the hover and
         // pressed fills (8 % and 16 % toward the other colour) keep the text above 4.5:1 too.
@@ -130,7 +133,7 @@ public sealed class ThemePaletteTests
             Assert.True(ThemeColor.Contrast(palette[ThemePalette.OnAccent], palette[fill]) >= 4.5, $"{accent} {fill}");
         }
 
-        // A theme that does not set the accent keeps Noto's own blue fill.
+        // A theme that does not set the accent keeps Noto's own fill.
         Assert.Equal(Own[mode][ThemePalette.AccentFill], ThemePalette.Resolve(Own[mode], new Dictionary<string, ThemeColor> { ["link"] = Colour("#00f") })[ThemePalette.AccentFill]);
     }
 

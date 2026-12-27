@@ -13,6 +13,8 @@ namespace Noto.Windows.Tests;
 /// </summary>
 public sealed class DrawerPresentationGuardTests
 {
+    private static readonly string[] SearchFields = ["FolderSearchField", "NoteSearchField"];
+
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
@@ -20,7 +22,7 @@ public sealed class DrawerPresentationGuardTests
     private static readonly string Ui = Path.GetDirectoryName(Path.GetDirectoryName(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")))!;
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
     private static readonly XDocument Tokens = XDocument.Load(Path.Join(Ui, "Tokens", "Tokens.xaml"));
-    private static readonly string Main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs"));
+    private static readonly string Main = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs")) + '\n' + File.ReadAllText(Path.Join(Windows, "MainWindow.Header.cs"));
 
     // ---------------------------------------------------------------- (a) the card's shape, from one function
 
@@ -37,7 +39,7 @@ public sealed class DrawerPresentationGuardTests
         DrawerShape floating = DrawerShape.For(docked: false, inset, radius);
         Assert.Equal(new DrawerShape(inset, radius, Rim: true, Shadow: true), floating);
         Assert.Equal(8, inset);
-        Assert.Equal(12, radius);
+        Assert.Equal(20, radius);
 
         // The inset is room for the shadow: the window's own edge does not cut it.
         Assert.True(inset >= Number("ElevationFloatingBlur") + Number("ElevationFloatingOffsetY"));
@@ -102,37 +104,75 @@ public sealed class DrawerPresentationGuardTests
     // ---------------------------------------------------------------- (b) New first in the header, no + at the foot
 
     [Fact]
-    public void The_header_has_New_first_then_Search_Settings_Pin_and_Dock_and_there_is_no_plus_at_the_foot()
+    public void Each_header_is_one_row_with_only_what_is_used_all_the_time_and_More_last()
     {
-        XElement header = Named("WorkspaceHeader");
-        Assert.Equal(
-            ["NewItemButton", "SearchButton", "SettingsButton", "PinToggle", "DockToggle"],
-            header.Descendants().Where(e => e.Name.LocalName is "Button" or "ToggleButton").Select(e => (string)e.Attribute(X + "Name")!));
+        // The redesign's phase 3 (ADR-007, amended): no row of the application's own over the surface's; what is not needed all the
+        // time is in More.
+        static IEnumerable<string> Buttons(string header) =>
+            Named(header).Descendants().Where(e => e.Name.LocalName is "Button" or "ToggleButton").Select(e => (string)e.Attribute(X + "Name")!);
 
-        XElement create = Named("NewItemButton");
-        Assert.Equal("{StaticResource IconButtonStyle}", (string?)create.Attribute("Style"));
-        Assert.Equal("&#xE70F;".Length > 0 ? "" : string.Empty, (string?)create.Descendants(Xaml + "FontIcon").First().Attribute("Glyph"));
+        Assert.Equal(["NewFolderButton", "FoldersKeepOpenToggle", "FoldersMoreButton"], Buttons("FoldersHeader"));
+        Assert.Equal(["BackButton", "RecentFoldersButton", "SearchButton", "KeepOpenToggle", "NotesMoreButton"], Buttons("NotesHeader"));
+        Assert.Equal("PaneRoot", (string?)Named("FoldersHeader").Parent!.Attribute(X + "Name"));
+        Assert.Equal("NoteRoot", (string?)Named("NotesHeader").Parent!.Attribute(X + "Name"));
+        Assert.DoesNotContain(MainXaml.Descendants(), e => (string?)e.Attribute(X + "Name") == "WorkspaceHeader");
+
+        // In the narrowest drawer what has no room is in More, which is built from the same test.
+        string headers = Body(Main, "RefreshHeaders");
+        Assert.Contains("SearchButton.Visibility = When(roomy && Notes.Count > 0 && !IsSideBySide);", headers, StringComparison.Ordinal);
+        Assert.Contains("NewFolderButton.Visibility = FolderSearchField.Visibility", headers, StringComparison.Ordinal);
+        Assert.Contains("KeepOpenToggle.Visibility = When(_pinned && roomy);", headers, StringComparison.Ordinal);
+        Assert.Contains("if (inFolder && IsNarrow && Notes.Count > 0)", Body(Main, "OnMoreClick"), StringComparison.Ordinal);
+        Assert.Contains("RefreshHeaders();", Body(Main, "SetPinned"), StringComparison.Ordinal);
+        Assert.Equal("OnDrawerLayoutChanged", (string?)Named("DrawerLayout").Attribute("LayoutChanged"));
+
+        // + makes a folder on the list; New note, with the sunrise disc, makes a note, on both surfaces. Ctrl+N is each one's own.
+        XElement create = Named("NewFolderButton");
+        Assert.Equal("{StaticResource IconAdd}", (string?)create.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
         Assert.Equal("New folder (Ctrl+N)", (string?)create.Attribute("ToolTipService.ToolTip"));
         Assert.Equal("New folder", (string?)create.Attribute("AutomationProperties.Name"));
         Assert.Equal("Control+N", (string?)create.Attribute("AutomationProperties.AcceleratorKey"));
-        Assert.Equal("OnNewItemClick", (string?)create.Attribute("Click"));
+        Assert.Equal("OnNewFolderClick", (string?)create.Attribute("Click"));
+        Assert.Equal("Control+N", (string?)Named("NewNoteButton").Attribute("AutomationProperties.AcceleratorKey"));
+        Assert.Null(Named("FoldersNewNoteButton").Attribute("AutomationProperties.AcceleratorKey")); // Ctrl+N is a folder there
+        foreach (string name in new[] { "NewNoteButton", "FoldersNewNoteButton", "EmptyNewNoteButton" })
+        {
+            Assert.Equal("New note", (string?)Named(name).Attribute("Content"));
+        }
 
-        // The surface decides what it makes and says so: a folder on the list, a note in a folder (the shortcut is the same).
-        string refresh = Body(Main, "RefreshNewItem");
-        Assert.Contains("stack ? \"New note (Ctrl+N)\" : \"New folder (Ctrl+N)\"", refresh, StringComparison.Ordinal);
-        Assert.Contains("stack ? \"New note\" : \"New folder\"", refresh, StringComparison.Ordinal);
-        Assert.Contains("PaneRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty", Main, StringComparison.Ordinal);
-        Assert.Contains("NoteRoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty", Main, StringComparison.Ordinal);
         Assert.Matches(@"<KeyboardAccelerator Key=""N"" Modifiers=""Control"" Invoked=""OnCreateAccelerator"" />", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")));
         Assert.Matches(@"<KeyboardAccelerator Key=""N"" Modifiers=""Control"" Invoked=""OnCreateNoteAccelerator"" />", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")));
+    }
 
-        // No + button anywhere in the drawer (Add, U+E710), and the foot of the folder list is the Recycle Bin alone.
-        Assert.DoesNotContain(MainXaml.Descendants(Xaml + "FontIcon"), g => (string?)g.Attribute("Glyph") == "");
-        Assert.DoesNotContain(MainXaml.Descendants(), e => (string?)e.Attribute(X + "Name") is "NewFolderButton" or "NewNoteButton");
-        XElement bin = Named("RecycleBinButton");
-        Assert.Equal("5", (string?)bin.Attribute("Grid.Row"));
-        Assert.Equal(["RecycleBinButton"], Named("PaneRoot").Elements(Xaml + "Button").Where(b => (string?)b.Attribute("Grid.Row") == "5").Select(b => (string)b.Attribute(X + "Name")!));
-        Assert.DoesNotContain(Named("NoteRoot").Descendants(Xaml + "Button"), b => (string?)b.Attribute(X + "Name") is "NewNoteButton");
+    [Fact]
+    public void The_folders_are_one_card_of_rows_with_a_tile_a_count_and_a_line_between_them()
+    {
+        XElement card = Named("FolderCard");
+        Assert.Equal(XName.Get("Card", "using:Noto.UI.Controls"), card.Name);
+        Assert.Equal(["RenameEditor", "FolderList", "CreateRow"], card.Elements().Single().Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
+
+        XElement row = Named("FolderList").Descendants(Xaml + "DataTemplate").Single();
+        Assert.Contains(row.Descendants(Xaml + "Border"), b => (string?)b.Attribute("Visibility") == "{x:Bind DividerVisibility}");
+        Assert.Contains(row.Descendants(Xaml + "Border"), b => (string?)b.Attribute("Width") == "{StaticResource TileSize}");
+        string item = File.ReadAllText(Path.Join(Windows, "FolderListItem.cs"));
+        Assert.Contains("public string CountText => MainWindow.NoteCount(NoteCount);", item, StringComparison.Ordinal);
+        Assert.Contains("public Visibility DividerVisibility => IsFirst ? Visibility.Collapsed : Visibility.Visible;", item, StringComparison.Ordinal);
+        Assert.Contains("IsFirst = Folders.Count == 0", Body(Main, "Refresh"), StringComparison.Ordinal);
+
+        // The box that renames a folder is on that folder's row, wherever the list has scrolled to.
+        Assert.Contains("PlaceRenameEditor();", Body(Main, "BeginRename"), StringComparison.Ordinal);
+        Assert.Contains("FolderList.LayoutUpdated += OnFolderListLayoutUpdated;", Main, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_empty_folder_says_what_to_do_and_has_its_button()
+    {
+        XElement empty = Named("EmptyNotes");
+        Assert.Equal(XName.Get("EmptyState", "using:Noto.UI.Controls"), empty.Name);
+        Assert.Equal("No notes yet", (string?)empty.Attribute("Title"));
+        XElement action = Assert.Single(empty.Descendants(Xaml + "Button"));
+        Assert.Equal(("EmptyNewNoteButton", "OnNewNoteClick"), ((string?)action.Attribute(X + "Name"), (string?)action.Attribute("Click")));
+        Assert.DoesNotContain("This folder has no notes yet", Main, StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- (c) the landing
@@ -140,54 +180,49 @@ public sealed class DrawerPresentationGuardTests
     [Fact]
     public void The_landing_has_a_large_title_a_search_field_under_it_and_an_empty_state()
     {
-        // The title: Folders, 22 on a 28 line, semibold, by tokens, in place of the small grey application name.
+        // The title: Folders, 26 on a 34 line, bold, by tokens, in place of the small grey application name.
         XElement title = Named("LandingTitle");
         Assert.Equal("Folders", (string?)title.Attribute("Text"));
         Assert.Equal("{StaticResource LandingTitleStyle}", (string?)title.Attribute("Style"));
-        Assert.Equal("0", (string?)title.Attribute("Grid.Row"));
-        Assert.Equal(22, Number("FontSizeTitle"));
-        Assert.Equal(28, Number("LineHeightTitle"));
+        Assert.Equal("0", (string?)title.Parent!.Attribute("Grid.Row"));
+        Assert.Equal(26, Number("FontSizeTitle"));
+        Assert.Equal(34, Number("LineHeightTitle"));
         XDocument panes = XDocument.Load(Path.Join(Ui, "Styles", "FolderPane.xaml"));
-        XElement style = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "LandingTitleStyle");
-        Assert.Equal("{StaticResource FontSizeTitle}", Setter(style, "FontSize"));
-        Assert.Equal("{StaticResource LineHeightTitle}", Setter(style, "LineHeight"));
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(style, "FontWeight"));
-        Assert.DoesNotContain(Named("WorkspaceHeader").Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("Text") == "Noto");
-        Assert.Equal("Noto", (string?)Named("WorkspaceHeader").Attribute("AutomationProperties.Name"));
+        Assert.Equal("{StaticResource FontSizeTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "FontSize"));
+        Assert.Equal("{StaticResource LineHeightTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "LineHeight"));
+        Assert.Equal("{StaticResource FontWeightTitle}", DesignSystemGuardTests.EffectiveSetter("LandingTitleStyle", "FontWeight"));
+        Assert.DoesNotContain(MainXaml.Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("Text") == "Noto" && !t.Ancestors(Xaml + "DataTemplate").Any()); // a shared picture of a note names it
 
-        // The search field: always there, directly under the title, a magnifier and the word Search, as tall as a control and as
-        // round, opening the Search surface (whose own box takes the typing) as Ctrl+F does.
-        XElement search = Named("LandingSearchButton");
-        Assert.Equal("1", (string?)search.Attribute("Grid.Row"));
-        Assert.Equal("OnSearchClick", (string?)search.Attribute("Click"));
-        Assert.Equal("{StaticResource SearchFieldButtonStyle}", (string?)search.Attribute("Style"));
-        Assert.Equal("", (string?)search.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
-        Assert.Equal("Search", (string?)search.Descendants(Xaml + "TextBlock").Single().Attribute("Text"));
-        XElement field = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SearchFieldButtonStyle");
-        Assert.Equal("{StaticResource SecondaryButtonStyle}", (string?)field.Attribute("BasedOn"));
-        XDocument buttons = XDocument.Load(Path.Join(Ui, "Styles", "Buttons.xaml"));
-        XElement secondary = buttons.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "SecondaryButtonStyle");
-        Assert.Equal("{StaticResource ControlHeightCompact}", Setter(secondary, "MinHeight"));
-        Assert.Equal("{StaticResource RadiusControl}", Setter(secondary, "CornerRadius"));
-        Assert.Equal(32, Number("ControlHeightCompact"));
-        Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
+        // The search field: there with a folder to search in, directly under the title, typed in where it stands (ADR-018,
+        // amended); the same one, in the same row, under a folder's header while search is open there. As tall and as round as a control.
+        foreach (XElement search in SearchFields.Select(Named))
+        {
+            Assert.Equal(XName.Get("SearchField", "using:Noto.UI.Controls"), search.Name);
+            Assert.Equal("1", (string?)search.Attribute("Grid.Row"));
+            Assert.Equal("Search notes", (string?)search.Attribute("PlaceholderText"));
+            Assert.Equal("Ctrl F", (string?)search.Attribute("Hint"));
+            Assert.Equal("SearchBox", (string?)search.Attribute("AutomationProperties.AutomationId"));
+            Assert.Equal("Search notes and folders", (string?)search.Attribute("AutomationProperties.Name"));
+        }
 
-        // The empty state: centred, a muted semibold title and one primary action. No New note: a note goes in a folder, and
+        Assert.Equal("Collapsed", (string?)Named("NoteSearchField").Attribute("Visibility"));
+        XElement field = XDocument.Load(Path.Join(Ui, "Styles", "Components.xaml")).Descendants(Xaml + "Style").Single(s => (string?)s.Attribute("TargetType") == "ui:SearchField");
+        Assert.Equal("{StaticResource ControlHeight}", Setter(field, "MinHeight"));
+        Assert.Equal("{StaticResource RadiusControl}", Setter(field, "CornerRadius"));
+        Assert.Equal(40, Number("ControlHeight"));
+
+        // The empty state: the shared one, which centres itself, with what is missing, what to do and one action, the New button. No New note: a note goes in a folder, and
         // with none the app says "Make a folder first" (NewNoteFromShortcut), so offering one here would be a dead end.
         XElement empty = Named("EmptyState");
-        Assert.Equal("4", (string?)empty.Attribute("Grid.Row"));
-        Assert.Equal("Center", (string?)empty.Attribute("HorizontalAlignment"));
-        Assert.Equal("Center", (string?)empty.Attribute("VerticalAlignment"));
+        Assert.Equal((string?)Named("FolderCard").Attribute("Grid.Row"), (string?)empty.Attribute("Grid.Row"));
+        Assert.Equal(XName.Get("EmptyState", "using:Noto.UI.Controls"), empty.Name);
         Assert.Equal("Collapsed", (string?)empty.Attribute("Visibility"));
-        Assert.Equal("No folders yet", (string?)Named("EmptyStateTitle").Attribute("Text"));
-        Assert.Equal("{StaticResource EmptyStateTitleStyle}", (string?)Named("EmptyStateTitle").Attribute("Style"));
+        Assert.Equal("No folders yet", (string?)empty.Attribute("Title"));
+        Assert.Equal("A folder keeps the notes for one thing together.", (string?)empty.Attribute("Description"));
         XElement action = Assert.Single(empty.Descendants(Xaml + "Button"));
         Assert.Equal("EmptyNewFolderButton", (string?)action.Attribute(X + "Name"));
-        Assert.Equal("{StaticResource PrimaryButtonStyle}", (string?)action.Attribute("Style"));
+        Assert.Equal("{StaticResource NewButtonStyle}", (string?)action.Attribute("Style"));
         Assert.Equal("New folder", (string?)action.Attribute("Content"));
-        XElement emptyTitle = panes.Descendants(Xaml + "Style").Single(s => (string?)s.Attribute(X + "Key") == "EmptyStateTitleStyle");
-        Assert.Equal("{StaticResource FontWeightEmphasis}", Setter(emptyTitle, "FontWeight"));
-        Assert.Equal("{ThemeResource TextSecondaryBrush}", Setter(emptyTitle, "Foreground"));
         string shortcut = File.ReadAllText(Path.Join(Windows, "MainWindow.NewNoteShortcut.cs"));
         Assert.Contains("Make a folder first: a note goes in a folder.", shortcut, StringComparison.Ordinal);
 
@@ -196,10 +231,11 @@ public sealed class DrawerPresentationGuardTests
         Assert.Equal("Collapsed", (string?)Named("CreateRow").Attribute("Visibility"));
         Assert.Equal("OnNewFolderClick", (string?)action.Attribute("Click"));
 
-        // Order on the landing: title, search, the name box, the notices, the list (with the empty state over it), the foot.
+        // Order on the landing: the header, search, the notices, the folders (with the empty state in their place), the foot.
         Assert.Equal(
-            ["LandingTitle", "LandingSearchButton", "CreateRow", "FolderList", "EmptyState", "RecycleBinButton"],
-            Named("PaneRoot").Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>().Where(n => n is not "RenameEditor"));
+            ["PaneFill", "FoldersHeader", "FolderSearchField", "FolderCard", "EmptyState"],
+            Named("PaneRoot").Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
+        Assert.Equal(["RecycleBinButton", "FoldersNewNoteButton"], Named("PaneRoot").Elements().Last().Elements(Xaml + "Button").Select(e => (string?)e.Attribute(X + "Name")));
     }
 
     // ---------------------------------------------------------------- helpers

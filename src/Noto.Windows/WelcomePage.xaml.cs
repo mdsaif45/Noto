@@ -3,9 +3,13 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Noto.Core.Workspace;
+using Noto.UI.Controls;
 using Windows.System;
 
 namespace Noto;
+
+/// <summary>One line of a step as it is shown: its mark, the words that start it, and the rest.</summary>
+internal sealed record WelcomeRow(string Glyph, string Lead, string Rest);
 
 /// <summary>
 /// The welcome's surface (ADR-021): shows the tour's current step and moves through it. What the steps say, and how
@@ -27,6 +31,19 @@ public sealed partial class WelcomePage : UserControl
     internal void Show(WelcomeTour tour)
     {
         _tour = tour ?? throw new ArgumentNullException(nameof(tour));
+
+        // A mark for each step, however many the tour has.
+        WelcomeMarks.ColumnDefinitions.Clear();
+        WelcomeMarks.Children.Clear();
+
+        for (int i = 0; i < tour.Steps.Count; i++)
+        {
+            var mark = new Border();
+            Grid.SetColumn(mark, i);
+            WelcomeMarks.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            WelcomeMarks.Children.Add(mark);
+        }
+
         ShowStep(announce: false);
     }
 
@@ -72,12 +89,16 @@ public sealed partial class WelcomePage : UserControl
 
         WelcomeStep step = tour.Current;
         WelcomeProgressText.Text = tour.Progress;
-        WelcomeProgressBar.Maximum = tour.Steps.Count;
-        WelcomeProgressBar.Value = tour.Index + 1;
+
+        for (int i = 0; i < WelcomeMarks.Children.Count; i++)
+        {
+            ((Border)WelcomeMarks.Children[i]).Style = (Style)Application.Current.Resources[i <= tour.Index ? "StepMarkDoneStyle" : "StepMarkStyle"];
+        }
+
         WelcomeTitle.Text = step.Title;
         WelcomeSummary.Text = step.Summary;
 
-        WelcomeLines.ItemsSource = step.Lines;
+        WelcomeLines.ItemsSource = step.Lines.Select(line => new WelcomeRow(GlyphOf(line.Mark), line.Lead, line.Rest)).ToList();
 
         // Not on the first step, where there is nothing to go back to: absent rather than disabled, so the row does not
         // show a control that does nothing (a disabled subtle button draws a border it has nowhere else).
@@ -95,6 +116,26 @@ public sealed partial class WelcomePage : UserControl
                 "NotoWelcome");
         }
     }
+
+    private static string GlyphOf(WelcomeMark mark) => mark switch
+    {
+        WelcomeMark.Keys => Icons.Keyboard,
+        WelcomeMark.App => Icons.Note,
+        WelcomeMark.Close => Icons.Close,
+        WelcomeMark.Add => Icons.Add,
+        WelcomeMark.Pin => Icons.Pin,
+        WelcomeMark.Order => Icons.Sort,
+        WelcomeMark.Edit => Icons.Edit,
+        WelcomeMark.Markup => Icons.Heading,
+        WelcomeMark.Format => Icons.Bold,
+        WelcomeMark.Picture => Icons.Picture,
+        WelcomeMark.Search => Icons.Search,
+        WelcomeMark.Folder => Icons.Folder,
+        WelcomeMark.Backup => Icons.Save,
+        WelcomeMark.Export => Icons.Export,
+        WelcomeMark.About => Icons.Info,
+        _ => throw new ArgumentOutOfRangeException(nameof(mark)),
+    };
 
     private void Primary()
     {

@@ -19,7 +19,7 @@ namespace Noto.Windows.Tests;
 public sealed partial class WorkspaceDrawerGuardTests
 {
     private static readonly string App = File.ReadAllText(SourcePath("App.xaml.cs"));
-    private static readonly string Main = File.ReadAllText(SourcePath("MainWindow.xaml.cs"));
+    private static readonly string Main = File.ReadAllText(SourcePath("MainWindow.xaml.cs")) + '\n' + File.ReadAllText(SourcePath("MainWindow.Header.cs"));
     private static readonly string Coordinator = File.ReadAllText(SourcePath("WindowCoordinator.cs"));
     private static readonly string MainXaml = File.ReadAllText(SourcePath("MainWindow.xaml"));
 
@@ -45,21 +45,22 @@ public sealed partial class WorkspaceDrawerGuardTests
         // Collapsing the folder list takes keyboard focus with it, and the framework hands it to a header button,
         // where Escape does nothing (measured, by Ctrl+Down and on every build before this). Entering moves focus onto
         // the note surface after the read, as leaving moves it back.
-        string enter = Code(Body(Main, "EnterSelectedFolder"));
+        string enter = Code(Body(Main, "void EnterFolder"));
         Assert.True(
             Index(enter, "DispatcherQueue.TryEnqueueGuarded(RefreshNotes);")
-                < Index(enter, "DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);"));
+                < enter.LastIndexOf("DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);", StringComparison.Ordinal));
         Assert.Matches(
-            @"Control destination = _noteState == NoteState\.Loaded && Notes\.Count > 0 \? NoteList : BackButton;\s*_ = destination\.Focus\(FocusState\.Programmatic\);",
+            @"Button header = IsSideBySide \? NotesMoreButton : BackButton;\s*Control destination = _noteState != NoteState\.Loaded \? header : Notes\.Count > 0 \? NoteList : EmptyNewNoteButton;[\s\S]*?if \(destination == EmptyNewNoteButton\)\s*\{\s*EmptyNotes\.UpdateLayout\(\);\s*\}\s*if \(!destination\.Focus\(FocusState\.Programmatic\)\)\s*\{\s*_ = header\.Focus\(FocusState\.Programmatic\);",
             Code(Body(Main, "MoveFocusToNotes")));
 
-        // Both destinations are inside the note surface, and that surface hears Escape.
+        // Every destination is inside the note surface, and that surface hears Escape.
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement noteRoot = XDocument.Parse(MainXaml).Descendants().Single(e => (string?)e.Attribute(x + "Name") == "NoteRoot");
         Assert.Equal("OnNoteRootKeyDown", (string?)noteRoot.Attribute("KeyDown"));
         Assert.Contains(noteRoot.Descendants(), e => (string?)e.Attribute(x + "Name") == "BackButton");
         Assert.Contains(noteRoot.Descendants(), e => (string?)e.Attribute(x + "Name") == "NoteList");
-        Assert.Matches(@"e\.Key == VirtualKey\.Escape\)\s*\{\s*e\.Handled = OnEscape\(WorkspaceSurface\.NoteList\);", Code(Body(Main, "OnNoteRootKeyDown")));
+        Assert.Contains(noteRoot.Descendants(), e => (string?)e.Attribute(x + "Name") == "EmptyNewNoteButton");
+        Assert.Matches(@"e\.Key == VirtualKey\.Escape\)\s*\{\s*e\.Handled = OnEscape\(SearchSurface is null \? WorkspaceSurface\.NoteList : WorkspaceSurface\.Search\);", Code(Body(Main, "OnNoteRootKeyDown")));
     }
 
     [Fact]
@@ -183,36 +184,42 @@ public sealed partial class WorkspaceDrawerGuardTests
     [Fact]
     public void Pin_is_never_stored()
     {
-        Assert.DoesNotContain(".Write(", Body(Main, "OnPinToggled"), StringComparison.Ordinal);
+        Assert.DoesNotContain(".Write(", Body(Main, "SetPinned"), StringComparison.Ordinal);
         Assert.DoesNotMatch(@"Write\(|Settings", Regex.Match(App, @"main\.PinChanged \+=[\s\S]*?\};").Value);
     }
 
     [Fact]
     public void Every_launch_starts_unpinned()
     {
-        // ADR-007 §4, A9: the pin is session-only. Nothing restores it, so the
-        // toggle must not declare a checked state, and is checked from code
-        // only by SetPinned — the tray's Keep Noto open (#16 slice 7) — which
-        // the launch never calls.
-        string toggle = Regex.Match(MainXaml, @"<ToggleButton\s[^>]*x:Name=""PinToggle""[^>]*>").Value;
-        Assert.False(string.IsNullOrEmpty(toggle), "The pin toggle was not found.");
-        Assert.DoesNotContain("IsChecked", toggle, StringComparison.Ordinal);
-
+        // ADR-007 §4, A9: Keep Noto open is session-only. Nothing restores it: the field starts off, only SetPinned changes it,
+        // and the launch never calls that. The eye that shows it is there only while it is on.
+        Assert.Contains("private bool _pinned;", Main, StringComparison.Ordinal);
         string setPinned = Body(Main, "SetPinned");
-        Assert.Matches(@"PinToggle\.IsChecked\s*=(?!=)", setPinned);
-        Assert.DoesNotMatch(@"PinToggle\.IsChecked\s*=(?!=)", Code(Main.Replace(setPinned, string.Empty, StringComparison.Ordinal)));
+        Assert.Contains("_pinned = pinned;", setPinned, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\b_pinned\s*=(?!=)", Code(Main.Replace(setPinned, string.Empty, StringComparison.Ordinal)));
         Assert.DoesNotContain("SetPinned(", Body(App, "OnLaunched"), StringComparison.Ordinal);
+
+        foreach (string name in new[] { "FoldersKeepOpenToggle", "KeepOpenToggle" })
+        {
+            string toggle = Regex.Match(MainXaml, $@"<ToggleButton\s[^>]*x:Name=""{name}""[^>]*>").Value;
+            Assert.Contains("Visibility=\"Collapsed\"", toggle, StringComparison.Ordinal);
+            Assert.Contains("AutomationProperties.Name=\"Keep Noto open\"", toggle, StringComparison.Ordinal);
+            Assert.DoesNotContain("IsChecked", toggle, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
     public void Ctrl_D_toggles_keep_noto_open_from_the_window_root_through_the_one_pin_path()
     {
         // #146: inside Noto only. One accelerator, on the window's root so every surface reaches it, and it goes through
-        // SetPinned, as the tray does, so the header shows the state and PinChanged stays the one path. Announced.
+        // SetPinned, as More and the eye do, so the header shows the state and PinChanged stays the one path. Announced.
         Assert.Equal(1, Regex.Count(MainXaml, @"<KeyboardAccelerator Key=""D"" Modifiers=""Control"" Invoked=""OnKeepOpenAccelerator"" />"));
         string handler = Body(Main, "OnKeepOpenAccelerator");
         Assert.Contains("args.Handled = true;", handler, StringComparison.Ordinal);
-        Assert.Contains("SetPinned(pinned);", handler, StringComparison.Ordinal);
+        Assert.Contains("SetPinned(!_pinned);", handler, StringComparison.Ordinal);
+        Assert.Contains("Toggle(\"Keep Noto open\", \"Ctrl+D\", Icons.KeepOpen, _pinned, () => SetPinned(!_pinned),", Body(Main, "OnMoreClick"), StringComparison.Ordinal);
+        Assert.Contains("SetPinned(false);", Body(Main, "OnKeepOpenToggleClick"), StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(Main, @"PinChanged\?\.Invoke\("));
         Assert.Contains("Announce(", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("OnKeepOpenAccelerator", App, StringComparison.Ordinal);
     }
@@ -220,23 +227,24 @@ public sealed partial class WorkspaceDrawerGuardTests
     [Fact]
     public void The_header_has_a_search_button_and_the_name_box_is_hidden_until_new_asks_for_it()
     {
-        // F5 (#148): a search button beside Settings and Pin, opening Search through the one path Ctrl+F uses.
-        int search = Index(MainXaml, "x:Name=\"SearchButton\"");
-        Assert.True(search < Index(MainXaml, "x:Name=\"SettingsButton\"") && search < Index(MainXaml, "x:Name=\"PinToggle\""));
-        // #203: Dock follows the pin.
-        Assert.True(Index(MainXaml, "x:Name=\"PinToggle\"") < Index(MainXaml, "x:Name=\"DockToggle\""));
-        Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<Button\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
-        Assert.Matches(@"OnSearchClick\(object sender, RoutedEventArgs e\) => OpenSearch\(\);", Main);
+        // F5 (#148): a search button beside More, opening Search through the one path Ctrl+F uses; in More where there is no room.
+        Assert.True(Index(MainXaml, "x:Name=\"SearchButton\"") < Index(MainXaml, "x:Name=\"NotesMoreButton\""));
+        Assert.Matches(@"if \(inFolder && IsNarrow && Notes\.Count > 0\)\s*\{\s*menu\.Items\.Add\(WithIcon\(SearchSurface is null \? MenuItem\(""Search"", ""Ctrl\+F"", ToggleSearch\) : MenuItem\(""Close search"", string\.Empty, ToggleSearch\), Icons\.Search\)\);", Body(Main, "OnMoreClick"));
+        Assert.Contains("Click=\"OnSearchClick\"", Regex.Match(MainXaml, @"<ToggleButton\s[^>]*x:Name=""SearchButton""[^>]*>").Value, StringComparison.Ordinal);
+        string search = File.ReadAllText(SourcePath("MainWindow.Search.cs"));
+        Assert.Contains("private void OnSearchClick(object sender, RoutedEventArgs e) => ToggleSearch();", search, StringComparison.Ordinal);
+        Assert.Matches(@"if \(SearchSurface is null\)\s*\{\s*OpenSearch\(\);\s*\}\s*else\s*\{\s*CloseSearch\(\);\s*\}", search);
+        Assert.Contains("SearchButton.IsChecked = SearchSurface is not null;", Main, StringComparison.Ordinal);
 
-        // The name box is not on the landing until it is asked for (D10): collapsed unless it was asked for (New in the
+        // The name box is not on the landing until it is asked for (D10): collapsed unless it was asked for (+ in the
         // header, Ctrl+N, the menu's New folder and the empty state's New folder all go through FocusInput) or it holds a
         // name. No folders no longer opens it: the empty state does.
-        Assert.Matches(@"<Grid x:Name=""CreateRow""[^>]*Visibility=""Collapsed""", MainXaml);
+        Assert.Matches(@"<Grid\s+x:Name=""CreateRow""[^>]*Visibility=""Collapsed""", MainXaml);
         string update = Body(Main, "UpdateCreateRow");
         Assert.Contains("bool open = _creating || FolderNameInput.Text.Length > 0;", update, StringComparison.Ordinal);
         Assert.Contains("CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;", update, StringComparison.Ordinal);
         Assert.DoesNotContain("CreateRow.Visibility = _creating || IsEmpty", Main, StringComparison.Ordinal);
-        Assert.Matches(@"private void FocusInput\(\)\s*\{\s*_creating = true;\s*UpdateCreateRow\(\);", Main);
+        Assert.Matches(@"private void FocusInput\(\)\s*\{\s*CloseSearch\(restoreFocus: false\);\s*_creating = true;\s*UpdateCreateRow\(\);", Code(Main));
         Assert.Contains("FocusInput();", Body(Main, "OnNewFolderClick"), StringComparison.Ordinal);
         Assert.Contains("FocusInput();", Body(Main, "OnCreateAccelerator"), StringComparison.Ordinal);
         Assert.Contains("MenuItem(\"New folder\", \"Ctrl+N\", FocusInput)", Main, StringComparison.Ordinal);

@@ -46,19 +46,12 @@ public sealed partial class SettingsPage
             return string.Empty;
         }
 
-        var confirm = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            RequestedTheme = ActualTheme,
-            Title = "Replace everything with this backup?",
-            Content = string.Create(CultureInfo.CurrentCulture,
+        if (!await NotoDialog.Ask(
+            this,
+            "Replace everything with this backup?",
+            string.Create(CultureInfo.CurrentCulture,
                 $"The backup from {manifest.CreatedAt.ToLocalTime():f} has {DataPortability.Describe(manifest.Counts)}. Everything in Noto now will be replaced by it. What is here now is saved first, in the data folder's backups. Noto restarts to finish."),
-            PrimaryButtonText = "Restore and restart",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-        };
-
-        if (await confirm.ShowAsync() != ContentDialogResult.Primary)
+            "Restore and restart"))
         {
             data.Discard();
             return "Nothing was restored.";

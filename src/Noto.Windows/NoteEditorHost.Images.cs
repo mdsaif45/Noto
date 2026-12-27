@@ -14,6 +14,7 @@ using Noto.Core.Editing;
 using Noto.Core.Images;
 using Noto.Core.Links;
 using Noto.Core.Markdown;
+using Noto.UI.Controls;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
@@ -389,7 +390,7 @@ public sealed partial class NoteEditorHost
 
         if (_copyPicture is null)
         {
-            _copyPicture = new AppBarButton { Label = "Copy picture", Icon = new SymbolIcon(Symbol.Copy) };
+            _copyPicture = new AppBarButton { Label = "Copy picture", Icon = new FontIcon { Glyph = Icons.Copy } };
             AutomationProperties.SetName(_copyPicture, "Copy picture");
             _copyPicture.Click += (_, _) =>
             {
@@ -399,7 +400,7 @@ public sealed partial class NoteEditorHost
                 }
             };
 
-            _savePicture = new AppBarButton { Label = "Save picture as…", Icon = new SymbolIcon(Symbol.Save) };
+            _savePicture = new AppBarButton { Label = "Save picture as…", Icon = new FontIcon { Glyph = Icons.Save } };
             AutomationProperties.SetName(_savePicture, "Save picture as");
             _savePicture.Click += (_, _) =>
             {

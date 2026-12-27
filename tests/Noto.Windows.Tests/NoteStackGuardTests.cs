@@ -14,7 +14,7 @@ public sealed class NoteStackGuardTests
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
-    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs")) + '\n' + Code(Path.Join(Windows, "MainWindow.Header.cs"));
     private static readonly XDocument MainXaml = XDocument.Load(Path.Join(Windows, "MainWindow.xaml"));
 
     [Fact]
@@ -283,7 +283,7 @@ public sealed class NoteStackGuardTests
         // #189: last, after a separator, in both the key's menu and the card menu (they share MoveDestinations).
         string destinations = Body(Main, "MoveDestinations");
         Assert.Matches(
-            @"items\.Add\(new MenuFlyoutSeparator\(\)\);\s*items\.Add\(MenuItem\(""New folder…"", string\.Empty, \(\) => _ = DispatcherQueue\.TryEnqueueGuarded\(Microsoft\.UI\.Dispatching\.DispatcherQueuePriority\.Low, \(\) => AskMoveToNewFolder\(id\)\)\)\);\s*return items;",
+            @"items\.Add\(new MenuFlyoutSeparator\(\)\);\s*items\.Add\(WithIcon\(MenuItem\(""New folder…"", string\.Empty, \(\) => _ = DispatcherQueue\.TryEnqueueGuarded\(Microsoft\.UI\.Dispatching\.DispatcherQueuePriority\.Low, \(\) => AskMoveToNewFolder\(id\)\)\), Icons\.NewFolder\)\);\s*return items;",
             destinations);
         Assert.True(destinations.IndexOf("\"All folders\"", StringComparison.Ordinal) < destinations.IndexOf("\"New folder…\"", StringComparison.Ordinal));
 
@@ -313,7 +313,7 @@ public sealed class NoteStackGuardTests
         // which records it in its own list, never the move list.
         string history = Code(Path.Join(Windows, "MainWindow.FolderHistory.cs"));
         string app = Code(Path.Join(Windows, "App.xaml.cs"));
-        Assert.Contains("FolderOpened?.Invoke(_openFolderId.Value, [.. Folders.Select(f => FolderId.From(f.Id))]);", Body(Main, "EnterSelectedFolder"), StringComparison.Ordinal);
+        Assert.Contains("FolderOpened?.Invoke(_openFolderId.Value, [.. Folders.Select(f => FolderId.From(f.Id))]);", Body(Main, "EnterFolder"), StringComparison.Ordinal);
         Assert.Contains("RecentOpenedFolders = () => preferences.RecentOpenedFolders,", app, StringComparison.Ordinal);
         Assert.Contains("FolderOpened = (folder, existing) => preferences.RememberOpenedFolder(folder, existing),", app, StringComparison.Ordinal);
         Assert.DoesNotContain("RecentMoveFolders", history, StringComparison.Ordinal);
@@ -326,12 +326,12 @@ public sealed class NoteStackGuardTests
         Assert.All(keys, k => Assert.Equal("Control,Shift", (string?)k.Attribute("Modifiers")));
 
         // The key, Back's menu and the start all take the first recent folder other than the open one, and enter it by
-        // one path, which leaves the open folder through LeaveFolder (saving first) and stops if that fails.
+        // one path, which leaves the open folder first (saving) and stops if that fails.
         Assert.Contains("RecentFolders.Shown(RecentOpenedFolders?.Invoke() ?? [], _listFolders.Execute(), _openFolderId)", Body(history, "OtherRecentFolders"), StringComparison.Ordinal);
         Assert.Contains("OtherRecentFolders() is [var previous, ..]", Body(history, "OnLastFolderAccelerator"), StringComparison.Ordinal);
         Assert.Contains("() => OpenFolder(id)", Body(history, "RecentFoldersMenu"), StringComparison.Ordinal);
-        Assert.Matches(@"LeaveFolder\(\);\s*if \(_openFolderId is not null\)\s*\{\s*return;\s*\}", Body(history, "OpenFolder"));
-        Assert.True(Body(history, "OpenFolder").IndexOf("LeaveFolder()", StringComparison.Ordinal) < Body(history, "OpenFolder").IndexOf("EnterSelectedFolder()", StringComparison.Ordinal));
+        Assert.Matches(@"if \(_openFolderId is not null && !LeaveForAnotherFolder\(\)\)\s*\{\s*return;\s*\}", Body(history, "OpenFolder"));
+        Assert.True(Body(history, "OpenFolder").IndexOf("LeaveForAnotherFolder()", StringComparison.Ordinal) < Body(history, "OpenFolder").IndexOf("EnterSelectedFolder()", StringComparison.Ordinal));
 
         // Back's context menu (right-click, Shift+F10, the Menu key) and its chevron open the same menu; both are named.
         XElement back = Named(MainXaml.Root!, "BackButton");
@@ -345,7 +345,7 @@ public sealed class NoteStackGuardTests
         // The start opens the last folder only when the setting says so and the folder list has nothing to say first;
         // after the first load, before the welcome.
         string first = Body(Main, "OnPaneFirstLoaded");
-        Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", first);
+        Assert.Matches(@"Refresh\(\);\s*FocusFoldersAtStart\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", first);
         Assert.Contains("!OpenLastFolderOnStart", Body(history, "OpenLastFolderAtStart"), StringComparison.Ordinal);
         Assert.Contains("NoticeText.Visibility == Visibility.Visible", Body(history, "OpenLastFolderAtStart"), StringComparison.Ordinal);
     }
@@ -388,23 +388,52 @@ public sealed class NoteStackGuardTests
     }
 
     [Fact]
-    public void The_list_bar_has_a_named_menu_of_fold_all_and_unfold_all_with_their_keys_offered_only_when_they_apply()
+    public void More_folds_and_unfolds_all_with_their_keys_offered_only_when_they_apply_and_the_count_is_under_the_folders_name()
     {
-        // B13, B18 (#190): a "More" button after the count, in the list's bar. New note is New in the header since D10, so the
-        // bar has no + button: the tab order is the header's New first, then the list, then this menu.
-        XElement button = Named(MainXaml.Root!, "NoteListMenuButton");
+        // B13, B18 (#190), in the header's More since the redesign's phase 3.
+        XElement button = Named(MainXaml.Root!, "NotesMoreButton");
         Assert.Equal("More", (string?)button.Attribute("AutomationProperties.Name"));
-        Assert.Equal("OnNoteListMenuClick", (string?)button.Attribute("Click"));
+        Assert.Equal("OnMoreClick", (string?)button.Attribute("Click"));
         Assert.Null(button.Attribute("IsTabStop"));
+
+        // C19: the count under the folder's name, in the header.
         Assert.Equal(
-            ["NoteCountText", "NoteListMenuButton"],
-            button.Parent!.Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
-        Assert.Contains("NoteListMenuButton.IsEnabled = interactive;", Body(Main, "ApplyNoteState"), StringComparison.Ordinal);
+            ["RecentFoldersButton", "NoteCountText"],
+            Named(MainXaml.Root!, "NoteCountText").Parent!.Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
 
         // The same commands as Ctrl+Alt+Shift+Left and Right, showing those keys; disabled when they would change nothing.
-        string menu = Body(Main, "OnNoteListMenuClick");
+        string menu = Body(Main, "OnMoreClick");
+        Assert.Matches(@"if \(inFolder && !ShowsResults\)\s*\{\s*menu\.Items\.Add\(new MenuFlyoutSeparator\(\)\);\s*menu\.Items\.Add\(WithIcon\(MenuItem\(""Fold all""", menu);
         Assert.Contains(@"MenuItem(""Fold all"", ""Ctrl+Alt+Shift+Left"", () => FoldAll(folded: true), _stack.CanFoldAll(folded: true))", menu, StringComparison.Ordinal);
         Assert.Contains(@"MenuItem(""Unfold all"", ""Ctrl+Alt+Shift+Right"", () => FoldAll(folded: false), _stack.CanFoldAll(folded: false))", menu, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void New_note_floats_over_the_notes_and_never_covers_the_last_card_or_the_one_being_edited()
+    {
+        XElement button = Named(MainXaml.Root!, "NewNoteButton");
+        Assert.Equal(("Right", "Bottom"), ((string?)button.Attribute("HorizontalAlignment"), (string?)button.Attribute("VerticalAlignment")));
+
+        // The list ends in room for it, and while a card is edited the list itself ends above it.
+        XElement footer = Named(MainXaml.Root!, "NoteList").Elements().Single(e => e.Name.LocalName == "ListView.Footer").Elements().Single();
+        Assert.Equal("{StaticResource FloatingButtonRoom}", (string?)footer.Attribute("Height"));
+        XElement room = Named(MainXaml.Root!, "NoteFootRoom");
+        Assert.Equal(("4", "{StaticResource NewButtonHeight}", "Collapsed"), ((string?)room.Attribute("Grid.Row"), (string?)room.Attribute("Height"), (string?)room.Attribute("Visibility")));
+        Assert.Contains("NoteFootRoom.Visibility = ShowsResults || Notes.Any(static card => card.IsEditing) ? Visibility.Visible : Visibility.Collapsed;", Main, StringComparison.Ordinal);
+        Assert.Contains("RefreshNoteFoot();", Body(Main, "SetEditing"), StringComparison.Ordinal);
+        Assert.Contains("RefreshNoteFoot();", Body(Main, "ApplyNoteState"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_colour_button_shows_the_notes_own_colour_and_says_it()
+    {
+        XElement button = Named(MainXaml.Root!, "CardColorButton");
+        XElement swatch = button.Descendants(XName.Get("ColorSwatch", "using:Noto.UI.Controls")).Single();
+        Assert.Equal("{x:Bind ColorState, Mode=OneWay}", (string?)swatch.Attribute("Color"));
+        Assert.Equal("{x:Bind ColorName, Mode=OneWay}", (string?)button.Attribute("AutomationProperties.HelpText"));
+
+        // Deleting stands alone at the other end of the bar.
+        Assert.Equal("Right", (string?)Named(MainXaml.Root!, "CardDeleteButton").Attribute("HorizontalAlignment"));
     }
 
     [Fact]
@@ -512,7 +541,7 @@ public sealed class NoteStackGuardTests
         Assert.Single(template.Descendants(), e => e.Name.LocalName == "FontIcon" && (string?)e.Attribute("Visibility") == "{x:Bind FoldedMarkerVisibility, Mode=OneWay}");
 
         XElement folderRow = Named(MainXaml.Root!, "FolderList").Descendants().Single(e => e.Name.LocalName == "DataTemplate").Elements().Single();
-        Assert.Equal("{x:Bind HelpText}", (string?)folderRow.Attribute("AutomationProperties.HelpText"));
+        Assert.Equal("{x:Bind HelpText, Mode=OneWay}", (string?)folderRow.Attribute("AutomationProperties.HelpText"));
 
         // UI Automation reports the row's container, not its template (measured by Invoke-NoteStack.ps1 cases 22-30):
         // every realised or recycled row of both lists gets its help text on the container, and a fold changed in

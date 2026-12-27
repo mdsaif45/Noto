@@ -1,17 +1,21 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:Noto.UI.Controls">
 
     <!--
-        The buttons (design system v2, slice V3). Five roles, each a style, and one icon toggle:
+        The buttons (design system v2, slice V3; sizes and the New button, the redesign's phase 2). Six roles, each a style,
+        and one icon toggle:
 
-          PrimaryButtonStyle      the accent fill and TextOnAccent, SemiBold: the one action a surface is for
+          NewButtonStyle          the pill with the sunrise in it: make a note or a folder, and nothing else
+          PrimaryButtonStyle      the action fill (the text colour) and TextOnAction, SemiBold: the one action a surface is for
           SecondaryButtonStyle    the control fill and a hairline: every other action
           SubtleButtonStyle       no rest fill and no border: navigation and quiet actions
-          IconButtonStyle         the subtle button as a 32px square with a 16px glyph: the header's buttons
-          DestructiveButtonStyle  the danger fill and TextOnDanger, SemiBold: an action that cannot be taken back
+          IconButtonStyle         the subtle button as a 36px square with a 16px glyph: a header's buttons
+          CardIconButtonStyle     the same, 32px, inside a card or a toolbar
+          DestructiveButtonStyle  a tint of the danger colour and its text, SemiBold: an action that cannot be taken back
                                   (the verb stays in the label, so it never rests on the red alone)
-          HeaderToggleButtonStyle the icon button that stays on: the accent glyph and the selected fill while it is on
+          HeaderToggleButtonStyle the icon button that stays on: the selected fill while it is on
 
         A stock WinUI Button inside a tokenised surface carries a foreign visual identity, the one thing the design
         system exists to prevent, so each family has a template whose every state is a token, in Light, Dark and High
@@ -22,7 +26,8 @@
           SubtleButtonTemplate       Subtle, Icon. They have no fill to replace and sit on any surface, a coloured card
                                      included, so their states are the InteractionOverlay roles: the text colour at 8 and
                                      14 %, a shade of whatever is behind (#324).
-          PrimaryButtonTemplate      Primary: its states are the accent family's (AccentFillHover, AccentFillPressed).
+          PrimaryButtonTemplate      Primary: its states are the action family's (ActionFillHover, ActionFillPressed).
+          NewButtonTemplate          New: the action family's steps, with the disc, which goes when it is disabled.
           DestructiveButtonTemplate  Destructive: the danger family's. A XAML template cannot take its state brushes as
                                      parameters, so a role whose steps are another family's has its own template;
                                      One_template_per_control_family holds that no two templates have the same states.
@@ -34,12 +39,11 @@
         a neutral button only dims its ink (BTN-1), and a filled one, whose ink would not read on its fill, takes the
         disabled fill and hairline of a Secondary button. Rest, hover and pressed cross-fade over MotionStateDuration.
 
-        Every visual value is a semantic token (ADR-011 rule 1), and the dictionaries consumed are merged here (rule 6).
+        Every visual value is a semantic token (ADR-011 rule 1), and what this uses comes by the one dictionary merged here (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Typography.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <ControlTemplate x:Key="ButtonTemplate" TargetType="Button">
@@ -180,6 +184,7 @@
     <ControlTemplate x:Key="PrimaryButtonTemplate" TargetType="Button">
         <Grid x:Name="Root"
               Background="{TemplateBinding Background}"
+              BackgroundSizing="OuterBorderEdge"
               BorderBrush="{TemplateBinding BorderBrush}"
               BorderThickness="{TemplateBinding BorderThickness}"
               CornerRadius="{TemplateBinding CornerRadius}">
@@ -210,15 +215,15 @@
 
                     <VisualState x:Name="PointerOver">
                         <VisualState.Setters>
-                            <Setter Target="Root.Background" Value="{ThemeResource AccentFillHoverBrush}" />
-                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnAccentHoverBrush}" />
+                            <Setter Target="Root.Background" Value="{ThemeResource ActionFillHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnActionHoverBrush}" />
                         </VisualState.Setters>
                     </VisualState>
 
                     <VisualState x:Name="Pressed">
                         <VisualState.Setters>
-                            <Setter Target="Root.Background" Value="{ThemeResource AccentFillPressedBrush}" />
-                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnAccentHoverBrush}" />
+                            <Setter Target="Root.Background" Value="{ThemeResource ActionFillPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnActionHoverBrush}" />
                         </VisualState.Setters>
                     </VisualState>
 
@@ -227,6 +232,90 @@
                             <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
                             <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
                             <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualState x:Name="Unfocused" />
+
+                    <VisualState x:Name="Focused">
+                        <VisualState.Setters>
+                            <Setter Target="FocusRing.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="PointerFocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="NewButtonTemplate" TargetType="Button">
+        <Grid>
+            <ui:SoftShadow Shape="Button" Opacity="{ThemeResource ShadowOpacity}" />
+            <Grid x:Name="Root"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+                <Grid.BackgroundTransition>
+                    <BrushTransition Duration="{StaticResource MotionStateDuration}" />
+                </Grid.BackgroundTransition>
+
+                <StackPanel Orientation="Horizontal" Padding="{TemplateBinding Padding}" Spacing="{StaticResource SpaceM}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border x:Name="Disc"
+                            Width="{StaticResource NewButtonDiscSize}"
+                            Height="{StaticResource NewButtonDiscSize}"
+                            CornerRadius="{StaticResource RadiusNewButtonDisc}"
+                            Background="{ThemeResource SunriseBrush}">
+                        <FontIcon Glyph="{StaticResource IconAdd}"
+                                  FontFamily="{StaticResource FontFamilyIcon}"
+                                  FontSize="{StaticResource IconSizeNew}"
+                                  Foreground="{ThemeResource TextOnSunriseBrush}"
+                                  AutomationProperties.AccessibilityView="Raw" />
+                    </Border>
+                    <ContentPresenter x:Name="Content"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </StackPanel>
+
+                <Border x:Name="FocusRing"
+                        BorderBrush="{ThemeResource BorderFocusBrush}"
+                        BorderThickness="{StaticResource BorderThicknessFocus}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Opacity="0">
+                    <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
+                            BorderThickness="{StaticResource BorderThicknessFocusInner}"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
+                </Border>
+            </Grid>
+
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource ActionFillHoverBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnActionHoverBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource ActionFillPressedBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextOnActionHoverBrush}" />
+                        </VisualState.Setters>
+                    </VisualState>
+
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Target="Root.Background" Value="{ThemeResource SurfaceControlDisabledBrush}" />
+                            <Setter Target="Root.BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
+                            <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                            <Setter Target="Disc.Visibility" Value="Collapsed" />
                         </VisualState.Setters>
                     </VisualState>
                 </VisualStateGroup>
@@ -365,7 +454,7 @@
                     </VisualState>
 
                     <!--
-                        On is the selected fill and the accent glyph (BTN-9): a fill step alone is 1.02 from the hover in
+                        On is the selected fill and the selected text's glyph (BTN-9): a fill step alone is 1.02 from the hover in
                         Light, so the glyph's colour is the cue that does not depend on it. In high contrast the glyph is
                         HighlightText on the Highlight fill, as a selected row's text is.
                     -->
@@ -413,7 +502,7 @@
         </Grid>
     </ControlTemplate>
 
-    <!-- SECONDARY: the control fill and a hairline, 32 tall (MinHeight, so it grows with the text), 12px of room each side. -->
+    <!-- SECONDARY: the control fill and a hairline, 40 tall (MinHeight, so it grows with the text), 18px of room each side. -->
     <Style x:Key="SecondaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{ThemeResource SurfaceControlBrush}" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
@@ -423,7 +512,8 @@
         <Setter Property="Padding" Value="{StaticResource ButtonPadding}" />
         <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -447,29 +537,57 @@
         <Setter Property="Template" Value="{StaticResource SubtleButtonTemplate}" />
     </Style>
 
-    <!-- ICON: a 16px glyph in a 32px square, the subtle button's states, rounded as a part inside a row is. -->
+    <!-- ICON: a 16px glyph in a 36px square, the subtle button's states. -->
     <Style x:Key="IconButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
-        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
-        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="Width" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Height" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <!-- A surface's title that opens a menu (the open folder's): the title's own line, a subtle button around it. -->
+    <Style x:Key="HeaderTitleButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightSmall}" />
+        <Setter Property="Padding" Value="{StaticResource HeaderTitleButtonPadding}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusInner}" />
     </Style>
 
+    <!-- The icon button inside a card or a toolbar: 32, so a card's five fit the narrowest drawer, rounded as a part inside a row is. -->
+    <Style x:Key="CardIconButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusInner}" />
+    </Style>
+
+    <!-- NEW: the one thing in Noto that carries the sunrise. Its label is what it makes. -->
+    <Style x:Key="NewButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource ActionFillBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextOnActionBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ActionFillBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusNewButton}" />
+        <Setter Property="Padding" Value="{StaticResource NewButtonPadding}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeRowTitle}" />
+        <Setter Property="MinHeight" Value="{StaticResource NewButtonHeight}" />
+        <Setter Property="Template" Value="{StaticResource NewButtonTemplate}" />
+    </Style>
+
     <!--
-        PRIMARY: the accent fill with the text that reads on it (TextOnAccent follows the accent). One per surface.
+        PRIMARY: the text colour as a fill, with the background as its text: dark on Light, light on Dark. One per surface.
+        The accent is kept for the New button and for a setting that is on, so it always means the same thing.
         The border is the fill, so the button is the size of a Secondary one.
     -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource AccentFillBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource TextOnAccentBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource AccentFillBrush}" />
+        <Setter Property="Background" Value="{ThemeResource ActionFillBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextOnActionBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ActionFillBrush}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}" />
     </Style>
 
     <!--
-        DESTRUCTIVE: the danger fill. The verb is in the label and the weight is SemiBold, so the meaning never rests on
-        the red alone (WCAG 1.4.1).
+        DESTRUCTIVE: a tint of the danger colour with the danger colour as its text, so it never shouts louder than the surface's
+        own action. The verb is in the label and the weight is SemiBold, so the meaning never rests on the red alone (WCAG 1.4.1).
     -->
     <Style x:Key="DestructiveButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
         <Setter Property="Background" Value="{ThemeResource DangerFillBrush}" />
@@ -480,15 +598,15 @@
     </Style>
 
     <!--
-        The header's icon toggle: a 16px glyph in a 32px square, subtle at rest, and the selected fill with the accent glyph
+        The header's icon toggle: a 16px glyph in a 36px square, subtle at rest, and the selected fill
         while it is on, so "Keep Noto open" reads as on without relying on the fill. The glyph inherits the state's foreground.
     -->
     <Style x:Key="HeaderToggleButtonStyle" TargetType="ToggleButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusInner}" />
-        <Setter Property="Width" Value="{StaticResource ControlHeightCompact}" />
-        <Setter Property="Height" Value="{StaticResource ControlHeightCompact}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
+        <Setter Property="Width" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Height" Value="{StaticResource ControlHeightRow}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="MinWidth" Value="0" />
@@ -507,26 +625,29 @@
     <Style x:Key="HeaderButtonStyle" TargetType="Button" BasedOn="{StaticResource IconButtonStyle}" />
 
     <!--
-        A folded card's "+ N lines" (F6, #149): the Secondary button's rest fill and border on a caption line with round
-        ends, so it reads as something to press. A caption pill is not a 32px control, so it keeps no minimum height.
+        A folded card's "3 more lines" (F6, #149; the redesign, phase 3): quiet words with a chevron, under the title and in
+        line with it. Its fill shows under the pointer only, and reaches past the words (PillBleed). A line of words is not a
+        32px control, so it keeps no minimum height.
     -->
-    <Style x:Key="FoldPillButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+    <Style x:Key="FoldPillButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="Margin" Value="{StaticResource PillBleed}" />
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightRegular}" />
         <Setter Property="Padding" Value="{StaticResource PillPadding}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
     </Style>
 
     <!--
-        The quick-formatting toolbar (F8, #151): the header's icon buttons on an input's surface, edged as a field is,
-        floating above the selected text.
+        The quick-formatting toolbar (F8, #151): the header's icon buttons on the floating surface, as a menu is, above the
+        selected text. Its shadow is the soft one, put under it where it is used.
     -->
     <Style x:Key="FormatToolbarStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource SurfaceInputBrush}" />
+        <Setter Property="Background" Value="{ThemeResource SurfaceFloatingBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusControl}" />
         <Setter Property="Padding" Value="{StaticResource ToolbarPadding}" />
     </Style>
 

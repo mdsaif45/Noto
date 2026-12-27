@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Xunit;
 
 namespace Noto.Windows.Tests;
@@ -12,6 +13,7 @@ public sealed class DockModeGuardTests
 {
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
     private static readonly string App = Code(Path.Join(Windows, "App.xaml.cs"));
+    private static readonly string Header = Code(Path.Join(Windows, "MainWindow.Header.cs"));
     private static readonly string Coordinator = Code(Path.Join(Windows, "WindowCoordinator.cs"));
     private static readonly string Platform = Path.GetDirectoryName(SourcePath("src", "Noto.Platform.Windows", "DockedWindow.cs"))!;
 
@@ -150,36 +152,28 @@ public sealed class DockModeGuardTests
     // ---------------------------------------------------------------- the header toggle
 
     [Fact]
-    public void The_dock_toggle_sits_after_the_pin_with_the_agreed_name_tooltip_and_help_text()
+    public void Dock_is_in_both_headers_More_with_what_it_does_to_other_windows()
     {
-        string xaml = File.ReadAllText(Path.Join(Windows, "MainWindow.xaml"));
-        string toggle = Regex.Match(xaml, @"<ToggleButton\s[^>]*x:Name=""DockToggle""[^>]*>").Value;
+        // The redesign's phase 3 (ADR-007, amended): the header keeps what is used all the time, and Dock is chosen once.
+        XElement[] more = [.. XDocument.Load(Path.Join(Windows, "MainWindow.xaml")).Descendants().Where(e => (string?)e.Attribute("Click") == "OnMoreClick")];
+        Assert.Equal(["FoldersMoreButton", "NotesMoreButton"], more.Select(b => (string?)b.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))));
+        Assert.All(more, b => Assert.Equal("More", (string?)b.Attribute("AutomationProperties.Name")));
 
-        Assert.False(string.IsNullOrEmpty(toggle), "The dock toggle was not found.");
-        Assert.True(xaml.IndexOf("x:Name=\"PinToggle\"", StringComparison.Ordinal) < xaml.IndexOf("x:Name=\"DockToggle\"", StringComparison.Ordinal));
-        Assert.Contains("Style=\"{StaticResource HeaderToggleButtonStyle}\"", toggle, StringComparison.Ordinal);
-        Assert.Contains("ToolTipService.ToolTip=\"Dock Noto to the screen edge\"", toggle, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"Dock Noto to the screen edge\"", toggle, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.HelpText=\"Other windows resize to sit beside Noto instead of going under it.\"", toggle, StringComparison.Ordinal);
-
-        // No chord is invented for it.
-        Assert.DoesNotContain("AcceleratorKey", toggle, StringComparison.Ordinal);
-
-        // The stored setting is what it shows: never declared checked, and Settings has no row for it.
-        Assert.DoesNotContain("IsChecked", toggle, StringComparison.Ordinal);
+        // Ticked when on, no chord invented for it, and its help says what happens to the other windows.
+        string menu = Body(Header, "OnMoreClick");
+        Assert.Matches(@"Toggle\(\s*""Dock to the edge"",\s*string\.Empty,\s*_shapedFor == DockEdge\.Left \? Icons\.DockLeft : Icons\.DockRight,\s*_flush,", menu);
+        Assert.Contains("\"Other windows resize to sit beside Noto instead of going under it.\"", menu, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetHelpText(item, help);", Code(Path.Join(Windows, "NotoMenu.cs")), StringComparison.Ordinal);
         Assert.DoesNotContain("DockSetting", File.ReadAllText(Path.Join(Windows, "SettingsPage.xaml")), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_dock_toggle_shows_and_writes_the_stored_setting_without_a_feedback_loop()
+    public void Dock_in_More_shows_and_writes_the_stored_setting_without_a_feedback_loop()
     {
-        string main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
-        string setDock = Body(main, "SetDock");
-
-        // Only SetDock checks it from code, and it does so with the handler muted.
-        Assert.Matches(@"_settingDock = true;\s*try\s*\{\s*DockToggle\.IsChecked = on;\s*\}\s*finally\s*\{\s*_settingDock = false;", setDock);
-        Assert.Matches(@"if \(!_settingDock\)\s*\{\s*DockChanged\?\.Invoke\(this, DockToggle\.IsChecked == true\);", Body(main, "OnDockToggled"));
-        Assert.DoesNotMatch(@"DockToggle\.IsChecked\s*=(?!=)", main.Replace(setDock, string.Empty, StringComparison.Ordinal));
+        // The item asks for the other state and nothing more; what is stored comes back through SetDock, which never asks.
+        Assert.Contains("() => DockChanged?.Invoke(this, !_flush),", Body(Header, "OnMoreClick"), StringComparison.Ordinal);
+        Assert.DoesNotContain("DockChanged", Body(Header, "SetDock"), StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(Header + Code(Path.Join(Windows, "MainWindow.xaml.cs")), @"DockChanged\?\.Invoke\("));
 
         // Written through the typed preferences, shown at launch and on every change of the setting.
         Assert.Contains("preferences.SetDock(on)", App, StringComparison.Ordinal);
@@ -190,8 +184,8 @@ public sealed class DockModeGuardTests
     [Fact]
     public void The_dock_glyph_is_dock_right_or_dock_left_by_the_edge()
     {
-        // Segoe Fluent Icons DockRight U+E90D and DockLeft U+E90C, both also in Segoe MDL2 Assets.
-        Assert.Contains("DockGlyph.Glyph = edge == DockEdge.Right ? \"\\uE90D\" : \"\\uE90C\";", Code(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("_shapedFor == DockEdge.Left ? Icons.DockLeft : Icons.DockRight,", Body(Header, "OnMoreClick"), StringComparison.Ordinal);
+        Assert.Contains("_shapedFor = edge;", Body(Code(Path.Join(Windows, "MainWindow.xaml.cs")), "ShapeDrawer"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -200,7 +194,7 @@ public sealed class DockModeGuardTests
         // D10: docked is flush (inset 0, square, bare), undocked floats. The stored setting reaches the card through
         // SetDock, which both the launch and the setting's change call, so the look switches without a restart.
         string main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
-        string setDock = Body(main, "SetDock");
+        string setDock = Body(Header, "SetDock");
         Assert.Matches(@"_flush = on;\s*ApplyShape\(\);\s*DrawerShapeChanged\?\.Invoke\(this, EventArgs\.Empty\);", setDock);
 
         string app = Code(Path.Join(Windows, "App.xaml.cs"));

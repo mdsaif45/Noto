@@ -1,7 +1,7 @@
 # Roadmap
 
 **Status:** Proposed — milestone status reconciled with the code on 2026-12-01
-**Last updated:** 2026-12-01: the v0.4 row, the status block and the M2 and M3 lines, after the merges of 2026-11-30 and 2026-12-01
+**Last updated:** 2026-12-27: the *Releases* section, after the owner chose 0.3.0 as the next version. The status block below it is still that of 2026-12-01
 **Strategy:** [strategy-audit-2026-09.md](../product/strategy-audit-2026-09.md)
 
 Milestones are **capability targets, not dates.** Noto has no external deadline,
@@ -25,14 +25,19 @@ prepared for them (ADR-009); the schedule does not chase them.
 
 ## Releases
 
-Releases ship slices of the capability milestones below. On GitHub, a release is a milestone of its own (`v0.2`), and each issue's body names the capability milestone it advances.
+Releases ship slices of the capability milestones below. **On GitHub a milestone is a version,** named as its tag, and what has no
+version is in *Backlog*. The capability milestones (M0 to M9) are this document's only ([ADR-024](../decisions/ADR-024-release-process.md), amendment of 2026-12-27).
 
-| Release | State | Plan | What it is |
+| Version | State | What it is | Plan |
 |---|---|---|---|
-| **v0.1** | released 2026-11-06 (the owner's decision); its GitHub release is still a draft, so v0.2 is the first published one | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) | The Basic Release: M0, M1 and M2, and the core of M3 |
-| **v0.2** | released 2026-11-15 | [release-v0.2.md](release-v0.2.md), [milestone](https://github.com/mdsaif45/Noto/milestone/11) | The v0.1 scope that was not built, the owner's feedback and the gaps found with it; mostly M3, with M0, M1, M2 and M4 items |
-| **v0.3** | built, tag gates open | [release-v0.3.md](release-v0.3.md), [milestone](https://github.com/mdsaif45/Noto/milestone/12) | The 20 MUST rows v0.2 left open, the edge surfaces included; every MUST row but A8 and A18 is `[x]` |
-| **v0.4** | in progress | [sidenotes-parity.md](../product/sidenotes-parity.md), [milestone](https://github.com/mdsaif45/Noto/milestone/13) | SHOULD and ADAPT rows: printing, themes, shortcuts, and window opacity (F11, #293) first. Merged so far: duplicate, the backup folder, line height and paragraph spacing, clear formatting, folder sort, ask which folder, checked tasks to the bottom, imported files to the Recycle Bin, the picture preview, a default colour for new notes and a switch for colour chips, printing, a note as a picture, an optional Ctrl+Enter to hide, an empty-note placeholder, colour copy, Alt+P to pin, Move up and Move down in the menus, the refusal of in-window chords as global shortcuts, no activation over exclusive full-screen (#287), and the theme-file and shortcut decisions. Open: theme files (#269, PR #282) and the window opacity setting (#293, designed in [window-transparency.md](../product/window-transparency.md), not built) ([release-v0.3.md](release-v0.3.md), batch 9) |
+| [**v0.1.0**](https://github.com/mdsaif45/Noto/milestone/1) | released 2026-11-06 | The Basic Release: the drawer, the engine, the editor, search, backup, the installer | [basic-release.md](basic-release.md), [release-v0.1.md](release-v0.1.md) |
+| [**v0.2.0**](https://github.com/mdsaif45/Noto/milestone/11) | released 2026-11-15, *Latest* | Capture from any app, note colours, fonts, automatic backups, the sliding drawer | [release-v0.2.md](release-v0.2.md) |
+| [**v0.3.0**](https://github.com/mdsaif45/Noto/milestone/12) | **next**; built, its [checklist](https://github.com/mdsaif45/Noto/issues/411) is open | Everything since: the last MUST rows of parity, themes, printing, the Open Bar, Settings in its own window, the redesign of every screen and the installer's window | [release-v0.3.md](release-v0.3.md), [responsive-ui-plan.md](../architecture/responsive-ui-plan.md) |
+| [**v0.4.0**](https://github.com/mdsaif45/Noto/milestone/13) | planned | Writing and finding faster: find and replace, a command palette, structured paste, templates, a choice of display, an update check | the milestone |
+| [**v1.0.0**](https://github.com/mdsaif45/Noto/milestone/10) | later | Signed, and checked by hand on Windows 10, several monitors and full-screen games | [quality-gates.md](../architecture/quality-gates.md) |
+| [**Backlog**](https://github.com/mdsaif45/Noto/milestone/9) | no version | Good ideas that are not planned yet, contextual notes (M6) among them | - |
+
+"v0.4" in an older document means work that ships in **0.3.0**: it was planned as a version of its own, and never cut.
 
 ```
   v0.2 by capability milestone

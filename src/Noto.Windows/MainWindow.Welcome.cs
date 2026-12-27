@@ -47,7 +47,6 @@ public sealed partial class MainWindow
         }
 
         UIElement from = RecycleBinSurface is { } bin ? bin
-            : SearchSurface is { } search ? search
             : NoteRoot.Visibility == Visibility.Visible ? NoteRoot
             : PaneRoot;
 
@@ -55,14 +54,14 @@ public sealed partial class MainWindow
         _welcomeReturnFocus = Content?.XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as Control : null;
 
         var page = new WelcomePage();
-        Grid.SetRow(page, Grid.GetRow(PaneRoot));
+        Grid.SetColumnSpan(page, 2);
         page.KeyDown += OnWelcomeKeyDown;
         page.Ended += OnWelcomeEnded;
         ((Panel)PaneRoot.Parent).Children.Add(page);
         WelcomeSurface = page;
 
         page.Show(WelcomeTour());
-        from.Visibility = Visibility.Collapsed;
+        ArrangePanes();
         page.Visibility = Visibility.Visible;
         Motion.EnterSurface(page, forward: true);
 
@@ -80,14 +79,13 @@ public sealed partial class MainWindow
         }
 
         UIElement back = _welcomeReturn ?? PaneRoot;
-        back.Visibility = Visibility.Visible;
-        page.Visibility = Visibility.Collapsed;
-        Motion.EnterSurface(back, forward: false);
-
         ((Panel)page.Parent).Children.Remove(page);
         page.KeyDown -= OnWelcomeKeyDown;
         page.Ended -= OnWelcomeEnded;
         WelcomeSurface = null;
+
+        ArrangePanes();
+        Motion.EnterSurface(back, forward: false);
 
         Control restore = _welcomeReturnFocus is { IsLoaded: true, Visibility: Visibility.Visible } previous
             ? previous

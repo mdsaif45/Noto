@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Noto.Core.Notes;
 using Noto.Core.Workspace;
+using Noto.UI.Controls;
 
 namespace Noto;
 
@@ -87,9 +88,17 @@ public sealed class NoteCard : INotifyPropertyChanged
         {
             _colorKey = value;
             Changed(nameof(ColorKey));
+            Changed(nameof(ColorState));
+            Changed(nameof(ColorName));
             Changed(nameof(HelpText));
         }
     }
+
+    /// <summary>The colour as the bar's Colour button shows it: the palette's state, <c>Note1</c> to <c>Note6</c> or <c>NoColor</c>.</summary>
+    public string ColorState => NotePalette.StateOf(ColorKey);
+
+    /// <summary>The colour in words, for the same button's help text: never only a colour.</summary>
+    public string ColorName => NotePalette.NameOf(ColorKey) ?? "No colour";
 
     /// <summary>
     /// How the note's text is read (#195): Markdown, Code or plain text. Changed in place, as a colour is, so the card
@@ -112,8 +121,11 @@ public sealed class NoteCard : INotifyPropertyChanged
     /// <summary>The Format button is for Markdown: a Code or plain text note has nothing to format (#195).</summary>
     public Visibility FormatVisibility => Mode == NoteMode.Markdown ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>A folded card's chevron: folded is visible at a glance, not only in its help text.</summary>
-    public Visibility FoldedMarkerVisibility => IsFolded ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>
+    /// A chevron on a folded card that hides nothing (one line): folded is visible at a glance, not only in its help text. A
+    /// card that hides lines says how many, with a chevron of its own.
+    /// </summary>
+    public Visibility FoldedMarkerVisibility => IsFolded && HiddenLines == 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Pinned cards sort first (O2); the marker makes that grouping visible.</summary>
     public Visibility PinnedMarkerVisibility => IsPinned ? Visibility.Visible : Visibility.Collapsed;
@@ -129,6 +141,7 @@ public sealed class NoteCard : INotifyPropertyChanged
             Changed(nameof(DisplayTitle));
             Changed(nameof(ReadText));
             Changed(nameof(HelpText));
+            Changed(nameof(FoldedMarkerVisibility));
             Changed(nameof(HiddenLinesText));
             Changed(nameof(UnfoldName));
             Changed(nameof(UnfoldPillVisibility));
@@ -138,8 +151,13 @@ public sealed class NoteCard : INotifyPropertyChanged
     /// <summary>The lines a folded card hides (F6, #149); counted only while folded, so typing never counts them.</summary>
     public int HiddenLines => IsFolded ? NoteTitle.LinesBelow(Content) : 0;
 
-    /// <summary>A folded card's pill, "+ N lines": how much is hidden, at a glance.</summary>
-    public string HiddenLinesText => HiddenLines > 0 ? "+ " + Lines(HiddenLines) : string.Empty;
+    /// <summary>A folded card's "3 more lines": how much is hidden, at a glance.</summary>
+    public string HiddenLinesText => HiddenLines switch
+    {
+        0 => string.Empty,
+        1 => "1 more line",
+        int hidden => $"{hidden} more lines",
+    };
 
     /// <summary>The pill's name for assistive technology: what pressing it does, and what it shows.</summary>
     public string UnfoldName => HiddenLines > 0 ? $"Unfold, {Lines(HiddenLines)} hidden" : "Unfold";
@@ -189,7 +207,7 @@ public sealed class NoteCard : INotifyPropertyChanged
     }
 
     /// <summary>Segoe Fluent Icons: FullScreen (expand), BackToWindow (collapse).</summary>
-    public string ExpandGlyph => IsExpanded ? "\uE73F" : "\uE740";
+    public string ExpandGlyph => IsExpanded ? Icons.Collapse : Icons.Expand;
 
     /// <summary>The button's tooltip and accessible name: what pressing it does now.</summary>
     public string ExpandName => IsExpanded ? $"Show {NoteText.CollapsedLines} lines" : "Show full note";

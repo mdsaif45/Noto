@@ -21,7 +21,8 @@ public sealed class FoldPillGuardTests
         XElement pill = Named("UnfoldPill");
 
         Assert.Equal("{x:Bind UnfoldPillVisibility, Mode=OneWay}", (string?)pill.Attribute("Visibility"));
-        Assert.Equal("{x:Bind HiddenLinesText, Mode=OneWay}", (string?)pill.Attribute("Content"));
+        Assert.Equal("{x:Bind HiddenLinesText, Mode=OneWay}", (string?)pill.Descendants().Single(e => e.Name.LocalName == "TextBlock").Attribute("Text"));
+        Assert.Matches(@"1 => ""1 more line"",\s*int hidden => \$""\{hidden\} more lines"",", Card);
         Assert.Equal("{x:Bind UnfoldName, Mode=OneWay}", (string?)pill.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnUnfoldPillClick", (string?)pill.Attribute("Click"));
         Assert.Equal("Unfold (Ctrl+Alt+Right or Alt+Shift+Right)", (string?)pill.Attribute("ToolTipService.ToolTip"));
@@ -69,7 +70,8 @@ public sealed class FoldPillGuardTests
         Assert.Matches(@"string\? editing = _stack\.Editing is \{ \} current \? current\.Value : null;[\s\S]*?new NoteCard\(note, note\.Id\.Value == editing\)", Handler("ShowCards"));
 
         // The pill and the chevron show for a folded card only: IsFolded drives both, so one change hides both.
-        Assert.Contains("public Visibility FoldedMarkerVisibility => IsFolded ? Visibility.Visible : Visibility.Collapsed;", Card, StringComparison.Ordinal);
+        // The chevron is the marker of a folded card with nothing below its title; one that hides lines says how many instead.
+        Assert.Contains("public Visibility FoldedMarkerVisibility => IsFolded && HiddenLines == 0 ? Visibility.Visible : Visibility.Collapsed;", Card, StringComparison.Ordinal);
         Assert.Contains("public int HiddenLines => IsFolded ?", Card, StringComparison.Ordinal);
         Assert.Matches(@"Changed\(nameof\(FoldedMarkerVisibility\)\);", Card);
         Assert.Matches(@"Changed\(nameof\(UnfoldPillVisibility\)\);", Card);

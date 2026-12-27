@@ -4,58 +4,39 @@
 
     <!--
         The settings text and groups (Slice 1). In the Settings window (#386) each page
-        scrolls: a title, then groups, each a caption over a stack of cards, one card per
-        setting (design system v2, D16). The page list on the left is the list-row
-        template's (SettingsNavRowStyle over FolderRowStyle); the page titles are
-        SettingsPageTitleStyle.
+        scrolls: a title, then groups, each a caption over one card of settings
+        (SettingsGroup and SettingRow, Components.xaml). The page list on the left is
+        PaneRow; the page title is SettingsPageTitleStyle.
 
         The controls inside are WinUI's own ToggleSwitch, ComboBox and Button,
         styled through the lightweight keys in Colors.xaml and Buttons.xaml, so
         every state is Noto's in Light, Dark and High Contrast and the focus
         ring has one source. These styles only lay the page out.
 
-        Every visual value is a semantic token (ADR-011 rule 1), and the
-        dictionaries consumed are merged here (rule 6).
+        Every visual value is a semantic token (ADR-011 rule 1), and what
+        this uses comes by the one dictionary merged here (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderRow.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ScrollBar.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- A Settings page's title: 28/36 at the emphasis weight, as Windows 11 Settings sets its page title. Not the drawer's SurfaceTitleStyle. -->
-    <Style x:Key="SettingsPageTitleStyle" TargetType="TextBlock">
+    <!-- A Settings page's title: 28/38 bold. Not the drawer's SurfaceTitleStyle. -->
+    <Style x:Key="SettingsPageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeDisplayStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizePageTitle}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightPageTitle}" />
-        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="{StaticResource SettingsPageTitleMargin}" />
     </Style>
 
-    <!--
-        A group's caption: body size at the emphasis weight, over its cards. The margin puts 24 above it (the group
-        before it, or the page title) and 12 below it (the first card).
-    -->
-    <Style x:Key="SettingsGroupCaptionStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
+    <!-- A group's caption (SettingsGroup): body size at the emphasis weight, secondary, over its card. -->
+    <Style x:Key="SettingsGroupLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeBodyStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
         <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
-        <Setter Property="Margin" Value="{StaticResource SettingsGroupCaptionMargin}" />
-    </Style>
-
-    <!-- A group of settings: a plain stack, no fill and no padding, one GapCard between its cards. Each setting is its own card. -->
-    <Style x:Key="SettingsCardGroupStyle" TargetType="StackPanel">
-        <Setter Property="Spacing" Value="{StaticResource GapCard}" />
     </Style>
 
     <!--
         The old group container, one card with a subtle border and the Medium radius holding many lines: kept for the
-        welcome page's lines, which are text, not settings. The Settings pages use SettingsCardGroupStyle.
+        welcome page's lines, which are text, not settings.
     -->
     <Style x:Key="SettingsGroupStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />
@@ -65,39 +46,48 @@
         <Setter Property="Padding" Value="{StaticResource GroupPadding}" />
     </Style>
 
-    <!--
-        One setting, its own card (design system v2, D16): the card fill on the page, a subtle edge (the only edge in
-        high contrast), the Medium radius, and 16 by 12 of room. Its name and description are in the first column, its
-        control in the second, Auto, column, at the card's right edge. The columns are the row's own (a style cannot
-        set them); the spacing between them is set here, once.
-    -->
-    <Style x:Key="SettingRowStyle" TargetType="Grid">
-        <Setter Property="Background" Value="{ThemeResource SurfaceCardBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource BorderSubtleBrush}" />
+    <!-- The window's name in its caption. -->
+    <Style x:Key="CaptionTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeCaptionStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+
+    <!-- The page and the way to the others in a narrow window: as wide as the settings, a card, so it reads as a place and not as one of their buttons. -->
+    <Style x:Key="SettingsPageButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MaxWidth" Value="{StaticResource SettingsMaxWidth}" />
+        <Setter Property="Margin" Value="{StaticResource SettingsPageButtonMargin}" />
+    </Style>
+
+    <!-- Where Appearance shows a note as it will look: the pane's shade, so the note stands on it as a card on the drawer. -->
+    <Style x:Key="SettingsPreviewStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SurfacePaneBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BorderCardBrush}" />
         <Setter Property="BorderThickness" Value="{StaticResource BorderThicknessSubtle}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
-        <Setter Property="Padding" Value="{StaticResource SettingCardPadding}" />
-        <Setter Property="ColumnSpacing" Value="{StaticResource SpaceM}" />
-    </Style>
-
-    <!-- A page in the Settings list: a folder row (36 tall, the list-row template and its pill), 4 apart. -->
-    <Style x:Key="SettingsNavRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource FolderRowStyle}">
-        <Setter Property="Margin" Value="{StaticResource SettingsNavRowMargin}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}" />
+        <Setter Property="Padding" Value="{StaticResource SettingsPreviewPadding}" />
     </Style>
 
     <!--
-        A setting's switch, at the row's right edge like every other control,
-        with its state in words beside the track, On or Off (design system v2,
-        D15), as Windows 11 Settings shows it. The row's name is still the
-        switch's accessible name. The switch is as wide as its text and track,
-        so the track is the right edge, as every other control's is.
+        A setting's switch, at the row's right edge like every other control. The track says its state, by where its thumb is
+        and by its fill (the redesign, phase 6), and a screen reader hears On or Off from the control itself, so no words stand
+        beside it. WinUI's template keeps 12 for the words even with none: that runs past the row's edge, so the track ends at it.
+        The width is the track and that 12: without one the switch is 154 wide with the track at its left (measured, Invoke-Visual
+        case 6), and with the track's alone the focus ring would cross the track.
     -->
     <Style x:Key="SettingToggleSwitchStyle" TargetType="ToggleSwitch">
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="OnContent" Value="On" />
-        <Setter Property="OffContent" Value="Off" />
+        <Setter Property="Width" Value="{StaticResource SettingSwitchWidth}" />
+        <Setter Property="Margin" Value="{StaticResource SettingSwitchMargin}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusRow}" />
+        <Setter Property="FocusVisualMargin" Value="{StaticResource SettingSwitchFocusMargin}" />
+        <Setter Property="OnContent" Value="" />
+        <Setter Property="OffContent" Value="" />
     </Style>
 
     <!--
@@ -112,36 +102,49 @@
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="MinWidth" Value="{StaticResource SettingChoiceMinWidth}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusRow}" />
     </Style>
 
-    <!-- A setting's button, rounded as its group is (#144). To be replaced by the role names when the Settings page moves (V7). -->
+    <!-- A setting's button, rounded as its group is (#144). -->
     <Style x:Key="SettingButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusRow}" />
+    </Style>
+
+    <!-- A shortcut's keys as a button: select it, then press the new ones. Quiet, so the keys are what is seen. -->
+    <Style x:Key="SettingKeysButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource KeysButtonPadding}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusRow}" />
+    </Style>
+
+    <!-- A setting's destructive button, the size of the others in its column. -->
+    <Style x:Key="SettingDestructiveButtonStyle" TargetType="Button" BasedOn="{StaticResource DestructiveButtonStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusRow}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
     </Style>
 
     <!-- A setting's quiet button (a link to Windows' own settings), rounded as its group is (#144). -->
     <Style x:Key="SettingSubtleButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightRow}" />
+        <Setter Property="Padding" Value="{StaticResource ButtonPaddingRow}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusRow}" />
     </Style>
 
     <!-- A setting's name. -->
-    <Style x:Key="SettingLabelStyle" TargetType="TextBlock">
+    <Style x:Key="SettingLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeRowTitleStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextPrimaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightBody}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="MaxWidth" Value="{StaticResource SettingTextMaxWidth}" />
     </Style>
 
-    <!-- What a setting does, under its name: secondary, caption size. -->
-    <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock">
+    <!-- What a setting does, under its name: secondary, in colour and in size. -->
+    <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock" BasedOn="{StaticResource TypeSecondaryStyle}">
         <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
-        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
-        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
-        <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="MaxWidth" Value="{StaticResource SettingTextMaxWidth}" />

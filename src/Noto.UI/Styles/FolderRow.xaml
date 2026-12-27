@@ -17,10 +17,10 @@
 
         Its states (rest, hover, pressed, selected, disabled and the mandatory
         keyboard focus, rule 3) are the shared list-row template in
-        ListRow.xaml: selection is the accent pill, the fill AND the weight, and
+        ListRow.xaml: selection is the pill AND the fill, and
         focus is a two-tone ring, so no state relies on colour alone.
 
-        The dictionaries this style consumes are merged HERE. A resource
+        What this style uses comes by the one dictionary merged HERE. A resource
         reference inside a merged dictionary resolves against that dictionary
         and its own merge tree only — never against a sibling merged next to it
         in the parent, so a style cannot rely on the consumer merging its tokens
@@ -30,13 +30,12 @@
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
         <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/ListRow.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="FolderRowStyle" TargetType="ListViewItem">
         <Setter Property="Padding" Value="{StaticResource FolderRowPadding}" />
+        <Setter Property="Margin" Value="{StaticResource CardRowMargin}" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -48,6 +47,88 @@
         <Setter Property="UseSystemFocusVisuals" Value="False" />
         <!-- The states are the shared list-row template (ListRow.xaml). -->
         <Setter Property="Template" Value="{StaticResource ListRowTemplate}" />
+    </Style>
+
+    <!--
+        A folder in the pane beside the notes (a wide drawer), as a page in the Settings window's pane is (ui:PaneRow): the open
+        one is a card on the pane and its name is stronger. A ListViewItem and not a PaneRow, since the list makes its rows.
+    -->
+    <Style x:Key="FolderPaneRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource FolderRowStyle}">
+        <Setter Property="Padding" Value="{StaticResource SettingsNavRowPadding}" />
+        <Setter Property="Margin" Value="{StaticResource SettingsNavRowMargin}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="{StaticResource RadiusRow}">
+                        <ContentPresenter
+                            x:Name="Content"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <Border x:Name="FocusRing" BorderBrush="{ThemeResource BorderFocusBrush}" BorderThickness="{StaticResource BorderThicknessFocus}" CornerRadius="{StaticResource RadiusRow}" Opacity="0">
+                            <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}" BorderThickness="{StaticResource BorderThicknessFocusInner}" CornerRadius="{StaticResource RadiusRow}" />
+                        </Border>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionHoverBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource InteractionPressedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionTextBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                        <Setter Target="Content.FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerOverSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                        <Setter Target="Content.FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PressedSelected">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource SurfaceCardSelectedBrush}" />
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource InteractionSelectedTextBrush}" />
+                                        <Setter Target="Content.FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="DisabledStates">
+                                <VisualState x:Name="Enabled" />
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Content.Foreground" Value="{ThemeResource TextDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="FocusStates">
+                                <VisualState x:Name="Unfocused" />
+                                <VisualState x:Name="Focused">
+                                    <VisualState.Setters>
+                                        <Setter Target="FocusRing.Opacity" Value="1" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="PointerFocused" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
 </ResourceDictionary>

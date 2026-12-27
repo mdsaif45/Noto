@@ -115,7 +115,7 @@ public sealed class EditHeightGuardTests
     {
         XElement bar = Named("CardBar");
         XElement button = Named("CardExpandButton");
-        Assert.Contains(button, bar.Elements());
+        Assert.Contains(button, bar.Descendants());
 
         // Always there, never disabled, whatever the note's length (#340): no visibility and no enabled binding.
         Assert.Null(button.Attribute("Visibility"));
@@ -131,7 +131,7 @@ public sealed class EditHeightGuardTests
 
         Assert.DoesNotContain("ExpandVisibility", Card + File.ReadAllText(Path.Join(Windows, "MainWindow.xaml")), StringComparison.Ordinal);
         Assert.Contains("public string ExpandName => IsExpanded ? $\"Show {NoteText.CollapsedLines} lines\" : \"Show full note\";", Card, StringComparison.Ordinal);
-        Assert.Contains("public string ExpandGlyph => IsExpanded ? \"\\uE73F\" : \"\\uE740\";", Card, StringComparison.Ordinal);
+        Assert.Contains("public string ExpandGlyph => IsExpanded ? Icons.Collapse : Icons.Expand;", Card, StringComparison.Ordinal);
     }
 
     [Fact]

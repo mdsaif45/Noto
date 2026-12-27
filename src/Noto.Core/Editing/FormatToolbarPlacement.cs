@@ -23,7 +23,7 @@ public enum FormatToolbarSide
     Below,
 }
 
-/// <summary>Which side of the selection the toolbar takes, from the chosen placement and the room there is.</summary>
+/// <summary>Which side of the selection the toolbar takes, and in how many columns, from the room there is.</summary>
 public static class FormatToolbarLayout
 {
     /// <summary>
@@ -43,4 +43,10 @@ public static class FormatToolbarLayout
         FormatToolbarPlacement.Below => roomBelow ? FormatToolbarSide.Below : FormatToolbarSide.Above,
         _ => null,
     };
+
+    /// <summary>How many buttons go in a row: all of them when they fit, else half, so the toolbar is two even rows.</summary>
+    /// <param name="buttons">How many buttons there are.</param>
+    /// <param name="width">The width of all of them in one row, the toolbar's own padding included.</param>
+    /// <param name="room">The width there is.</param>
+    public static int Columns(int buttons, double width, double room) => width <= room ? buttons : (buttons + 1) / 2;
 }

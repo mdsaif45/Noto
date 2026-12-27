@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The design system: semantic tokens, themes and component styles (ADR-011).
+    The design system: semantic tokens, themes, component styles, and the
+    shared components (ADR-011, amended 2026-12-26).
 
-    XAML resources only. No domain logic, no view-models, no code-behind.
+    Presentation only. A component here knows its size, its slots and its
+    states, never what is in them: no domain logic, no view-models, and code
+    uses only System, Microsoft.UI and Windows (ComponentGuardTests).
 
     This project references NOTHING — not Core, not UseCases, not
     Infrastructure. A design system that can reach the domain eventually does,
@@ -26,6 +29,11 @@
     <RootNamespace>Noto.UI</RootNamespace>
     <AssemblyName>Noto.UI</AssemblyName>
   </PropertyGroup>
+
+  <!-- The two soft shadows (Styles/Components.xaml), drawn as nine slices. -->
+  <ItemGroup>
+    <Content Include="Assets\*.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />

@@ -17,7 +17,7 @@
           Normal              transparent
           PointerOver         hover fill, InteractionText
           Pressed             pressed fill, InteractionText
-          Selected            selected fill and text, the accent pill
+          Selected            selected fill and text, the pill
           PointerOverSelected as Selected
           PressedSelected     as Selected
           Disabled            disabled text
@@ -28,22 +28,21 @@
         Highlight, as in WinUI's own list; the pill tells them
         apart, and the text on either is HighlightText.
 
-        Every visual value is a semantic token (ADR-011 rule 1). The
-        dictionaries the template consumes are merged HERE (rule 6): a resource
+        Every visual value is a semantic token (ADR-011 rule 1). What
+        the template uses comes by the one dictionary merged HERE (rule 6): a resource
         reference inside a merged dictionary resolves against that dictionary
         and its own merge tree only, and an unresolved one ends the process
         (0xC0000C04) before any handler could see it.
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/Buttons.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <ControlTemplate x:Key="ListRowTemplate" TargetType="ListViewItem">
         <Grid x:Name="Root"
               Background="{TemplateBinding Background}"
-              CornerRadius="{StaticResource RadiusSmall}">
+              CornerRadius="{StaticResource RadiusRow}">
 
             <ContentPresenter x:Name="Content"
                               Padding="{TemplateBinding Padding}"
@@ -58,11 +57,11 @@
             <Border x:Name="FocusRing"
                     BorderBrush="{ThemeResource BorderFocusBrush}"
                     BorderThickness="{StaticResource BorderThicknessFocus}"
-                    CornerRadius="{StaticResource RadiusSmall}"
+                    CornerRadius="{StaticResource RadiusRow}"
                     Opacity="0">
                 <Border BorderBrush="{ThemeResource BorderFocusInnerBrush}"
                         BorderThickness="{StaticResource BorderThicknessFocusInner}"
-                        CornerRadius="{StaticResource RadiusSmall}" />
+                        CornerRadius="{StaticResource RadiusRow}" />
             </Border>
 
             <!-- The pill: 3 by 16, flush to the row's left edge and centred (design system v2, D18), drawn after the ring so a

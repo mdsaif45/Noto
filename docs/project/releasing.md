@@ -1,6 +1,6 @@
 # Releasing Noto
 
-**Status:** follows [ADR-024](../decisions/ADR-024-release-process.md) (Accepted, 2026-12-04). **Date:** 2026-12-04.
+**Status:** follows [ADR-024](../decisions/ADR-024-release-process.md) (Accepted, 2026-12-04; amended 2026-12-27). **Date:** 2026-12-27.
 
 This is the runbook: the steps and the commands. The reasons, the stage definitions and the gates table are in ADR-024; this file does not repeat them. Run every `git` and `gh` command in Git Bash.
 
@@ -13,6 +13,8 @@ PRs -> main -> release PR (CHANGELOG) -> merge -> Actions > Release (main) -> DR
 Who: the **owner** decides, tests the draft and publishes. The lead agent may run the steps at the owner's request. Nobody tags by hand (one recorded exception: ADR-024 D2).
 
 ## Versions and stages (short)
+
+**The normal release is a stable one.** A beta or an rc is published only when people outside the project are asked to test it; with no rc, the rc gates are run on the stable's draft (ADR-024, amendment of 2026-12-27).
 
 | You want | Version | Published? |
 |---|---|---|
@@ -37,10 +39,10 @@ The result is in `artifacts/release/` (local) or in the run's `noto-windows` art
 
 ## Cutting a beta, an rc or a stable
 
-Replace `X.Y.Z[-stage.N]` with the version, for example `0.4.0-beta.1`.
+Replace `X.Y.Z[-stage.N]` with the version, for example `0.3.0`. The version's *Release vX.Y.Z* issue carries its checklist.
 
 1. **Check the stage's gates** in [ADR-024, R8](../decisions/ADR-024-release-process.md#r8-gates-by-stage). Run what is not a CI check (harness on the build, campaign, accessibility checklist, install checks) and keep the results for step 3.
-   - For a **stable**, the last rc's product code must be unchanged:
+   - For a **stable** after an rc, the last rc's product code must be unchanged:
      ```bash
      git diff --stat vX.Y.Z-rc.N origin/main -- src
      ```
@@ -60,7 +62,10 @@ Replace `X.Y.Z[-stage.N]` with the version, for example `0.4.0-beta.1`.
    ```
    The workflow validates (ref, version, precedence, tag, commit on `main`, CHANGELOG heading and date, CI), builds, creates the **annotated tag** `vX.Y.Z` on that commit and a **draft** release. It does not publish.
 6. **Check the draft** (list below).
-7. **Smoke-test the installer** from the draft on a Windows machine (it is unsigned: SmartScreen and Smart App Control may warn or block; ADR-008). Install, start, make a note, quit, start again.
+7. **Smoke-test the installer** from the draft on a Windows machine (it is unsigned: SmartScreen and Smart App Control may warn or block; ADR-008). Install, start, make a note, quit, start again. With no rc, run the rc gates on this draft too. Then **write the release page** from [the template](release-page-template.md) and put it on the draft:
+   ```bash
+   gh release edit vX.Y.Z --notes-file page.md
+   ```
 8. **Publish within 3 days,** or delete the draft and the tag (below). The owner sets *Latest* in the same command, because GitHub ignores it on a draft and publishing a draft makes it *Latest* by default:
    ```bash
    gh release edit vX.Y.Z --draft=false --latest=<true|false>
@@ -72,7 +77,7 @@ Replace `X.Y.Z[-stage.N]` with the version, for example `0.4.0-beta.1`.
    git fetch --tags && git merge-base --is-ancestor vX.Y.Z origin/main && echo "tag is on main"
    ```
    The newest stable has *Latest*; a pre-release has *Pre-release*. The CHANGELOG's `[X.Y.Z]` link opens.
-10. **For a stable, close the milestone** and open the next one (one milestone per minor).
+10. **For a stable, close the milestone** (named as the tag, `vX.Y.Z`) and the release's issue. What is still open moves to the next version or to *Backlog*.
 
 ## The release PR checklist
 
@@ -143,7 +148,7 @@ gh api -X DELETE repos/mdsaif45/Noto/releases/<id>
 git push origin :refs/tags/vX.Y.Z
 ```
 
-A **published** release is not deleted to correct it: cut the next version. (The one exception is ADR-024, D1's alternative for `v0.4.0-beta.1`, which the owner may choose; the recommendation there is to keep it and cut `0.4.0-beta.2`.)
+A **published** release is not deleted to correct it: cut the next version. (The one exception was `v0.4.0-beta.1`, deleted by the owner on 2026-12-27: ADR-024, its amendment.)
 
 ## If the workflow fails
 

@@ -79,10 +79,23 @@ known per-monitor DPI defects.
 Instead: a topmost window positioned against the monitor's work area, with
 slide-in and auto-hide implemented by Noto.
 
+#### The header (amended 2026-12-26, #375)
+
+The drawer has **one header row per surface** and no row of the application's own above it. The folder list's has its title, +
+(a new folder) and More; a folder's has Back, the folder's name with its count under it (the name opens the recent folders),
+Search and More; the Recycle Bin's has Back, its title and Empty bin.
+
+- **More** holds what is chosen now and then: Keep Noto open, Dock to the edge and Settings on both surfaces, and Fold all,
+  Unfold all and Sort by in a folder. The keys are unchanged and shown beside the items.
+- **Keep Noto open shows an eye in the header while it is on**, and pressing the eye turns it off: a drawer that does not hide
+  when it is expected to has to say why. It is not there while it is off.
+- Under 320 wide a folder's Search and the eye have no room: Search is More's first item, and More's tick shows Keep Noto open.
+- Where this ADR says "the header's pin", "the pin" or "the header toggle" for Dock, read these.
+
 #### Dock mode — an opt-in reservation (amended 2026-12-15, #203)
 
-**The default is unchanged: the floating, snapped, topmost window above.** An off-by-default setting (`workspace.dock`), shown as a toggle in the
-workspace header beside Keep Noto open, *Dock Noto to the screen edge*, makes Noto reserve its edge as an application desktop
+**The default is unchanged: the floating, snapped, topmost window above.** An off-by-default setting (`workspace.dock`), shown as *Dock to the edge* in
+the header's More, beside Keep Noto open, makes Noto reserve its edge as an application desktop
 toolbar (`ABM_NEW`, `ABM_QUERYPOS`, `ABM_SETPOS`, `ABM_REMOVE`), so maximised windows sit beside Noto instead of under
 it. Nothing else in this ADR changes for a user who does not turn it on.
 
@@ -102,11 +115,10 @@ while docked; a Velopack update while docked. The slice is implemented and unit-
 1. **A stored setting**, `workspace.dock`, default off, read at launch and applied at once when changed (the path of
    `workspace.hide-on-deactivation`), not session-only state like Keep Noto open. Settings has no command handler, so
    it is exempt from the dispatcher rule.
-2. **The surface is a header toggle, not a Settings row** (the owner's decision, 2026-12-15): *Dock Noto to the screen
-   edge*, after the pin in the workspace header, in the same style, filled when on. It is the UIA name and the
-   tooltip; its help text is *Other windows resize to sit beside Noto instead of going under it.* It has no chord. It
-   shows and writes the stored setting (set from code at launch and whenever the setting changes, never declared
-   checked in XAML, with the handler muted while it is set), so it is not session-only like the pin beside it. The
+2. **The surface is the drawer's, not a Settings row** (the owner's decision, 2026-12-15; from the header into its More
+   2026-12-26, #375): *Dock to the edge*, after Keep Noto open, ticked when on. It is the UIA name; its help text is *Other windows resize to sit beside Noto instead of going under it.* It has no chord. It
+   shows and writes the stored setting (set from code at launch and whenever the setting changes; the item only
+   asks for the other state), so it is not session-only like Keep Noto open beside it. The
    glyph is Segoe Fluent Icons *DockRight* (U+E90D), *DockLeft* (U+E90C) when Noto is on the left, both also in
    Segoe MDL2 Assets. Settings has no row for it.
 3. **The strip is held only while the workspace window is shown.** A show, a launch or a re-dock reserves (`ABM_QUERYPOS`,
@@ -139,7 +151,7 @@ while docked; a Velopack update while docked. The slice is implemented and unit-
    (#153). A source guard test holds this.
 10. **Turning the setting off while docked** gives the strip back at once and re-docks to the plain work area; turning it
     on while shown reserves at once.
-11. **Out of this slice, as follow-ups:** a tray item, an in-app chord and a global chord for Dock (the header toggle
+11. **Out of this slice, as follow-ups:** a tray item, an in-app chord and a global chord for Dock (the item in More
     is the surface); stepping aside for a full-screen application (`ABN_FULLSCREENAPP`). Hot Side and the Open Bar are unchanged; the
     Open Bar is shown only while Noto is hidden (`ApplyOpenBar` on every hide and show), which is also when no strip is
     held, so the two never meet. Nothing new is drawn; the drawer's slide stays inside the window rectangle.
@@ -827,7 +839,7 @@ applied by one owner when the store announces the change: the coordinator
 content, and the Settings window's own, see below) and the hotkey. Hiding on deactivation is read at each deactivation,
 so a change governs the next one.
 
-**Pin** (A9) is a toggle in the workspace header, reachable by Tab and Space;
+**Pin** (A9), *Keep Noto open*, is in the header's More and on `Ctrl+D`, with an eye in the header while it is on;
 there is no global chord (G6 is unbound by default). While pinned, losing
 activation does not hide the workspace; `Ctrl+W`, Escape and the hotkey still
 do. Session-only: never stored, so every launch starts unpinned.
@@ -843,7 +855,7 @@ still uses no `IVirtualDesktopManager` method (§7).
 icon is a `Launch` — not the toggle: on Windows 11, opening the overflow takes
 activation from Noto before the click arrives, so an in-front Noto is never in
 front by then (measured). Its menu's Show is a `Launch`, Hide a `Dismiss`, and
-Keep Noto open is the header's pin path. The menu's own window takes the
+Keep Noto open is the path More's item takes. The menu's own window takes the
 foreground; for a hidden Noto that activation does not land, so nothing is
 shown.
 
@@ -967,6 +979,18 @@ moving from the drawer to the Settings window is not a deactivation of the
 drawer, and activation moving to another application hides the drawer (if
 allowed) and leaves Settings open (D8). This is from the documented behaviour
 and Noto's own measurements of popups and the IME.
+
+**Amended 2026-12-27 by the redesign, phase 6** (#375). D5 and D7 change:
+
+- The least size is 400 x 360 (it was about 640 x 480). From 640 wide the pages are a pane at the side; narrower they are one
+  button that opens the same list as a menu, and each control goes under its text. The settings stop at 640 and stay in the
+  middle, however wide the window is.
+- The title bar's place is the page's own (`ExtendsContentIntoTitleBar`): the pane runs up to the top edge and the name is
+  drawn in the page's colours. Windows still draws the three buttons and does the dragging, the double-click and the menu.
+  The background is still solid, with no backdrop.
+
+**Closing Settings gives the front to the drawer** (2026-12-27, #375), when the drawer is on screen and Settings was in front. Left
+to Windows, the next window was at times another application's, which counts as leaving Noto, so the drawer hid with Settings.
 
 **Not verified (built from the documentation, not run).** Whether moving focus
 between the drawer and the Settings window raises `WM_ACTIVATEAPP` on the

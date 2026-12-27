@@ -44,7 +44,7 @@ public sealed class PrintGuardTests
     public void The_cards_menu_has_Print_with_its_key()
     {
         string menu = Body(Main, "OnNoteListContextRequested");
-        Assert.Contains("menu.Items.Add(MenuItem(\"Print…\", \"Ctrl+P\", () => QueuePrint(card.Id), _printer is not { Busy: true }));", menu, StringComparison.Ordinal);
+        Assert.Contains("menu.Items.Add(WithIcon(MenuItem(\"Print…\", \"Ctrl+P\", () => QueuePrint(card.Id), _printer is not { Busy: true }), Icons.Print));", menu, StringComparison.Ordinal);
     }
 
     [Fact]

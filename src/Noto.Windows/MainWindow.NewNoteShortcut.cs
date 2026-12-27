@@ -8,13 +8,13 @@ namespace Noto;
 
 /// <summary>
 /// The global new-note shortcuts (F17, #156; F18, #157; parity B2, B3, G2, G4), the tray's New note from clipboard and
-/// the header New button's menu (#187, D10): Noto is shown by the app, and the window makes a note ready to type in, as Ctrl+N does,
+/// the New note button's menu (#187, D10): Noto is shown by the app, and the window makes a note ready to type in, as Ctrl+N does,
 /// and pastes the clipboard into it as Ctrl+V does when it is from the clipboard.
 /// </summary>
 public sealed partial class MainWindow
 {
     /// <summary>
-    /// The header New button's menu opens (B3, D43, #187): New note from clipboard is offered only when the clipboard holds
+    /// The New note button's menu opens (B3, D43, #187): New note from clipboard is offered only when the clipboard holds
     /// something Ctrl+V pastes (text, a page's HTML, files or a picture).
     /// </summary>
     private void OnNewNoteMenuOpening(object sender, object e)
@@ -39,7 +39,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The header New button's New note from clipboard: the tray's and the shortcut's own path (F18, #157).</summary>
+    /// <summary>The New note button's New note from clipboard: the tray's and the shortcut's own path (F18, #157).</summary>
     private void OnNewNoteFromClipboardClick(object sender, RoutedEventArgs e) => NewNoteFromShortcut(fromClipboard: true);
 
     /// <summary>

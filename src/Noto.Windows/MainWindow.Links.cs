@@ -73,20 +73,11 @@ public sealed partial class MainWindow
         bool confirmed = false;
         if (check.AsksFirst)
         {
-            var dialog = new ContentDialog
-            {
-                XamlRoot = Content.XamlRoot,
-
-                // A dialog takes the window content's theme, which is pinned Dark (F2): it takes the drawer's instead.
-                RequestedTheme = Drawer.ActualTheme,
-                Title = $"Open {Path.GetFileName(check.Address)}?",
-                Content = "It is a program, a script or a shortcut, or a kind of file Noto doesn't know. Open it only if you trust it.",
-                PrimaryButtonText = "Open",
-                CloseButtonText = "Cancel",
-                DefaultButton = ContentDialogButton.Close,
-            };
-
-            confirmed = await dialog.ShowAsync() == ContentDialogResult.Primary;
+            confirmed = await NotoDialog.Ask(
+                Drawer,
+                $"Open {Path.GetFileName(check.Address)}?",
+                "It is a program, a script or a shortcut, or a kind of file Noto doesn't know. Open it only if you trust it.",
+                "Open");
             if (!confirmed)
             {
                 return;

@@ -47,6 +47,10 @@ public sealed class CardSizeGuardTests
     [Fact]
     public void Nothing_in_the_read_view_asks_what_a_block_is_to_size_a_card_and_a_picture_gets_the_same_cap()
     {
+        // The one thing added is a title's own height, so a large first line does not cut the fifth through its letters (#375).
+        Assert.Contains("MaxHeight += TitleRoom(document);", Body(ReadView, "Render"), StringComparison.Ordinal);
+        Assert.DoesNotContain("Image", Body(ReadView, "TitleRoom"), StringComparison.Ordinal);
+
         // The cap is named in one place, ApplyCap. Rendering a block, a picture included, never reads it, never counts
         // pictures to show one, and never sizes the card.
         Assert.Single(Regex.Matches(ReadView, "ReadHeight"));

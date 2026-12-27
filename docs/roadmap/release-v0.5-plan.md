@@ -1,5 +1,8 @@
 # v0.5 plan
 
+> **Superseded on 2026-12-27, before it was accepted.** The next version is 0.3.0 and the one after it 0.4.0; there is no v0.5 plan. Its
+> checks on real hardware are in the v0.3.0 and v1.0.0 milestones, and its product work is in *Backlog* ([roadmap.md](roadmap.md)). Kept as a record.
+
 **Status:** Proposed, for the owner to accept or change. **Written:** 2026-12-01, before that night's harness run, from `main` @ `030f344`.
 **GitHub:** no v0.5 milestone exists yet; one is created only after the owner accepts this scope. Today: [v0.3](https://github.com/mdsaif45/Noto/milestone/12) (4 open, 38 closed) and [v0.4](https://github.com/mdsaif45/Noto/milestone/13) (11 open, 64 closed, counting its 5 open PRs).
 **Related:** [release-v0.3.md](release-v0.3.md) (batches 1–9, which hold the v0.4 work too), [release-v0.2-checklist.md](release-v0.2-checklist.md) (the last release path), [roadmap.md](roadmap.md), [sidenotes-parity.md](../product/sidenotes-parity.md), [progress.md](../project/progress.md), [quality-gates.md](../architecture/quality-gates.md) (the M4 gate), [code-signing.md](../research/code-signing.md), [window-transparency.md](../product/window-transparency.md)

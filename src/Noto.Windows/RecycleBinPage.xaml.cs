@@ -8,8 +8,10 @@ using Noto.Core.Commands;
 using Noto.Core.Folders;
 using Noto.Core.Ordering;
 using Noto.Core.Storage;
+using Noto.UI.Controls;
 using Noto.UseCases.Workspace;
 using Windows.System;
+using static Noto.NotoMenu;
 
 namespace Noto;
 
@@ -40,6 +42,12 @@ public sealed class RecycleBinItem
         _ => "Note",
     };
 
+    /// <summary>Whether this is the first row, which has no line above it.</summary>
+    public bool IsFirst { get; set; }
+
+    /// <summary>The line between this row and the one above.</summary>
+    public Visibility DividerVisibility => IsFirst ? Visibility.Collapsed : Visibility.Visible;
+
     /// <summary>The title: a container with no name of its own announces its item's ToString.</summary>
     public override string ToString() => DisplayTitle;
 }
@@ -55,6 +63,7 @@ public sealed partial class RecycleBinPage : UserControl
     public RecycleBinPage()
     {
         InitializeComponent();
+        ScrollBars.Watch(BinActions.MoreMenu.Themed());
 
         // Each entry's kind and state for assistive technology, on its container (what UI Automation reports).
         RecycleBinList.ContainerContentChanging += static (_, args) =>
@@ -72,6 +81,9 @@ public sealed partial class RecycleBinPage : UserControl
     /// <summary>The user asked to go back to the folder list.</summary>
     internal event EventHandler? BackRequested;
 
+    /// <summary>Something left the bin: a note or a folder that was put back belongs in the folder list, which may be in sight.</summary>
+    internal event EventHandler? Changed;
+
     /// <summary>Shows the bin and puts focus in it.</summary>
     internal void Show(RecycleBin bin)
     {
@@ -79,8 +91,8 @@ public sealed partial class RecycleBinPage : UserControl
         Reload(focus: null);
     }
 
-    /// <summary>Focus on the first entry, or on Back when the bin is empty.</summary>
-    internal void FocusFirst() => FocusEntry(Entries.Count > 0 ? Entries[0].Id : null);
+    /// <summary>Focus on the first entry, or on Back when the bin is empty. Nothing is selected until the user does.</summary>
+    internal void FocusFirst() => FocusEntry(Entries.Count > 0 ? Entries[0].Id : null, select: false);
 
     private void OnBackClick(object sender, RoutedEventArgs e) => BackRequested?.Invoke(this, EventArgs.Empty);
 
@@ -105,6 +117,14 @@ public sealed partial class RecycleBinPage : UserControl
     }
 
     private void OnEmptyClick(object sender, RoutedEventArgs e) => ConfirmEmpty();
+
+    /// <summary>The header's More, where the drawer is too narrow for Empty bin beside the title.</summary>
+    private void OnBinMoreClick(object sender, RoutedEventArgs e)
+    {
+        var menu = NotoMenu.Create(Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight);
+        menu.Items.Add(Danger(MenuItem("Empty the Recycle Bin", string.Empty, ConfirmEmpty)));
+        menu.ShowAt((FrameworkElement)sender);
+    }
 
     /// <summary>Enter restores where restore is offered; Delete deletes permanently, after asking.</summary>
     private void OnListPreviewKeyDown(object sender, KeyRoutedEventArgs e)
@@ -150,32 +170,21 @@ public sealed partial class RecycleBinPage : UserControl
         args.Handled = true;
         RecycleBinList.SelectedItem = item;
 
-        var menu = new MenuFlyout().Themed();
-        ScrollBars.Watch(menu);
+        var menu = NotoMenu.Create();
 
         if (item.Entry.CanRestore)
         {
-            menu.Items.Add(Item("Restore", "Enter", () => Restore(item)));
+            menu.Items.Add(WithIcon(MenuItem("Restore", "Enter", () => Restore(item)), Icons.Restore));
         }
 
         if (item.Entry.Kind == RecycleBinEntryKind.Note)
         {
-            var to = new MenuFlyoutSubItem { Text = "Restore to" };
-            foreach (Folder folder in Read(_bin.Destinations) ?? [])
-            {
-                to.Items.Add(Item(folder.Name, string.Empty, () => RestoreTo(item, folder)));
-            }
-
-            if (to.Items.Count == 0)
-            {
-                to.Items.Add(Item("No folders to restore into", string.Empty, static () => { }, enabled: false));
-            }
-
-            menu.Items.Add(to);
+            MenuFlyoutItem[] to = [.. (Read(_bin.Destinations) ?? []).Select(folder => WithIcon(MenuItem(folder.Name, string.Empty, () => RestoreTo(item, folder)), Icons.Folder))];
+            menu.Items.Add(SubMenu("Restore to", Icons.MoveTo, to.Length > 0 ? to : [MenuItem("No folders to restore into", string.Empty, static () => { }, enabled: false)]));
         }
 
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item("Delete permanently", "Delete", () => ConfirmPurge(item)));
+        menu.Items.Add(Danger(MenuItem("Delete permanently", "Delete", () => ConfirmPurge(item))));
 
         if (args.TryGetPosition(container, out Windows.Foundation.Point point))
         {
@@ -262,8 +271,9 @@ public sealed partial class RecycleBinPage : UserControl
     }
 
     /// <summary>
-    /// One action on one entry: the bin is re-read, focus goes to the next entry, else the previous, else Back, and the
-    /// result is announced. A refusal keeps the entry and says why.
+    /// One action on one entry: the bin is re-read, focus goes to the next entry, else the previous, else Back, with
+    /// nothing selected, so a second press cannot act on another entry; the result is announced. A refusal keeps the entry
+    /// selected and says why.
     /// </summary>
     private void Act(RecycleBinItem item, Func<CommandResult> action, string done)
     {
@@ -276,22 +286,23 @@ public sealed partial class RecycleBinPage : UserControl
             if (!result.IsSuccess)
             {
                 ShowNotice(Describe(result.Failure!));
-                Reload(item.Id);
+                Reload(item.Id, select: true);
                 return;
             }
 
             HideNotice();
             Reload(next);
+            Changed?.Invoke(this, EventArgs.Empty);
             Announce(done);
         }
         catch (StorageException ex)
         {
             ShowNotice(FailureNotice.Could("change the Recycle Bin", ex));
-            Reload(item.Id);
+            Reload(item.Id, select: true);
         }
     }
 
-    private void Reload(string? focus)
+    private void Reload(string? focus, bool select = false)
     {
         if (_bin is null)
         {
@@ -303,19 +314,16 @@ public sealed partial class RecycleBinPage : UserControl
         Entries.Clear();
         foreach (RecycleBinEntry entry in entries ?? [])
         {
-            Entries.Add(new RecycleBinItem(entry));
+            Entries.Add(new RecycleBinItem(entry) { IsFirst = Entries.Count == 0 });
         }
 
-        if (entries is not null)
-        {
-            BinGuidanceText.Text = Entries.Count == 0
-                ? "The Recycle Bin is empty. Deleted notes and folders are kept here until you delete them permanently."
-                : string.Empty;
-            BinGuidanceText.Visibility = Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
+        bool any = Entries.Count > 0;
+        BinHeader.Subtitle = any ? Items(Entries.Count) : string.Empty;
+        BinHeaderActions.Visibility = BinCard.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        BinEmptyState.Visibility = entries is not null && !any ? Visibility.Visible : Visibility.Collapsed;
 
         ApplyButtons();
-        FocusEntry(Entries.Any(e => e.Id == focus) ? focus : Entries.FirstOrDefault()?.Id);
+        FocusEntry(Entries.Any(e => e.Id == focus) ? focus : Entries.FirstOrDefault()?.Id, select && Entries.Any(e => e.Id == focus));
     }
 
     private T? Read<T>(Func<T> read)
@@ -335,11 +343,10 @@ public sealed partial class RecycleBinPage : UserControl
     private void ApplyButtons()
     {
         BinRestoreButton.IsEnabled = Selected is { Entry.CanRestore: true };
-        BinPurgeButton.IsEnabled = Selected is not null;
-        EmptyBinButton.IsEnabled = Entries.Count > 0;
+        BinActions.Visibility = Selected is not null ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void FocusEntry(string? id)
+    private void FocusEntry(string? id, bool select)
     {
         if (Entries.FirstOrDefault(e => e.Id == id) is not { } item)
         {
@@ -347,7 +354,7 @@ public sealed partial class RecycleBinPage : UserControl
             return;
         }
 
-        RecycleBinList.SelectedItem = item;
+        RecycleBinList.SelectedItem = select ? item : null;
         RecycleBinList.ScrollIntoView(item);
         _ = DispatcherQueue.TryEnqueueGuarded(
             Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
@@ -361,20 +368,9 @@ public sealed partial class RecycleBinPage : UserControl
     }
 
     /// <summary>A dialog for what cannot be undone. Cancel is the default button; only the primary choice acts.</summary>
-    private async Task<bool> Confirm(string title, string content, string primary)
-    {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = title,
-            Content = content,
-            PrimaryButtonText = primary,
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-        };
+    private Task<bool> Confirm(string title, string content, string primary) => NotoDialog.Ask(this, title, content, primary, deletes: true);
 
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
-    }
+    private static string Items(int count) => count == 1 ? "1 item" : $"{count} items";
 
     private static string Notes(int count) => count == 1 ? "1 note" : $"{count} notes";
 
@@ -403,13 +399,6 @@ public sealed partial class RecycleBinPage : UserControl
             AutomationNotificationProcessing.ImportantMostRecent,
             message,
             "NotoRecycleBin");
-
-    private static MenuFlyoutItem Item(string text, string keys, Action action, bool enabled = true)
-    {
-        var item = new MenuFlyoutItem { Text = text, KeyboardAcceleratorTextOverride = keys, IsEnabled = enabled };
-        item.Click += (_, _) => action();
-        return item;
-    }
 
     /// <summary>An entry's id as the removal rule's key (ids are unique across folders and notes: both are ULIDs).</summary>
     private readonly record struct EntryKey(string Id);

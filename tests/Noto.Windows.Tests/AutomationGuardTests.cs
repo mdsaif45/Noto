@@ -59,7 +59,7 @@ public sealed class AutomationGuardTests
     public void A_first_start_does_its_request_once_the_folder_list_has_loaded_after_the_welcome_is_decided()
     {
         Assert.Matches(@"if \(automation is not null\)\s*\{\s*main\.RunAutomation\(automation\);\s*\}", App);
-        Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);\s*RunAutomationAtStart\(\);", Method(Main, "OnPaneFirstLoaded"));
+        Assert.Matches(@"Refresh\(\);\s*FocusFoldersAtStart\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);\s*RunAutomationAtStart\(\);", Method(Main, "OnPaneFirstLoaded"));
 
         string run = Method(Automation, "DoAutomation");
         Assert.Contains("private void RunAutomationAtStart() => _automation.Start();", Automation, StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public sealed class AutomationGuardTests
         Assert.Contains("_commands.Dispatch(new CreateFolder(name))", Method(Automation, "NewFolderFromAutomation"), StringComparison.Ordinal);
         Assert.Contains("OpenSearchFromShortcut();", run, StringComparison.Ordinal);
         Assert.Contains("SearchSurface?.ShowQuery(search.Query)", run, StringComparison.Ordinal);
-        Assert.Contains("internal void ShowQuery(string query) => SearchBox.Text = query;", File.ReadAllText(SourcePath("src", "Noto.Windows", "SearchPage.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("internal void ShowQuery(string query) => SearchBox.Text = query;", File.ReadAllText(SourcePath("src", "Noto.Windows", "SearchResultsView.xaml.cs")), StringComparison.Ordinal);
 
         // The new-note path carries the text to the command, with its placement rule.
         Assert.Contains("CommandResult<NoteId> result = _stack.Create(NewNotePlacement, selected, content, NewNoteMode, NewNoteColor);", Main, StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public sealed class AutomationGuardTests
     {
         string menu = Method(Main, "OnFolderListContextRequested");
 
-        Assert.Contains("menu.Items.Add(MenuItem(\"Copy link\", string.Empty, () => CopyFolderLink(folder.Id)));", menu, StringComparison.Ordinal);
+        Assert.Contains("menu.Items.Add(WithIcon(MenuItem(\"Copy link\", string.Empty, () => CopyFolderLink(folder.Id)), Icons.Link));", menu, StringComparison.Ordinal);
 
         string copy = Method(Automation, "CopyFolderLink");
         Assert.Contains("package.SetText(NotoUri.Format(new AutomationRequest.OpenFolder(folderId)));", copy, StringComparison.Ordinal);

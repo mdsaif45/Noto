@@ -106,19 +106,17 @@ public sealed class NewNoteShortcutGuardTests
     [Fact]
     public void The_new_buttons_menu_offers_a_new_note_and_one_from_the_clipboard_by_the_trays_path()
     {
-        // #187 (B3, D43), moved to the header with the bottom + buttons (D10): in a folder a click still makes a note, and the
-        // button's context menu (right-click, Shift+F10, Menu key, touch hold) adds New note from clipboard, through the very
-        // call the tray and the shortcut make. On the folder list the button makes a folder and has no menu.
+        // #187 (B3, D43): a click on New note makes a note, and the button's context menu (right-click, Shift+F10, Menu key,
+        // touch hold) adds New note from clipboard, through the very call the tray and the shortcut make.
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement button = XDocument.Load(SourcePath("src", "Noto.Windows", "MainWindow.xaml")).Descendants()
-            .Single(e => (string?)e.Attribute(x + "Name") == "NewItemButton");
-        Assert.Equal("OnNewItemClick", (string?)button.Attribute("Click"));
-        Assert.Equal("OnNewItemContextRequested", (string?)button.Attribute("ContextRequested"));
+            .Single(e => (string?)e.Attribute(x + "Name") == "NewNoteButton");
+        Assert.Equal("OnNewNoteClick", (string?)button.Attribute("Click"));
+        Assert.Contains("New note from clipboard", (string?)button.Attribute("AutomationProperties.HelpText"), StringComparison.Ordinal);
 
+        // Under the folder list it makes the note where the shortcut would: the selected folder, else the first.
         string main = File.ReadAllText(SourcePath("src", "Noto.Windows", "MainWindow.xaml.cs"));
-        Assert.Matches(@"if \(NoteRoot\.Visibility == Visibility\.Visible\)\s*\{\s*CreateNoteInOpenFolder\(\);\s*\}\s*else if \(PaneRoot\.Visibility == Visibility\.Visible\)\s*\{\s*OnNewFolderClick\(sender, e\);", Method(main, "OnNewItemClick"));
-        Assert.Matches(@"if \(NoteRoot\.Visibility != Visibility\.Visible\)\s*\{\s*args\.Handled = true;", Method(main, "OnNewItemContextRequested"));
-        Assert.Contains("New note from clipboard", Method(main, "RefreshNewItem"), StringComparison.Ordinal);
+        Assert.Contains("private void OnNewNoteInSelectedFolderClick(object sender, RoutedEventArgs e) => NewNoteFromShortcut();", main, StringComparison.Ordinal);
 
         XElement menu = button.Elements().Single(e => e.Name.LocalName == "Button.ContextFlyout").Elements().Single();
         Assert.Equal("MenuFlyout", menu.Name.LocalName);
@@ -228,7 +226,7 @@ public sealed class NewNoteShortcutGuardTests
         Assert.Equal("ToggleSwitch", toggle.Name.LocalName);
         Assert.Equal("Ask which folder for a note from a shortcut", (string?)toggle.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnAskFolderToggled", (string?)toggle.Attribute("Toggled"));
-        Assert.Contains(toggle.Ancestors(), a => a.Elements().Any(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2" && (string?)h.Attribute("Text") == "General"));
+        Assert.Contains(toggle.Ancestors(), a => (string?)a.Attribute(x + "Name") == "GeneralPage");
 
         string page = File.ReadAllText(SourcePath("src", "Noto.Windows", "SettingsPage.xaml.cs"));
         Assert.Contains("AskFolderSetting.IsOn = preferences.AskFolder;", page, StringComparison.Ordinal);

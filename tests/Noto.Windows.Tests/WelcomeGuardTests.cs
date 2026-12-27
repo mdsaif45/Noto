@@ -60,7 +60,7 @@ public sealed class WelcomeGuardTests
     public void It_opens_after_the_first_folder_load_and_from_Settings_About_in_the_drawer()
     {
         // Opening the last folder (#193) comes between: a new workspace, the only one with a welcome, has no last folder.
-        Assert.Matches(@"Refresh\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", Body(Main, "OnPaneFirstLoaded"));
+        Assert.Matches(@"Refresh\(\);\s*FocusFoldersAtStart\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", Body(Main, "OnPaneFirstLoaded"));
         Assert.Matches(@"if \(WelcomeAtStart\)\s*\{\s*WelcomeAtStart = false;\s*OpenWelcome\(\);", Body(Welcome, "OpenWelcomeAtStart"));
         // Settings is a window of its own (#386, ADR-021): its Show tour shows the drawer and opens the tour there; Settings
         // stays open, and nothing returns to it.
@@ -84,7 +84,7 @@ public sealed class WelcomeGuardTests
         // One surface at a time: created on open, removed on close; Search never covers it.
         string open = Body(Welcome, "OpenWelcome");
         Assert.Matches(@"if \(WelcomeSurface is \{ \} open\)\s*\{\s*open\.FocusPrimary\(\);\s*return;", open);
-        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface", open);
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: NoteRoot\.Visibility == Visibility\.Visible \? NoteRoot\s*: PaneRoot;", open);
         Assert.Contains("((Panel)page.Parent).Children.Remove(page);", Body(Welcome, "CloseWelcome"), StringComparison.Ordinal);
         Assert.Contains("WelcomeSurface is not null)", Body(Code(Path.Join(Windows, "MainWindow.Search.cs")), "OpenSearch"), StringComparison.Ordinal);
     }
@@ -107,7 +107,8 @@ public sealed class WelcomeGuardTests
         Assert.Contains("new FrameworkElementAutomationPeer(this)", Page, StringComparison.Ordinal);
 
         Assert.Equal("Level1", (string?)Named("WelcomeTitle").Attribute("AutomationProperties.HeadingLevel"));
-        Assert.Equal("Raw", (string?)Named("WelcomeProgressBar").Attribute("AutomationProperties.AccessibilityView"));
+        Assert.Equal("Raw", (string?)Named("WelcomeMarks").Attribute("AutomationProperties.AccessibilityView"));
+        Assert.Equal("Raw", (string?)Named("WelcomeArt").Attribute("AutomationProperties.AccessibilityView"));
         Assert.Contains("WelcomeProgressText.Text = tour.Progress;", Page, StringComparison.Ordinal);
         Assert.Contains("RaiseNotificationEvent(", Body(Page, "ShowStep"), StringComparison.Ordinal);
 
@@ -134,13 +135,20 @@ public sealed class WelcomeGuardTests
     {
         var buttons = PageXaml.Descendants().Where(e => e.Name.LocalName == "Button").ToList();
 
-        Assert.Equal(["WelcomeSkipButton", "WelcomeBackButton", "WelcomeNextButton"], buttons.Select(b => (string?)b.Attribute(X + "Name")));
+        Assert.Equal(["WelcomeBackButton", "WelcomeSkipButton", "WelcomeNextButton"], buttons.Select(b => (string?)b.Attribute(X + "Name")));
         Assert.Equal(["0", "2", "3"], buttons.Select(b => (string?)b.Attribute("Grid.Column")));
         Assert.Equal(
-            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource SecondaryButtonStyle}"],
+            ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource PrimaryButtonStyle}"],
             buttons.Select(b => (string?)b.Attribute("Style")));
-        Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Attribute("MaxWidth"));
-        Assert.Equal("Center", (string?)Named("WelcomeLayout").Attribute("VerticalAlignment"));
+        Assert.Equal("CenteredColumn", Named("WelcomeLayout").Parent!.Name.LocalName); // each step starts at the same place
+        Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Parent!.Attribute("ColumnWidth"));
+
+        // The actions are at the page's foot, outside what scrolls, so Next is in one place on every step.
+        Assert.DoesNotContain(buttons, b => b.Ancestors().Any(a => a.Name.LocalName == "ScrollViewer"));
+
+        // A short surface leaves the picture out.
+        XElement low = Named("Short");
+        Assert.Equal("WelcomeArt.Visibility", (string?)low.Descendants().Single(e => e.Name.LocalName == "Setter").Attribute("Target"));
     }
 
     private static XElement Named(string name) =>

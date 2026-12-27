@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The window a person sees while Noto installs (ADR-008, the installer's own window). It holds Velopack's Setup and runs
+    it silently: Velopack installs, upgrades and uninstalls; this only shows it. One file, made by
+    tools/packaging/New-Release.ps1, which gives it:
+      SetupPayload    Velopack's Setup.exe, put inside this one
+      SetupBytes      how much an install writes, so the line can show how far it is
+    A build without them runs and says that Noto could not be installed.
+
+    .NET Framework 4.7.2, not .NET 9: every Windows Noto runs on has it, so this needs nothing installed first and stays
+    small. It references no other Noto project, and none references it.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Noto.Setup</RootNamespace>
+    <AssemblyName>Noto.Setup</AssemblyName>
+    <!-- What Windows shows for the file: in its questions, in Task Manager and on the taskbar. -->
+    <AssemblyTitle>Noto Setup</AssemblyTitle>
+    <Description>Noto Setup</Description>
+    <ApplicationIcon>..\Noto.Windows\Assets\Noto.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <SetupPackId Condition="'$(SetupPackId)' == ''">Noto.App</SetupPackId>
+    <SetupBytes Condition="'$(SetupBytes)' == ''">0</SetupBytes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="PackId" Value="$(SetupPackId)" />
+    <AssemblyMetadata Include="InstallBytes" Value="$(SetupBytes)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SetupPayload)' != ''">
+    <EmbeddedResource Include="$(SetupPayload)" LogicalName="VelopackSetup" />
+  </ItemGroup>
+
+</Project>

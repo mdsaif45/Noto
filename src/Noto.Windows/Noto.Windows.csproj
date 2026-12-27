@@ -31,11 +31,18 @@
     <AssemblyName>Noto</AssemblyName>
     <!-- #95: one icon for the executable, the window (taskbar, Alt+Tab) and the tray. Built by tools/branding/New-NotoIcon.ps1. -->
     <ApplicationIcon>Assets\Noto.ico</ApplicationIcon>
+    <!-- A build given no version is a test build, and Settings' About page names its commit (AppVersion.BriefOf). A release is
+         given one (tools/packaging/New-Release.ps1). Asked here: by the time items are read, the SDK has filled in 1.0.0. -->
+    <NotoTestBuild Condition="'$(Version)' == ''">true</NotoTestBuild>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- The window's icon is set from this file at runtime (AppWindow.SetIcon). -->
     <Content Include="Assets\Noto.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(NotoTestBuild)' == 'true'">
+    <AssemblyMetadata Include="TestBuild" Value="true" />
   </ItemGroup>
 
   <ItemGroup>

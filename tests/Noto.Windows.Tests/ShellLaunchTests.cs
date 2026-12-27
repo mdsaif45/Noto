@@ -126,6 +126,15 @@ public sealed class ShellLaunchTests
                 var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
                     .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                     .ToList();
+
+                // The installer's window is a program of its own that never sees a note: it starts Velopack's Setup and then the
+                // Noto it installed, both by their path and never through the shell.
+                var setup = files.Where(f => f.Contains($"{Path.DirectorySeparatorChar}Noto.Setup{Path.DirectorySeparatorChar}", StringComparison.Ordinal)).ToList();
+                string installer = string.Join('\n', setup.Select(File.ReadAllText));
+                Assert.Equal(2, System.Text.RegularExpressions.Regex.Count(installer, @"Process\.Start\("));
+                Assert.Equal(2, System.Text.RegularExpressions.Regex.Count(installer, @"new ProcessStartInfo\([^)]*\) \{ UseShellExecute = false,"));
+                files = files.Except(setup).ToList();
+
                 string code = string.Join('\n', files.Where(f => Path.GetFileName(f) != "Relaunch.cs").Select(File.ReadAllText));
                 Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(code, @"Process\.Start\("));
                 Assert.DoesNotMatch(@"Launcher\.Launch(Uri|File|Folder)", code);

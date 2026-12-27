@@ -1,0 +1,112 @@
+<UserControl
+    x:Class="Noto.SearchResultsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Noto"
+    xmlns:ui="using:Noto.UI.Controls"
+    AutomationProperties.AutomationId="SearchRoot"
+    AutomationProperties.Name="Search">
+
+    <!--
+        What a search found (ADR-018 §3, amended): put in the place of the folders or of the notes, under the search field
+        that asked, while something is typed there; the list comes back when it is cleared. The field keeps the keyboard: typing
+        searches, Up and Down move through the results, Enter opens one. How many were found, then one card of rows, as the
+        folders are. Matches are marked with a text highlighter in the search-match tokens. Every visual value is a token.
+    -->
+    <ui:AdaptiveHost>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="WidthStates">
+                <VisualState x:Name="Regular" />
+                <VisualState x:Name="Wide" />
+                <VisualState x:Name="Compact">
+                    <VisualState.Setters>
+                        <Setter Target="ScopeToggle.(Grid.Row)" Value="1" />
+                        <Setter Target="ScopeToggle.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid RowSpacing="{StaticResource SpaceS}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Margin="{StaticResource HeaderSubtitleInset}" ColumnSpacing="{StaticResource SpaceS}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- No static name: the message is the name, announced as it changes. -->
+                <TextBlock
+                    x:Name="SearchStatus"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource FolderPaneGuidanceStyle}"
+                    local:Accessible.Announces="True"
+                    AutomationProperties.LiveSetting="Polite" />
+                <CheckBox
+                    x:Name="ScopeToggle"
+                    Grid.Column="1"
+                    Content="This folder only"
+                    Visibility="Collapsed"
+                    Checked="OnScopeChanged"
+                    Unchecked="OnScopeChanged" />
+            </Grid>
+
+            <ui:Card x:Name="ResultCard" Grid.Row="1">
+                <ListView
+                    x:Name="ResultList"
+                    local:ScrollBars.Themed="True"
+                    Margin="{StaticResource ScrollBleed}"
+                    Padding="{StaticResource ScrollInset}"
+                    ItemsSource="{x:Bind Results}"
+                    ItemContainerStyle="{StaticResource CardRowStyle}"
+                    SelectionMode="Single"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnResultClick"
+                    PreviewKeyDown="OnListPreviewKeyDown"
+                    AutomationProperties.Name="Search results">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:SearchResultItem">
+                            <Grid>
+                                <Border
+                                    VerticalAlignment="Top"
+                                    Margin="{StaticResource CardRowDividerMargin}"
+                                    BorderBrush="{ThemeResource BorderSubtleBrush}"
+                                    BorderThickness="{StaticResource BorderThicknessDivider}"
+                                    Visibility="{x:Bind DividerVisibility}" />
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeRowTitleStyle}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.TextHighlighters>
+                                            <TextHighlighter Background="{ThemeResource SearchMatchBrush}" Foreground="{ThemeResource SearchMatchTextBrush}" />
+                                        </TextBlock.TextHighlighters>
+                                    </TextBlock>
+                                    <TextBlock Text="{x:Bind Snippet}" Visibility="{x:Bind SnippetVisibility}" Style="{StaticResource TypeSecondaryStyle}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.TextHighlighters>
+                                            <TextHighlighter Background="{ThemeResource SearchMatchBrush}" Foreground="{ThemeResource SearchMatchTextBrush}" />
+                                        </TextBlock.TextHighlighters>
+                                    </TextBlock>
+                                    <!-- Where it is. The icon says "in", so the folder's name is enough; the row's own name says it in words. -->
+                                    <Grid Opacity="{ThemeResource RowDetailOpacity}" ColumnSpacing="{StaticResource SpaceXS}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="{StaticResource IconFolder}" Style="{StaticResource IconSmallStyle}" AutomationProperties.AccessibilityView="Raw" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Place}" Style="{StaticResource TypeCaptionStyle}" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </ui:Card>
+        </Grid>
+    </ui:AdaptiveHost>
+
+</UserControl>

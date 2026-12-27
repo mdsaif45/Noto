@@ -70,7 +70,7 @@ public sealed class ScrollBarWiringGuardTests
             .ToList();
 
         // The ones this guard was written for: the stack, the folder list, Settings, Search, the Recycle Bin, Welcome.
-        string[] expected = ["MainWindow.xaml", "SearchPage.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
+        string[] expected = ["MainWindow.xaml", "SearchResultsView.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
         Assert.All(expected, f => Assert.Contains(scrollers, s => s.File == f));
         Assert.Equal(2, scrollers.Count(s => s.File == "MainWindow.xaml" && s.Element.Name.LocalName == "ListView"));
 
@@ -112,7 +112,7 @@ public sealed class ScrollBarWiringGuardTests
         // #335: the bar is drawn in the page's right margin, never over a card, a row or a Settings control. Each page's root
         // pads by PanePadding (the same left and right); each viewer under it reaches into the right margin (ScrollBleed) and
         // pads its content back (ScrollInset). The editor host's own scroller is not a page viewer.
-        string[] pages = ["MainWindow.xaml", "SearchPage.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
+        string[] pages = ["MainWindow.xaml", "SearchResultsView.xaml", "RecycleBinPage.xaml", "SettingsPage.xaml", "WelcomePage.xaml"];
         var viewers = new List<string>();
 
         foreach (string file in pages)
@@ -123,14 +123,41 @@ public sealed class ScrollBarWiringGuardTests
             {
                 string name = $"{file}: {viewer.Name.LocalName} {(string?)viewer.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))}".TrimEnd();
                 viewers.Add(name);
-                Assert.True((string?)viewer.Attribute("Margin") == "{StaticResource ScrollBleed}", $"{name}: Margin is not ScrollBleed");
-                Assert.True((string?)viewer.Attribute("Padding") == "{StaticResource ScrollInset}", $"{name}: Padding is not ScrollInset");
+
+                // Welcome's picture goes from edge to edge, so its page has no margin and its viewer nothing to reach into: what
+                // scrolls has the margin, the same on both sides, and the bar is in it.
+                if (file == "WelcomePage.xaml")
+                {
+                    Assert.DoesNotContain(viewer.Attributes(), a => a.Name.LocalName is "Margin" or "Padding");
+                    Assert.DoesNotContain(viewer.Ancestors(), a => a.Attribute("Padding") is not null);
+                    Assert.Equal("{StaticResource WelcomePadding}", (string?)viewer.Elements().Single().Elements().Single().Attribute("Padding"));
+                    continue;
+                }
+
+                // A window has more room than the drawer: Settings' margin is 16, by the same rule with its own three tokens.
+                string own = file == "SettingsPage.xaml" ? "Settings" : string.Empty;
+                Assert.True((string?)viewer.Attribute("Margin") == $"{{StaticResource {own}ScrollBleed}}", $"{name}: Margin is not ScrollBleed");
+                Assert.True((string?)viewer.Attribute("Padding") == $"{{StaticResource {own}ScrollInset}}", $"{name}: Padding is not ScrollInset");
+
+                // Search results have no margin of their own: they are put beside the list they stand in for, in its page.
+                if (file == "SearchResultsView.xaml")
+                {
+                    Assert.DoesNotContain(viewer.Ancestors(), a => a.Attribute("Padding") is not null);
+                    continue;
+                }
 
                 // The nearest ancestor that pads is the page's root: it pads by PanePadding, the same left and right.
                 XElement root = viewer.Ancestors().First(a => a.Attribute("Padding") is not null);
-                Assert.True((string?)root.Attribute("Padding") == "{StaticResource PanePadding}", $"{name}: its page root pads by {(string?)root.Attribute("Padding")}, not PanePadding");
+                string margin = own.Length == 0 ? "PanePadding" : "SettingsContentPadding";
+                Assert.True((string?)root.Attribute("Padding") == $"{{StaticResource {margin}}}", $"{name}: its page root pads by {(string?)root.Attribute("Padding")}, not {margin}");
             }
         }
+
+        string tokens = File.ReadAllText(Path.Join(Path.GetDirectoryName(Windows)!, "Noto.UI", "Tokens", "Tokens.xaml"));
+        Assert.Contains("<Thickness x:Key=\"SettingsContentPadding\">16,12,16,0</Thickness>", tokens, StringComparison.Ordinal);
+        Assert.Contains("<Thickness x:Key=\"SettingsScrollBleed\">-16,0,-16,0</Thickness>", tokens, StringComparison.Ordinal);
+        Assert.Contains("<Thickness x:Key=\"SettingsScrollInset\">16,0,16,0</Thickness>", tokens, StringComparison.Ordinal);
+        Assert.Contains("<Thickness x:Key=\"WelcomePadding\">24,20,24,20</Thickness>", tokens, StringComparison.Ordinal);
 
         // The stack and the folder list, Search, the Recycle Bin, Settings and Welcome.
         Assert.Equal(6, viewers.Count);

@@ -40,6 +40,17 @@ public sealed class AppVersionTests
         Assert.Equal("0.3.0+abc1234", AppVersion.Clean(" 0.3.0+abc1234 "));
     }
 
+    [Theory]
+    [InlineData("0.4.0+7241824c0ffee7241824c0ffee7241824c0ffee0", false, "0.4.0")]
+    [InlineData("0.4.0", false, "0.4.0")]
+    [InlineData("1.0.0+b641e7bc0ffee7241824c0ffee7241824c0ffee0", true, "1.0.0 (b641e7b)")]
+    [InlineData("1.0.0+abc", true, "1.0.0 (abc)")]
+    [InlineData("1.0.0", true, "1.0.0")]
+    [InlineData("1.0.0+", true, "1.0.0")]
+    [InlineData(@"C:\x", true, "unknown")]
+    public void A_person_reads_the_version_alone_and_a_test_builds_commit_after_it(string version, bool testBuild, string shown) =>
+        Assert.Equal(shown, AppVersion.Brief(version, testBuild));
+
     [Fact]
     public void The_clipboard_line_is_the_version_then_windows_and_nothing_else()
     {

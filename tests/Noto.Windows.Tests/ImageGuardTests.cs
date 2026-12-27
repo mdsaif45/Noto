@@ -177,7 +177,7 @@ public sealed class ImageGuardTests
         // driven by the harness, so this is its check.
         string opening = Body(Images, "OnEditorMenuOpening");
         Assert.Contains("_menuPictureName = ImageReference.SaveNameAt(_document, at);", opening, StringComparison.Ordinal);
-        Assert.Contains("_savePicture = new AppBarButton { Label = \"Save picture as…\", Icon = new SymbolIcon(Symbol.Save) };", opening, StringComparison.Ordinal);
+        Assert.Contains("_savePicture = new AppBarButton { Label = \"Save picture as…\", Icon = new FontIcon { Glyph = Icons.Save } };", opening, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.SetName(_savePicture, \"Save picture as\");", opening, StringComparison.Ordinal);
         Assert.Matches(@"if \(_menuPicture is \{ \} path\)\s*\{\s*SavePicture\(path, _menuPictureName\);", opening);
         Assert.Matches(@"menu\.SecondaryCommands\.Insert\(0, _copyPicture\);\s*menu\.SecondaryCommands\.Insert\(1, _savePicture\);", opening);
@@ -220,7 +220,11 @@ public sealed class ImageGuardTests
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         XElement surface = MainXaml.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "PreviewSurface");
         Assert.Equal("PicturePreview", surface.Name.LocalName);
-        Assert.Equal("2", (string?)surface.Attribute("Grid.RowSpan"));   // over the whole drawer, the header too
+        // Over the whole drawer, the header too: beside the surfaces' own host in the drawer's one cell, and after it.
+        XElement drawer = surface.Parent!;
+        Assert.Equal("WorkspaceContent", (string?)drawer.Attribute(x + "Name"));
+        Assert.DoesNotContain(drawer.Elements(), e => e.Name.LocalName == "Grid.RowDefinitions");
+        Assert.Contains(surface.ElementsBeforeSelf(), e => (string?)e.Attribute(x + "Name") == "DrawerLayout");
         Assert.Equal("True", (string?)surface.Attribute("IsTabStop"));
         Assert.Equal("PicturePreview", (string?)surface.Attribute("AutomationProperties.AutomationId"));
         Assert.Equal("OnPictureKeyDown", (string?)surface.Attribute("KeyDown"));

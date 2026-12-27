@@ -6,8 +6,8 @@
     Title="Noto Settings">
 
     <!--
-        Settings in its own window (#386, ADR-007 "The Settings window"): a normal window with Windows' own title bar, so
-        it is resizable, has the Noto icon and minimise and close, and is solid. Nothing of the drawer's frame is here:
+        Settings in its own window (#386, ADR-007 "The Settings window"): a normal window with Windows' own frame and buttons, so
+        it is resizable, snaps, and has minimise and close, and is solid. The page draws the caption behind the buttons. Nothing of the drawer's frame is here:
         no see-through backdrop, no Mica, no docking. The page fills it with a solid token background, so the user's
         theme, set on the page (App.ApplyTheme), paints every pixel, in Light, Dark and High Contrast.
 

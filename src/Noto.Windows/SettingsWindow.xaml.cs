@@ -18,8 +18,9 @@ namespace Noto;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Normal chrome.</b> Windows' own title bar and frame, a solid background, no backdrop, no docking: none of the
-/// drawer's frame code applies. The title is not exactly "Noto" (the harness picks the drawer by that title).
+/// <b>Normal chrome.</b> Windows' own frame, buttons, dragging and snapping, a solid background, no backdrop, no docking: none of the
+/// drawer's frame code applies. The page draws what is behind the buttons (the redesign, phase 6), so the caption is the page's own
+/// surfaces in every theme. The title is not exactly "Noto" (the harness picks the drawer by that title).
 /// </para>
 /// <para>
 /// <b>Closing it hides it</b> (D3, changed by the owner after the first build, which rebuilt it on every open): the X and
@@ -48,6 +49,8 @@ public sealed partial class SettingsWindow : Window
         InitializeComponent();
 
         Handle = WindowHandle.FromHwnd(WindowNative.GetWindowHandle(this));
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(SettingsContent.Caption);
         SettingsContent.Show(context, hotkeyMessages);
         SettingsContent.KeyDown += OnKeyDown;
 
@@ -75,13 +78,16 @@ public sealed partial class SettingsWindow : Window
     internal SettingsPage Page => SettingsContent;
 
     /// <summary>The window's smallest size, in DIP.</summary>
-    internal static (double Width, double Height) MinimumDip => (640, 480);
+    internal static (double Width, double Height) MinimumDip => (400, 360);
 
     /// <summary>The size the window is wanted at, in DIP: the one the user left it at, else the default.</summary>
     internal (double Width, double Height) WantedDip => _size ?? (DefaultWidthDip, DefaultHeightDip);
 
     /// <summary>Whether the window is on screen. A hidden one is not Noto shown, in front, or anything else to the application (D6).</summary>
     internal bool IsShown => AppWindow.IsVisible;
+
+    /// <summary>The user closed the window, which is about to be hidden and still in front if it was: the application says what is in front next.</summary>
+    internal event EventHandler? Hiding;
 
     /// <summary>The user closed the window and it was hidden, not destroyed; the application stops counting it as shown.</summary>
     internal event EventHandler? Hidden;
@@ -122,6 +128,12 @@ public sealed partial class SettingsWindow : Window
         {
             WindowChrome.Apply(Handle, SettingsContent.ActualTheme == ElementTheme.Dark, highContrast, surface);
         }
+
+        // The buttons stand on the page's own surfaces, in its mode; in high contrast they are Windows'.
+        AppWindow.TitleBar.PreferredTheme = highContrast ? TitleBarTheme.UseDefaultAppMode
+            : SettingsContent.ActualTheme == ElementTheme.Dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
+        AppWindow.TitleBar.ButtonBackgroundColor = highContrast ? null : Microsoft.UI.Colors.Transparent;
+        AppWindow.TitleBar.ButtonInactiveBackgroundColor = highContrast ? null : Microsoft.UI.Colors.Transparent;
     }
 
     /// <summary>Puts the window where the placement says, at no smaller than the minimum.</summary>
@@ -219,6 +231,7 @@ public sealed partial class SettingsWindow : Window
             presenter.IsAlwaysOnTop = false;
         }
 
+        Hiding?.Invoke(this, EventArgs.Empty);
         AppWindow.Hide();
         Trace.WriteLine("Noto.Settings closed");
         Hidden?.Invoke(this, EventArgs.Empty);

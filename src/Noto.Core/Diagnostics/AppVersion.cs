@@ -22,6 +22,24 @@ public static class AppVersion
     }
 
     /// <summary>
+    /// The version of <paramref name="assembly"/> as a person reads it (<see cref="Brief"/>). A build made without a version of
+    /// its own says so in its metadata (<c>TestBuild</c>, Noto.Windows.csproj); a release is built with one.
+    /// </summary>
+    public static string BriefOf(Assembly assembly) =>
+        Brief(Of(assembly), assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(a => a is { Key: "TestBuild", Value: "true" }));
+
+    /// <summary>
+    /// <paramref name="version"/> without the commit it was built from: <c>0.4.0</c>. A test build keeps the first seven of
+    /// the commit, since its number alone does not tell it from another: <c>1.0.0 (b641e7b)</c>.
+    /// </summary>
+    public static string Brief(string version, bool testBuild)
+    {
+        string[] parts = Clean(version).Split('+', 2);
+
+        return testBuild && parts is [_, { Length: > 0 } commit] ? $"{parts[0]} ({commit[..Math.Min(commit.Length, 7)]})" : parts[0];
+    }
+
+    /// <summary>
     /// <paramref name="raw"/> as a version to show: trimmed, and <see cref="Unknown"/> when it is empty or holds a
     /// directory separator, so a path can never reach a screen, a clipboard or a backup through it.
     /// </summary>

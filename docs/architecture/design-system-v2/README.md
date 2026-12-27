@@ -4,6 +4,8 @@
 **Extends:** [ADR-011](../../decisions/ADR-011-design-system.md) and [the UI foundation plan](../ui-foundation-plan.md). It does not replace them: the foundation plan's phases P0 to P8 and issues #375 to #383 stay, and each is delivered by one of the slices below.
 **Method:** an audit of Noto against LedgeNotes (code and screenshots, each finding re-checked by a skeptic), then six domain designers (colour, type, shape and elevation and motion, controls, components and icons, delivery) each checked by a critic who recomputed numbers and looked for conflicts. The corrected specs are in this folder.
 
+> **Amended 2026-12-26.** The redesign ([plan](../responsive-ui-plan.md)) replaces D9: the accent is the sunrise orange of the app icon, with new neutrals and corners. The values in this folder that differ from `Colors.xaml` and `Tokens.xaml` are superseded by ADR-011's 2026-12-26 amendment. The rules, states and contrast bars stay.
+
 ## 1. Why
 
 The owner's words: the UI is "just ok", not premium. A dark Settings window had a white title bar, the drawer's left border half vanished in Search, buttons had one look, disabled buttons looked broken, setting titles and descriptions had no real hierarchy. These are not separate bugs; the design system lacks a colour and state ladder, a type ramp, a button and control family, elevation, motion and a row and header grammar. The audit scored Noto about 5.3 out of 10 against about 8.4 for LedgeNotes. The target is **9.7**.

@@ -46,6 +46,7 @@ public sealed class NoteStackSessionTests : IDisposable
                 .Register<UpdateNoteContent, CommandResult>(new UpdateNoteContentHandler(_notes, _clock).Handle)
                 .Register<CreateNote, CommandResult<NoteId>>(new CreateNoteHandler(_notes, _clock).Handle)
                 .Register<DeleteNote, CommandResult>(new DeleteNoteHandler(_notes, _clock).Handle)
+                .Register<RestoreNote, CommandResult>(new RestoreNoteHandler(_notes, _clock).Handle)
                 .Register<DuplicateNote, CommandResult<NoteId>>(new DuplicateNoteHandler(_notes, _clock).Handle)
                 .Register<SetNoteMode, CommandResult>(new SetNoteModeHandler(_notes, _clock).Handle)
                 .Register<MoveNoteToFolder, CommandResult, NoteMoved>(
@@ -86,6 +87,25 @@ public sealed class NoteStackSessionTests : IDisposable
 
         Assert.Null(_stack.Editing);
         Assert.Equal([_a, _c], _stack.Notes.Select(n => n.Id));
+    }
+
+    [Fact]
+    public void Undoing_a_delete_puts_the_note_back_where_it_was_with_its_text()
+    {
+        Assert.True(_stack.Delete(_b).IsSuccess);
+        Assert.Equal([_a, _c], _stack.Notes.Select(n => n.Id));
+
+        Assert.True(_stack.Undelete(_b).IsSuccess);
+
+        Assert.Equal([_a, _b, _c], _stack.Notes.Select(n => n.Id));
+        Assert.Equal("Beta", _stack.Notes[1].Content);
+    }
+
+    [Fact]
+    public void A_note_that_is_not_in_the_bin_is_not_undeleted()
+    {
+        Assert.Equal(CommandFailureReason.InvalidState, _stack.Undelete(_a).Failure!.Reason);
+        Assert.Equal([_a, _b, _c], _stack.Notes.Select(n => n.Id));
     }
 
     // ---- editing -------------------------------------------------------------------------------------

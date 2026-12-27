@@ -76,9 +76,9 @@ public sealed class WelcomeTourTests
     [Fact]
     public void The_first_step_tells_the_shortcut_the_user_has_or_how_to_turn_it_on()
     {
-        Assert.Contains("Press Ctrl+Shift+N in any app to show or hide Noto.", WelcomeTour.For("Ctrl+Shift+N").Steps[0].Lines);
+        Assert.Contains("Press Ctrl+Shift+N in any app to show or hide Noto.", WelcomeTour.For("Ctrl+Shift+N").Steps[0].Lines.Select(l => l.Text));
 
-        foreach (IReadOnlyList<string> lines in new[] { null, "", "  " }.Select(off => WelcomeTour.For(off).Steps[0].Lines))
+        foreach (string[] lines in new[] { null, "", "  " }.Select(off => WelcomeTour.For(off).Steps[0].Lines.Select(l => l.Text).ToArray()))
         {
             Assert.Contains("Turn on Show and hide Noto in Settings to bring Noto up from any app.", lines);
             Assert.DoesNotContain(lines, l => l.StartsWith("Press", StringComparison.Ordinal));
@@ -88,7 +88,7 @@ public sealed class WelcomeTourTests
     [Fact]
     public void Each_step_covers_what_it_is_for()
     {
-        string Text(int step) => string.Join(" ", WelcomeTour.For("X").Steps[step].Lines);
+        string Text(int step) => string.Join(" ", WelcomeTour.For("X").Steps[step].Lines.Select(l => l.Text));
 
         Assert.Contains("Ctrl+W", Text(0), StringComparison.Ordinal);
         Assert.Contains("notification area", Text(0), StringComparison.Ordinal);
@@ -105,7 +105,22 @@ public sealed class WelcomeTourTests
         Assert.Contains("backs everything up", Text(3), StringComparison.Ordinal);
         Assert.Contains("Export", Text(3), StringComparison.Ordinal);
         Assert.Contains("Import", Text(3), StringComparison.Ordinal);
-        Assert.Contains("Settings > Help", Text(3), StringComparison.Ordinal);
+        Assert.Contains("Settings > About", Text(3), StringComparison.Ordinal);
+
+        // The + is in the folder list's header since the redesign (#375).
+        Assert.Contains("+ at the top of the folder list", Text(1), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_line_starts_with_the_words_that_stand_out_and_reads_as_one_sentence()
+    {
+        foreach (WelcomeLine line in new[] { "X", null }.SelectMany(hotkey => WelcomeTour.For(hotkey).Steps).SelectMany(s => s.Lines))
+        {
+            Assert.True(line.Lead.Length > 0 && line.Lead.Trim() == line.Lead, line.Text);
+            Assert.StartsWith(" ", line.Rest, StringComparison.Ordinal);
+            Assert.EndsWith(".", line.Text, StringComparison.Ordinal);
+            Assert.DoesNotContain("  ", line.Text, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

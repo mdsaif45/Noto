@@ -27,7 +27,8 @@ public sealed class ThemeGuardTests
         // ADR-023 §8: the Light/Dark/System row is Mode, as Windows names it; its id is kept for the harnesses.
         XElement mode = Named("ThemeSetting");
         Assert.Equal("Mode", (string?)mode.Attribute("AutomationProperties.Name"));
-        Assert.Contains(mode.Parent!.Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("Text") == "Mode");
+        Assert.Equal("Mode", (string?)mode.Parent!.Attribute("Header"));
+        Assert.Equal([("Light", "Light"), ("Dark", "Dark"), ("Use Windows setting", "System")], mode.Elements().Select(i => ((string)i.Attribute("AutomationProperties.Name")!, (string)i.Attribute("Tag")!)));
 
         XElement theme = Named("ThemeFileSetting");
         Assert.Equal("Theme", (string?)theme.Attribute("AutomationProperties.Name"));
@@ -35,8 +36,8 @@ public sealed class ThemeGuardTests
         // Each of the three theme-file buttons is a row of its own, in the same column as the Theme row's drop-down (not under its label).
         foreach (string id in new[] { "InstallThemeButton", "RevealThemeButton", "RemoveThemeButton" })
         {
-            Assert.NotSame(theme.Parent, Named(id).Ancestors(Xaml + "Grid").First());
-            Assert.Equal("1", (string?)Named(id).Attribute("Grid.Column"));
+            Assert.NotSame(theme.Parent, Named(id).Parent);
+            Assert.Equal("SettingRow", Named(id).Parent!.Name.LocalName);
         }
 
         foreach ((string button, string click) in new[] { ("InstallThemeButton", "OnInstallThemeClick"), ("RevealThemeButton", "OnRevealThemeClick"), ("RemoveThemeButton", "OnRemoveThemeClick") })
@@ -55,7 +56,7 @@ public sealed class ThemeGuardTests
         // Chosen through the typed preference only; a same-name install asks first, Cancel the default; removing the
         // chosen theme goes back to Default.
         Assert.Contains("Write(p => ThemeFileSetting.SelectedItem is ComboBoxItem item && p.SetThemeFile(FileOf(item)));", Page, StringComparison.Ordinal);
-        Assert.Matches(@"Title = \$""A theme named \{check\.Theme!\.Name\} is installed\. Replace it\?"",[\s\S]*DefaultButton = ContentDialogButton\.Close,", Page);
+        Assert.Matches(@"if \(replacing is not null\s*&& !await NotoDialog\.Ask\(this, ""Replace this theme\?"", \$""A theme named \{check\.Theme!\.Name\} is installed already\.[^""]*"", ""Replace""\)\)\s*\{\s*return;", Page);
         Assert.Matches(@"if \(!_context\.Themes\.Remove\(file\)\)[\s\S]*Write\(p => p\.SetThemeFile\(string\.Empty\)\);", Page);
         Assert.Matches(@"if \(check\.Refusal is \{ \} refusal\)\s*\{\s*ShowNotice\(\$""That theme can't be installed\. \{refusal\}""\);\s*return;", Page);
     }

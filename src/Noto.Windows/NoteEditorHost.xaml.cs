@@ -14,6 +14,7 @@ using Noto.Core.Images;
 using Noto.Core.Links;
 using Noto.Core.Markdown;
 using Noto.Core.Notes;
+using Noto.UI.Controls;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Streams;
 using Windows.System;
@@ -760,7 +761,7 @@ public sealed partial class NoteEditorHost : UserControl
             double size = Math.Round(rect.Height * 0.8);
             var mark = new FontIcon
             {
-                Glyph = ((char)(task.IsChecked ? 0xE73A : 0xE739)).ToString(), // Segoe Fluent Icons: CheckboxComposite, Checkbox
+                Glyph = task.IsChecked ? Icons.CheckOn : Icons.CheckOff,
                 FontSize = size,
                 Foreground = NoteEditor.TaskBrush ?? NoteEditor.Foreground,
             };

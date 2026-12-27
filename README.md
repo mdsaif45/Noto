@@ -19,7 +19,7 @@ Native, local-first, keyboard-first, and quiet.
 
 ---
 
-> **Status: v0.2 is the latest release** (2026-11-15). What each release holds,
+> **Status: v0.2.0 is the latest release** (2026-11-15), and v0.3.0 is next. What each release holds,
 > and what is not yet released, is in the [CHANGELOG](CHANGELOG.md).
 >
 > Noto is a drawer docked to a screen edge, shown and hidden by a global hotkey
@@ -47,8 +47,8 @@ Download `Noto.App-win-Setup.exe` from the
 [latest release](https://github.com/mdsaif45/Noto/releases/latest) and run it.
 It needs 64-bit Windows 11.
 
-- **No administrator rights and no wizard.** It installs for you alone,
-  creates a *Noto* entry in the Start menu, and Noto starts.
+- **No administrator rights and no wizard.** One small window installs it for
+  you alone, with a *Noto* entry in the Start menu. **OK** starts Noto.
 - **The installer is not signed yet.** The first time, Windows shows *Windows
   protected your PC*: choose *More info*, then *Run anyway*. On a PC with Smart
   App Control turned on, Windows blocks it.

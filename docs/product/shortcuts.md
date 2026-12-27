@@ -34,9 +34,10 @@ A key goes to the narrowest scope that owns it. The scopes nest like this:
   Windows (RegisterHotKey)          global        works while Noto is hidden; rebindable (G50)
     └─ WorkspaceRoot                window        every surface
          ├─ PaneRoot                folder list
+         │    └─ SearchField        Search        the field; its keys act on SearchResultsView, in the list's place
          ├─ NoteRoot                note stack    a focused card, and the card's editor
+         │    ├─ SearchField        Search        as on the folder list, while search is open in the folder
          │    └─ NoteEditorHost     editor        only the card being edited
-         ├─ SearchPage              Search
          ├─ RecycleBinPage, WelcomePage
          └─ PicturePreview          preview       over the whole drawer while open; every key is its own (#268)
 ```
@@ -71,8 +72,13 @@ the G52 decision below:
 | `Ctrl+Shift+Win+S` | Change side | off | G5 | `SettingKeys.ChangeSideHotkeyBinding` |
 | `Ctrl+Shift+Win+K` | Keep Noto open | off | G6 | `SettingKeys.KeepOpenHotkeyBinding` |
 
-Each one can be recorded again in Settings (`SettingsPage` recorders, `App.RebindHotkey`). The recorder refuses a chord
-another application holds, refuses another of these six by name, and refuses any chord Noto uses inside its own window
+Settings calls these **From any app**. They are long on purpose: a global chord is taken from every other application, so its
+default must be one no application uses. The five that matter most while Noto is in front (`Ctrl+N`, `Ctrl+F`, `Ctrl+,`,
+`Ctrl+D`, `Ctrl+W`) are listed under them, as **Inside Noto**, and cannot be changed ([G52](#g52--rebinding-in-app-shortcuts-not-now)).
+
+Each one can be recorded again in Settings, whether it is on or off (`SettingsPage` recorders, `App.RebindHotkey`): select its
+keys and press the new ones. Off, the new chord is tried, let go and stored, and it is registered when the shortcut is turned
+on. The recorder refuses a chord another application holds, refuses another of these six by name, on or off, and refuses any chord Noto uses inside its own window
 (`InAppChords`, #272): the editor's, the folder list's, the stack's and Search's, `Ctrl+R` and `Ctrl+Shift+C` among them. A guard test (`HotkeyRebindGuardTests`) fails when a handler names a letter or digit key that the list lacks.
 
 ### Window (every surface)
@@ -90,12 +96,15 @@ another application holds, refuses another of these six by name, and refuses any
 
 ### Folder list
 
+In a wide drawer, where the folders are beside the notes, Up and Down open each folder as they reach it, `Enter` or `Ctrl+Down` goes
+to its notes, and `Esc` on the notes comes back to it (ADR-016 §1).
+
 | Chord | Command | Row | Source |
 | ----- | ------- | --- | ------ |
 | `Ctrl+N` | New folder (focuses the name box) | C2, G14 | `MainWindow.xaml`, PaneRoot |
 | `Ctrl+Shift+O` | The folder open before this one | G10 | `MainWindow.xaml`, PaneRoot |
 | `Alt+P` | Pin or unpin the focused folder | G26 | `MainWindow.xaml`, PaneRoot |
-| `Ctrl+Down` | Enter the folder | G9 | `OnFolderListPreviewKeyDown` |
+| `Enter`, `Ctrl+Down` | Open the folder | G9 | `OnFolderListPreviewKeyDown` |
 | `Ctrl+Alt+Shift+Up` / `Down` | Move the folder one place | C9 | `OnFolderListPreviewKeyDown` |
 | `F2` | Rename | — | `OnFolderListKeyDown` |
 | `Delete` | Move the folder to the Recycle Bin, after asking | C11 | `OnFolderListKeyDown` |
@@ -129,7 +138,7 @@ Pin and unpin are on the card's menu and the folder's menu too, and both show `A
 |---|---|---|
 | One click on a card | Edit it, at 10 lines (#326); leaving it (focus out, a press outside, `Esc`, another card) shows it again at 5 lines (#339) | ADR-016 §2, §6 |
 | The card bar's expand / collapse button | The note at its full length, or its 10 lines | #326 |
-| The card bar's Fold button; the "+ N lines" pill | Enter and leave the mini view (the title and its line count) | B12, #149 |
+| The card bar's Fold button; the "N more lines" pill | Enter and leave the mini view (the title and its line count) | B12, #149 |
 | Right-click, `Shift+F10` | The card's menu, with Fold and Unfold | G19, G20 |
 
 No double-click on a note card (#339): it was B12's fold and unfold gesture (#190), replaced by the Fold button and the pill,
@@ -192,7 +201,7 @@ says. The stack's chords above work in the editor too.
 | `Ctrl+C` | Copy the note (in the box, selected text is copied first) | G46 | `TryCopy` |
 | `Ctrl+Shift+C` | Copy the note without its first line | G47 | `TryCopy` |
 | `Ctrl+R` | Open the note's first link | G48 | `TryLaunch` |
-| `Esc` | Back, as Settings › Escape says | G8 | `OnSearchKeyDown` |
+| `Esc` | Empties the field and brings the list back, as Settings › Escape says | G8 | `OnPaneRootKeyDown`, `OnNoteRootKeyDown` |
 
 ### Settings window, Recycle Bin, Welcome
 
@@ -244,7 +253,7 @@ not held. The stack's `Ctrl+Alt` chords use arrows and Backspace, and AltGr type
 2. **Moving a card or a folder one place with Narrator on (resolved, #273).** Narrator takes every
    `Ctrl+Alt+arrow` and `Ctrl+Alt+Shift+arrow` for itself (#202, recorded in `NoteStackGuardTests`). #202 gave fold and
    unfold and previous and next an `Alt+Shift` chord, and fold all has the list bar's menu. Move one place (G17, G18,
-   C9) now has the card and folder menus' **Move up** and **Move down**, before Move to top, with the chords shown
+   C9) now has the card and folder menus' **Reorder › Move up** and **Move down**, before Move to top, with the chords shown
    beside them. They run the chords' own command, are disabled at the edge of the pin group and in a sorted folder,
    and are reached by Shift+F10 or the Menu key.
 3. **`Ctrl+.` (G33) against the Microsoft Pinyin IME**, which uses `Ctrl+.` to switch its punctuation. This is known

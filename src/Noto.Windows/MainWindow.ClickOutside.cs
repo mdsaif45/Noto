@@ -30,7 +30,7 @@ public sealed partial class MainWindow
     /// <para>
     /// Only a press the drawer's own tree sees counts. A flyout or menu (the card's Format and Colour menus, its context
     /// menu, the editor's text menu) lives in its own popup tree, so a press in one never reaches this and a press that
-    /// dismisses one is its own. Settings, Search, the Recycle Bin and the welcome tour hide the stack, and the picture
+    /// dismisses one is its own. Search results, the Recycle Bin and the welcome tour hide the stack, and the picture
     /// preview covers it: the card stays editing under them (<see cref="OpenSearch"/>).
     /// </para>
     /// </remarks>
@@ -38,6 +38,7 @@ public sealed partial class MainWindow
     {
         if (_stack.Editing is not { } editing
             || NoteRoot.Visibility != Visibility.Visible
+            || NoteList.Visibility != Visibility.Visible
             || PreviewSurface.Visibility == Visibility.Visible
             || !e.GetCurrentPoint(WorkspaceRoot).Properties.IsLeftButtonPressed
             || !IsOutsideCards(e.OriginalSource))

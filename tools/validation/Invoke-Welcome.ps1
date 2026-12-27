@@ -15,7 +15,7 @@
      1  a new workspace opens with the welcome: Step 1 of 4, its title and lines, focus on Next, no Back; owed (Due)
      2  keyboard only: Enter walks steps 2, 3 and 4, each with its title and progress; the last action is Get started
      3  Shift+Tab then Enter on Back goes back; on step 1 Back is gone and focus is on Next again
-     4  Tab leaves the welcome and comes back: no keyboard trap; Skip, Back and Next in reading order
+     4  Tab goes round the page's buttons in reading order, Skip then Next (no Back on step 1), and nothing behind the page
      5  Get started closes it to the folder list, empty (D10): No folders yet, focus on its New folder button, the name
         box not shown until New is asked for; recorded Completed
      6  a completed welcome is not shown at the next start
@@ -159,18 +159,19 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     Add-Result $run '2  keyboard only: Enter walks steps 2, 3 and 4; the last action is Get started' ($ok -and $walk[2].Next -eq 'Get started' -and $walk[1].Next -eq 'Next' -and (Focused) -eq 'WelcomeNextButton') (($walk | ForEach-Object { "$($_.Progress) '$($_.Title)' [$($_.Next)]" }) -join ' | ')
 
     # 3 - Back by keyboard, to the first step
+    Send-ToNoto @($VK_SHIFT) $VK_TAB   # Skip is between Next and Back
     Send-ToNoto @($VK_SHIFT) $VK_TAB
     $onBack = Focused
     $back = @(for ($i = 1; $i -le 3; $i++) { Send-ToNoto @() $VK_ENTER; Step })
     $focus = Focused
     Add-Result $run '3  Shift+Tab, Enter on Back goes back; on step 1 Back is gone and focus is on Next' ($onBack -eq 'WelcomeBackButton' -and ((($back | ForEach-Object Title) -join '|') -eq (($Titles[2], $Titles[1], $Titles[0]) -join '|')) -and -not $back[2].Back -and $focus -eq 'WelcomeNextButton') "on '$onBack'; $(($back | ForEach-Object { $_.Progress }) -join ' > ') back=$($back[2].Back) focus='$focus'"
 
-    # 4 - Tab order and no trap
+    # 4 - Tab order. The page is all there is since #375 (no header over it), so Tab goes round it; cases 7 to 9 leave it by key and by Skip.
     $order = @(for ($i = 1; $i -le 8; $i++) { Send-ToNoto @() $VK_TAB 400; Focused })
     $inside = 'WelcomeSkipButton', 'WelcomeBackButton', 'WelcomeNextButton'
     $outside = @($order | Where-Object { $_ -notin $inside })
     $skipAt = [array]::IndexOf($order, 'WelcomeSkipButton'); $nextAt = [array]::IndexOf($order, 'WelcomeNextButton')
-    Add-Result $run '4  Tab leaves the welcome and comes back (no trap); Skip before Next in reading order' ($outside.Count -ge 1 -and $skipAt -ge 0 -and $nextAt -gt $skipAt -and 'WelcomeBackButton' -notin $order) "tab: $($order -join ' > ')"
+    Add-Result $run '4  Tab goes round the page in reading order, Skip then Next, and reaches nothing behind it' ($outside.Count -eq 0 -and $skipAt -ge 0 -and $nextAt -gt $skipAt -and 'WelcomeBackButton' -notin $order) "tab: $($order -join ' > ')"
     # Back to Next, from wherever Tab left focus.
     (Find-ById 'WelcomeNextButton').SetFocus(); Start-Sleep -Milliseconds 300
 

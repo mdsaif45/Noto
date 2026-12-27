@@ -5,7 +5,7 @@ using Xunit;
 namespace Noto.Windows.Tests;
 
 /// <summary>
-/// F14 (#155) in the source: a card shows a swatch after each <c>#rrggbb</c> code, the code's text unchanged; the
+/// F14 (#155) in the source: a card shows a swatch before each <c>#rrggbb</c> code, the code's text unchanged; the
 /// coloured square itself is never read (its button is, by name); a link's text gets none. What it draws and what
 /// UI Automation reads is Invoke-Visual.ps1 case 16's. A swatch is a button that copies its colour in the chosen format
 /// (#257): Invoke-Links.ps1 case 11. "Show colour chips" (#245) turns them off, live: case 18.
@@ -15,11 +15,11 @@ public sealed class ColorSwatchGuardTests
     private static readonly string Reader = File.ReadAllText(SourcePath("src", "Noto.Windows", "MarkdownReadView.cs"));
 
     [Fact]
-    public void Each_code_is_followed_by_a_swatch_and_the_text_is_kept_whole()
+    public void Each_code_has_a_swatch_before_it_and_the_text_is_kept_whole()
     {
-        // Every piece is the source's own text, formatted as the whole run is; a swatch follows each code.
-        Assert.Matches(@"foreach \(ColorCode colour in ColorCode\.Find\(text\)\)\s*\{\s*int after = colour\.Index \+ colour\.Length;\s*var piece = new Run \{ Text = text\[at\.\.after\] \};\s*Format\(piece\);\s*paragraph\.Inlines\.Add\(piece\);\s*paragraph\.Inlines\.Add\(Swatch\(colour, text, markup\)\);", Reader);
-        Assert.Matches(@"var rest = new Run \{ Text = text\[at\.\.\] \};\s*Format\(rest\);", Reader);
+        // Every piece is the source's own text, formatted as the whole run is; a swatch stands before each code.
+        Assert.Matches(@"foreach \(ColorCode colour in ColorCode\.Find\(text\)\)\s*\{\s*Add\(text\[at\.\.colour\.Index\]\);\s*paragraph\.Inlines\.Add\(Swatch\(colour, text, markup\)\);\s*at = colour\.Index \+ colour\.Length;\s*Add\(text\[colour\.Index\.\.at\]\);", Reader);
+        Assert.Matches(@"var piece = new Run \{ Text = part \};\s*Format\(piece\);\s*paragraph\.Inlines\.Add\(piece\);", Reader);
 
         // A link's text returns before swatches: a link is one Hyperlink, never split.
         Assert.True(Reader.IndexOf("paragraph.Inlines.Add(hyperlink);", StringComparison.Ordinal) < Reader.IndexOf("ColorCode.Find(text)", StringComparison.Ordinal));
@@ -79,6 +79,9 @@ public sealed class ColorSwatchGuardTests
         // Its size follows the note text; its edge is the markup colour, or the row's own in high contrast.
         Assert.Contains("double size = Math.Round(FontSize * 0.75);", swatch, StringComparison.Ordinal);
         Assert.Contains("BorderBrush = edge ?? Foreground,", swatch, StringComparison.Ordinal);
+
+        // A rounded square, not a dot (the redesign, #375).
+        Assert.Contains("resources[\"RadiusColorChip\"]", swatch, StringComparison.Ordinal);
     }
 
     [Fact]

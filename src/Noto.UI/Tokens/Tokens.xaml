@@ -26,6 +26,10 @@
         "no value outside it". The values are the ADR's, not a choice made here.
         Only the four the folder pane needs are declared.
     -->
+    <!-- Between the icon buttons of a card's bar: five of 32 fit a card in the narrowest drawer, 240 (Invoke-Sizes.ps1). -->
+    <x:Double x:Key="CardBarSpacing">2</x:Double>
+    <!-- The bar's buttons reach past the text on both sides, so the swatch and the bin stand in line with it. -->
+    <Thickness x:Key="CardBarBleed">-7,0,-7,0</Thickness>
     <x:Double x:Key="SpaceXS">4</x:Double>
     <x:Double x:Key="SpaceS">8</x:Double>
     <x:Double x:Key="SpaceM">12</x:Double>
@@ -38,17 +42,15 @@
         borrowing FolderRowPadding — the same reason the text inputs stopped
         borrowing it.
 
-        It deliberately carries the same value as FolderRowPadding: the two
-        lists replace each other on screen, and a note list denser than the
-        folder list it replaced would read as a glitch. That agreement is a
-        convention held by these two values being equal, NOT a guarantee —
-        they are separate tokens, so changing one does not change the other.
-        Anyone retuning list density has to change both on purpose.
+        A folder's row has its own, FolderRowPadding: since the redesign it is a
+        row of the folder card, with a tile at its left and two lines.
     -->
     <Thickness x:Key="ListRowPadding">12,8,12,8</Thickness>
 
-    <Thickness x:Key="FolderRowPadding">12,8,12,8</Thickness>
+    <Thickness x:Key="FolderRowPadding">8,9,8,9</Thickness>
     <Thickness x:Key="PanePadding">8</Thickness>
+    <!-- Undoes it, for what fills the pane to its edges. -->
+    <Thickness x:Key="PaneBleed">-8</Thickness>
 
     <!--
         A note's card (the visual refresh): a step more room inside than a list row, so a note reads as a page rather
@@ -57,6 +59,34 @@
     -->
     <Thickness x:Key="CardPadding">16,12,16,12</Thickness>
     <Thickness x:Key="CardSpacing">0,0,0,8</Thickness>
+
+    <!--
+        THE CARD (Card, phase 3): one white surface for a list, a note or a group, lifted by a soft shadow and not by a
+        line. The shadow is a picture drawn as nine slices (Assets/CardShadow.png): CardShadowSpread is how far it reaches
+        past the card and CardShadowSlice is the corner that is never stretched, which is why a card is never lower than
+        twice that less twice the spread, 44: one line of a note and its padding. The New button's own is ButtonShadow.
+          CardListInset     the room above the first row and under the last in a card that holds a list.
+          CardRowMargin     a row stands off the card's sides, so its rounded fill follows the card's corners.
+          CardTextRowPadding  inside such a row when it has no tile; a folder's row, which has one, is FolderRowPadding.
+          CardRowDivider    the line between two rows: at the top of the row, from where the words start.
+    -->
+    <Thickness x:Key="CardShadowSpread">-14</Thickness>
+    <Thickness x:Key="CardShadowSlice">36</Thickness>
+    <Thickness x:Key="ButtonShadowSpread">-20</Thickness>
+    <Thickness x:Key="ButtonShadowSlice">42</Thickness>
+    <Thickness x:Key="CardListInset">0,4,0,4</Thickness>
+    <Thickness x:Key="CardRowMargin">4,0,4,0</Thickness>
+    <Thickness x:Key="CardRowDividerMargin">0,-9,0,0</Thickness>
+    <Thickness x:Key="CardTextRowPadding">14,9,14,9</Thickness>
+    <!-- A folder's icon stands on a tile, so a row starts with a shape the eye finds. -->
+    <x:Double x:Key="TileSize">36</x:Double>
+    <!-- The box that names a folder in its row: from where the name starts (less the box's own padding) to the row's end. -->
+    <Thickness x:Key="RowEditorInset">50,0,12,0</Thickness>
+    <!-- The same box over a folder's name in the pane beside the notes: clear of the icon, which ends at 28. -->
+    <Thickness x:Key="PaneRowEditorInset">32,0,0,0</Thickness>
+
+    <!-- The notes end this far above the New note button that floats over them: its height, 48, and a gap of 16. -->
+    <x:Double x:Key="FloatingButtonRoom">64</x:Double>
 
     <!--
         Text inputs carry their own padding rather than borrowing the folder
@@ -78,15 +108,16 @@
         the Recycle Bin, Settings, Welcome) has ONE margin, the same on its left and on its right: PanePadding. The scroll
         bar lives in the right margin and never over a card, a row or a Settings control: the viewer bleeds into that
         margin (ScrollBleed, a negative right margin equal to the margin) and pads its content back by the same amount
-        (ScrollInset), so the content ends where it always did and the bar is drawn in the margin beyond it. The margin is
+        (ScrollInset), so the content ends where it always did and the bar is drawn in the margin beyond it. It reaches into
+        the left margin the same way, so a card's soft shadow is not cut at the card's own edge (the redesign, phase 3). The margin is
         8 (a wider one read as too much space): the widened thumb (ScrollBarThumbWidthExpanded, 6) and 1 on each side of it.
 
         PanePadding, ScrollBleed's and ScrollInset's right values are one number written three times (a
         Thickness cannot reference a Double); DesignSystemGuardTests holds that they agree and that the margin holds the
         widened bar and a gap of ScrollBarGapToContent on each side.
     -->
-    <Thickness x:Key="ScrollBleed">0,0,-8,0</Thickness>
-    <Thickness x:Key="ScrollInset">0,0,8,0</Thickness>
+    <Thickness x:Key="ScrollBleed">-8,0,-8,0</Thickness>
+    <Thickness x:Key="ScrollInset">8,0,8,0</Thickness>
     <x:Double x:Key="ScrollBarGapToContent">1</x:Double>
 
     <!--
@@ -112,13 +143,14 @@
     <x:String x:Key="ScrollBarWidenDuration">00:00:00.167</x:String>
 
     <!--
-        A settings switch as wide as its track as drawn. WinUI's switch template lays the track out from its left and
-        keeps the On/Off text's column after it: measured (UI Automation, Settings page), a switch that sized itself
-        stopped 86px short of the row's right edge. As wide as the track, it is flush with the other controls. The track
-        is drawn 44 wide (measured in pixels, Invoke-Visual.ps1 case 6): at 40, the element's box was flush but the
-        template clipped the track's rounded end. Not a step of the scale: the template's.
+        A setting's switch ends where the other controls do. WinUI's template keeps a column of 12 after the track for the
+        words On and Off, which Noto does not show, so the switch goes 12 past the row's edge and its track ends at it
+        (measured in pixels, Invoke-Visual.ps1 case 6). A width of the track's own would clip the focus ring at the track.
+        The ring is 5 clear of the track on both sides, so 7 short of the switch's own right edge.
     -->
-    <x:Double x:Key="SettingSwitchWidth">44</x:Double>
+    <x:Double x:Key="SettingSwitchWidth">56</x:Double>
+    <Thickness x:Key="SettingSwitchMargin">0,0,-12,0</Thickness>
+    <Thickness x:Key="SettingSwitchFocusMargin">-5,0,7,0</Thickness>
 
     <!--
         The narrowest a setting's choice (a ComboBox) is: its longest item today, "Use Windows setting", measured 174
@@ -134,10 +166,27 @@
     <x:Double x:Key="ReadingWidth">440</x:Double>
 
     <!--
-        The width of the Settings window's page list (#386): the longest page name, "Appearance", at Body size with the
-        row's padding and the accent pill, and room. Not a step of the scale: the width of a list of words.
+        THE SETTINGS WINDOW (#386; the redesign, phase 6). The pane is as wide as the longest page name, "Appearance", at Body
+        size with its icon, the row's padding and room; the groups stop at SettingsMaxWidth however wide the window is; from
+        SettingsWideFrom there is room for both, so narrower the pane is a button and each control goes under its text.
+        The caption is as tall as the buttons Windows draws in it. The page's side margin is 16, and the scroll bar
+        lives in it as it does in PanePadding.
     -->
-    <GridLength x:Key="SettingsNavWidth">168</GridLength>
+    <x:Double x:Key="SettingsPaneWidth">184</x:Double>
+    <x:Double x:Key="SettingsMaxWidth">640</x:Double>
+    <x:Double x:Key="SettingsWideFrom">640</x:Double>
+    <x:Double x:Key="CaptionHeight">32</x:Double>
+    <Thickness x:Key="CaptionPadding">16,0,0,0</Thickness>
+    <Thickness x:Key="SettingsPanePadding">8,44,8,8</Thickness>
+    <Thickness x:Key="SettingsContentPadding">16,12,16,0</Thickness>
+    <Thickness x:Key="SettingsScrollBleed">-16,0,-16,0</Thickness>
+    <Thickness x:Key="SettingsScrollInset">16,0,16,0</Thickness>
+    <!-- Under the last group, inside what scrolls: a viewer's own padding would cut the page short of the window's edge. -->
+    <Thickness x:Key="SettingsPagesMargin">0,0,0,24</Thickness>
+    <Thickness x:Key="SettingsPageButtonMargin">0,0,0,16</Thickness>
+    <Thickness x:Key="SettingsNoticeMargin">0,0,0,12</Thickness>
+    <Thickness x:Key="SettingsPageTitleMargin">0,0,0,16</Thickness>
+    <Thickness x:Key="SettingsPreviewPadding">20,20,20,16</Thickness>
 
     <!--
         The gap between an icon and its label, everywhere one leads a label: a folder row, the Recycle Bin button. One
@@ -148,7 +197,7 @@
     <!--
         TYPOGRAPHY — Body, Caption and Heading.
 
-        14px body matches the Windows shell default, so Noto reads as a native
+        The ramp's styles are in Styles/Typography.xaml. 14px body matches the Windows shell default, so Noto reads as a native
         application rather than a web page; 12px caption is the smallest size
         that stays legible at 100% scaling. Line heights are 20 and 16 — ~1.4x,
         loose enough for a dense list to remain scannable.
@@ -162,13 +211,19 @@
     <x:Double x:Key="LineHeightBody">20</x:Double>
     <x:Double x:Key="FontSizeCaption">12</x:Double>
     <x:Double x:Key="LineHeightCaption">16</x:Double>
+    <!-- What explains the line above it (13/18), and the name of a row, a card or a setting (15/21). -->
+    <x:Double x:Key="FontSizeSecondary">13</x:Double>
+    <x:Double x:Key="LineHeightSecondary">18</x:Double>
+    <x:Double x:Key="FontSizeRowTitle">15</x:Double>
+    <x:Double x:Key="LineHeightRowTitle">21</x:Double>
 
     <!--
-        Heading: 20/28, Windows 11's subtitle size, for a page title (the
-        settings surface). One step above body is enough in a 360 DIP column.
+        Heading: 20/26 bold, a surface's title. Titles are bold and set a little
+        tighter than text (TitleTracking, thousandths of an em).
     -->
     <x:Double x:Key="FontSizeHeading">20</x:Double>
-    <x:Double x:Key="LineHeightHeading">28</x:Double>
+    <x:Double x:Key="LineHeightHeading">26</x:Double>
+    <x:Int32 x:Key="TitleTracking">-22</x:Int32>
 
     <!--
         The editor's type (ADR-017): headings 1-3 step down from the heading size to just above body; levels 4-6
@@ -186,25 +241,39 @@
 
     <FontWeight x:Key="FontWeightRegular">Normal</FontWeight>
     <FontWeight x:Key="FontWeightEmphasis">SemiBold</FontWeight>
+    <FontWeight x:Key="FontWeightTitle">Bold</FontWeight>
 
     <!--
         RADIUS — ADR-011 names four (Small, Medium, Large, Pill); only the ones
         a surface uses are declared.
     -->
     <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
+    <!-- The square before a colour code: about 10 wide, so 3 or 4 would make it a dot. -->
+    <CornerRadius x:Key="RadiusColorChip">2</CornerRadius>
     <!--
         A group of settings, a note's card, and the controls inside a settings group: the owner chose one radius for a
         group and its controls (2026-11-06, #144), as a step down read as a sharp corner inside the rounder group.
     -->
 
-    <CornerRadius x:Key="RadiusMedium">8</CornerRadius>
+    <CornerRadius x:Key="RadiusMedium">12</CornerRadius>
 
-    <!-- A folded card's "+ N lines" (F6, #149): fully round ends on a caption line. -->
+    <!--
+        The redesign (docs/architecture/responsive-ui-plan.md, phase 1): softer corners, each a step inside the one around
+        it. The drawer is 20 (RadiusDrawerFloating), a note's card 18, a group and its controls 12 (RadiusMedium), a row
+        and an icon button 10; RadiusSmall (4) stays for a part of a text, a code block or a picture.
+    -->
+    <CornerRadius x:Key="RadiusCard">18</CornerRadius>
+    <CornerRadius x:Key="RadiusRow">10</CornerRadius>
+    <!-- A segment inside its track: the track's radius less the room between them. -->
+    <CornerRadius x:Key="RadiusSegment">7</CornerRadius>
+
+    <!-- A folded card's "3 more lines" (F6, #149): fully round ends on a caption line, reaching past the words, which stay in line with the title. -->
     <CornerRadius x:Key="RadiusPill">10</CornerRadius>
     <Thickness x:Key="PillPadding">8,2,8,2</Thickness>
+    <Thickness x:Key="PillBleed">-9,0,0,0</Thickness>
 
     <!-- The quick-formatting toolbar (F8, #151): a hairline of room around its buttons. -->
-    <Thickness x:Key="ToolbarPadding">2</Thickness>
+    <Thickness x:Key="ToolbarPadding">4</Thickness>
 
     <!--
         BORDER WIDTHS — the focus ring is 2px because a 1px ring is easy to
@@ -214,32 +283,138 @@
     -->
     <Thickness x:Key="BorderThicknessSubtle">1</Thickness>
     <Thickness x:Key="BorderThicknessFocus">2</Thickness>
+    <!-- The search field's edge while the keyboard is in it: stronger than a line, quieter than a button's focus ring. -->
+    <Thickness x:Key="BorderThicknessField">1.5</Thickness>
     <Thickness x:Key="BorderThicknessFocusInner">1</Thickness>
 
     <!--
-        ICONS AND COMPACT CONTROLS — a 16px glyph in a 32px square: the size
-        Windows 11 uses for its own icon buttons, and a pointer target large
-        enough at 100% scaling. The glyph font is WinUI's own symbol font
-        (Segoe Fluent Icons, Segoe MDL2 Assets on Windows 10), not a token.
-    -->
-    <x:Double x:Key="IconSize">16</x:Double>
-
-    <!--
-        CONTROL SIZES (design system v2, V3) — ControlHeightCompact is the one standard control height, 32: the name
-        predates the system and is pinned by NoteStackGuardTests, so it stays. ControlHeightSmall is the compact step, 28.
+        CONTROL SIZES (the redesign, phase 2) — by where the control is, not by what it is:
+          ControlHeight         40, a button with a label, on a surface.
+          ControlHeightRow      36, a header's icon button, and a control in a setting's row (its choice, its button).
+          ControlHeightCompact  32, an icon button inside a card or a toolbar: five of them and their gaps fit a card in
+                                the narrowest drawer (240), which 36 would not.
+          ControlHeightSmall    28, a button inside a control.
         A text control sets it as MinHeight, so it grows with the text size; an icon button fixes Width and Height.
-        ButtonPadding is the horizontal room of a labelled button: no vertical padding, the height is the token's.
+        ButtonPadding is the horizontal room of a labelled button, ButtonPaddingRow of one in a row: no vertical padding,
+        the height is the token's. The icon sizes are in Tokens/Icons.xaml.
     -->
+    <x:Double x:Key="ControlHeight">40</x:Double>
+    <x:Double x:Key="ControlHeightRow">36</x:Double>
     <x:Double x:Key="ControlHeightCompact">32</x:Double>
     <x:Double x:Key="ControlHeightSmall">28</x:Double>
-    <Thickness x:Key="ButtonPadding">12,0,12,0</Thickness>
+    <Thickness x:Key="ButtonPadding">18,0,18,0</Thickness>
+    <Thickness x:Key="ButtonPaddingRow">12,0,12,0</Thickness>
 
     <!--
-        CONTROL RADII — a control is as round as the group it sits in (RadiusMedium, 8, owner choice #144); a part inside
-        a control, or a control that is itself inside a row (an icon button), steps down to RadiusSmall (4).
+        THE NEW BUTTON — the one round, coloured thing in Noto: a 48 pill in the action fill with the sunrise in a 34 disc at
+        its left (7 all round it), its plus and its label.
+    -->
+    <x:Double x:Key="NewButtonHeight">48</x:Double>
+    <x:Double x:Key="NewButtonDiscSize">34</x:Double>
+    <Thickness x:Key="NewButtonPadding">7,0,20,0</Thickness>
+    <CornerRadius x:Key="RadiusNewButton">24</CornerRadius>
+    <CornerRadius x:Key="RadiusNewButtonDisc">17</CornerRadius>
+
+    <!--
+        An empty state: a picture of three cards, two note colours behind and a white one in front with the icon on a small
+        disc, over at most 240 of centred text, so its lines stay short.
+    -->
+    <x:Double x:Key="EmptyStateWidth">240</x:Double>
+    <x:Double x:Key="EmptyStateArtWidth">112</x:Double>
+    <x:Double x:Key="EmptyStateArtHeight">84</x:Double>
+    <x:Double x:Key="EmptyStateCardWidth">80</x:Double>
+    <x:Double x:Key="EmptyStateCardHeight">66</x:Double>
+    <x:Double x:Key="EmptyStateLeftTilt">-8</x:Double>
+    <x:Double x:Key="EmptyStateRightTilt">7</x:Double>
+    <x:Double x:Key="EmptyStateDiscSize">32</x:Double>
+    <!-- A toast's text starts where a card's does; its button is as far from the end as from the top. -->
+    <Thickness x:Key="ToastPadding">16,6,6,6</Thickness>
+    <!-- The welcome's picture, larger: a folder's card over two notes on the sunrise; and the room round its words and actions. -->
+    <x:Double x:Key="WelcomeArtHeight">200</x:Double>
+    <x:Double x:Key="WelcomeCardsWidth">208</x:Double>
+    <x:Double x:Key="WelcomeCardsHeight">128</x:Double>
+    <x:Double x:Key="WelcomeCardWidth">136</x:Double>
+    <x:Double x:Key="WelcomeCardHeight">100</x:Double>
+    <x:Double x:Key="WelcomeMiddleTilt">-3</x:Double>
+    <Thickness x:Key="WelcomePadding">24,20,24,20</Thickness>
+    <Thickness x:Key="WelcomeActionsPadding">12,8,16,16</Thickness>
+    <x:Double x:Key="StepMarkHeight">4</x:Double>
+    <CornerRadius x:Key="RadiusDisc">16</CornerRadius>
+
+    <!-- A note's colour as a disc (ColorSwatch): on its card's bar, where the button shows what it sets. -->
+    <x:Double x:Key="SwatchSize">18</x:Double>
+    <CornerRadius x:Key="RadiusSwatch">9</CornerRadius>
+
+    <!-- The title of a surface as a button (its folders): the title keeps its place, and the fill reaches past it. -->
+    <Thickness x:Key="HeaderTitleButtonPadding">8,0,8,0</Thickness>
+    <Thickness x:Key="HeaderSubtitleInset">9,0,0,0</Thickness>
+    <!-- The search field: room before its magnifier and after its key, and a smaller one after Clear, whose own fill has room around the mark. -->
+    <Thickness x:Key="SearchFieldMarkMargin">12,0,12,0</Thickness>
+    <Thickness x:Key="SearchFieldHintMargin">12,0,12,0</Thickness>
+    <Thickness x:Key="SearchFieldClearMargin">4,0,4,0</Thickness>
+
+    <!--
+        A menu: a panel of 16, its rows (RadiusRow, 10) 6 inside it, so the two corners share a centre. A row is 36 for a mouse or
+        the keyboard and about 44 for a finger (the framework says which opened the menu). The words start 28 after the row's
+        icon does; the keys keep 24 from the words. Never wider than 360: a long folder name is cut with an ellipsis.
+    -->
+    <CornerRadius x:Key="RadiusMenu">16</CornerRadius>
+    <Thickness x:Key="MenuPadding">6</Thickness>
+    <x:Double x:Key="MenuMinWidth">200</x:Double>
+    <x:Double x:Key="MenuMaxWidth">360</x:Double>
+    <Thickness x:Key="MenuItemPadding">12,12,12,12</Thickness>
+    <Thickness x:Key="MenuItemPaddingNarrow">12,8,12,8</Thickness>
+    <Thickness x:Key="MenuItemIconMargin">0,0,12,0</Thickness>
+    <Thickness x:Key="MenuItemKeysMargin">24,0,0,0</Thickness>
+    <Thickness x:Key="MenuItemEndMargin">24,0,0,0</Thickness>
+    <Thickness x:Key="MenuItemTickMargin">12,0,0,0</Thickness>
+    <Thickness x:Key="MenuSeparatorPadding">12,5,12,5</Thickness>
+    <!-- A small form in a pop-up of its own (a folder's name, a question at a row). -->
+    <Thickness x:Key="FlyoutPadding">16</Thickness>
+    <!-- A name field and a list of folders in a pop-up: the field fits the narrowest drawer, whose pop-ups may reach past it. -->
+    <x:Double x:Key="FlyoutFieldMinWidth">240</x:Double>
+    <x:Double x:Key="FlyoutListMaxHeight">280</x:Double>
+
+    <!-- A question over the whole surface: as round as the drawer, at most 400 wide, and 16 clear of a narrow window's sides. -->
+    <CornerRadius x:Key="RadiusDialog">20</CornerRadius>
+    <x:Double x:Key="DialogMaxWidth">400</x:Double>
+    <Thickness x:Key="DialogMargin">16</Thickness>
+    <Thickness x:Key="DialogPadding">24,24,24,20</Thickness>
+    <!-- The scrim behind a picture shown large, at half its strength: what the question is about can still be seen. -->
+    <x:Double x:Key="DialogScrimOpacity">0.5</x:Double>
+
+    <!-- A failure notice's icon, clear of its words. -->
+    <Thickness x:Key="NoticeMarkMargin">0,0,8,0</Thickness>
+
+    <!-- A surface's header without a Back button: its title starts where the text of a card does. -->
+    <Thickness x:Key="HeaderTitleInset">8,0,0,0</Thickness>
+
+    <!-- A setting's row in a group's card (SettingRow): the divider starts and ends where the text does. -->
+    <Thickness x:Key="SettingRowPadding">18,14,18,14</Thickness>
+    <Thickness x:Key="SettingDividerInset">18,0,18,0</Thickness>
+    <Thickness x:Key="SettingControlUnderGap">0,12,0,0</Thickness>
+    <Thickness x:Key="SettingControlGap">24,0,0,0</Thickness>
+    <!--
+        A shortcut's row: its keys are a button before the switch, and under the name where there is no room. The button's
+        room around the keys (KeysButtonPadding) is taken off its gaps, so the keys themselves stand on the text's line.
+    -->
+    <Thickness x:Key="KeysButtonPadding">4,0,4,0</Thickness>
+    <Thickness x:Key="SettingBesideGap">20,0,0,0</Thickness>
+    <Thickness x:Key="SettingBesideControlGap">12,0,0,0</Thickness>
+    <Thickness x:Key="SettingBesideUnderGap">-4,0,0,0</Thickness>
+    <Thickness x:Key="SettingNotesBelowGap">0,8,0,0</Thickness>
+    <Thickness x:Key="KeyCapPadding">8,0,8,0</Thickness>
+    <!-- A choice shown whole, side by side (SegmentedChoice): 3 between its track and its segments. -->
+    <Thickness x:Key="SegmentTrackPadding">3</Thickness>
+    <Thickness x:Key="SegmentPadding">12,0,12,0</Thickness>
+    <Thickness x:Key="BorderThicknessDivider">0,1,0,0</Thickness>
+
+    <!--
+        CONTROL RADII — a control is as round as the group it sits in (RadiusMedium, 12, owner choice #144); a part inside
+        a control, or a control that is itself inside a row (an icon button), steps down to RadiusRow (10).
     -->
     <StaticResource x:Key="RadiusControl" ResourceKey="RadiusMedium" />
-    <StaticResource x:Key="RadiusInner" ResourceKey="RadiusSmall" />
+    <StaticResource x:Key="RadiusInner" ResourceKey="RadiusRow" />
 
     <!--
         SELECTION INDICATOR — the pill on the leading edge of a selected row,
@@ -291,9 +466,9 @@
     <x:Double x:Key="SelectionIndicatorHeight">16</x:Double>
     <CornerRadius x:Key="RadiusIndicator">1.5</CornerRadius>
 
-    <!-- A coloured card's marker (F7, #150): a bar along its leading edge, inside the rounded corners. -->
+    <!-- A coloured card's marker (F7, #150): a bar along its leading edge, clear of the card's 18 corners. -->
     <x:Double x:Key="NoteColorMarkerWidth">4</x:Double>
-    <Thickness x:Key="NoteColorMarkerMargin">4,8,0,8</Thickness>
+    <Thickness x:Key="NoteColorMarkerMargin">6,14,0,14</Thickness>
     <CornerRadius x:Key="RadiusNoteColorMarker">2</CornerRadius>
 
     <!--
@@ -308,33 +483,29 @@
         ZIndexDrawerEdge: the rim is the topmost child of the drawer. The surfaces made in code are added after it and would
         otherwise paint over it, so every other Canvas.ZIndex in the drawer is lower.
 
-        FontSizeTitle and LineHeightTitle: the landing's title, 22 on a 28 line, semibold: the folder list's name, above its
+        FontSizeTitle and LineHeightTitle: the landing's title, 26 on a 34 line, bold: the folder list's name, above its
         search field. A step above the 20 of a surface's own heading.
     -->
     <Thickness x:Key="DrawerFloatInset">8</Thickness>
-    <CornerRadius x:Key="RadiusDrawerFloating">12</CornerRadius>
+    <CornerRadius x:Key="RadiusDrawerFloating">20</CornerRadius>
     <x:Double x:Key="ElevationFloatingBlur">6</x:Double>
     <x:Double x:Key="ElevationFloatingOffsetY">2</x:Double>
     <x:Int32 x:Key="ZIndexDrawerEdge">100</x:Int32>
-    <x:Double x:Key="FontSizeTitle">22</x:Double>
-    <x:Double x:Key="LineHeightTitle">28</x:Double>
+    <x:Double x:Key="FontSizeTitle">26</x:Double>
+    <x:Double x:Key="LineHeightTitle">34</x:Double>
     <!--
-        SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20): every setting is its own card on the page,
-        in a group with a caption, as Windows 11 Settings draws it.
-          GapCard                  the gap between the cards of one group (4: Windows 3, kept on the 4 px grid).
-          SettingCardPadding       inside a setting's card: 16 either side, 12 above and below.
-          SettingsGroupCaptionMargin  24 above a group's caption (the previous group's end), 12 below it (its first card).
+        SETTINGS AND INDICATOR, 2026-12-16 (design system v2, D13 to D18, D20; the redesign, phase 6: a group is one card with a
+        hairline between its settings, so the gap and the padding of a card for each are gone).
           SettingTextMaxWidth      the widest a setting's name or description grows, so it never runs under its control:
                                    the reading width (about 60 characters).
-          FontSizePageTitle        a Settings page's title, 28/36 semibold (Windows); the drawer's own title is Heading.
+          FontSizePageTitle        a Settings page's title, 28/38 bold; the drawer's own title is Heading.
           SettingsNavRowMargin     4 under every page in the Settings list (pitch 36 + 4).
     -->
-    <x:Double x:Key="GapCard">4</x:Double>
-    <Thickness x:Key="SettingCardPadding">16,12,16,12</Thickness>
-    <Thickness x:Key="SettingsGroupCaptionMargin">0,24,0,12</Thickness>
     <StaticResource x:Key="SettingTextMaxWidth" ResourceKey="ReadingWidth" />
     <x:Double x:Key="FontSizePageTitle">28</x:Double>
-    <x:Double x:Key="LineHeightPageTitle">36</x:Double>
+    <x:Double x:Key="LineHeightPageTitle">38</x:Double>
     <Thickness x:Key="SettingsNavRowMargin">0,0,0,4</Thickness>
+    <!-- 8 + a 20 line + 8: a page's row is 36 tall. -->
+    <Thickness x:Key="SettingsNavRowPadding">12,8,12,8</Thickness>
 
 </ResourceDictionary>

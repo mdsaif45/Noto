@@ -120,14 +120,10 @@ public sealed class NoteModeGuardTests
     public void A_mode_is_chosen_from_the_cards_menu_through_one_path_checked_and_said_aloud()
     {
         string menu = Body(Main, "OnNoteListContextRequested");
-        Assert.Contains("var mode = new MenuFlyoutSubItem { Text = \"Mode\" };", menu, StringComparison.Ordinal);
-        Assert.True(Index(menu, "menu.Items.Add(colour);") < Index(menu, "menu.Items.Add(mode);"));
-
-        string items = Body(Main, "ModeItems");
-        Assert.Contains("foreach (NoteMode mode in Enum.GetValues<NoteMode>())", items, StringComparison.Ordinal);
-        Assert.Contains("GroupName = \"NoteMode\",", items, StringComparison.Ordinal);
-        Assert.Contains("IsChecked = card.Mode == mode,", items, StringComparison.Ordinal);
-        Assert.Contains("item.Click += (_, _) => ModeCard(card.Id, mode);", items, StringComparison.Ordinal);
+        Assert.True(Index(menu, "SubMenu(\"Colour\", Icons.Colour, ColorItems(card))") < Index(menu, "SubMenu(\"Mode\", Icons.Format, ModeItems(card))"));
+        Assert.Matches(
+            @"ModeItems\(NoteCard card\) =>\s*Enum\.GetValues<NoteMode>\(\)\.Select\(mode => Choice\(NoteCard\.NameOf\(mode\), ""NoteMode"", card\.Mode == mode, \(\) => ModeCard\(card\.Id, mode\)\)\);",
+            Main);
         Assert.Contains("NoteMode.PlainText => \"Plain text\",", Card, StringComparison.Ordinal);
 
         string change = Body(Main, "ModeCard");

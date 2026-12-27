@@ -315,7 +315,7 @@ public sealed class WorkspacePreferencesTests
         var preferences = new WorkspacePreferences(new FakeSettings());
 
         Assert.Equal(WorkspaceTheme.System, preferences.Theme);
-        Assert.Equal(NoteColorStyle.Background, preferences.NoteColorStyle);
+        Assert.Equal(NoteColorStyle.Fill, preferences.NoteColorStyle);
         Assert.Equal(TextSpacing.Normal, preferences.LineHeight);
         Assert.Equal(TextSpacing.Normal, preferences.ParagraphSpacing);
         Assert.False(preferences.SingleClickOpen);

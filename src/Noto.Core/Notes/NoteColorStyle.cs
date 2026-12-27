@@ -9,12 +9,12 @@ namespace Noto.Core.Notes;
 /// </remarks>
 public enum NoteColorStyle
 {
-    /// <summary>The card is tinted and marked along its leading edge: Noto's look before the setting existed, and the default.</summary>
+    /// <summary>The card is tinted and marked along its leading edge: Noto's look before the setting existed.</summary>
     Background = 0,
 
     /// <summary>Only the marker: the card keeps an uncoloured card's fill, with a coloured bar along its edge.</summary>
     Bar,
 
-    /// <summary>The note's colour is the whole card's fill, in Light and Dark, with text chosen to read on it; no marker, the fill says it.</summary>
+    /// <summary>The note's colour is the whole card's fill, in Light and Dark, with text chosen to read on it; no marker, the fill says it. The default since the redesign (#375).</summary>
     Fill,
 }

@@ -57,7 +57,7 @@ public sealed partial class MainWindow
     {
         if (ForStack(e))
         {
-            Offer(e, NoteFolderTitle.Text);
+            Offer(e, _openFolderName);
         }
     }
 
@@ -413,6 +413,7 @@ public sealed partial class MainWindow
     private void ForgetUndo()
     {
         _undoable = null;
+        NoteToast.Close();
         UndoImportButton.Visibility = Visibility.Collapsed;
         NoteUndoImportButton.Visibility = Visibility.Collapsed;
     }

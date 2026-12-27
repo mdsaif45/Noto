@@ -14,10 +14,11 @@ namespace Noto.Windows.Tests;
 public sealed class SettingsSurfaceGuardTests
 {
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+    private static readonly XNamespace Ui = "using:Noto.UI.Controls";
 
     private static readonly string Windows = Path.GetDirectoryName(SourcePath("src", "Noto.Windows", "App.xaml.cs"))!;
     private static readonly string App = Code(Path.Join(Windows, "App.xaml.cs"));
-    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs"));
+    private static readonly string Main = Code(Path.Join(Windows, "MainWindow.xaml.cs")) + '\n' + Code(Path.Join(Windows, "MainWindow.Header.cs"));
     private static readonly string Page = Code(Path.Join(Windows, "SettingsPage.xaml.cs"));
     private static readonly string Coordinator = Code(Path.Join(Windows, "WindowCoordinator.cs"));
     private static readonly string Preferences = Code(SourcePath("src", "Noto.UseCases", "Workspace", "WorkspacePreferences.cs"));
@@ -169,10 +170,11 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Contains("SystemColors.ColorValuesChanged += (_, _) => _ = main.DispatcherQueue.TryEnqueueGuarded(() => ApplyTheme(main, preferences.Theme));", App, StringComparison.Ordinal);
 
         // A dialog themes from the window's content, so it is given the drawer's theme.
-        Assert.Contains("RequestedTheme = Drawer.ActualTheme,", Code(Path.Join(Windows, "MainWindow.Links.cs")), StringComparison.Ordinal);
+        Assert.Contains("RequestedTheme = over.ActualTheme,", Code(Path.Join(Windows, "NotoDialog.cs")), StringComparison.Ordinal);
+        Assert.Matches(@"NotoDialog\.Ask\(\s*Drawer,", Code(Path.Join(Windows, "MainWindow.Links.cs")));
 
         // And the Settings window's own dialogs are given the theme of the page that opens them.
-        Assert.Equal(2, Directory.EnumerateFiles(Windows, "SettingsPage*.cs").Sum(f => Regex.Count(Code(f), "RequestedTheme = ActualTheme,")));
+        Assert.Equal(2, Directory.EnumerateFiles(Windows, "SettingsPage*.cs").Sum(f => Regex.Count(Code(f), @"NotoDialog\.Ask\(\s*this,")));
     }
 
     [Fact]
@@ -229,7 +231,8 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Matches(@"new KeyboardAccelerator \{ Key = \(VirtualKey\)0xBC, Modifiers = VirtualKeyModifiers\.Control \}", Main);
         Assert.Contains("WorkspaceRoot.KeyboardAccelerators.Add(openSettings);", Main, StringComparison.Ordinal);
 
-        Assert.Equal("OnSettingsClick", (string?)Named(MainXaml, "SettingsButton").Attribute("Click"));
+        // In both headers' More, last, after the separator every surface has.
+        Assert.Matches(@"MenuItem\(""Settings""[^\n]*\n\s*menu\.ShowAt\(", Main);
 
         // The tray's Settings opens the window and nothing else: the drawer is not shown (ADR-014).
         Assert.Contains("new(TrayCommand.Settings, ", App, StringComparison.Ordinal);
@@ -240,7 +243,7 @@ public sealed class SettingsSurfaceGuardTests
     public void Every_opener_goes_through_one_open_in_the_application()
     {
         Assert.Contains("internal event EventHandler? SettingsRequested;", Main, StringComparison.Ordinal);
-        Assert.Contains("private void OnSettingsClick(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);", Main, StringComparison.Ordinal);
+        Assert.Contains("MenuItem(\"Settings\", \"Ctrl+,\", () => SettingsRequested?.Invoke(this, EventArgs.Empty))", Main, StringComparison.Ordinal);
         Assert.Matches(@"OnSettingsAccelerator\([^)]*\)\s*\{\s*args\.Handled = true;\s*SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\);", Main);
         Assert.Contains("main.SettingsRequested += (_, _) => OpenSettingsWindow();", App, StringComparison.Ordinal);
 
@@ -340,6 +343,14 @@ public sealed class SettingsSurfaceGuardTests
         string hide = Body(SettingsWindowCode, "HideKept");
         Assert.True(Index(hide, "AppWindow.Hide();") < Index(hide, "Hidden?.Invoke(this, EventArgs.Empty);"));
 
+        // Before that, the drawer comes forward when it is on screen and Settings is in front: Windows' own choice of the next
+        // window can be another application's, and the drawer then hides with Settings.
+        Assert.True(Index(hide, "Hiding?.Invoke(this, EventArgs.Empty);") < Index(hide, "AppWindow.Hide();"));
+        Assert.Contains("window.Hiding += (_, _) => BringDrawerForwardFromSettings();", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
+        Assert.Matches(
+            @"if \(!_closing && _windowHandle is \{ \} drawer && SettingsInFront\(\) && WindowActivation\.PresenceOf\(drawer\) == WorkspacePresence\.Background\)\s*\{\s*_ = WindowActivation\.BringToForeground\(drawer\);",
+            Body(App, "BringDrawerForwardFromSettings"));
+
         // Close() from code destroys the window without raising AppWindow.Closing: only the application's end may call it.
         Assert.Equal(1, Regex.Count(SettingsWindowCode, @"(?<![\w.])Close\(\);"));
         Assert.Contains("private (double Width, double Height)? _size;", SettingsWindowCode, StringComparison.Ordinal);
@@ -352,8 +363,13 @@ public sealed class SettingsSurfaceGuardTests
     [Fact]
     public void The_window_is_a_normal_one_with_a_title_that_is_not_the_drawers()
     {
-        // D7: Windows' own title bar and a solid background. None of the drawer's frame, backdrop or dock code.
-        foreach (string drawerOnly in new[] { "TransparentBackdrop", "SystemBackdrop", "ExtendsContentIntoTitleBar", "SetBorderAndTitleBar", "IsTitleBarVisible", "DockedWindow", "WindowDocking", "IsAlwaysOnTop = true", "Maximizable", "Minimizable", "IsResizable", "SetPresenter", "FullScreen", "Compact" })
+        // D7, amended (the redesign, phase 6): Windows' own frame and buttons over a caption the page draws, and a solid background.
+        // None of the drawer's frame, backdrop or dock code. The caption must be the drag region before the window is shown.
+        Assert.Matches(@"ExtendsContentIntoTitleBar = true;\s*SetTitleBar\(SettingsContent\.Caption\);", SettingsWindowCode);
+        Assert.Contains("AppWindow.TitleBar.PreferredTheme = highContrast ? TitleBarTheme.UseDefaultAppMode", Body(SettingsWindowCode, "SyncCaption"), StringComparison.Ordinal);
+        Assert.Equal("Noto Settings", (string?)Named(PageXaml, "SettingsCaption").Elements().Last().Attribute("Text"));
+
+        foreach (string drawerOnly in new[] { "TransparentBackdrop", "SystemBackdrop", "SetBorderAndTitleBar", "IsTitleBarVisible", "DockedWindow", "WindowDocking", "IsAlwaysOnTop = true", "Maximizable", "Minimizable", "IsResizable", "SetPresenter", "FullScreen", "Compact" })
         {
             Assert.DoesNotContain(drawerOnly, SettingsWindowCode, StringComparison.Ordinal);
         }
@@ -476,8 +492,8 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(1, Regex.Count(code, @"\.ProcessKeyboardAccelerators \+="));
         Assert.Equal(1, Regex.Count(code, @"TryInvokeKeyboardAccelerator\("));
 
-        // Still one way in: the header button's click and the root accelerator's handler raise one event, which App opens the window for.
-        Assert.Equal(2, Regex.Count(Main, @"SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\);"));
+        // Still one way in: More's Settings and the root accelerator's handler raise one event, which App opens the window for.
+        Assert.Equal(2, Regex.Count(Main, @"SettingsRequested\?\.Invoke\(this, EventArgs\.Empty\)"));
     }
 
     private static int Index(string text, string value)
@@ -525,7 +541,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(["At the bottom", "At the top", "Above the selected note", "Below the selected note"], box.Elements().Select(i => (string?)i.Attribute("Content")));
         Assert.Equal("Where new notes go", (string?)box.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnNewNotePlacementChanged", (string?)box.Attribute("SelectionChanged"));
-        Assert.Contains(box.Ancestors(), a => a.Elements().Any(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2" && (string?)h.Attribute("Text") == "General"));
+        Assert.Contains(box.Ancestors(), a => (string?)a.Attribute(X + "Name") == "GeneralPage");
         Assert.Contains("Select(NewNotePlacementSetting, preferences.NewNotePlacement.ToString());", Body(Page, "ShowStored"), StringComparison.Ordinal);
         Assert.Contains("p.SetNewNotePlacement(Selected<NewNotePlacement>(NewNotePlacementSetting))", Page, StringComparison.Ordinal);
 
@@ -559,17 +575,16 @@ public sealed class SettingsSurfaceGuardTests
 
         var missing = ids.Where(id => !names.Contains(id)).ToList();
         Assert.True(missing.Count == 0, "Missing ids: " + string.Join(", ", missing));
-        Assert.NotNull(Named(MainXaml, "SettingsButton"));
 
         var headings = PageXaml.Descendants().Where(e => e.Attribute("AutomationProperties.HeadingLevel") is not null).ToList();
-        // No title row and no Back button (#386): the window's title bar names it, and each page has one level-2 title; the
-        // groups a page holds are level-3 captions (each page: a caption over every group of cards).
+        // No Back button (#386): the window's caption names it, and the page shown has the one level-2 title; the
+        // groups a page holds are level-3 captions, drawn by SettingsGroup.
         Assert.DoesNotContain(headings, h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level1");
         Assert.DoesNotContain("SettingsBackButton", names);
-        Assert.Equal(["General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About"], headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level2").Select(h => (string?)h.Attribute("Text")));
+        Assert.Equal(["SettingsPageTitle"], headings.Select(h => (string?)h.Attribute(X + "Name")));
         Assert.Equal(
-            ["Startup", "Opening notes", "New notes", "Position and keys", "Screen edge", "Open Bar", "Notification area", "Colours and theme", "Note colours", "Note text", "Editing", "Importing", "Show and hide Noto", "Notes and search", "The window", "Your notes", "Automatic backup", "Restore, export and import", "Export pictures", "Getting started", "Version and logs"],
-            headings.Where(h => (string?)h.Attribute("AutomationProperties.HeadingLevel") == "Level3").Select(h => (string?)h.Attribute("Text")));
+            ["Startup", "Opening notes", "New notes", "Position and keys", "Screen edge", "Open Bar", "Notification area", "Colours and theme", "Note colours", "Note text", "Editing", "Importing", "From any app", "Inside Noto", "Your notes", "Automatic backup", "Restore, export and import", "Export pictures", "Getting started", "Version and logs"],
+            PageXaml.Descendants(Ui + "SettingsGroup").Select(g => (string?)g.Attribute("Caption")));
 
         // Messages announce themselves; the text is the name.
         foreach (string message in new[] { "HotkeyMessage", "SettingsNoticeText" })
@@ -581,76 +596,65 @@ public sealed class SettingsSurfaceGuardTests
     }
 
     [Fact]
-    public void Every_setting_is_one_row_with_its_control_centred_at_the_right_edge()
+    public void Every_setting_is_one_row_with_one_control_at_the_right_edge()
     {
-        // One layout for every setting, so the controls of every group line up in one column at the right: each group
-        // holds only rows, spaced alike; each row is the shared row style over a stretching text column and an Auto
-        // control column; the control column holds one control, right-aligned and centred, by attribute or its style.
+        // One layout for every setting: SettingRow draws it, so the controls of every group line up at the right, and go under the
+        // text together in a narrow window; a switch stays at the side in both.
         var styles = XDocument.Load(SourcePath("src", "Noto.UI", "Styles", "Settings.xaml")).Descendants()
             .Where(e => e.Name.LocalName == "Style" && e.Attribute(X + "Key") is not null)
             .ToDictionary(e => (string)e.Attribute(X + "Key")!);
-        XElement scroll = Named(PageXaml, "SettingsScroll");
-        var groups = scroll.Descendants().Where(e => (string?)e.Attribute("Style") == "{StaticResource SettingsCardGroupStyle}").ToList();
-        var rows = scroll.Descendants().Where(e => e.Name.LocalName == "Grid").ToList();
+        var groups = PageXaml.Descendants(Ui + "SettingsGroup").ToList();
+        var rows = PageXaml.Descendants(Ui + "SettingRow").ToList();
         var failures = new List<string>();
 
-        // 21 groups of cards, each a plain stack of rows and nothing else; the stack's gap is the card gap (GapCard) and
-        // it has no fill, border or padding of its own: the cards are the rows.
-        Assert.Equal(21, groups.Count);
-        Assert.All(groups, panel =>
+        Assert.Equal(20, groups.Count);
+        Assert.All(groups, g =>
         {
+            XElement panel = Assert.Single(g.Elements());
             Assert.Equal("StackPanel", panel.Name.LocalName);
-            Assert.All(panel.Elements(), e => Assert.Equal("Grid", e.Name.LocalName));
-            Assert.Equal(["Style"], panel.Attributes().Where(a => !a.IsNamespaceDeclaration).Select(a => a.Name.LocalName));
+            Assert.All(panel.Elements(), e => Assert.Equal(Ui + "SettingRow", e.Name));
         });
-        Assert.Equal(["Spacing"], styles["SettingsCardGroupStyle"].Elements().Select(s => (string?)s.Attribute("Property")));
-        Assert.Equal("{StaticResource GapCard}", (string?)styles["SettingsCardGroupStyle"].Elements().Single().Attribute("Value"));
-
-        // The settings (the note colour style, #191; the note font and text size, F13, and its line height and
-        // paragraph spacing, #234; automatic backups, F15, and how often, #199; the formatting toolbar, F8; pasting
-        // code as a code block, D39 (#187); the new-note shortcut and its recorder, F17; the clipboard's, F18;
-        // Search's, F21; where a new note goes, #188, and what it is, #195; change side's and keep open's, #198), the
-        // Data group's Back up, Restore, Export, Import and their progress line (ADR-020), Help's Welcome tour
-        // (ADR-021), opening the last folder at start (#193), and file links and the two Importing choices (#196), Hot
-        // Side and drag to reveal (#185), the Open Bar and its drop (#185 part 2), the backup folder (#233), moving
-        // imported files to the Windows Recycle Bin (#267), asking which folder for a note from a shortcut (#243),
-        // moving a checked task to the bottom (#244), the new note colour and the colour chips (#245), Export pictures' four
-        // (#254), Ctrl+Enter to hide Noto (#255), the colour copy format (#257), Help's About Noto and Logs (#315), the theme
-        // file (#269), and the notification-area icon (TR1).
-        Assert.Equal(63, rows.Count);
+        Assert.Equal(62, rows.Count);
 
         foreach (XElement row in rows)
         {
-            var columns = row.Descendants().Where(e => e.Name.LocalName == "ColumnDefinition").Select(c => (string?)c.Attribute("Width"));
-            var controls = row.Elements().Where(e => (string?)e.Attribute("Grid.Column") == "1").ToList();
-            XElement? control = controls.Count == 1 ? controls[0] : null;
+            var controls = row.Elements().Where(e => e.Name != Ui + "SettingRow.Notes" && e.Name != Ui + "SettingRow.Beside").ToList();
+            string name = (string?)controls.FirstOrDefault()?.Attribute(X + "Name") ?? $"row {rows.IndexOf(row)}";
 
-            if ((string?)row.Attribute("Style") != "{StaticResource SettingRowStyle}" || !columns.SequenceEqual(["*", "Auto"]) || control is null)
+            if (controls.Count != 1 || controls[0].Name.LocalName is not ("ToggleSwitch" or "ComboBox" or "Button" or "SegmentedChoice" or "KeyCaps"))
             {
-                failures.Add($"row {rows.IndexOf(row)} is not a two-column setting row with one control");
+                failures.Add($"{name} is not a row's one control");
                 continue;
             }
 
-            string name = (string?)control.Attribute(X + "Name") ?? control.Name.LocalName;
-
-            if (control.Name.LocalName is not ("ToggleSwitch" or "ComboBox" or "Button")
-                || Effective(control, "HorizontalAlignment") != "Right"
-                || Effective(control, "VerticalAlignment") != "Center")
+            if ((controls[0].Name.LocalName is "ToggleSwitch" or "KeyCaps") != ((string?)row.Attribute("KeepsSide") == "True"))
             {
-                failures.Add($"{name} is not a control centred at the row's right edge");
+                failures.Add($"{name}: only a switch or fixed keys stay beside their text in a narrow window");
+            }
+
+            // The row places its control: a place of its own here would leave it off the column in one of the two layouts.
+            if (controls[0].Attributes().Any(a => a.Name.LocalName is "HorizontalAlignment" or "VerticalAlignment" or "Width" or "MinWidth"))
+            {
+                failures.Add($"{name} places itself");
+            }
+
+            if (row.Attribute("Header") is null && (string?)row.Attribute(X + "Name") != "DataProgress")
+            {
+                failures.Add($"{name} has no name on its row");
             }
         }
 
-        // Every switch and every choice on the page is such a row's control; none is left stacked under its label.
         failures.AddRange(PageXaml.Descendants()
-            .Where(e => e.Name.LocalName is "ToggleSwitch" or "ComboBox")
-            .Where(e => e.Parent?.Name.LocalName != "Grid" || (string?)e.Attribute("Grid.Column") != "1")
-            .Select(e => $"{(string?)e.Attribute(X + "Name")} is outside a row's control column"));
+            .Where(e => e.Name.LocalName is "ToggleSwitch" or "ComboBox" or "SegmentedChoice")
+            .Where(e => e.Parent?.Name != Ui + "SettingRow")
+            .Select(e => $"{(string?)e.Attribute(X + "Name")} is outside a row"));
 
-        // A switch shows its state in words, On or Off (D15), through the one shared style; its name is still the setting's,
-        // set on each switch, so the words are not read as a second name.
-        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "OnContent" && (string?)s.Attribute("Value") == "On");
-        Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == "OffContent" && (string?)s.Attribute("Value") == "Off");
+        // A switch says its state by its track, as wide as it is drawn (the redesign, phase 6; it was On or Off in words, D15).
+        foreach ((string property, string value) in new[] { ("OnContent", ""), ("OffContent", ""), ("Width", "{StaticResource SettingSwitchWidth}"), ("Margin", "{StaticResource SettingSwitchMargin}"), ("FocusVisualMargin", "{StaticResource SettingSwitchFocusMargin}"), ("HorizontalAlignment", "Right") })
+        {
+            Assert.Contains(styles["SettingToggleSwitchStyle"].Elements(), s => (string?)s.Attribute("Property") == property && (string?)s.Attribute("Value") == value);
+        }
+
         Assert.All(
             PageXaml.Descendants().Where(e => e.Name.LocalName == "ToggleSwitch"),
             t =>
@@ -662,20 +666,6 @@ public sealed class SettingsSurfaceGuardTests
             });
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
-
-        string? Effective(XElement control, string property)
-        {
-            if ((string?)control.Attribute(property) is string set)
-            {
-                return set;
-            }
-
-            string? key = Regex.Match((string?)control.Attribute("Style") ?? string.Empty, @"^\{StaticResource (\w+)\}$").Groups[1].Value;
-
-            return styles.TryGetValue(key, out XElement? style)
-                ? style.Elements().Where(s => (string?)s.Attribute("Property") == property).Select(s => (string?)s.Attribute("Value")).FirstOrDefault()
-                : null;
-        }
     }
 
     [Fact]
@@ -718,7 +708,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(rows.IndexOf(frequency.Parent!) + 1, rows.IndexOf(change.Parent!));
         Assert.Equal("Change the backup folder", (string?)change.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnBackupFolderClick", (string?)change.Attribute("Click"));
-        Assert.Same(change.Parent, reset.Parent!.Parent);
+        Assert.Same(change.Parent, reset.Ancestors(Ui + "SettingRow").First());
         Assert.Equal("Collapsed", (string?)reset.Attribute("Visibility"));
         Assert.Equal("Back up into Noto's data folder", (string?)reset.Attribute("AutomationProperties.Name"));
         Assert.Equal("{StaticResource SettingDescriptionStyle}", (string?)Named(PageXaml, "BackupFolderText").Attribute("Style"));
@@ -754,7 +744,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal("ToggleSwitch", toggle.Name.LocalName);
         Assert.Equal("Move imported files to the Windows Recycle Bin", (string?)toggle.Attribute("AutomationProperties.Name"));
         Assert.Equal("OnRecycleImportedFilesToggled", (string?)toggle.Attribute("Toggled"));
-        Assert.Contains("Windows Recycle Bin", toggle.Parent!.Descendants().Select(e => (string?)e.Attribute("Text")).OfType<string>().First(), StringComparison.Ordinal);
+        Assert.Contains("Windows Recycle Bin", (string)toggle.Parent!.Attribute("Header")!, StringComparison.Ordinal);
 
         Assert.Contains("RecycleImportedFilesSetting.IsOn = preferences.RecycleImportedFiles;", Body(Page, "ShowStored"), StringComparison.Ordinal);
         Assert.Contains("Write(p => p.SetRecycleImportedFiles(RecycleImportedFilesSetting.IsOn));", Page, StringComparison.Ordinal);
@@ -768,8 +758,8 @@ public sealed class SettingsSurfaceGuardTests
         // #254 (I4, J31-J34): its own group after Data, one row per setting, a choice per member in member order, named
         // for what it sets; shown as stored and written through its one setter. The owner hands all four to the window,
         // which reads them when it makes the next picture (the owners test above).
-        XElement heading = PageXaml.Descendants().Single(e => (string?)e.Attribute("Text") == "Export pictures" && e.Attribute("AutomationProperties.HeadingLevel") is not null);
-        var settings = heading.ElementsAfterSelf().First().Descendants().Where(e => e.Name.LocalName is "ComboBox" or "ToggleSwitch").Select(e => (string?)e.Attribute(X + "Name")).ToList();
+        XElement group = PageXaml.Descendants(Ui + "SettingsGroup").Single(e => (string?)e.Attribute("Caption") == "Export pictures");
+        var settings = group.Descendants().Where(e => e.Name.LocalName is "ComboBox" or "ToggleSwitch").Select(e => (string?)e.Attribute(X + "Name")).ToList();
         Assert.Equal(["PictureBackgroundSetting", "PictureMarginsSetting", "PictureShapeSetting", "PictureFooterSetting"], settings);
 
         (string Box, string[] Tags, string[] Shown, string Name, Type Members)[] choices =
@@ -799,11 +789,11 @@ public sealed class SettingsSurfaceGuardTests
     }
 
     [Fact]
-    public void Settings_leaves_room_for_its_scroll_bar_and_its_controls_are_rounded_as_their_groups_are()
+    public void Settings_leaves_room_for_its_scroll_bar_and_its_controls_are_rounded_alike()
     {
         // #144. The scroll bar overlays its viewer's content, so the viewer pads its content by the bar's width. A
         // choice never changes width when it opens (WinUI shrinks a content-sized ComboBox and opens its list against
-        // the moved field). Every control in a group takes the group's radius, through a template that honours it.
+        // the moved field). Every control in a group takes the radius of a part inside a card, through a template that honours it.
         // What this looks like and where the list opens is Invoke-Settings.ps1 case 15's to measure.
         var styles = XDocument.Load(SourcePath("src", "Noto.UI", "Styles", "Settings.xaml")).Descendants()
             .Where(e => e.Name.LocalName == "Style" && e.Attribute(X + "Key") is not null)
@@ -812,20 +802,20 @@ public sealed class SettingsSurfaceGuardTests
             (string)styles[style].Elements().Single(s => (string?)s.Attribute("Property") == property).Attribute("Value")!;
         XElement scroll = Named(PageXaml, "SettingsScroll");
 
-        Assert.Equal("{StaticResource ScrollInset}", (string?)scroll.Attribute("Padding"));
-        Assert.Equal("{StaticResource ScrollBleed}", (string?)scroll.Attribute("Margin"));
+        Assert.Equal("{StaticResource SettingsScrollInset}", (string?)scroll.Attribute("Padding"));
+        Assert.Equal("{StaticResource SettingsScrollBleed}", (string?)scroll.Attribute("Margin"));
         Assert.DoesNotContain("ScrollBarGutter", File.ReadAllText(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")), StringComparison.Ordinal);
         Assert.Equal("{StaticResource SettingChoiceMinWidth}", Setter("SettingComboBoxStyle", "MinWidth"));
 
-        foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingSubtleButtonStyle" })
+        foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingKeysButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle" })
         {
-            Assert.Equal("{StaticResource RadiusMedium}", Setter(style, "CornerRadius"));
+            Assert.Equal("{StaticResource RadiusRow}", Setter(style, "CornerRadius"));
         }
 
         var unrounded = scroll.Descendants()
             .Where(e => e.Name.LocalName is "Button" or "ComboBox")
             .Select(e => (string?)e.Attribute("Style"))
-            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource DestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
+            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingKeysButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
             .ToList();
         Assert.True(unrounded.Count == 0, "A control in a settings group without a settings style: " + string.Join(", ", unrounded));
 
@@ -894,23 +884,20 @@ public sealed class SettingsSurfaceGuardTests
         Assert.Equal(pages, nav.Elements().Select(i => (string?)i.Attribute("Content")));
         Assert.All(nav.Elements(), i =>
         {
-            Assert.Equal("{StaticResource SettingsNavRowStyle}", (string?)i.Attribute("Style"));
+            Assert.Equal(Ui + "PaneRow", i.Name);
+            Assert.StartsWith("{StaticResource Icon", (string?)i.Attribute("Glyph"), StringComparison.Ordinal);
             Assert.Equal((string?)i.Attribute("Content"), (string?)i.Attribute("AutomationProperties.Name"));
         });
 
         // Each page is a panel under the one scroll viewer, named for its item's tag; the first is visible, the rest collapsed.
         XElement scroll = Named(PageXaml, "SettingsScroll");
-        XElement host = Assert.Single(scroll.Elements());
-        Assert.Equal(pages.Select(p => p + "Page"), host.Elements().Select(e => (string?)e.Attribute(X + "Name")));
-        Assert.Equal(["General"], host.Elements().Where(e => (string?)e.Attribute("Visibility") != "Collapsed").Select(e => ((string)e.Attribute(X + "Name")!)[..^4]));
+        XElement host = Assert.Single(Assert.Single(scroll.Elements()).Elements());
+        Assert.Equal(["SettingsPageTitle", .. pages.Select(p => p + "Page")], host.Elements().Select(e => (string?)e.Attribute(X + "Name")));
+        Assert.Equal(["General"], host.Elements().Skip(1).Where(e => (string?)e.Attribute("Visibility") != "Collapsed").Select(e => ((string)e.Attribute(X + "Name")!)[..^4]));
 
-        // One level-2 title each, and none of them are outside a page.
-        foreach (XElement panel in host.Elements())
-        {
-            Assert.Single(panel.Descendants(), e => (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2");
-        }
-
-        Assert.Equal(7, PageXaml.Descendants().Count(e => (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2"));
+        // One level-2 title, the shown page's name, set with the page.
+        Assert.Single(PageXaml.Descendants(), e => (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2");
+        Assert.Contains("SettingsPageTitle.Text = CurrentPage;", Body(Page, "OnPageSelected"), StringComparison.Ordinal);
 
         // Selecting shows the one panel and hides the rest; the list's entry takes the keyboard when the window opens, and a
         // page chosen by the pointer takes focus to its first control (by the arrow keys it stays, so the next arrow works).
@@ -937,9 +924,9 @@ public sealed class SettingsSurfaceGuardTests
             ["About"] = ["ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton"],
         };
 
-        XElement host = Named(PageXaml, "SettingsScroll").Elements().Single();
+        XElement host = Named(PageXaml, "SettingsPages");
         var controls = host.Descendants()
-            .Where(e => e.Name.LocalName is "ToggleSwitch" or "ComboBox" or "Button" && e.Attribute(X + "Name") is not null)
+            .Where(e => e.Name.LocalName is "ToggleSwitch" or "ComboBox" or "SegmentedChoice" or "Button" && e.Attribute(X + "Name") is not null)
             .Select(e => (string)e.Attribute(X + "Name")!)
             .ToList();
 
@@ -960,17 +947,11 @@ public sealed class SettingsSurfaceGuardTests
     [Fact]
     public void The_pages_styles_are_the_design_systems_and_hold_no_literal()
     {
-        // ADR-011 rule 1 (#386): the list is the list-row template under a token width, and the titles are the surface
-        // title style. The only new token is the list's width.
-        Assert.Equal("{StaticResource SettingsNavWidth}", (string?)PageXaml.Descendants().First(e => e.Name.LocalName == "ColumnDefinition").Attribute("Width"));
-        // A Grid column width is a GridLength: an x:Double here fails to load SettingsWindow at run time (found by running it).
-        Assert.Contains(XDocument.Load(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")).Descendants(), e => e.Name.LocalName == "GridLength" && (string?)e.Attribute(X + "Key") == "SettingsNavWidth");
-
-        foreach (string title in new[] { "General", "Sidebar", "Appearance", "Editor", "Shortcuts", "Data", "About" })
-        {
-            XElement heading = PageXaml.Descendants().Single(e => (string?)e.Attribute("Text") == title && (string?)e.Attribute("AutomationProperties.HeadingLevel") == "Level2");
-            Assert.Equal("{StaticResource SettingsPageTitleStyle}", (string?)heading.Attribute("Style"));
-        }
+        // ADR-011 rule 1 (#386): the pane's width, the caption's height and the title are the design system's.
+        Assert.Equal("{StaticResource SettingsPaneWidth}", (string?)Named(PageXaml, "SettingsPane").Attribute("Width"));
+        Assert.Equal("{ThemeResource SurfacePaneBrush}", (string?)Named(PageXaml, "SettingsPane").Attribute("Background"));
+        Assert.Equal("{StaticResource CaptionHeight}", (string?)Named(PageXaml, "SettingsCaption").Attribute("Height"));
+        Assert.Equal("{StaticResource SettingsPageTitleStyle}", (string?)Named(PageXaml, "SettingsPageTitle").Attribute("Style"));
     }
 
     // ---------------------------------------------------------------- helpers

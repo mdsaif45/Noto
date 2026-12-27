@@ -11,6 +11,7 @@ using Noto.Core.Links;
 using Noto.Core.Markdown;
 using Noto.Core.Notes;
 using Noto.Core.Workspace;
+using Noto.UI.Controls;
 using Windows.UI.Text;
 
 namespace Noto;
@@ -53,6 +54,14 @@ internal sealed partial class MarkdownReadView : UserControl
 
     // The runs of this render inside a ::highlight:: (F8, #151), marked once they are laid in the view.
     private readonly List<Run> _marked = [];
+
+    /// <summary>The most task boxes one render draws; a longer list goes on with their characters.</summary>
+    private const int BoxLimit = 300;
+
+    /// <summary>The same for a card, which shows a few lines: the boxes below them are never seen.</summary>
+    private const int CardBoxLimit = 10;
+
+    private int _boxes;
 
     private static bool _showsColorChips = true;
 
@@ -221,6 +230,9 @@ internal sealed partial class MarkdownReadView : UserControl
     /// </summary>
     internal static Action<string>? CopyColor { get; set; }
 
+    /// <summary>A picture of a note (Settings > Appearance): a colour's square is only shown, not a button that copies it.</summary>
+    internal bool IsPreview { get; set; }
+
     /// <summary>How a swatch copies its code (#257; parity J17): the Colour copy format setting, set by the composition root.</summary>
     internal static ColorCopyFormat ColorCopyFormat { get; set; }
 
@@ -315,7 +327,7 @@ internal sealed partial class MarkdownReadView : UserControl
     /// <summary>
     /// A card that is not being edited shows at most 5 lines of its note (#339, ADR-016 §2): <see cref="NoteText.ReadHeight"/>
     /// of the note text's own line (<see cref="NoteSpacing.EffectiveLine"/>, the editing card's measure), as this view's
-    /// <see cref="FrameworkElement.MaxHeight"/>. One cap for every block: nothing here asks what a block is, so a picture
+    /// <see cref="FrameworkElement.MaxHeight"/>. One cap for every block, with room for a title's own height (<see cref="TitleRoom"/>): a picture
     /// that is taller than what is left of the 5 lines is cut like a long paragraph is. Only a card's view (<see cref="IsCard"/>) is
     /// capped: paper and the picture of a note are the whole note.
     /// Set on every render, which every change of the font, size, spacing, mode or text causes.
@@ -324,6 +336,22 @@ internal sealed partial class MarkdownReadView : UserControl
         MaxHeight = _paper is null && IsCard
             ? NoteText.ReadHeight(NoteText.ReadLines, NoteSpacing.EffectiveLine(Mode == NoteMode.Code ? (FontFamily)Application.Current.Resources["FontFamilyCode"] : FontFamily, FontSize))
             : double.PositiveInfinity;
+
+    /// <summary>
+    /// What a heading on the note's first line takes over a line of its text: a card's 5 lines start with its title, however
+    /// large, so the title does not cut the last of them through its letters (#375).
+    /// </summary>
+    private double TitleRoom(MarkdownDocument document)
+    {
+        if (document.Blocks.FirstOrDefault(b => b.Kind != MarkdownBlockKind.Blank) is not { Kind: MarkdownBlockKind.Heading } title)
+        {
+            return 0;
+        }
+
+        double size = HeadingSize(title.Level);
+        double line = NoteSpacing.EffectiveLine(FontFamily, size) - NoteSpacing.SpaceAfter(size);
+        return Math.Max(0, line - (NoteSpacing.EffectiveLine(FontFamily, FontSize) - NoteSpacing.SpaceAfter(FontSize)));
+    }
 
     /// <summary>
     /// Under a cap the note is measured as tall as it is and cut afterwards. A RichTextBlock given a finite height drops
@@ -362,6 +390,7 @@ internal sealed partial class MarkdownReadView : UserControl
         view.Blocks.Clear();
         view.TextHighlighters.Clear();
         _marked.Clear();
+        _boxes = 0;
         _spacing = (NoteSpacing.LineHeight, NoteSpacing.Paragraphs);
         _chips = ShowsColorChips;
         _pictures.Clear();
@@ -409,6 +438,7 @@ internal sealed partial class MarkdownReadView : UserControl
         }
 
         MarkdownDocument document = MarkdownDocument.Parse(source);
+        MaxHeight += TitleRoom(document);
 
         // In high contrast the row's own text colour must win: on a selected row that is HighlightText, and a
         // secondary or link colour there measured 1.37:1. So the read view sets no colour of its own; the brushes
@@ -582,9 +612,10 @@ internal sealed partial class MarkdownReadView : UserControl
         }
 
         string text = source[start..end];
+        bool box = over.Any(s => s.Kind == MarkdownSpanKind.TaskBox);
 
         // A read view may draw what the source means: a bullet, a box. The editor shows the source itself.
-        if (over.Any(s => s.Kind == MarkdownSpanKind.TaskBox))
+        if (box)
         {
             // U+FE0E asks for the text glyph: without it ☑ is drawn as a colour emoji, which keeps its own palette in
             // high contrast and does not match ☐ (measured in the Light and Dark screenshots).
@@ -602,9 +633,15 @@ internal sealed partial class MarkdownReadView : UserControl
 
         void Format(Run run)
         {
-            if (over.Any(s => s.Kind == MarkdownSpanKind.TaskBox))
+            if (box)
             {
                 run.FontFamily = (FontFamily)Application.Current.Resources["FontFamilySymbol"];
+            }
+
+            // The note's first line is its title (#375). Paper prints the note as it is written.
+            if (_paper is null && ReferenceEquals(block, document.Title))
+            {
+                run.FontWeight = FontWeights.Bold;
             }
 
             foreach (MarkdownSpan span in over)
@@ -612,7 +649,7 @@ internal sealed partial class MarkdownReadView : UserControl
                 switch (span.Kind)
                 {
                     case MarkdownSpanKind.Heading:
-                        run.FontWeight = FontWeights.SemiBold;
+                        run.FontWeight = FontWeights.Bold;
                         run.FontSize = HeadingSize(span.Level);
                         break;
                     case MarkdownSpanKind.Strong:
@@ -661,6 +698,17 @@ internal sealed partial class MarkdownReadView : UserControl
         var run = new Run { Text = text };
         Format(run);
 
+        // A task's box is drawn, dark with a tick in it when done, as the editor draws it. Its character stays in the text, too
+        // small to see, so a screen reader still reads it. High contrast (no brush) and paper keep the character itself, which
+        // takes the row's own colour; so do boxes past the limit, which a card never shows.
+        if (box && _paper is null && task is not null && _boxes < (IsCard ? CardBoxLimit : BoxLimit))
+        {
+            _boxes++;
+            paragraph.Inlines.Add(Box(block.IsChecked, task));
+            run.FontSize = 1;
+            run.Foreground = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        }
+
         // A link opens on a click: a Hyperlink, its own underline, never a tab stop (the stack's keys stay the stack's;
         // the keyboard opens a link from the editor, with Ctrl+Enter).
         if (over.Any(s => s.Kind == MarkdownSpanKind.Link) && LinkTarget.At(document, start) is { } destination)
@@ -684,30 +732,56 @@ internal sealed partial class MarkdownReadView : UserControl
             return;
         }
 
-        // A #rrggbb code shows a swatch of its colour after it (F14, #155): the text stays as written, each piece
+        // A #rrggbb code shows a swatch of its colour before it (F14, #155; #375): the text stays as written, each piece
         // formatted as the whole was.
         int at = 0;
 
         foreach (ColorCode colour in ColorCode.Find(text))
         {
-            int after = colour.Index + colour.Length;
-            var piece = new Run { Text = text[at..after] };
-            Format(piece);
-            paragraph.Inlines.Add(piece);
+            Add(text[at..colour.Index]);
             paragraph.Inlines.Add(Swatch(colour, text, markup));
-            at = after;
+            at = colour.Index + colour.Length;
+            Add(text[colour.Index..at]);
         }
 
         if (at == 0)
         {
             paragraph.Inlines.Add(run);
         }
-        else if (at < text.Length)
+        else
         {
-            var rest = new Run { Text = text[at..] };
-            Format(rest);
-            paragraph.Inlines.Add(rest);
+            Add(text[at..]);
         }
+
+        void Add(string part)
+        {
+            if (part.Length > 0)
+            {
+                var piece = new Run { Text = part };
+                Format(piece);
+                paragraph.Inlines.Add(piece);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A task's box, a little larger than the note text and centred on its capitals: an inline element stands on the line, so
+    /// part of it is let down below. It is decoration, and a click on it is a click on the card.
+    /// </summary>
+    private InlineUIContainer Box(bool done, Brush brush)
+    {
+        double size = Math.Round(FontSize) + 2;
+        var icon = new FontIcon
+        {
+            Glyph = done ? Icons.CheckOn : Icons.CheckOff,
+            FontFamily = (FontFamily)Application.Current.Resources["FontFamilyIcon"],
+            FontSize = size,
+            Foreground = brush,
+            Margin = new Thickness(0, 0, (double)Application.Current.Resources["SpaceXS"], -Math.Round(size * 0.2)),
+            IsHitTestVisible = false,
+        };
+        AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);
+        return new InlineUIContainer { Child = icon };
     }
 
     /// <summary>
@@ -724,13 +798,18 @@ internal sealed partial class MarkdownReadView : UserControl
         {
             Width = size,
             Height = size,
-            Margin = new Thickness((double)resources["SpaceXS"], 0, 0, 0),
-            CornerRadius = (CornerRadius)resources["RadiusSmall"],
+            Margin = new Thickness(0, 0, (double)resources["SpaceXS"], 0),
+            CornerRadius = (CornerRadius)resources["RadiusColorChip"],
             BorderThickness = (Thickness)resources["BorderThicknessSubtle"],
             BorderBrush = edge ?? Foreground,
             Background = new SolidColorBrush(Windows.UI.Color.FromArgb(255, colour.R, colour.G, colour.B)),
         };
         AutomationProperties.SetAccessibilityView(swatch, AccessibilityView.Raw);
+
+        if (IsPreview)
+        {
+            return new InlineUIContainer { Child = swatch };
+        }
 
         // The subtle button's states and focus ring, with no padding: the square stays the size it was in the line.
         var button = new Button
@@ -738,6 +817,8 @@ internal sealed partial class MarkdownReadView : UserControl
             Content = swatch,
             Style = (Style)resources["SubtleButtonStyle"],
             Padding = new Thickness(0),
+            MinWidth = 0,
+            MinHeight = 0,
             CornerRadius = (CornerRadius)resources["RadiusSmall"],
         };
         string written = text.Substring(colour.Index, colour.Length);

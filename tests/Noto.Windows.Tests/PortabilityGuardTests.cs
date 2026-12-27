@@ -54,10 +54,9 @@ public sealed class PortabilityGuardTests
     {
         string restore = Data[Index(Data, "private async void OnRestoreClick")..Index(Data, "private async void OnExportClick")];
 
-        Assert.True(Index(restore, "await data.Check(file, progress, cancellation);") < Index(restore, "var confirm = new ContentDialog"));
+        Assert.True(Index(restore, "await data.Check(file, progress, cancellation);") < Index(restore, "await NotoDialog.Ask("));
         Assert.Matches(@"if \(manifest is null\)\s*\{\s*ShowNotice\(DataPortability\.Explain\(problem!\.Value\)\);", restore);
-        Assert.Contains("DefaultButton = ContentDialogButton.Close,", restore, StringComparison.Ordinal);
-        Assert.Matches(@"if \(await confirm\.ShowAsync\(\) != ContentDialogResult\.Primary\)\s*\{\s*data\.Discard\(\);", restore);
+        Assert.Matches(@"if \(!await NotoDialog\.Ask\(\s*this,[\s\S]*""Restore and restart""\)\)\s*\{\s*data\.Discard\(\);", restore);
 
         string restart = Body(Portability, "RestoreAndRestart");
         Assert.Contains("restarting = await BackUpThenRestart(manifest, progress, cancellation);", restart, StringComparison.Ordinal);
@@ -146,8 +145,8 @@ public sealed class PortabilityGuardTests
 
         Assert.Equal("Polite", (string?)Named(settings, "DataStatusText").Attribute("AutomationProperties.LiveSetting"));
         Assert.Equal("Assertive", (string?)Named(settings, "SettingsNoticeText").Attribute("AutomationProperties.LiveSetting"));
-        Assert.Equal("Polite", (string?)Named(window, "StatusText").Attribute("AutomationProperties.LiveSetting"));
-        Assert.Equal("Polite", (string?)Named(window, "NoteStatusText").Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Info", (string?)Named(window, "StatusText").Attribute("Severity")); // a Notice: Info is polite, Error assertive (ComponentGuardTests)
+        Assert.Equal("Info", (string?)Named(window, "NoteStatusText").Attribute("Severity"));
         Assert.Equal("Progress", (string?)Named(settings, "DataProgressBar").Attribute("AutomationProperties.Name"));
 
         // A result is never in the error colour.

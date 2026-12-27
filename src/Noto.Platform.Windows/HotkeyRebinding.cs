@@ -14,8 +14,8 @@ public enum HotkeyRebindOutcome
     /// <summary>Windows refused the new chord (held by another process, or reserved): the old one is still registered and stored.</summary>
     Refused,
 
-    /// <summary>The shortcut is turned off: there is nothing to rebind.</summary>
-    Off,
+    /// <summary>The shortcut is turned off: the new chord is free and stored, and nothing is registered until it is turned on.</summary>
+    StoredOff,
 
     /// <summary>The new chord registered but could not be stored: the old one was registered again and the new one released.</summary>
     NotSavedRestored,
@@ -117,24 +117,61 @@ public static class HotkeyRebinding
         return new(HotkeyRebindOutcome.NotSavedKeptNew, back.Status, fresh);
     }
 
+    /// <summary>
+    /// Changes the chord of a shortcut that is turned off, from <paramref name="current"/> to <paramref name="candidate"/>. The
+    /// new chord is registered only to learn that it can be, and released before it is stored, so an off shortcut never holds
+    /// one: refused, the old chord stays stored.
+    /// </summary>
+    public static (HotkeyRebindOutcome Outcome, HotkeyRegistrationStatus Refusal) ChangeWhileOff<THandle>(
+        HotkeyChord candidate,
+        HotkeyChord current,
+        Func<HotkeyChord, (HotkeyRegistration Registration, THandle? Handle)> register,
+        Action<THandle> release,
+        Func<HotkeyChord, bool> persist)
+        where THandle : class
+    {
+        ArgumentNullException.ThrowIfNull(register);
+        ArgumentNullException.ThrowIfNull(release);
+        ArgumentNullException.ThrowIfNull(persist);
+
+        if (candidate == current)
+        {
+            return (HotkeyRebindOutcome.Unchanged, HotkeyRegistrationStatus.Registered);
+        }
+
+        (HotkeyRegistration registration, THandle? probe) = register(candidate);
+
+        if (!registration.IsRegistered || probe is null)
+        {
+            return (HotkeyRebindOutcome.Refused, registration.Status);
+        }
+
+        release(probe);
+
+        return (persist(candidate) ? HotkeyRebindOutcome.StoredOff : HotkeyRebindOutcome.NotSavedRestored, HotkeyRegistrationStatus.Registered);
+    }
+
     /// <summary>A chord as the user reads it: <c>Ctrl+Alt+Win+Space</c>.</summary>
     public static string Show(HotkeyChord chord) => chord.Key == "SPACE" ? chord.Canonical[..^"SPACE".Length] + "Space" : chord.Canonical;
 
     /// <summary>What Settings announces after a rebind: what is in effect now, and why.</summary>
     public static string Describe(HotkeyRebindOutcome outcome, HotkeyRegistrationStatus refusal, HotkeyChord candidate, HotkeyChord current) => outcome switch
     {
-        HotkeyRebindOutcome.Rebound => $"The shortcut is now {Show(candidate)}."
-            + (candidate.MayBeTypedWithAltGr ? $" On some keyboard layouts AltGr acts as Ctrl+Alt, so {Show(candidate)} may stop you typing a character with AltGr." : string.Empty),
+        HotkeyRebindOutcome.Rebound => $"The shortcut is now {Show(candidate)}.{AltGrWarning(candidate)}",
+        HotkeyRebindOutcome.StoredOff => $"The shortcut is now {Show(candidate)}. Turn it on to use it.{AltGrWarning(candidate)}",
         HotkeyRebindOutcome.Unchanged => $"{Show(candidate)} is already the shortcut.",
         HotkeyRebindOutcome.Refused when refusal == HotkeyRegistrationStatus.Conflict =>
             $"{Show(candidate)} is in use by another app. The shortcut is still {Show(current)}.",
         HotkeyRebindOutcome.Refused => $"Windows did not accept {Show(candidate)}. The shortcut is still {Show(current)}.",
-        HotkeyRebindOutcome.Off => "Turn the shortcut on to change it.",
         HotkeyRebindOutcome.NotSavedRestored => $"{Show(candidate)} could not be saved. The shortcut is still {Show(current)}.",
         HotkeyRebindOutcome.NotSavedKeptNew =>
             $"{Show(candidate)} works now but could not be saved, and {Show(current)} could not be taken back. When Noto next starts, it uses {Show(current)}.",
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null),
     };
+
+    private static string AltGrWarning(HotkeyChord chord) => chord.MayBeTypedWithAltGr
+        ? $" On some keyboard layouts AltGr acts as Ctrl+Alt, so {Show(chord)} may stop you typing a character with AltGr."
+        : string.Empty;
 }
 
 /// <summary>What one key press means to the shortcut recorder (Slice 1).</summary>

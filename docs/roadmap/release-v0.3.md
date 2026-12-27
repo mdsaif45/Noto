@@ -1,5 +1,8 @@
 # v0.3 plan
 
+> **2026-12-27: this ships as v0.3.0,** with batch 5 onward (called v0.4 here), the redesign ([responsive-ui-plan.md](../architecture/responsive-ui-plan.md))
+> and the installer's window (#408). What is left before it is cut is the checklist in #411.
+
 **Status:** batches 1–4 merged (PRs #208–#231, 2026-11-17); batches 5–8 merged or built; batch 9 (2026-11-30, brought up to 2026-12-01) records the work since: of its PRs only #282 (theme files) is still open. **Planned:** 2026-11-16.
 **GitHub:** the [v0.3 milestone](https://github.com/mdsaif45/Noto/milestone/12).
 **Related:** [release-v0.2.md](release-v0.2.md) (the last release), [release-v0.2-checklist.md](release-v0.2-checklist.md),

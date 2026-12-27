@@ -2,6 +2,7 @@
     x:Class="Noto.NoteEditorHost"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="using:Noto.UI.Controls"
     xmlns:local="using:Noto">
 
     <!--
@@ -71,108 +72,112 @@
             tab stops, no focus on a click) and run the same commands as the keys and the Format menu. Off in Settings.
         -->
         <Popup x:Name="FormatBar" IsLightDismissEnabled="False">
-            <Border
-                x:Name="FormatToolbar"
-                Style="{StaticResource FormatToolbarStyle}"
-                AutomationProperties.Name="Formatting">
-                <StackPanel Orientation="Horizontal">
-                    <Button
-                        x:Name="ToolbarBold"
-                        Tag="Bold"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Bold (Ctrl+B)"
-                        AutomationProperties.AcceleratorKey="Control+B"
-                        AutomationProperties.Name="Bold">
-                        <FontIcon Glyph="&#xE8DD;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarItalic"
-                        Tag="Italic"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Italic (Ctrl+I)"
-                        AutomationProperties.AcceleratorKey="Control+I"
-                        AutomationProperties.Name="Italic">
-                        <FontIcon Glyph="&#xE8DB;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarHighlight"
-                        Tag="Highlight"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Highlight"
-                        AutomationProperties.Name="Highlight">
-                        <FontIcon Glyph="&#xE7E6;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarStrikethrough"
-                        Tag="Strikethrough"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Strikethrough (Ctrl+Shift+E)"
-                        AutomationProperties.AcceleratorKey="Control+Shift+E"
-                        AutomationProperties.Name="Strikethrough">
-                        <FontIcon Glyph="&#xEDE0;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarUnderline"
-                        Tag="Underline"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Underline (Ctrl+U)"
-                        AutomationProperties.AcceleratorKey="Control+U"
-                        AutomationProperties.Name="Underline">
-                        <FontIcon Glyph="&#xE8DC;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarLink"
-                        Tag="Link"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Link (Ctrl+K)"
-                        AutomationProperties.AcceleratorKey="Control+K"
-                        AutomationProperties.Name="Link">
-                        <FontIcon Glyph="&#xE71B;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarCode"
-                        Tag="Code"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Code (Ctrl+E)"
-                        AutomationProperties.AcceleratorKey="Control+E"
-                        AutomationProperties.Name="Code">
-                        <FontIcon Glyph="&#xE943;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                    <Button
-                        x:Name="ToolbarBullets"
-                        Tag="Bullets"
-                        Style="{StaticResource IconButtonStyle}"
-                        IsTabStop="False"
-                        AllowFocusOnInteraction="False"
-                        Click="OnToolbarClick"
-                        ToolTipService.ToolTip="Bulleted list (Ctrl+L)"
-                        AutomationProperties.AcceleratorKey="Control+L"
-                        AutomationProperties.Name="Bulleted list">
-                        <FontIcon Glyph="&#xE8FD;" FontSize="{StaticResource IconSize}" />
-                    </Button>
-                </StackPanel>
-            </Border>
+            <Grid>
+                <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
+                <Border
+                    x:Name="FormatToolbar"
+                    Style="{StaticResource FormatToolbarStyle}"
+                    AutomationProperties.Name="Formatting">
+                    <!-- One row, or two where the note is narrower than that (PlaceToolbar): never past the drawer's edge. -->
+                    <VariableSizedWrapGrid x:Name="FormatButtons" Orientation="Horizontal">
+                        <Button
+                            x:Name="ToolbarBold"
+                            Tag="Bold"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Bold (Ctrl+B)"
+                            AutomationProperties.AcceleratorKey="Control+B"
+                            AutomationProperties.Name="Bold">
+                            <FontIcon Glyph="{StaticResource IconBold}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarItalic"
+                            Tag="Italic"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Italic (Ctrl+I)"
+                            AutomationProperties.AcceleratorKey="Control+I"
+                            AutomationProperties.Name="Italic">
+                            <FontIcon Glyph="{StaticResource IconItalic}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarUnderline"
+                            Tag="Underline"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Underline (Ctrl+U)"
+                            AutomationProperties.AcceleratorKey="Control+U"
+                            AutomationProperties.Name="Underline">
+                            <FontIcon Glyph="{StaticResource IconUnderline}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarStrikethrough"
+                            Tag="Strikethrough"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Strikethrough (Ctrl+Shift+E)"
+                            AutomationProperties.AcceleratorKey="Control+Shift+E"
+                            AutomationProperties.Name="Strikethrough">
+                            <FontIcon Glyph="{StaticResource IconStrikethrough}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarLink"
+                            Tag="Link"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Link (Ctrl+K)"
+                            AutomationProperties.AcceleratorKey="Control+K"
+                            AutomationProperties.Name="Link">
+                            <FontIcon Glyph="{StaticResource IconLink}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarBullets"
+                            Tag="Bullets"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Bulleted list (Ctrl+L)"
+                            AutomationProperties.AcceleratorKey="Control+L"
+                            AutomationProperties.Name="Bulleted list">
+                            <FontIcon Glyph="{StaticResource IconList}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarHighlight"
+                            Tag="Highlight"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Highlight"
+                            AutomationProperties.Name="Highlight">
+                            <FontIcon Glyph="{StaticResource IconHighlight}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                        <Button
+                            x:Name="ToolbarCode"
+                            Tag="Code"
+                            Style="{StaticResource CardIconButtonStyle}"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            Click="OnToolbarClick"
+                            ToolTipService.ToolTip="Code (Ctrl+E)"
+                            AutomationProperties.AcceleratorKey="Control+E"
+                            AutomationProperties.Name="Code">
+                            <FontIcon Glyph="{StaticResource IconCode}" Style="{StaticResource IconStyle}" />
+                        </Button>
+                    </VariableSizedWrapGrid>
+                </Border>
+            </Grid>
         </Popup>
         <Canvas
             x:Name="TaskMarks"

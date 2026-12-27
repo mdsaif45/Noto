@@ -32,12 +32,11 @@
         on the track pages). The bar is not a tab stop and the ScrollBar, ScrollViewer and their automation peers are
         untouched, so UI Automation's Scroll and RangeValue patterns and the keyboard are the framework's.
 
-        Every visual value is a token (ADR-011 rule 1), and the dictionaries consumed are merged here (rule 6).
+        Every visual value is a token (ADR-011 rule 1), and what this uses comes by the one dictionary merged here (rule 6).
     -->
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Themes/Colors.xaml" />
-        <ResourceDictionary Source="ms-appx:///Noto.UI/Tokens/Tokens.xaml" />
+        <ResourceDictionary Source="ms-appx:///Noto.UI/Styles/FolderPane.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="NotoScrollBarStyle" TargetType="ScrollBar">

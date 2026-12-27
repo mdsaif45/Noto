@@ -79,10 +79,12 @@ this does *not* work, however carefully ordered:
 </ResourceDictionary.MergedDictionaries>
 ```
 
-Each dictionary must merge its own dependencies instead: `FolderRow.xaml` merges
-Colors, Tokens and the `ListRow` template it uses. The entry point then lists the
-leaves in any order, because order carries no meaning. `DesignSystemGuardTests`
-holds every dictionary to this: each reference must resolve in its own merge
+So what a dictionary uses must come by what it merges itself. **Amended 2026-12-27 (#375): the dictionaries are one chain.**
+Each merges the one before it and nothing else, and `Generic.xaml` merges the last, so each sees every one before it. Until
+then each merged everything it used, and WinUI reads and keeps a dictionary again for every place it is merged: `Colors.xaml`
+was read 13 times at each start before the redesign and 24 times after it, and `ThemeColors` went through every copy. As a
+chain each is read once. A new dictionary goes after what it uses, and the next one merges it. `DesignSystemGuardTests`
+holds the chain, and every dictionary to this: each reference must resolve in its own merge
 tree, a `StaticResource` must be defined before it is used, and a reference
 inside a theme dictionary must resolve in that theme.
 
@@ -278,8 +280,8 @@ against. This ADR is what makes that decision coherent.
 3. Every interactive component has a visible focus state.
 4. New tokens are added when a surface needs one — not speculatively.
 5. A component is built once and reused; a second copy is a bug.
-6. Every dictionary merges the dictionaries it consumes; none relies on a
-   consumer's merge order (see *Each dictionary merges what it consumes*).
+6. The dictionaries are one chain: each merges the one before it, and none relies
+   on its consumer (see *Each dictionary merges what it consumes*).
 
 ### Testing requirements
 
@@ -641,6 +643,120 @@ icon button was a grey box. Two roles are added, in all three dictionaries:
   behind it, is at most 8 px wide and is not the framework's, lies right of every card or
   row pixel, the left and right margins are equal within 1 px, and with another window in
   front it is gone (sampled before and after). A failure prints the sampled pixels.
+
+**2026-12-26 — The redesign, phase 1: the look** ([plan](../architecture/responsive-ui-plan.md), decision C).
+
+Paint and corners only. No control changes size and nothing moves.
+
+- **The accent is the sunrise orange of the app icon**, not Noto's blue (replaces D9 of design system v2):
+  `AccentFill` #E5482A Light, #FF7A52 Dark. It means one thing: the New button (phase 3) and a setting
+  that is on. It carries a mark (a switch's knob, a plus), never text, so its bar is 3:1, not 4.5:1.
+- **A primary button is filled with the text colour** (`ActionFill`, its hover and pressed, and
+  `TextOnAction`): dark on Light, light on Dark. In high contrast it is Highlight, as the accent was.
+- **Selection is quiet.** A selected row's pill and an icon toggle that is on take the text colour; the
+  selected or edited card's edge is `BorderCardSelected`, the control border's grey; a focused field's
+  edge is the text colour. High contrast is unchanged, except that no accent is involved.
+- **The neutrals are a warm violet white and a violet black**: the page #F5F3F7 / #17131D, a card
+  #FFFFFF / #241F2D, the text #1C1723 / #F4F1F7. A neutral button and a drop-down have a fill of their
+  own, so they show on a card without a border. Links are the text colour, underlined.
+- **The note colours** are redrawn as softer fills, with their markers at 3:1 or more on a card.
+- **Corners:** the drawer 20, a card 18 (`RadiusCard`), a group and its controls 12 (`RadiusMedium`),
+  a row and an icon button 10 (`RadiusRow`). `RadiusSmall` stays for a part of a text or a picture.
+- **Every bar still holds**: `DesignContrastGuardTests` measures the new values in Light and Dark.
+
+**2026-12-26 — The redesign, phase 2: the parts** ([plan](../architecture/responsive-ui-plan.md), sections 2 and 3).
+
+- **`Noto.UI` may hold controls, presentation only.** Until now it was XAML resources. A control there knows its size,
+  its slots and its states, never what is in them, and uses only .NET, WinUI and `Noto.UI` itself. The first are
+  `AdaptiveHost`, `SurfaceHeader`, `ActionBar`, `Notice`, `EmptyState`, `SettingRow` and `SettingsGroup`. Their looks
+  are implicit styles in the application's resources, never default styles: a default style is loaded from a second copy
+  of the dictionaries, whose brushes a theme file (ADR-023) does not reach.
+- **One place turns a width into a layout**, `AdaptiveHost`, by `LayoutRules` (Compact, Regular, Wide, and Short). It
+  sets the visual states of the surface it holds. State triggers were tried first and do not work here: the framework
+  does not make those declared below a surface's root.
+- **One icon list**, `Tokens/Icons.xaml` with `Controls/Icons.cs` for code. No other file holds a glyph.
+- **One type ramp**, `Styles/Typography.xaml`: 28/38, 26/34, 20/26, 15/21, 14/20, 13/18 and 12/16. Every named text
+  style is based on a step of it and adds a colour or a margin, not a size.
+- **Control sizes**: a button 40, an icon button in a header and a control in a settings row 36, an icon button in a
+  card or a toolbar 32 (replaces the one height of 32 of design system v2).
+- **A destructive button is a red tint with red text**, not a solid red. High contrast is unchanged.
+- **The New button** (`NewButtonStyle`): the dark button with a plus on a sunrise disc. It is a surface's one main
+  action, so it and Primary count together. It is on the empty folder list now, and on the drawer in phase 3.
+- `tools/Noto.Gallery` shows every part at four widths in both themes and checks itself. It is built with the solution
+  and never shipped.
+
+These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validation/Invoke-Sizes.ps1`.
+
+**2026-12-26 — The redesign, phase 3: the drawer** ([plan](../architecture/responsive-ui-plan.md)).
+
+- **A card is lifted by a soft shadow, not outlined.** `SoftShadow` draws a small near-black picture stretched from its nine
+  parts (`Assets/CardShadow.png`, `ButtonShadow.png`), so a list of cards costs no blur. It is a composition visual and not
+  an `Image`, or each card would report itself to Narrator as big as its shadow (measured: 14 past every edge). Its strength
+  is `ShadowOpacity`: 0.8 in Light, 1 in Dark, and 0 in high contrast, where the card has a line instead (`BorderCard`, clear
+  in Light and Dark).
+- **New parts:** `Card` (one white surface that holds rows: the folders, the bin), `ColorSwatch` (a note's own colour on its
+  button, a spectrum for no colour) and the empty state's picture. The folder and bin lists are one card of rows with a line
+  between them; a folder's icon stands on a tile (`SurfaceTile`).
+- **The scroll room is on both sides:** `ScrollBleed` is -8,0,-8,0 and `ScrollInset` 8,0,8,0, so a card's shadow is not cut at
+  its left edge. The page's margins are still equal.
+- **An icon toggle that is on has the accent's colour**, on the selected fill. This reverses phase 2's grey glyph for this one
+  part: the eye that says Noto is kept open is the only toggle in the header, and it has to be seen.
+- **The New button is on every drawer surface**, one at a time: New folder with no folders, else New note at the bottom right,
+  or in the middle of an empty folder.
+- **What acts on a selection is there only with one.** The Recycle Bin opens with nothing selected and no Restore or Delete;
+  after either, nothing is selected again.
+- **A coloured note is its colour.** `Fill` is the note colour style for who has not chosen one; it was Background, the tint and
+  the bar at the edge. All three stay in Settings, and a stored choice is kept.
+- **A note's first line is its title**, in bold, on its card and in its editor (ADR-017, amended).
+- **A checkbox is as dark as the text** (`TaskMark` is `TextPrimary`; it was `TextSecondary`) and filled when done. A colour
+  code's square stands before the code and has a corner of its own, `RadiusColorChip` (2): `RadiusSmall` made it a dot.
+- **An action with nothing to act on is not shown:** no Search in an empty folder, no + over an empty folder list, where New
+  folder is the button under the message.
+
+**2026-12-27 — The redesign, phase 5: menus and dialogs** ([plan](../architecture/responsive-ui-plan.md)).
+
+- **One builder each:** `NotoMenu` and `NotoDialog`. Every menu row has an icon and its key, a choice of several has a tick, and
+  only what deletes is red (`MenuItemDangerStyle`).
+- **A menu is given a placement only when it needs one.** `FlyoutPlacementMode.Auto` is refused when the menu is shown
+  (measured, WinUI 2.7.2: E_INVALIDARG, which ended Noto), though it is the enumeration's own value.
+
+**2026-12-27 — The redesign, phase 6: the Settings window** ([plan](../architecture/responsive-ui-plan.md)).
+
+- **A group is one card**, with a hairline between its settings (`SettingsGroup`, `SettingRow`). This reverses D16, a card for
+  every setting: a page read as a column of boxes and not as a few subjects.
+- **A switch has no words beside it.** This reverses D15. Where the thumb is and the accent fill say it, and a screen reader
+  hears On or Off from the control.
+- **A drop-down has no edge** in Light and Dark, as the button beside it has none: it is a fill, and its chevron (3:1 on that
+  fill) says what it is. A text field and an off switch keep the 3:1 edge, and high contrast keeps the drop-down's.
+- **New parts:** `PaneRow` (a row of a pane of places: the chosen one is a card with its icon in the accent's colour),
+  `SegmentedChoice` (a choice of two or three shown whole: Mode) and `SurfacePane` (the pane's fill, a veil over whatever the
+  window is, so it follows a theme file and is not one of its colours).
+- **`SettingRow.Notes`** is what else a setting says under its name (a path, a result, a button about it). The row places it
+  itself: a `ContentPresenter` bound to nothing takes the control's own Content, and one element in two places throws.
+- **`AdaptiveHost.WideFrom`** lets a window say from what width it is Wide: 640 for Settings, 560 for the drawer.
+- **`CenteredColumn`** puts a surface's one column in the middle by the room alone. A `MaxWidth` on what a `ScrollViewer`
+  scrolls is centred by the width its words wish for, so in a Settings window wider than about 860 each page started somewhere
+  else. What scrolls and has a widest size goes in this.
+- **A shortcut is one row**: its name, its keys, its switch. The keys are the button that changes them (`SettingRow.Beside`,
+  `SettingKeysButtonStyle`), so they are said once, and they can be changed while the shortcut is off. `KeyCaps` draws them:
+  *Active* with an edge, *Idle* as an outline, *Fixed* as a fill with no edge, which is never something to press.
+
+---
+
+## Amendment: the last parts of the redesign (2026-12-27, #375, phase 8)
+
+- **`Toast`** says what just happened over the foot of the surface it is about, with one button that takes it back. It is the action
+  fill, dark on Light and light on Dark, so it is the one surface that stands out from the notes; its button is a primary button on
+  the same fill. It goes after 8 seconds, never while the pointer is on it or focus is in it, and never takes focus. What it offers
+  must be possible another way, since it goes: a deleted note is in the Recycle Bin.
+- **The formatting toolbar** floats as a menu does: the floating surface and the soft shadow, its buttons in the order of the Format
+  menu's first group. It still wraps to two rows in a narrow note, instead of moving buttons to a menu: a menu would take focus from
+  the text, and the toolbar goes when the text has no focus.
+- **`TextSelection` is solid.** Windows' editor ignores its alpha and writes the selected text in white, so 35 % of the accent was
+  drawn as the whole accent: 3.9:1 in Light and 2.6:1 in Dark. It is now the accent darkened as little as white text needs
+  (4.5:1), for a theme file's accent too.
+- **The welcome** has Noto's one picture, in the sunrise (ADR-021). With the app's icon and the disc on New, that is everywhere the
+  gradient is used as a surface.
 
 ---
 

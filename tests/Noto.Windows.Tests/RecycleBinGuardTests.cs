@@ -36,7 +36,7 @@ public sealed class RecycleBinGuardTests
     {
         Assert.Contains("e.Handled = OnEscape(WorkspaceSurface.RecycleBin);", Body(Main, "OnRecycleBinKeyDown"), StringComparison.Ordinal);
         Assert.Matches(@"case EscapeAction\.LeaveRecycleBin:\s*CloseRecycleBin\(\);\s*return true;", Main);
-        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: SearchSurface is", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"));
+        Assert.Matches(@"UIElement from = RecycleBinSurface is \{ \} bin \? bin\s*: NoteRoot", Body(Code(Path.Join(Windows, "MainWindow.Welcome.cs")), "OpenWelcome"));
     }
 
     [Fact]
@@ -59,10 +59,8 @@ public sealed class RecycleBinGuardTests
     [Fact]
     public void What_cannot_be_undone_asks_first_with_cancel_as_the_default()
     {
-        string confirm = Body(Page, "Confirm");
-        Assert.Contains("DefaultButton = ContentDialogButton.Close,", confirm, StringComparison.Ordinal);
-        Assert.Contains("CloseButtonText = \"Cancel\",", confirm, StringComparison.Ordinal);
-        Assert.Contains("return await dialog.ShowAsync() == ContentDialogResult.Primary;", confirm, StringComparison.Ordinal);
+        // The question itself, Cancel the default, is NotoDialog's (MenuGuardTests); both of these delete, so both are red.
+        Assert.Contains("Confirm(string title, string content, string primary) => NotoDialog.Ask(this, title, content, primary, deletes: true);", Page, StringComparison.Ordinal);
 
         Assert.Matches(@"if \(await Confirm\([^\n]*\)\)\s*\{\s*Act\(item, \(\) => _bin\.Purge\(item\.Entry\)", Body(Page, "ConfirmPurge"));
         Assert.Matches(@"if \(!await Confirm\([^\n]*\)\)\s*\{\s*return;\s*\}", Body(Page, "ConfirmEmpty"));
@@ -92,8 +90,43 @@ public sealed class RecycleBinGuardTests
         }
 
         Assert.Contains("Accessible.SetRowState(args.ItemContainer, item.Detail);", Page, StringComparison.Ordinal);
-        Assert.Equal("Assertive", (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinNoticeText").Attribute("AutomationProperties.LiveSetting"));
+        Assert.Equal("Error", (string?)PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinNoticeText").Attribute("Severity"));
         Assert.Equal("Recycle Bin", (string?)MainXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "RecycleBinButton").Attribute("AutomationProperties.Name"));
+    }
+
+    [Fact]
+    public void The_bins_actions_are_there_for_the_entry_selected_and_what_does_not_fit_goes_to_More()
+    {
+        XElement bar = PageXaml.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "BinActions");
+        Assert.Equal(XName.Get("ActionBar", "using:Noto.UI.Controls"), bar.Name);
+        Assert.Equal("Collapsed", (string?)bar.Attribute("Visibility"));
+        Assert.Equal(
+            [("BinRestoreButton", "2"), ("BinPurgeButton", null)],
+            bar.Elements().Select(b => ((string)b.Attribute(X + "Name")!, (string?)b.Attribute(XName.Get("ActionBar.Priority", "using:Noto.UI.Controls")))));
+        Assert.Contains("BinActions.MoreMenu.Themed()", Page, StringComparison.Ordinal);
+
+        // With a selection only; opening the bin and finishing an action select nothing, so a second press acts on nothing.
+        Assert.Contains("BinActions.Visibility = Selected is not null ? Visibility.Visible : Visibility.Collapsed;", Page, StringComparison.Ordinal);
+        Assert.Contains("FocusEntry(Entries.Count > 0 ? Entries[0].Id : null, select: false);", Page, StringComparison.Ordinal);
+        Assert.Matches(@"HideNotice\(\);\s*Reload\(next\);\s*Changed\?\.Invoke\(this, EventArgs\.Empty\);\s*Announce\(done\);", Page);
+        Assert.Contains("private void Reload(string? focus, bool select = false)", Page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Emptying_the_bin_is_in_the_header_or_its_More_and_only_with_something_in_it()
+    {
+        XElement header = PageXaml.Descendants(XName.Get("SurfaceHeader", "using:Noto.UI.Controls")).Single();
+        XElement actions = header.Elements().Single(e => (string?)e.Attribute(X + "Name") == "BinHeaderActions");
+        Assert.Equal(
+            [("EmptyBinButton", "OnEmptyClick", null), ("BinMoreButton", "OnBinMoreClick", "Collapsed")],
+            actions.Elements().Select(b => ((string)b.Attribute(X + "Name")!, (string?)b.Attribute("Click"), (string?)b.Attribute("Visibility"))));
+
+        XElement compact = PageXaml.Descendants().Single(e => e.Name.LocalName == "VisualState" && (string?)e.Attribute(X + "Name") == "Compact");
+        Assert.Equal(
+            ["EmptyBinButton.Visibility=Collapsed", "BinMoreButton.Visibility=Visible"],
+            compact.Descendants().Where(e => e.Name.LocalName == "Setter").Select(s => $"{(string?)s.Attribute("Target")}={(string?)s.Attribute("Value")}"));
+        Assert.Contains("Item(\"Empty the Recycle Bin\", string.Empty, ConfirmEmpty)", Page, StringComparison.Ordinal);
+        Assert.Contains("BinHeaderActions.Visibility = BinCard.Visibility = any ? Visibility.Visible : Visibility.Collapsed;", Page, StringComparison.Ordinal);
     }
 
     [Fact]

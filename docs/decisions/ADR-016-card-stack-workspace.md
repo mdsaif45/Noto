@@ -40,6 +40,31 @@ folders  ──enter──▶  note stack (cards, edited in place)
 
 - The folder surface is unchanged in kind: a list of folders, pinned first, with the Recycle Bin and Settings beside it. (Settings has been a window of its own since #386, ADR-007; the header button still reaches it.)
 - The **note stack** replaces both the note list and the editor surface; `EditorRoot` is retired in P1.3, the card-stack surface (implementation plan §1.0).
+- **Amended 2026-12-27 (#375, the redesign's phase 7): in a wide drawer both are shown.** From 576 up (`LayoutRules.WideFrom`, 560,
+  with its margin of 16, divided by the Windows text size) the folders are a pane at the left, 184 wide (224 from 800), and the open
+  folder's notes are beside them:
+
+  ```
+  ┌ folders ──┬ the open folder's notes ┐    folders ──choose──▶ its notes, in place
+  │ Search    │  Work               ⋯   │       ▲                     │
+  │ ▌Work   5 │  ┌ card ─────────────┐  │       └──────── Esc ────────┘   the folder stays open
+  │ Reading 1 │  └───────────────────┘  │    folders ──Esc──▶ hide, as Settings › Escape says
+  │ Bin       │            ( New note ) │
+  └───────────┴─────────────────────────┘
+  ```
+
+  - **The folder chosen in the pane is the open one.** One click, or an arrow key, opens it, and the keyboard stays in the folders;
+    Enter, a double click or Ctrl+Down goes on to its notes. (Enter opens a folder at every width now; it did nothing before.) The *One click opens a folder* setting is about the narrower drawer.
+    One folder is always open while there is any: the one selected, else the one last opened, else the first. With no folder there
+    are no notes, so the folders have the whole drawer.
+  - **No Back.** Escape on the notes goes to the open folder in the pane. The folder's name over its notes is a title, not a button.
+  - **One of each button.** *More* and *New note* are over the notes, + and *Search* over the folders, the Recycle Bin at their foot.
+  - **The Recycle Bin and search results take the notes' place** (ADR-018 §3) and the folders stay. Choosing a folder, the open one
+    too, leaves them. Opening the bin saves the card being edited first.
+  - **Nothing is made again.** The same two surfaces are placed in one or two columns by one method (`MainWindow.ArrangePanes`), so
+    dragging the drawer over the boundary keeps the editor, with its text, its caret and its undo. Going narrower shows the notes;
+    going wider shows the folders beside them. A search is run again where its results now go.
+  - A folder's count follows its notes as they are made, moved and deleted, since it is in sight.
 - The domain does not change. A card is a *presentation* of a `Note` (ADR-009): no presentation state is stored on the note except state the domain already owns (`IsFolded`, `IsPinned`, `ColorKey`, `SortOrder`).
 
 ### 2. Card anatomy and states
@@ -58,6 +83,13 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 > **Dated note (2026-11-30).** The card's bar on `main` is colour · Format · fold · delete (ADR-017 added Format). Pin and move
 > (to top, to bottom) are in the card's context menu (right-click, Shift+F10), not on the bar. Since 2026-12-02 (#326) the bar
 > also has an expand / collapse button between Format and fold (the amendments below; always shown since #340).
+
+> **Amended 2026-12-26 (#375, the redesign's phase 3).** The list's bottom bar is gone: the count is under the folder's name in
+> the header, and folding all and the order are in the header's More. *New note* floats at the bottom right; the list ends in
+> room for it, and while a card is edited the list ends above it. The pill reads "3 more lines" instead of "+ 3 lines", and only
+> a folded card with nothing hidden shows a chevron. The card bar's Colour button shows the note's colour, and Delete stands
+> alone at the bar's right end. Where this ADR says "+ N lines" or "the list's bottom bar", read these. The folder's name is a
+> button (its recent folders), so a press on it is that button's; a press beside it leaves editing as before.
 
 | State | Body | How it is entered |
 |---|---|---|
@@ -170,6 +202,8 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   font's own height, measured, for Normal), as its `MaxHeight`, and clipped to it. The same line as the editing card's
 >   10 lines (`EditHeight`), so a card is as tall inactive as half of what it is editing. A cap, not a height: a shorter note is
 >   as tall as its text. The "Empty note" label, high contrast and the theme are as before; paper (#248) and a note saved as a picture (#254) are the whole note: only the card's view says `IsCard`.
+> - **Amended 2026-12-27 (#375): the title's own height.** When the note's first line is a heading, the cap grows by what that line is
+>   taller than a line of the text. Without it a heading cut the fifth line through its letters, and through a task's box.
 > - **One cap, no special case.** The read view asks what a block is for nothing here. A note with two pictures shows the first
 >   (and part of it if it is tall); the second is below the cap and clipped. The text is measured as tall as it is and cut,
 >   not given the cap as its available height: a RichTextBlock given a finite height drops what does not fit by whole lines, and
@@ -297,6 +331,9 @@ The **read view** has the same kind of seam: one method builds a card's body fro
 | Delete folder (soft, notes included) | flyout: "Delete *X* and its *n* notes? They go to the Recycle Bin." | as above |
 | Restore | none | "Restored", announced |
 | Delete permanently / Empty Recycle Bin | dialog; Cancel is the default; the wording says it cannot be undone | announced |
+
+**Undo (2026-12-27, #375).** It is a toast at the foot of the notes, in the New note button's place, for 8 seconds (ADR-011, `Toast`).
+Undo brings the note back where it was, selected and with focus. It goes sooner when something else is said or the folder is left.
 
 The Recycle Bin is its own surface, opened from the folder surface (P1.3). Its rules are deletion-semantics §13.
 

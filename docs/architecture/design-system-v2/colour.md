@@ -106,7 +106,7 @@ Disabled buttons set no `BorderBrush` (BTN-1, BTN-M1). Text on any Highlight-in-
 
 - Ring unchanged. Measured on AccentFill: 3.67 Light (E4000000 composited), 4.51 Dark. On control/ctrlP/floating: 17.40/13.94/17.40 Light, 11.90/8.59/13.20 Dark.
 - Field focus: overlay `FieldFocus` (2px `BorderThicknessFocus`, `AccentForegroundBrush`, Opacity 0), Opacity 1 in both `Focused` and `PointerFocused`. AccentForeground on SurfaceInput 5.38 / 5.42; HC Hotlight on Window.
-- Selection fill `TextSelection`; TextPrimary on it over card 10.37 Light, 8.61 Dark. Inactive selection `InteractionSelected`.
+- Selection fill `TextSelection`, solid since phase 8 of the redesign (ADR-011, 2026-12-27): white on it 4.51 Light, 4.58 Dark, as the editor draws it. The figures here for a 35 % fill were never what was drawn. Inactive selection `InteractionSelected`.
 - Caret: `CaretBrush="{ThemeResource TextPrimaryBrush}"` setter; no token.
 
 The FieldFocus skeleton of the original spec stands (Root Grid, Field Border with BorderControlBrush, FieldFocus overlay, PointerOver -> BorderStrongBrush, Disabled -> SurfaceControlDisabledBrush + BorderSubtleBrush, Focused/PointerFocused -> FieldFocus.Opacity 1).

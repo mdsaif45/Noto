@@ -25,7 +25,8 @@
        empty) puts keyboard focus on the note surface (a row in the note list, or Back when it is empty), so Escape
        goes back to the folder list
        6d (F5, #148; #393): with folders the name box is hidden; New in the header, named "New folder" there, opens
-       it, Enter makes the folder and hides it again; the header's search button opens Search
+       it, Enter makes the folder and hides it again; the search field is typed in where it stands and never moves,
+       results take the folders' place, and Escape brings them back (ADR-018, amended)
     7  Ctrl+W on each surface -> hidden; unsaved text saved once first; a failed save keeps Noto shown
     8  losing activation with unsaved text -> saved, then hidden; a failed save keeps Noto shown, focus not taken back
     9  an inner-edge resize dragged across another window -> not a deactivation; still shown, docked, wider
@@ -199,9 +200,12 @@ function Editor-Value { (Find-ById 'NoteEditor').GetCurrentPattern([System.Windo
 function Set-Editor([string] $Text) { (Find-ById 'NoteEditor').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Text); Start-Sleep -Milliseconds 300 }
 function Notice { try { (Find-ById 'NoteNoticeText' 2).Current.Name } catch { '' } }
 function Row([string] $Column) { Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql "SELECT $Column FROM Notes WHERE Id = `$n" -Parameters @{ '$n' = $NoteId } }
-function Pin-State { (Find-ById 'PinToggle').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState.ToString() }
+function Pin-State { Get-NotoKeepOpen $noto }
 function Pin-Click {
-    $r = (Find-ById 'PinToggle').Current.BoundingRectangle
+    <# On: More's Keep Noto open. Off: a real click on the eye, which is there only while it is on. #>
+    if ((Pin-State) -eq 'Off') { Invoke-NotoMore $noto 'Keep Noto open'; Start-Sleep -Milliseconds 500; return }
+    $id = if (Present 'KeepOpenToggle') { 'KeepOpenToggle' } else { 'FoldersKeepOpenToggle' }
+    $r = (Find-ById $id).Current.BoundingRectangle
     Click-At ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2)) $noto.Hwnd
 }
 
@@ -451,6 +455,13 @@ try {
         [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
         $e = Ev $noto
         Add-Result $run '9  an inner-edge resize dragged over another window -> still shown, docked, wider' ((Is-Shown-Docked $e) -and ($e.FrameRight - $e.FrameLeft) -gt ($e9.FrameRight - $e9.FrameLeft)) "before $($e9.Frame) after $($e.Frame) grab=$x end=$endX target right=$($tr.Right)"
+        # Back to where it was: this wide, the folders are beside the notes, and the cases below go from one surface to the other.
+        $x2 = $e.FrameLeft + ($x - $e9.FrameLeft)
+        if ((Root-At $x2 $y) -ne $noto.Hwnd) { throw "refusing to drag at ($x2,$y): it is not Noto's inner edge" }
+        [void][NotoVal.Win32]::SetCursorPos($x2, $y); Start-Sleep -Milliseconds 200
+        [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
+        for ($i = 1; $i -le 10; $i++) { [void][NotoVal.Win32]::SetCursorPos([int]($x2 + ($x - $x2) * $i / 10), $y); Start-Sleep -Milliseconds 60 }
+        [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 900
 
         # 15 - minimize is not a hide; the hotkey restores, topmost
         Set-Pin 'Off'
@@ -504,9 +515,11 @@ try {
         # 17 - pin by keyboard; never stored
         Set-Pin 'Off'
         Bring-NotoForward
-        (Find-ById 'PinToggle').SetFocus(); Start-Sleep -Milliseconds 300
-        Send-ToNoto @() 0x20
-        Add-Result $run '17 the pin is reachable by keyboard: focused, Space toggles it on' ((Pin-State) -eq 'On') "pin=$(Pin-State)"
+        $more = if (Present 'NotesMoreButton') { 'NotesMoreButton' } else { 'FoldersMoreButton' }
+        (Find-ById $more).SetFocus(); Start-Sleep -Milliseconds 300
+        Send-ToNoto @() 0x20; Start-Sleep -Milliseconds 300   # Space opens More, whose first item is Keep Noto open
+        Send-ToNoto @() 0x0D
+        Add-Result $run '17 Keep Noto open is reachable by keyboard: Space on More, Enter on its first item turns it on, and the eye shows' ((Pin-State) -eq 'On') "pin=$(Pin-State)"
         # Ctrl+D (#146) toggles it from every surface, and twice puts it back; in the editor it types nothing
         foreach ($surface in 'FolderList', 'NoteList', 'Editor') {
             To-Surface $surface
@@ -574,9 +587,9 @@ try {
             Select-AndFocus $rows[$(if ($which -eq 'empty') { 1 } else { 0 })]
             Send-ToNoto @(0x11) 0x28
             $null = Find-ById 'NoteList'
-            $want = if ($which -eq 'empty') { 'BackButton' } else { 'NoteList' }
+            $want = if ($which -eq 'empty') { 'EmptyNewNoteButton' } else { 'NoteList' }
             $onNotes = $false; $deadline = (Get-Date).AddSeconds(3); while (-not $onNotes -and (Get-Date) -lt $deadline) { $onNotes = Focus-Within $want; if (-not $onNotes) { Start-Sleep -Milliseconds 100 } }
-            Add-Result $run "6  entering a folder ($which) by Ctrl+Down -> keyboard focus on the note surface ($want)" ($onNotes -and -not (Focus-Within 'PinToggle')) "focus=$(Focused-Desc)"
+            Add-Result $run "6  entering a folder ($which) by Ctrl+Down -> keyboard focus on the note surface ($want)" $onNotes "focus=$(Focused-Desc)"
             Send-ToNoto @() 0x1B
             $e = Ev $noto
             Add-Result $run "6  ... then Escape goes back to the folder list" ($e.WsVisible -and (Surface) -eq 'FolderList') "on $(Surface); $(Show-State $e)"
@@ -700,11 +713,11 @@ try {
             Add-Result $run "21 round $r`: a click on a minimized Noto's taskbar button -> a landed activation, reconciled: restored, docked, in front" ((Is-Shown-Docked $e) -and $e.IsForeground -and $tr -match 'request=Activated action=Restore [^|]*landed=True') "$(Show-State $e); trace: $tr"
         }
 
-        # 6d - F5 (#148): with folders, the name box is hidden; New in the header (#393: the bottom + is gone), which on the
-        # folder list makes a folder, opens it with the keyboard in it, a name and Enter make the folder and hide the box again; the header's search button opens Search as Ctrl+F does
+        # 6d - F5 (#148): with folders, the name box is hidden; + in the header
+        # opens it with the keyboard in it, a name and Enter make the folder and hide the box again; the search field is typed in where it stands
         To-Surface 'FolderList'
         $hiddenAtStart = -not (Present 'FolderNameInput')
-        $new = Find-ById 'NewItemButton'; $newName = $new.Current.Name
+        $new = Find-ById 'NewFolderButton'; $newName = $new.Current.Name
         $new.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500
         $opened = (Present 'FolderNameInput') -and (Focused-Desc) -match '\|FolderNameInput\|'
         $openedFocus = Focused-Desc
@@ -713,11 +726,15 @@ try {
         Send-ToNoto @() 0x0D
         $made = Get-NotoScalar $run -Exe $NotoExe -DataRoot $data -Sql 'SELECT COUNT(*) FROM Folders WHERE Name = $n AND DeletedAt IS NULL' -Parameters @{ '$n' = $name }
         $hiddenAfter = -not (Present 'FolderNameInput')
-        Add-Result $run '6  New (named New folder) opens the hidden name box, the keyboard in it; Enter makes the folder and hides the box again' ($newName -eq 'New folder' -and $hiddenAtStart -and $opened -and [int]$made -eq 1 -and $hiddenAfter) "button='$newName' hidden at start=$hiddenAtStart opened=$opened focus=$openedFocus made=$made hidden after=$hiddenAfter"
-        (Find-ById 'SearchButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 700
-        $searchFocus = Focused-Desc
-        Add-Result $run '6  the header''s search button opens Search, the keyboard in its box, as Ctrl+F does' ((Present 'SearchBox') -and $searchFocus -match '\|SearchBox\|') "focus=$searchFocus"
-        (Find-ById 'SearchBackButton').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500
+        Add-Result $run '6  + (named New folder) opens the hidden name box, the keyboard in it; Enter makes the folder and hides the box again' ($newName -eq 'New folder' -and $hiddenAtStart -and $opened -and [int]$made -eq 1 -and $hiddenAfter) "button='$newName' hidden at start=$hiddenAtStart opened=$opened focus=$openedFocus made=$made hidden after=$hiddenAfter"
+        $box = Find-ById 'SearchBox'; $before = $box.Current.BoundingRectangle
+        $box.SetFocus(); Start-Sleep -Milliseconds 500
+        $stays = (Present 'FolderList') -and (Focused-Desc) -match '\|SearchBox\|'
+        $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($name); Start-Sleep -Milliseconds 600
+        $found = (Present 'ResultList') -and -not (Present 'FolderList') -and $box.Current.BoundingRectangle -eq $before
+        Send-ToNoto @() 0x1B; Start-Sleep -Milliseconds 400
+        $back = (Present 'FolderList') -and -not (Present 'ResultList') -and $box.Current.BoundingRectangle -eq $before
+        Add-Result $run '6  the search field: the folders stay until something is typed, results take their place under a field that does not move, Escape brings them back' ($stays -and $found -and $back) "stays=$stays found=$found back=$back focus=$(Focused-Desc)"
 
         # 11 - virtual desktops. Last on purpose: switching desktops injects Win+Ctrl chords, and injected
         # modifiers can unlock the foreground for the next SetForegroundWindow (README, known limitations), so no
