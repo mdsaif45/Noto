@@ -40,6 +40,31 @@ folders  ──enter──▶  note stack (cards, edited in place)
 
 - The folder surface is unchanged in kind: a list of folders, pinned first, with the Recycle Bin and Settings beside it. (Settings has been a window of its own since #386, ADR-007; the header button still reaches it.)
 - The **note stack** replaces both the note list and the editor surface; `EditorRoot` is retired in P1.3, the card-stack surface (implementation plan §1.0).
+- **Amended 2026-12-27 (#375, the redesign's phase 7): in a wide drawer both are shown.** From 576 up (`LayoutRules.WideFrom`, 560,
+  with its margin of 16, divided by the Windows text size) the folders are a pane at the left, 184 wide (224 from 800), and the open
+  folder's notes are beside them:
+
+  ```
+  ┌ folders ──┬ the open folder's notes ┐    folders ──choose──▶ its notes, in place
+  │ Search    │  Work               ⋯   │       ▲                     │
+  │ ▌Work   5 │  ┌ card ─────────────┐  │       └──────── Esc ────────┘   the folder stays open
+  │ Reading 1 │  └───────────────────┘  │    folders ──Esc──▶ hide, as Settings › Escape says
+  │ Bin       │            ( New note ) │
+  └───────────┴─────────────────────────┘
+  ```
+
+  - **The folder chosen in the pane is the open one.** One click, or an arrow key, opens it, and the keyboard stays in the folders;
+    Enter, a double click or Ctrl+Down goes on to its notes. (Enter opens a folder at every width now; it did nothing before.) The *One click opens a folder* setting is about the narrower drawer.
+    One folder is always open while there is any: the one selected, else the one last opened, else the first. With no folder there
+    are no notes, so the folders have the whole drawer.
+  - **No Back.** Escape on the notes goes to the open folder in the pane. The folder's name over its notes is a title, not a button.
+  - **One of each button.** *More* and *New note* are over the notes, + and *Search* over the folders, the Recycle Bin at their foot.
+  - **The Recycle Bin and search results take the notes' place** (ADR-018 §3) and the folders stay. Choosing a folder, the open one
+    too, leaves them. Opening the bin saves the card being edited first.
+  - **Nothing is made again.** The same two surfaces are placed in one or two columns by one method (`MainWindow.ArrangePanes`), so
+    dragging the drawer over the boundary keeps the editor, with its text, its caret and its undo. Going narrower shows the notes;
+    going wider shows the folders beside them. A search is run again where its results now go.
+  - A folder's count follows its notes as they are made, moved and deleted, since it is in sight.
 - The domain does not change. A card is a *presentation* of a `Note` (ADR-009): no presentation state is stored on the note except state the domain already owns (`IsFolded`, `IsPinned`, `ColorKey`, `SortOrder`).
 
 ### 2. Card anatomy and states

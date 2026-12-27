@@ -55,6 +55,7 @@ The meaning lives in Core (`SearchQuery`, `SearchMatch`): the escaping, the word
 - **Results take the list's place, only while something is typed.** Until then the folders or the notes stay. How many were found, then one card of rows, under the field. The header, the Recycle Bin and New note stay where they are.
 - **Leaving:** **Escape** empties the field and brings the list back, with focus where it was, as the Escape setting says (A12); in a folder the field is put away too. Clear (×) in the field empties it and keeps the keyboard in it. An empty field on the folder list that loses the keyboard is simply passed by.
 - **Ctrl+F in the Recycle Bin and in the welcome tour does nothing,** as before. The global shortcut leaves the bin first.
+- **In a wide drawer** (ADR-016 §1, amended for phase 7) there is one field, over the folders. It searches every folder, its results take the notes' place under the title *Search results*, and the folders stay.
 - **No key acts on what results cover.** A card's keys (delete, move, duplicate, print, pin) do nothing while the keyboard is in the field or results are in the cards' place. What needs the list (New note, New folder, the Recycle Bin, another folder) closes search first.
 - **Opening Search saves the card being edited** (the same save as every other leave). Escape returns to the stack still editing the same card.
 - **Results update as you type** (E8). No Enter is needed to search.

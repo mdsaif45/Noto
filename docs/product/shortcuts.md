@@ -91,12 +91,15 @@ another application holds, refuses another of these six by name, and refuses any
 
 ### Folder list
 
+In a wide drawer, where the folders are beside the notes, Up and Down open each folder as they reach it, `Enter` or `Ctrl+Down` goes
+to its notes, and `Esc` on the notes comes back to it (ADR-016 §1).
+
 | Chord | Command | Row | Source |
 | ----- | ------- | --- | ------ |
 | `Ctrl+N` | New folder (focuses the name box) | C2, G14 | `MainWindow.xaml`, PaneRoot |
 | `Ctrl+Shift+O` | The folder open before this one | G10 | `MainWindow.xaml`, PaneRoot |
 | `Alt+P` | Pin or unpin the focused folder | G26 | `MainWindow.xaml`, PaneRoot |
-| `Ctrl+Down` | Enter the folder | G9 | `OnFolderListPreviewKeyDown` |
+| `Enter`, `Ctrl+Down` | Open the folder | G9 | `OnFolderListPreviewKeyDown` |
 | `Ctrl+Alt+Shift+Up` / `Down` | Move the folder one place | C9 | `OnFolderListPreviewKeyDown` |
 | `F2` | Rename | — | `OnFolderListKeyDown` |
 | `Delete` | Move the folder to the Recycle Bin, after asking | C11 | `OnFolderListKeyDown` |

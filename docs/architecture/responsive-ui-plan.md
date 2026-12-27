@@ -161,7 +161,7 @@ All of the redesign is built on `feat/issue-375-ui-redesign`, cut from `main` @ 
 **Order changed (2026-12-27).** After phase 4 the owner chose menus and dialogs, then Settings, before Wide: they are what still looked
 like the old app. They were the first half of Finish and phase 6. Wide is now phase 7 and Finish phase 8.
 
-**Progress:** phases 1 to 6 are built (2026-12-27). Phase 7 is next.
+**Progress:** phases 1 to 7 are built (2026-12-27). Phase 8 is next.
 
 What phase 2 left for later phases:
 
@@ -202,6 +202,14 @@ What phase 6 left for later phases, and where it differs from the drawings:
   every width.
 - A page's settings stop at 640 and stay in the middle of a wider window.
 
+What phase 7 decided on the way, and where it differs from the drawings:
+
+- The folder list and the note stack did not have to leave `MainWindow`. They were already siblings, so they are placed in two columns
+  (`MainWindow.Panes.cs`) instead of being moved, and the editor is untouched by a resize.
+- The folders pane is not created only when Wide is reached: it is the folder list there always was. Wide adds no list to a start.
+- The Recycle Bin keeps its Back button beside the folders: it is the one place there with something to go back to.
+- Dragging a note onto a folder in the pane does nothing yet. It is worth having, as a feature of its own.
+
 Order: 2 needs 1; 3 needs 2; 4, 5 and 7 need 3. 6 needs only 2.
 
 ## 6. How each phase is proven
@@ -222,7 +230,7 @@ Order: 2 needs 1; 3 needs 2; 4, 5 and 7 need 3. 6 needs only 2.
 | The validation scripts find controls by about 77 automation ids | Every id is kept; a test compares the list before and after |
 | Visual states may not work directly under a WinUI `Window` (`x:Load` already does not, by a note in `MainWindow.xaml`) | `AdaptiveHost` is a control, not the window; phase 2 starts with a spike to prove it |
 | Two panes change ADR-016's "one surface at a time" and what Back and Escape mean | Decision A, then an ADR amendment before phase 7 |
-| Two lists on screen cost memory and start-up time | Measured in phase 7; the folders pane is created only when Wide is first reached |
+| Two lists on screen cost memory and start-up time | The folders pane is the folder list there always was, so Wide makes nothing new; measured in phase 7 |
 
 ## 8. Decisions
 

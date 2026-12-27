@@ -45,6 +45,10 @@ format or behavior. Breaking changes are always called out explicitly.
 - Settings, the sixth step (#375): the pages have icons and stand in a pane at the side; each group of settings is one card.
   *Appearance* opens with a note drawn as your settings draw it, and *Mode* shows its three choices at once. The window can be
   made as narrow as 400: the pages are then one button at the top, and each choice goes under its text.
+- Folders beside notes, the seventh step (#375): make the drawer wide and the folders stay in sight at its left, with the open
+  folder's notes beside them. Choosing a folder opens it. Search results and the Recycle Bin take the notes' place. Escape goes
+  from the notes to the folders. Make the drawer narrower and it is one at a time again; a note you are writing stays as it is.
+  At any width, Enter now opens the selected folder.
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
