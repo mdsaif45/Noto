@@ -26,9 +26,6 @@
   addEventListener("resize", scrub);
   scrub();
 
-  // ── new: the wide drawer, folders beside notes ──
-  $("#wideShot").append(mk(S.wide()));
-
   // The newest release, so the page never names an old one. Without an answer it says what is written here.
   fetch("https://api.github.com/repos/mdsaif45/Noto/releases/latest").then((r) => (r.ok ? r.json() : null)).then((r) => {
     if (/^v\d+\.\d+\.\d+$/.test(r?.tag_name ?? "")) $$("[data-version]").forEach((e) => { e.textContent = r.tag_name; });

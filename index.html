@@ -41,7 +41,6 @@
     <a class="brand" href="#"><img src="assets/noto-icon.svg" alt="">Noto</a>
     <nav aria-label="Sections">
       <a href="#why">Why</a>
-      <a href="#new">New</a>
       <a href="#features">Features</a>
       <a href="#film">Film</a>
       <a href="#keys">Keyboard</a>
@@ -142,35 +141,16 @@
   </div>
 </section>
 
-<!-- ═══ what is new ═══ -->
-<section class="sec" id="new" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-label"><span class="num">02</span><span class="name">New in v0.3.0</span><span class="aside mono">27 December 2026</span></div>
-    <h2 class="rv">Redesigned, <span class="soft">from the edge inwards.</span></h2>
-    <p class="lede rv d1">Pull the drawer wide and your folders stay beside your notes. Make it narrow again and it is one at a time, as before.</p>
-    <figure class="wide-shot rv"><div id="wideShot" role="img" aria-label="Noto's drawer made wide: the folders at the left, and the notes of the folder Work beside them."></div></figure>
-    <div class="fresh">
-      <div class="rv"><b>A new look, everywhere</b><p>Warm, calm colours, bigger controls and one row at the top instead of two. Light and dark, on every screen.</p></div>
-      <div class="rv d1"><b>Search in place</b><p>Type in the field where it is. What is found takes the folders’ place, and Esc brings them back.</p></div>
-      <div class="rv d2"><b>Undo, right there</b><p>Delete a note and take it back in one click. It waits in the Recycle Bin as well.</p></div>
-      <div class="rv"><b>Settings with room to breathe</b><p>A window of its own, at any size. Shortcuts are one line each: click the keys to change them.</p></div>
-      <div class="rv d1"><b>Themes and printing</b><p>Install a colour theme, print a note, or save it as a picture.</p></div>
-      <div class="rv d2"><b>An installer you can follow</b><p>One small window shows how far it is, then OK. No wizard and no administrator.</p></div>
-    </div>
-    <p class="fresh-more"><a class="link-u" href="https://github.com/mdsaif45/Noto/releases/tag/v0.3.0">Everything in v0.3.0</a></p>
-  </div>
-</section>
-
 <!-- ═══ features ═══ -->
 <section class="sec" id="features" style="padding-top:0">
   <div class="wrap">
-    <div class="sec-label"><span class="num">03</span><span class="name">What’s inside</span><span class="aside mono">screens drawn from the app’s own theme tokens</span></div>
+    <div class="sec-label"><span class="num">02</span><span class="name">What’s inside</span><span class="aside mono">screens drawn from the app’s own theme tokens</span></div>
     <div class="feats">
       <div class="feat-list">
         <article class="feat act" data-show="folders">
           <div class="fnum">01 / Folders</div>
           <h3>Folders of notes, a keystroke away.</h3>
-          <p>Everything lives in folders you name. Pin the ones you live in, and Noto remembers where you were — <span class="link-u">Ctrl+Shift+O</span> jumps back.</p>
+          <p>Everything lives in folders you name. Pin the ones you live in, and <span class="link-u">Ctrl+Shift+O</span> jumps back to the last one. Pull the drawer wide and your folders stay beside your notes.</p>
           <span class="keys"><span class="key">Ctrl</span><span class="key">N</span>&nbsp;new folder&nbsp;&nbsp;<span class="key">Alt</span><span class="key">P</span>&nbsp;pin</span>
         </article>
         <article class="feat" data-show="cards">
@@ -182,32 +162,32 @@
         <article class="feat" data-show="editor">
           <div class="fnum">03 / Editor</div>
           <h3>Markdown, with the markup hidden.</h3>
-          <p>Type <code>#</code> for a heading and <code>- [ ]</code> for a task; you see the result, not the symbols. A note can also be Code or Plain text.</p>
-          <div class="chip-row"><span class="chip">tasks</span><span class="chip">code</span><span class="chip">links</span><span class="chip">Ctrl+Shift+T clear checked</span></div>
+          <p>Type <code>#</code> for a heading and <code>- [ ]</code> for a task; you see the result, not the symbols. Select text and a small toolbar is right there. A note can also be Code or Plain text.</p>
+          <div class="chip-row"><span class="chip">tasks</span><span class="chip">code</span><span class="chip">links</span><span class="chip">formatting toolbar</span></div>
         </article>
         <article class="feat" data-show="search">
           <div class="fnum">04 / Search</div>
           <h3>Find it as you type.</h3>
-          <p>Full-text search over every note, on SQLite FTS5. Press <span class="link-u">Ctrl+F</span> and type: the results appear right under the field. Or open search from any app.</p>
+          <p>Start typing in the search field and what matches takes the folders’ place, from every note you have. <span class="link-u">Esc</span> brings the folders back. Or open search from any app.</p>
           <span class="keys"><span class="key">Ctrl</span><span class="key">Shift</span><span class="key">Win</span><span class="key">F</span></span>
         </article>
         <article class="feat" data-show="pictures">
           <div class="fnum">05 / Pictures &amp; files</div>
           <h3>Drop in pictures, files and folders.</h3>
-          <p>A dropped file becomes a shortcut with its own icon. <span class="link-u">Space</span> shows a picture full size; Left and Right move between them.</p>
-          <div class="chip-row"><span class="chip">drag &amp; drop</span><span class="chip">paste</span><span class="chip">copy as picture</span></div>
+          <p>A dropped file becomes a shortcut with its own icon. <span class="link-u">Space</span> shows a picture full size. Print a note, or save it as a picture to share.</p>
+          <div class="chip-row"><span class="chip">drag &amp; drop</span><span class="chip">paste</span><span class="chip">Ctrl+P print</span><span class="chip">copy as picture</span></div>
         </article>
         <article class="feat" data-show="bin">
           <div class="fnum">06 / Safety</div>
           <h3>Nothing is lost by accident.</h3>
-          <p>Deleted notes wait in a Recycle Bin. Noto backs itself up every day — or every fifteen minutes — and exports to plain Markdown.</p>
-          <div class="chip-row"><span class="chip">recycle bin</span><span class="chip">backup &amp; restore</span><span class="chip">export · import</span></div>
+          <p>Take back a deleted note in one click, or find it later in the Recycle Bin. Noto backs itself up every day, or every fifteen minutes, and exports to plain Markdown.</p>
+          <div class="chip-row"><span class="chip">undo</span><span class="chip">recycle bin</span><span class="chip">backup &amp; restore</span><span class="chip">export · import</span></div>
         </article>
         <article class="feat" data-show="settings">
           <div class="fnum">07 / Settings</div>
-          <h3>Every trigger can be turned off.</h3>
-          <p>Six global shortcuts, each rebindable — and the recorder refuses a chord that something else already owns. Dock left or right. Light or dark.</p>
-          <div class="chip-row"><span class="chip">left · right</span><span class="chip">light · dark</span><span class="chip">line height</span></div>
+          <h3>Make it yours.</h3>
+          <p>Six global shortcuts: click the keys to change them, or turn each one off. Light, dark or a theme you install. Your own font, size and side of the screen.</p>
+          <div class="chip-row"><span class="chip">shortcuts</span><span class="chip">themes</span><span class="chip">fonts</span><span class="chip">left · right</span></div>
         </article>
         <article class="feat" data-show="openbar">
           <div class="fnum">08 / The Open Bar</div>
@@ -233,7 +213,7 @@
 <!-- ═══ film ═══ -->
 <section class="sec film" id="film">
   <div class="wrap">
-    <div class="sec-label"><span class="num">04</span><span class="name">The film</span><span class="aside mono">0:26 · no sound needed</span></div>
+    <div class="sec-label"><span class="num">03</span><span class="name">The film</span><span class="aside mono">0:26 · no sound needed</span></div>
     <h2 class="rv">Twenty-six seconds, <span class="soft">start to finish.</span></h2>
     <div class="perf"></div>
     <div class="reel rv">
@@ -246,7 +226,7 @@
 <!-- ═══ keyboard ═══ -->
 <section class="sec" id="keys">
   <div class="wrap">
-    <div class="sec-label"><span class="num">05</span><span class="name">Keyboard-first</span><span class="aside mono">every action has a key</span></div>
+    <div class="sec-label"><span class="num">04</span><span class="name">Keyboard-first</span><span class="aside mono">every action has a key</span></div>
     <div class="kb-grid">
       <div>
         <h2 class="rv">Four keys, <span class="soft">from anywhere.</span></h2>
@@ -273,7 +253,7 @@
 <!-- ═══ principles ═══ -->
 <section class="sec" id="principles" style="padding-top:0">
   <div class="wrap">
-    <div class="sec-label"><span class="num">06</span><span class="name">Principles</span><span class="aside mono">and the trade-off each one commits to</span></div>
+    <div class="sec-label"><span class="num">05</span><span class="name">Principles</span><span class="aside mono">and the trade-off each one commits to</span></div>
     <h2 class="rv">Small on purpose. <span class="soft">Noto is not becoming Notion.</span></h2>
     <div class="prin" style="margin-top:60px">
       <div class="rv"><span class="mono">i.</span><b>Local-first</b><p>No account, no cloud, no telemetry. It never touches the network — it works on a plane.</p></div>
@@ -290,7 +270,7 @@
 <!-- ═══ end ═══ -->
 <section class="end" id="download">
   <div class="wrap">
-    <div class="sec-label"><span class="num">07</span><span class="name">Get it</span><span class="aside mono">no installer wizard, no admin rights</span></div>
+    <div class="sec-label"><span class="num">06</span><span class="name">Get it</span><span class="aside mono">no installer wizard, no admin rights</span></div>
     <div class="end-grid">
       <div>
         <h2 class="rv">Pull it out. Put it back.</h2>

@@ -121,25 +121,6 @@
         </div>
       </div>`,
 
-    wide: () => `
-      <div class="pane">
-        <div class="a-head big"><span class="t"><span>Folders</span></span><span class="ib">${ic("plus")}</span></div>
-        <div class="a-body">
-          <div class="input">${ic("search")}<span>Search</span></div>
-          ${[["Work", 12, 1], ["Invoice service", 7], ["Reading list", 23], ["Recipes", 9], ["Ideas", 31], ["Trip to Lisbon", 5]].map(([n, c, on]) => `<div class="prow ${on ? "on" : ""}">${ic("folder")}<span class="nm">${n}</span><span class="ct">${c}</span></div>`).join("")}
-        </div>
-        <div class="a-foot"><span>${ic("trash")} Recycle Bin</span></div>
-      </div>
-      <div class="main">
-        <div class="a-head"><span class="t"><span>Work<small>12 notes</small></span></span><span class="ib">${ic("more")}</span></div>
-        <div class="a-body">
-          <div class="card c1"><span class="pinned">${ic("pin")}</span><h4>Staging</h4><p>key <code class="ic">stg_4f9a…e21</code> — VPN first, then <span class="lnk">dash.internal</span></p></div>
-          <div class="card c3"><h4>Sprint 48</h4><ul>${task("Rounding rule — ask Priya")}${task("Invoice PDF footer", true)}${task("Retry queue on 503")}</ul></div>
-          <div class="card"><h4>1:1 with Sam</h4><p>Wants the release notes earlier. Move review to Tuesdays?</p><span class="fold">3 more lines</span></div>
-        </div>
-        ${foot()}
-      </div>`,
-
     openbar: () => `
       <div class="openbar-scene">
         <div class="ghost"></div>
