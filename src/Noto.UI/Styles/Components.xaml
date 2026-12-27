@@ -582,8 +582,7 @@
                                 <VisualState x:Name="Idle" />
                                 <VisualState x:Name="Active">
                                     <VisualState.Setters>
-                                        <Setter Target="Cap.Background" Value="{ThemeResource SurfaceControlBrush}" />
-                                        <Setter Target="Cap.BorderBrush" Value="{ThemeResource BorderControlBrush}" />
+                                        <Setter Target="Cap.BorderBrush" Value="{ThemeResource BorderEdgeBrush}" />
                                         <Setter Target="Label.Foreground" Value="{ThemeResource TextPrimaryBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
