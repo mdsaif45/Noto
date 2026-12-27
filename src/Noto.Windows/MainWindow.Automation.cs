@@ -151,6 +151,12 @@ public sealed partial class MainWindow
     {
         CloseSearch(restoreFocus: false);
 
+        // Beside the notes it is already shown.
+        if (IsSideBySide)
+        {
+            return TryEndEdit();
+        }
+
         if (_openFolderId is not null)
         {
             LeaveFolder();

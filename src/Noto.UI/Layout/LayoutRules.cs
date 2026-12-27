@@ -25,6 +25,15 @@ public static class LayoutRules
     /// <summary>The effective width from which a surface is <see cref="LayoutClass.Wide"/>.</summary>
     public const double WideFrom = 560;
 
+    /// <summary>The effective width of a wide surface from which its pane is <see cref="WidePane"/>.</summary>
+    public const double WidePaneFrom = 800;
+
+    /// <summary>The pane beside a wide surface's content.</summary>
+    public const double Pane = 184;
+
+    /// <summary>The same pane where there is room to spare.</summary>
+    public const double WidePane = 224;
+
     /// <summary>A surface lower than this is short: it drops optional space.</summary>
     public const double ShortBelow = 480;
 
@@ -42,6 +51,17 @@ public static class LayoutRules
         return effective >= Boundary(wideFrom, current is null ? null : current == LayoutClass.Wide) ? LayoutClass.Wide
             : effective >= Boundary(RegularFrom, current is null ? null : current != LayoutClass.Compact) ? LayoutClass.Regular
             : LayoutClass.Compact;
+    }
+
+    /// <summary>
+    /// How wide the pane is in a wide surface <paramref name="width"/> wide. It grows with the Windows text size, as the words
+    /// in it do. <paramref name="current"/> is its width now, or null for the first time.
+    /// </summary>
+    public static double PaneWidth(double width, double textScale, double? current = null)
+    {
+        double scale = Math.Max(1, textScale);
+        bool? roomy = current is null ? null : current > Pane * scale;
+        return (Effective(width, textScale) >= Boundary(WidePaneFrom, roomy) ? WidePane : Pane) * scale;
     }
 
     /// <summary>Whether a surface <paramref name="height"/> high is short. <paramref name="current"/> is what it is now, or null for the first time.</summary>

@@ -108,7 +108,7 @@ public sealed class RecycleBinGuardTests
         // With a selection only; opening the bin and finishing an action select nothing, so a second press acts on nothing.
         Assert.Contains("BinActions.Visibility = Selected is not null ? Visibility.Visible : Visibility.Collapsed;", Page, StringComparison.Ordinal);
         Assert.Contains("FocusEntry(Entries.Count > 0 ? Entries[0].Id : null, select: false);", Page, StringComparison.Ordinal);
-        Assert.Matches(@"HideNotice\(\);\s*Reload\(next\);\s*Announce\(done\);", Page);
+        Assert.Matches(@"HideNotice\(\);\s*Reload\(next\);\s*Changed\?\.Invoke\(this, EventArgs\.Empty\);\s*Announce\(done\);", Page);
         Assert.Contains("private void Reload(string? focus, bool select = false)", Page, StringComparison.Ordinal);
     }
 

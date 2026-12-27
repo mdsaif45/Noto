@@ -65,10 +65,11 @@ public sealed class VisualRefreshGuardTests
         Assert.Equal("{StaticResource SelectionIndicatorMargin}", (string?)pill.Attribute("Margin"));
         Assert.Equal("0", File.ReadAllText(Path.Join(Path.GetDirectoryName(Styles)!, "Tokens", "Tokens.xaml")).Split("x:Key=\"SelectionIndicatorMargin\">")[1].Split("</Thickness>")[0]); // flush: no inset (D18)
 
-        // Weight changed the row's width as it moved (reflow); the pill and the fill are the cue in every template but the pane's, whose
-        // rows are as wide as the pane whatever they say.
+        // Weight changed the row's width as it moved (reflow); the pill and the fill are the cue in every template but the two panes' (the
+        // Settings pages', and the folders' beside the notes), whose rows are as wide as the pane whatever they say.
         Assert.DoesNotContain(
-            Directory.EnumerateFiles(Styles, "*.xaml").SelectMany(f => XDocument.Load(f).Descendants(Xaml + "Setter")).Where(s => s.Ancestors(Xaml + "ControlTemplate").FirstOrDefault()?.Attribute("TargetType")?.Value != "ui:PaneRow"),
+            Directory.EnumerateFiles(Styles, "*.xaml").SelectMany(f => XDocument.Load(f).Descendants(Xaml + "Setter"))
+                .Where(s => s.Ancestors(Xaml + "ControlTemplate").FirstOrDefault()?.Attribute("TargetType")?.Value != "ui:PaneRow" && (string?)s.Ancestors(Xaml + "Style").FirstOrDefault()?.Attribute(X + "Key") != "FolderPaneRowStyle"),
             s => ((string?)s.Attribute("Target"))?.EndsWith(".FontWeight", StringComparison.Ordinal) == true);
     }
 
@@ -81,7 +82,7 @@ public sealed class VisualRefreshGuardTests
         Assert.Equal("Back to folders", (string?)back.Attribute("AutomationProperties.Name"));
         Assert.Equal("Back to folders", (string?)back.Attribute("ToolTipService.ToolTip")); // not "(Esc)": Settings > Escape may hide Noto or do nothing
         Assert.Equal("{StaticResource IconBack}", (string?)back.Descendants(Xaml + "FontIcon").Single().Attribute("Glyph"));
-        Assert.Contains("NoteFolderTitle.Text = item.Name;", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
+        Assert.Contains("NoteFolderTitle.Text = results ? \"Search results\" : _openFolderName;", File.ReadAllText(Path.Join(Windows, "MainWindow.xaml.cs")), StringComparison.Ordinal);
 
         // Settings is a window of its own (#386, ADR-011): no Back button and no level-1 title row; its pages' titles are level 2.
         Assert.DoesNotContain(XDocument.Load(Path.Join(Windows, "SettingsPage.xaml")).Descendants(Xaml + "TextBlock"), t => (string?)t.Attribute("AutomationProperties.HeadingLevel") == "Level1");

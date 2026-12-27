@@ -12,7 +12,7 @@ namespace Noto;
 /// Folder history (#193; parity C5, C6, G10, C14): the folders last opened, listed by the open folder's name and by Back's menu,
 /// switched between by Ctrl+Shift+O, and the one a start can open straight into. Every way into a folder records it
 /// (EnterSelectedFolder); every way here leaves the open folder through LeaveFolder, which saves the card being edited
-/// first and stays if that fails.
+/// first and stays if that fails (with the folders beside the notes, through LeaveForAnotherFolder, which does the same).
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -66,7 +66,7 @@ public sealed partial class MainWindow
         var menu = NotoMenu.Create();
         IReadOnlyList<Folder> recent = OtherRecentFolders();
 
-        menu.Items.Add(Toggle(NoteFolderTitle.Text, string.Empty, Icons.Folder, on: true, static () => { }));
+        menu.Items.Add(Toggle(_openFolderName, string.Empty, Icons.Folder, on: true, static () => { }));
 
         for (int i = 0; i < recent.Count; i++)
         {
@@ -121,13 +121,9 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (_openFolderId is not null)
+        if (_openFolderId is not null && !LeaveForAnotherFolder())
         {
-            LeaveFolder();
-            if (_openFolderId is not null)
-            {
-                return;
-            }
+            return;
         }
 
         _selectedId = folder.Value;
@@ -145,7 +141,9 @@ public sealed partial class MainWindow
     /// </summary>
     private void OpenLastFolderAtStart()
     {
+        // A wide drawer has opened it already: one folder is always open beside the list.
         if (!OpenLastFolderOnStart
+            || _openFolderId is not null
             || _state != PaneState.Loaded
             || NoticeText.Visibility == Visibility.Visible
             || StatusText.Visibility == Visibility.Visible)

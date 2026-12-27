@@ -63,6 +63,9 @@
                         <TextBlock Text="One white surface with a soft shadow" TextWrapping="Wrap" Style="{StaticResource TypeCaptionStyle}" Foreground="{ThemeResource TextSecondaryBrush}" />
                     </StackPanel>
                 </ui:Card>
+                <ui:Card IsPlain="True">
+                    <TextBlock Text="A plain card: no surface of its own, in a pane" Margin="{StaticResource CardTextRowPadding}" TextWrapping="Wrap" Style="{StaticResource TypeCaptionStyle}" Foreground="{ThemeResource TextSecondaryBrush}" />
+                </ui:Card>
                 <Button Style="{StaticResource PrimaryButtonStyle}" Content="Not available" IsEnabled="False" />
 
                 <ui:Notice Text="Exported 12 notes." />

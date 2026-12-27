@@ -81,9 +81,6 @@ public sealed partial class MainWindow
         DrawerShapeChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The drawer's width class changed: a window has no visual states, so its two surfaces are told here.</summary>
-    private void OnDrawerLayoutChanged(object? sender, EventArgs e) => RefreshHeaders();
-
     /// <summary>
     /// Shows in each header what fits and can be used now. Called when the width class, Keep Noto open, the folders or the
     /// notes change.
@@ -92,23 +89,32 @@ public sealed partial class MainWindow
     {
         static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
 
-        bool wide = !IsNarrow;
-        FoldersKeepOpenToggle.Visibility = KeepOpenToggle.Visibility = When(_pinned && wide);
+        // Side by side there is one header's worth of buttons, over the notes, and one search field, over the folders.
+        bool roomy = !IsNarrow;
+        bool besideNotes = IsSideBySide && NoteRoot.Visibility == Visibility.Visible;
+        FoldersMoreButton.Visibility = When(!besideNotes);
+        FoldersKeepOpenToggle.Visibility = When(_pinned && roomy && !besideNotes);
+        KeepOpenToggle.Visibility = When(_pinned && roomy);
         FoldersKeepOpenToggle.IsChecked = KeepOpenToggle.IsChecked = _pinned;
-        RecycleBinLabel.Visibility = When(wide);
+        RecycleBinLabel.Visibility = When(roomy);
 
         NewFolderButton.IsEnabled = _state == PaneState.Loaded;
         FoldersNewNoteButton.IsEnabled = _state == PaneState.Loaded;
 
         // With no folders there is nothing to search or to write in, and New folder is the button under the message.
-        NewFolderButton.Visibility = FolderSearchField.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);
+        NewFolderButton.Visibility = FolderSearchField.Visibility = When(Folders.Count > 0);
+        FoldersNewNoteButton.Visibility = When(Folders.Count > 0 && !IsSideBySide);
+
+        // What it finds goes where the notes are, which the Recycle Bin has while it is open beside the folders.
+        FolderSearchField.IsEnabled = RecycleBinSurface is null;
 
         // What a search found is in the notes' place (MainWindow.Search.cs).
+        TitleNotes();
         bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;
         NoteList.Visibility = When(!ShowsResults);
         EmptyNotes.Visibility = When(empty && !ShowsResults);
         NewNoteButton.Visibility = When(Notes.Count > 0);
-        SearchButton.Visibility = When(wide && Notes.Count > 0);
+        SearchButton.Visibility = When(roomy && Notes.Count > 0 && !IsSideBySide);
         SearchButton.IsChecked = SearchSurface is not null;
         NewNoteButton.IsEnabled = _noteState == NoteState.Loaded;
     }

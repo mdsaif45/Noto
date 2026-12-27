@@ -49,7 +49,7 @@ public sealed partial class AdaptiveHost : ContentControl
         Unloaded += (_, _) => _settings.TextScaleFactorChanged -= OnTextScaleChanged;
     }
 
-    /// <summary>The class or <see cref="IsShort"/> changed.</summary>
+    /// <summary>The class, <see cref="IsShort"/> or <see cref="PaneWidth"/> changed.</summary>
     public event EventHandler? LayoutChanged;
 
     /// <summary>How this surface is laid out now.</summary>
@@ -57,6 +57,9 @@ public sealed partial class AdaptiveHost : ContentControl
 
     /// <summary>Whether the surface is too low for optional space.</summary>
     public bool IsShort => (bool)GetValue(IsShortProperty);
+
+    /// <summary>How wide the pane beside the content is, while this surface is wide.</summary>
+    public double PaneWidth { get; private set; } = LayoutRules.Pane;
 
     /// <summary>The effective width from which this surface has room for two panes; Settings, whose controls are wide, says a larger one.</summary>
     public double WideFrom
@@ -98,13 +101,15 @@ public sealed partial class AdaptiveHost : ContentControl
         double scale = _settings.TextScaleFactor;
         LayoutClass width = LayoutRules.WidthClass(size.Width, scale, _measured ? LayoutClass : null, WideFrom);
         bool isShort = LayoutRules.IsShort(size.Height, scale, _measured ? IsShort : null);
-        bool changed = !_measured || width != LayoutClass || isShort != IsShort;
+        double pane = width == LayoutClass.Wide ? LayoutRules.PaneWidth(size.Width, scale, _measured && LayoutClass == LayoutClass.Wide ? PaneWidth : null) : PaneWidth;
+        bool changed = !_measured || width != LayoutClass || isShort != IsShort || pane != PaneWidth;
         _measured = true;
 
         if (changed)
         {
             SetValue(LayoutClassProperty, width);
             SetValue(IsShortProperty, isShort);
+            PaneWidth = pane;
 
             if (VisualTreeHelper.GetParent(this) is UserControl surface)
             {

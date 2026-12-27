@@ -57,7 +57,7 @@ public sealed partial class MainWindow
     {
         if (ForStack(e))
         {
-            Offer(e, NoteFolderTitle.Text);
+            Offer(e, _openFolderName);
         }
     }
 

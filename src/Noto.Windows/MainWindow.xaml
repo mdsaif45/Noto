@@ -99,6 +99,28 @@
                     </Grid>
                 </DataTemplate>
 
+                <!--
+                    A folder in the pane beside the notes: its icon, its name on at most two lines, its pin and how many notes it has. The
+                    row's colours and weight are its container's (FolderPaneRowStyle), so the words take them.
+                -->
+                <DataTemplate x:Key="FolderPaneRow" x:DataType="local:FolderListItem">
+                    <Grid ColumnSpacing="{StaticResource SpaceS}"
+                          AutomationProperties.Name="{x:Bind Name}"
+                          AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="{StaticResource IconFolder}" Style="{StaticResource IconStyle}" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        <FontIcon Grid.Column="2" Glyph="{StaticResource IconPin}" Style="{StaticResource IconSmallStyle}" Visibility="{x:Bind PinnedMarkerVisibility}" AutomationProperties.AccessibilityView="Raw" />
+                        <!-- Read by screen readers in the row's help text, not twice. -->
+                        <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{x:Bind NoteCount, Mode=OneWay}" Style="{StaticResource FolderRowCountStyle}" AutomationProperties.AccessibilityView="Raw" />
+                    </Grid>
+                </DataTemplate>
+
                 <!-- What a screen reader says of the search field's keys, on both surfaces: every one in docs/product/shortcuts.md's Search table. -->
                 <x:String x:Key="SearchKeysHelp">Up and Down choose a result, Enter opens it, Control+Enter opens its folder, Control+C copies it, Control+R opens its link, Control+Shift+C copies it without its first line, Escape does what Settings, Escape says</x:String>
             </Grid.Resources>
@@ -121,8 +143,17 @@
             -->
             <ui:AdaptiveHost x:Name="DrawerLayout" LayoutChanged="OnDrawerLayoutChanged">
                 <Grid>
-                                <Grid x:Name="PaneRoot"
-                          Grid.Row="1"
+                    <!--
+                        One surface at a time, over both columns; in a wide drawer the folders take the first, as wide as the layout says, and
+                        the notes, or the Recycle Bin, the second (MainWindow.Panes.cs).
+                    -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="PaneColumn" Width="0" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid x:Name="PaneRoot"
+                          Grid.ColumnSpan="2"
                           KeyboardAcceleratorPlacementMode="Hidden"
                           KeyDown="OnPaneRootKeyDown"
                           Background="{ThemeResource SurfaceSidebarBrush}"
@@ -150,6 +181,9 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
+
+                        <!-- The pane's own colour, to its edges, while the folders are beside the notes. -->
+                        <Border x:Name="PaneFill" Grid.RowSpan="5" Margin="{StaticResource PaneBleed}" Background="{ThemeResource SurfacePaneBrush}" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw" />
 
                         <!--
                             The landing (D10, as the reference's): the list's name as a large title, a new folder and More beside it.
@@ -324,7 +358,7 @@
                                             -->
                                             <Grid ColumnSpacing="{StaticResource IconLabelSpacing}"
                                                   AutomationProperties.Name="{x:Bind Name}"
-                                                  AutomationProperties.HelpText="{x:Bind HelpText}">
+                                                  AutomationProperties.HelpText="{x:Bind HelpText, Mode=OneWay}">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
@@ -362,7 +396,7 @@
                                                         TextTrimming="CharacterEllipsis" />
                                                     <!-- The note count (#147): read by screen readers in the row's help text, not twice. -->
                                                     <TextBlock
-                                                        Text="{x:Bind CountText}"
+                                                        Text="{x:Bind CountText, Mode=OneWay}"
                                                         Style="{StaticResource FolderRowCountStyle}"
                                                         AutomationProperties.AccessibilityView="Raw" />
                                                 </StackPanel>
@@ -401,6 +435,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Border
+                                        x:Name="CreateTile"
                                         Width="{StaticResource TileSize}"
                                         Height="{StaticResource TileSize}"
                                         CornerRadius="{StaticResource RadiusRow}"
@@ -491,6 +526,7 @@
                         time holds the editor and its bar, so a realised card that is not being edited is only its read view.
                     -->
                     <Grid x:Name="NoteRoot"
+                          Grid.ColumnSpan="2"
                           KeyboardAcceleratorPlacementMode="Hidden"
                           KeyDown="OnNoteRootKeyDown"
                           Background="{ThemeResource SurfaceSidebarBrush}"
@@ -563,7 +599,7 @@
                                             Style="{StaticResource TypeTitleStyle}"
                                             TextTrimming="CharacterEllipsis"
                                             AutomationProperties.HeadingLevel="Level1" />
-                                        <FontIcon Grid.Column="1" Glyph="{StaticResource IconChevronDown}" Style="{StaticResource IconSmallStyle}" AutomationProperties.AccessibilityView="Raw" />
+                                        <FontIcon x:Name="RecentFoldersChevron" Grid.Column="1" Glyph="{StaticResource IconChevronDown}" Style="{StaticResource IconSmallStyle}" AutomationProperties.AccessibilityView="Raw" />
                                     </Grid>
                                 </Button>
                                 <TextBlock

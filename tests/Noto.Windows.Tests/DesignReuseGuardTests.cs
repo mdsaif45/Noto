@@ -100,7 +100,8 @@ public sealed class DesignReuseGuardTests
 
         // ... and they are never on screen together: New note is there with a folder to put it in, and with notes to float over.
         string header = File.ReadAllText(Path.Join(Windows, "MainWindow.Header.cs"));
-        Assert.Contains("NewFolderButton.Visibility = FolderSearchField.Visibility = FoldersNewNoteButton.Visibility = When(Folders.Count > 0);", header, StringComparison.Ordinal);
+        Assert.Contains("NewFolderButton.Visibility = FolderSearchField.Visibility = When(Folders.Count > 0);", header, StringComparison.Ordinal);
+        Assert.Contains("FoldersNewNoteButton.Visibility = When(Folders.Count > 0 && !IsSideBySide);", header, StringComparison.Ordinal);
         Assert.Contains("bool empty = _noteState == NoteState.Loaded && Notes.Count == 0;", header, StringComparison.Ordinal);
         Assert.Contains("EmptyNotes.Visibility = When(empty && !ShowsResults);", header, StringComparison.Ordinal);
         Assert.Contains("NewNoteButton.Visibility = When(Notes.Count > 0);", header, StringComparison.Ordinal);

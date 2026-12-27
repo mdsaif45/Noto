@@ -54,7 +54,8 @@ public sealed partial class MainWindow
 
         if (SearchSurface is null)
         {
-            bool inFolder = NoteRoot.Visibility == Visibility.Visible;
+            // With the folders beside the notes there is one field, over the folders.
+            bool inFolder = NoteRoot.Visibility == Visibility.Visible && !IsSideBySide;
 
             // With no folder there is nothing to search, and no field.
             if (!inFolder && Folders.Count == 0)
@@ -108,7 +109,9 @@ public sealed partial class MainWindow
         bool inFolder = field == NoteSearchField;
         FolderId? scope = inFolder ? _openFolderId : null;
         string? scopeName = scope is { } folder ? Folders.FirstOrDefault(f => f.Id == folder.Value)?.Name : null;
-        FrameworkElement list = inFolder ? NoteList : FolderCard;
+
+        // Beside the folders, what is found takes the notes' place and the folders stay.
+        FrameworkElement list = inFolder || IsSideBySide ? NoteList : FolderCard;
 
         var page = new SearchResultsView(Search, field, scope, scopeName);
         Grid.SetRow(page, Grid.GetRow(list));
@@ -277,13 +280,9 @@ public sealed partial class MainWindow
 
         if (_openFolderId != folder)
         {
-            if (_openFolderId is not null)
+            if (_openFolderId is not null && !LeaveForAnotherFolder())
             {
-                LeaveFolder();
-                if (_openFolderId is not null)
-                {
-                    return;
-                }
+                return;
             }
 
             _selectedId = folder.Value;

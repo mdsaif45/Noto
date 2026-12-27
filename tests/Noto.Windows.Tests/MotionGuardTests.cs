@@ -230,7 +230,7 @@ public sealed class MotionGuardTests
     {
         (string Method, string Surface, bool Forward)[] sites =
         [
-            ("EnterSelectedFolder", "NoteRoot", true),
+            ("EnterFolder", "NoteRoot", true),
             ("OpenRecycleBin", "page", true),
             ("LeaveFolder", "PaneRoot", false),
             ("CloseRecycleBin", "PaneRoot", false),
@@ -242,7 +242,7 @@ public sealed class MotionGuardTests
             string call = $"Motion.EnterSurface({surface}, forward: {(forward ? "true" : "false")});";
 
             Assert.True(body.Contains(call, StringComparison.Ordinal), $"{method}: {call}");
-            Assert.True(Index(body, $"{surface}.Visibility = Visibility.Visible;") < Index(body, call), method);
+            Assert.True(Index(body, "ArrangePanes();") < Index(body, call), method);
         }
 
         Assert.Equal(sites.Length, Regex.Count(Main, @"Motion\.EnterSurface\("));

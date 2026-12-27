@@ -81,6 +81,9 @@ public sealed partial class RecycleBinPage : UserControl
     /// <summary>The user asked to go back to the folder list.</summary>
     internal event EventHandler? BackRequested;
 
+    /// <summary>Something left the bin: a note or a folder that was put back belongs in the folder list, which may be in sight.</summary>
+    internal event EventHandler? Changed;
+
     /// <summary>Shows the bin and puts focus in it.</summary>
     internal void Show(RecycleBin bin)
     {
@@ -289,6 +292,7 @@ public sealed partial class RecycleBinPage : UserControl
 
             HideNotice();
             Reload(next);
+            Changed?.Invoke(this, EventArgs.Empty);
             Announce(done);
         }
         catch (StorageException ex)

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Noto.Core.Folders;
 using Noto.Core.Workspace;
@@ -30,8 +31,13 @@ namespace Noto;
 /// answering properly.
 /// </para>
 /// </remarks>
-public sealed class FolderListItem
+public sealed partial class FolderListItem : INotifyPropertyChanged
 {
+    private int _noteCount;
+
+    /// <summary>Only for the count: the folders are read again, as new rows, for anything else (MainWindow.RefreshCounts).</summary>
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     /// <summary>
     /// Required by the XAML type activator.
     /// </summary>
@@ -117,7 +123,20 @@ public sealed class FolderListItem
     public NoteSort NoteSort { get; set; }
 
     /// <summary>How many active notes the folder holds (#147); the recycle bin's are not counted.</summary>
-    public int NoteCount { get; set; }
+    public int NoteCount
+    {
+        get => _noteCount;
+        set
+        {
+            if (_noteCount != value)
+            {
+                _noteCount = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NoteCount)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CountText)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HelpText)));
+            }
+        }
+    }
 
     /// <summary>The count as the row shows it, under the name.</summary>
     public string CountText => MainWindow.NoteCount(NoteCount);

@@ -60,7 +60,7 @@ public sealed class WelcomeGuardTests
     public void It_opens_after_the_first_folder_load_and_from_Settings_About_in_the_drawer()
     {
         // Opening the last folder (#193) comes between: a new workspace, the only one with a welcome, has no last folder.
-        Assert.Matches(@"Refresh\(\);\s*FocusEmptyListAtStart\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", Body(Main, "OnPaneFirstLoaded"));
+        Assert.Matches(@"Refresh\(\);\s*FocusFoldersAtStart\(\);\s*OpenLastFolderAtStart\(\);\s*OpenWelcomeAtStart\(\);", Body(Main, "OnPaneFirstLoaded"));
         Assert.Matches(@"if \(WelcomeAtStart\)\s*\{\s*WelcomeAtStart = false;\s*OpenWelcome\(\);", Body(Welcome, "OpenWelcomeAtStart"));
         // Settings is a window of its own (#386, ADR-021): its Show tour shows the drawer and opens the tour there; Settings
         // stays open, and nothing returns to it.

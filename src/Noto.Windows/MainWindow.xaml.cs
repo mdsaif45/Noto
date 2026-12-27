@@ -250,18 +250,25 @@ public sealed partial class MainWindow : Window
         PaneRoot.Loaded -= OnPaneFirstLoaded;
 
         Refresh();
-        FocusEmptyListAtStart();
+        FocusFoldersAtStart();
         OpenLastFolderAtStart();
         OpenWelcomeAtStart();
         RunAutomationAtStart();
     }
 
-    /// <summary>With no folders the header has no +, so the keyboard starts on the one thing to do here: New folder.</summary>
-    private void FocusEmptyListAtStart()
+    /// <summary>
+    /// With no folders the header has no +, so the keyboard starts on the one thing to do here: New folder. Side by side it
+    /// starts on the open folder, from where the arrow keys open the others.
+    /// </summary>
+    private void FocusFoldersAtStart()
     {
         if (Folders.Count == 0)
         {
             MoveFocusToList();
+        }
+        else if (IsSideBySide && _openFolderId is { } open)
+        {
+            FocusRow(open.Value);
         }
     }
 
@@ -377,6 +384,7 @@ public sealed partial class MainWindow : Window
             // a phantom row selected.
             RestoreSelection();
             ApplyState();
+            SettlePanes();
             TraceShown("Noto.Folders shown", $"folders={Folders.Count}", started);
         }
         catch (StorageException ex)
@@ -476,7 +484,7 @@ public sealed partial class MainWindow : Window
         bool open = _creating || FolderNameInput.Text.Length > 0;
         CreateRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         EmptyState.Visibility = IsEmpty && !open ? Visibility.Visible : Visibility.Collapsed;
-        FolderCard.Visibility = (Folders.Count > 0 || open) && !ShowsResults ? Visibility.Visible : Visibility.Collapsed;
+        FolderCard.Visibility = (Folders.Count > 0 || open) && (!ShowsResults || IsSideBySide) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
@@ -650,7 +658,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var inset = (Thickness)Application.Current.Resources["RowEditorInset"];
+        var inset = (Thickness)Application.Current.Resources[IsSideBySide ? "PaneRowEditorInset" : "RowEditorInset"];
         double height = (double)Application.Current.Resources["ControlHeight"];
         double top = row.TransformToVisual((UIElement)RenameEditor.Parent).TransformPoint(default).Y + ((row.ActualHeight - height) / 2);
         var place = new Thickness(inset.Left, Math.Round(top), inset.Right, 0);
@@ -791,7 +799,13 @@ public sealed partial class MainWindow : Window
     /// without being selected, so the focused row is the fallback — the same
     /// rule <see cref="BeginRename"/> uses, for the same reason.
     /// </remarks>
-    private void EnterSelectedFolder()
+    private void EnterSelectedFolder() => EnterFolder(takeFocus: true);
+
+    /// <summary>
+    /// Every route into a folder. <paramref name="takeFocus"/>: the keyboard goes to its notes; not while the user is moving
+    /// through the folders beside them.
+    /// </summary>
+    private void EnterFolder(bool takeFocus)
     {
         if (_state != PaneState.Loaded)
         {
@@ -808,6 +822,33 @@ public sealed partial class MainWindow : Window
 
         CloseSearch(restoreFocus: false);
 
+        if (RecycleBinSurface is not null)
+        {
+            CloseRecycleBin(restoreFocus: false);
+        }
+
+        // Only with the folders beside the notes is one still open here: alone, the list is reached by leaving it.
+        if (_openFolderId is { } open)
+        {
+            if (open.Value == item.Id)
+            {
+                if (takeFocus)
+                {
+                    MoveFocusToNotes();
+                }
+
+                return;
+            }
+
+            if (!LeaveForAnotherFolder())
+            {
+                return;
+            }
+
+            _selectedId = item.Id;
+            RestoreSelection();
+        }
+
         // The id is captured now: the list is rebuilt on return, and an index
         // or a name would not survive that. Names are not unique (Case G).
         _openFolderId = FolderId.From(item.Id);
@@ -820,14 +861,24 @@ public sealed partial class MainWindow : Window
         // A folder is entered fresh: no card is selected or edited.
         _selectedNoteId = null;
 
-        NoteFolderTitle.Text = item.Name;
-        AutomationProperties.SetName(RecentFoldersButton, $"{item.Name}, recent folders");
+        NameOpenFolder(item);
 
-        PaneRoot.Visibility = Visibility.Collapsed;
-        NoteRoot.Visibility = Visibility.Visible;
-        Motion.EnterSurface(NoteRoot, forward: true);
-
+        ArrangePanes();
         EnterNoteLoading();
+
+        // Beside the folders nothing is gone to: the notes change in place, in one frame, as the selection does.
+        if (IsSideBySide)
+        {
+            RefreshNotes();
+            if (takeFocus)
+            {
+                _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);
+            }
+
+            return;
+        }
+
+        Motion.EnterSurface(NoteRoot, forward: true);
 
         // Queued for the same reason as the folder list's first load: the
         // Loading state is applied and handed back to the framework before
@@ -843,9 +894,31 @@ public sealed partial class MainWindow : Window
         _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);
     }
 
+    /// <summary>The open folder's name, which is over its notes (<see cref="TitleNotes"/>).</summary>
+    private string _openFolderName = string.Empty;
+
+    private void NameOpenFolder(FolderListItem folder)
+    {
+        _openFolderName = folder.Name;
+        TitleNotes();
+    }
+
+    /// <summary>
+    /// Over the notes, their folder's name and how many there are. Side by side, a search's results come from every folder, so
+    /// while they have the notes' place the title says what they are, and they say how many.
+    /// </summary>
+    private void TitleNotes()
+    {
+        bool results = IsSideBySide && ShowsResults;
+        NoteFolderTitle.Text = results ? "Search results" : _openFolderName;
+        NoteCountText.Visibility = results ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(RecentFoldersButton, IsSideBySide ? NoteFolderTitle.Text : $"{_openFolderName}, recent folders");
+    }
+
     /// <summary>
     /// Returns to the folder list (parity C5, A12 mode 1), saving the card being edited first. A failed save keeps
-    /// the stack, the card and its text, and says why.
+    /// the stack, the card and its text, and says why. With the folders beside the notes the folder stays open, and the
+    /// keyboard goes to it in the pane.
     /// </summary>
     private void LeaveFolder()
     {
@@ -857,16 +930,14 @@ public sealed partial class MainWindow : Window
         CloseSearch(restoreFocus: false);
         string? folderId = _openFolderId?.Value;
 
-        ForgetUndo();
-        _openFolderId = null;
-        _selectedNoteId = null;
-        _stack.Close();
-        Notes.Clear();
-        HideNoteNotice();
-        HideNoteGuidance();
+        if (IsSideBySide && folderId is not null)
+        {
+            FocusRow(folderId);
+            return;
+        }
 
-        NoteRoot.Visibility = Visibility.Collapsed;
-        PaneRoot.Visibility = Visibility.Visible;
+        _ = CloseOpenFolder();
+        ArrangePanes();
         Motion.EnterSurface(PaneRoot, forward: false);
 
         // Notes were created, moved or deleted inside: the rows' counts are read again (#147). The same rows, in the
@@ -885,6 +956,26 @@ public sealed partial class MainWindow : Window
         {
             MoveFocusToList();
         }
+    }
+
+    /// <summary>Closes the open folder, saving the card being edited first; which surface is then shown is the caller's.</summary>
+    /// <returns>Whether it is closed: a failed save keeps the stack, the card and its text, and says why.</returns>
+    private bool CloseOpenFolder()
+    {
+        if (!TryEndEdit())
+        {
+            return false;
+        }
+
+        CloseSearch(restoreFocus: false);
+        ForgetUndo();
+        _openFolderId = null;
+        _selectedNoteId = null;
+        _stack.Close();
+        Notes.Clear();
+        HideNoteNotice();
+        HideNoteGuidance();
+        return true;
     }
 
     private void EnterNoteLoading()
@@ -957,6 +1048,8 @@ public sealed partial class MainWindow : Window
         {
             Notes.Add(new NoteCard(note, note.Id.Value == editing) { IsExpanded = expanded && note.Id.Value == editing });
         }
+
+        RefreshCounts();
     }
 
     /// <summary>
@@ -1200,12 +1293,13 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// Puts keyboard focus on the note surface: the list when it has notes to
-    /// focus, its New note button when the folder is empty, else Back, so
-    /// Escape and the keyboard keep working on it.
+    /// focus, its New note button when the folder is empty, else Back (More,
+    /// with the folders beside it), so Escape and the keyboard keep working on it.
     /// </summary>
     private void MoveFocusToNotes()
     {
-        Control destination = _noteState != NoteState.Loaded ? BackButton : Notes.Count > 0 ? NoteList : EmptyNewNoteButton;
+        Button header = IsSideBySide ? NotesMoreButton : BackButton;
+        Control destination = _noteState != NoteState.Loaded ? header : Notes.Count > 0 ? NoteList : EmptyNewNoteButton;
 
         // The empty state may have been shown just now, and its button cannot take focus before it is laid out.
         if (destination == EmptyNewNoteButton)
@@ -1215,7 +1309,7 @@ public sealed partial class MainWindow : Window
 
         if (!destination.Focus(FocusState.Programmatic))
         {
-            _ = BackButton.Focus(FocusState.Programmatic);
+            _ = header.Focus(FocusState.Programmatic);
         }
     }
 
@@ -3393,6 +3487,12 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // The open folder, in the pane beside its notes: what is typed is saved, so it goes to the Recycle Bin with the rest.
+        if (_openFolderId?.Value == id && !CloseOpenFolder())
+        {
+            return;
+        }
+
         string? next = Removal.Next(Folders, new FolderKey(id), static f => new FolderKey(f.Id))?.Id;
 
         try
@@ -3422,6 +3522,7 @@ public sealed partial class MainWindow : Window
         catch (StorageException ex)
         {
             ShowNotice(FailureNotice.Could("delete the folder", ex));
+            SettlePanes();
         }
     }
 
@@ -3432,11 +3533,12 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// Opens the Recycle Bin (Phase B5) from the folder list: built now, beside the surfaces, released when left, as
-    /// Settings is. No card is being edited: the folder list is showing.
+    /// Settings is. Alone, no card is being edited: the folder list is showing. Beside the notes it takes their place, so
+    /// the card being edited is saved first; a failed save stays, and says why.
     /// </summary>
     internal void OpenRecycleBin()
     {
-        if (Bin is null || RecycleBinSurface is not null || PaneRoot.Visibility != Visibility.Visible)
+        if (Bin is null || RecycleBinSurface is not null || PaneRoot.Visibility != Visibility.Visible || !TryEndEdit())
         {
             return;
         }
@@ -3449,41 +3551,76 @@ public sealed partial class MainWindow : Window
         Grid.SetRow(page, Grid.GetRow(PaneRoot));
         page.KeyDown += OnRecycleBinKeyDown;
         page.BackRequested += OnRecycleBinBackRequested;
+        page.Changed += OnRecycleBinChanged;
         ((Panel)PaneRoot.Parent).Children.Add(page);
         RecycleBinSurface = page;
 
         page.Show(Bin);
-        PaneRoot.Visibility = Visibility.Collapsed;
-        page.Visibility = Visibility.Visible;
-        Motion.EnterSurface(page, forward: true);
+        ArrangePanes();
+        if (!IsSideBySide)
+        {
+            Motion.EnterSurface(page, forward: true);
+        }
 
         _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, page.FocusFirst);
     }
 
-    /// <summary>Leaves the Recycle Bin for the folder list, re-read (a restore may have brought folders back).</summary>
-    private void CloseRecycleBin()
+    /// <summary>
+    /// Leaves the Recycle Bin for the folder list, or for the notes it took the place of, re-read (a restore may have brought
+    /// folders and notes back).
+    /// </summary>
+    private void CloseRecycleBin(bool restoreFocus = true)
     {
         if (RecycleBinSurface is not { } page)
         {
             return;
         }
 
-        PaneRoot.Visibility = Visibility.Visible;
-        page.Visibility = Visibility.Collapsed;
-        Motion.EnterSurface(PaneRoot, forward: false);
-
+        bool alone = !IsSideBySide;
+        page.Changed -= OnRecycleBinChanged;
         ((Panel)page.Parent).Children.Remove(page);
         page.KeyDown -= OnRecycleBinKeyDown;
         page.BackRequested -= OnRecycleBinBackRequested;
         RecycleBinSurface = null;
 
+        ArrangePanes();
+        if (alone && PaneRoot.Visibility == Visibility.Visible)
+        {
+            Motion.EnterSurface(PaneRoot, forward: false);
+        }
+
+        RefreshNotes();
         Refresh();
+
+        if (!restoreFocus)
+        {
+            _binReturnFocus = null;
+            return;
+        }
+
+        // Made narrower while the bin was open, the drawer shows the notes it was opened beside: the pane's button is not there.
+        if (PaneRoot.Visibility != Visibility.Visible)
+        {
+            _binReturnFocus = null;
+            _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);
+            return;
+        }
+
         Control restore = _binReturnFocus is { IsLoaded: true, Visibility: Visibility.Visible } previous ? previous : RecycleBinButton;
         _binReturnFocus = null;
         _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => restore.Focus(FocusState.Programmatic));
     }
 
     private void OnRecycleBinBackRequested(object? sender, EventArgs e) => CloseRecycleBin();
+
+    /// <summary>Something came back while the folders are in sight beside the bin: they and their counts are read again.</summary>
+    private void OnRecycleBinChanged(object? sender, EventArgs e)
+    {
+        if (IsSideBySide)
+        {
+            Refresh();
+        }
+    }
 
     /// <summary>Escape in the Recycle Bin follows the stored behaviour: by default it goes back to the folder list.</summary>
     private void OnRecycleBinKeyDown(object sender, KeyRoutedEventArgs e)
@@ -3586,6 +3723,7 @@ public sealed partial class MainWindow : Window
     private void OnFolderSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         _selectedId = (FolderList.SelectedItem as FolderListItem)?.Id;
+        FollowSelection();
 
         // A selection change while renaming means the user moved on; the
         // editor is editing a row that is no longer the subject.
@@ -3628,7 +3766,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Ctrl+Down — enter the selected folder (parity C4).
+    /// Enter, and Ctrl+Down (parity C4): open the selected folder.
     /// </summary>
     /// <remarks>
     /// <b>PreviewKeyDown, and neither KeyDown nor a KeyboardAccelerator.</b>
@@ -3654,15 +3792,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (e.Key != VirtualKey.Down)
-        {
-            return;
-        }
+        // Enter opens the folder, as a double click does. Only from a row: the list takes the key for itself and does nothing with it.
+        bool enter = e.Key == VirtualKey.Enter && !IsControlDown() && !IsAltDown() && !IsShiftDown() && e.OriginalSource is ListViewItem;
 
-        CoreVirtualKeyStates control = InputKeyboardSource
-            .GetKeyStateForCurrentThread(VirtualKey.Control);
-
-        if (control.HasFlag(CoreVirtualKeyStates.Down))
+        if (enter || (e.Key == VirtualKey.Down && IsControlDown()))
         {
             e.Handled = true;
             EnterSelectedFolder();
@@ -3692,6 +3825,17 @@ public sealed partial class MainWindow : Window
     /// <summary>One click on a folder enters it, when single-click opening is on (parity J7, C4).</summary>
     private void OnFolderListTapped(object sender, TappedRoutedEventArgs e)
     {
+        // Beside the notes, one click has already chosen the folder, and choosing it opens it (FollowSelection).
+        if (IsSideBySide)
+        {
+            if (IsOnRow<FolderListItem>(e))
+            {
+                ShowOpenFolder();
+            }
+
+            return;
+        }
+
         if (SingleClickOpen && IsOnRow<FolderListItem>(e))
         {
             e.Handled = true;

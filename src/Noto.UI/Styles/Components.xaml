@@ -72,8 +72,20 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:Card">
                     <Grid>
-                        <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="SurfaceStates">
+                                <VisualState x:Name="Raised" />
+                                <VisualState x:Name="Plain">
+                                    <VisualState.Setters>
+                                        <Setter Target="Shadow.Visibility" Value="Collapsed" />
+                                        <Setter Target="Surface.Visibility" Value="Collapsed" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ui:SoftShadow x:Name="Shadow" Opacity="{ThemeResource ShadowOpacity}" />
                         <Border
+                            x:Name="Surface"
                             Background="{ThemeResource SurfaceCardBrush}"
                             BorderBrush="{ThemeResource BorderCardBrush}"
                             BorderThickness="{StaticResource BorderThicknessSubtle}"

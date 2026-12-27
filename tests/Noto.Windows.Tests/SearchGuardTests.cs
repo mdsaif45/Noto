@@ -51,7 +51,7 @@ public sealed class SearchGuardTests
         Assert.Contains("SetShowing(!results.Query.IsEmpty);", Body(Page, "Run"), StringComparison.Ordinal);
         Assert.Contains("private bool ShowsResults => SearchSurface?.IsShowing == true;", Search, StringComparison.Ordinal);
         Assert.Contains("NoteList.Visibility = When(!ShowsResults);", Header, StringComparison.Ordinal);
-        Assert.Contains("FolderCard.Visibility = (Folders.Count > 0 || open) && !ShowsResults ?", Body(Main, "UpdateCreateRow"), StringComparison.Ordinal);
+        Assert.Contains("FolderCard.Visibility = (Folders.Count > 0 || open) && (!ShowsResults || IsSideBySide) ?", Body(Main, "UpdateCreateRow"), StringComparison.Ordinal);
         string show = Body(Search, "ShowListOrResults");
         Assert.All(["UpdateCreateRow();", "RefreshHeaders();", "RefreshNoteFoot();"], call => Assert.Contains(call, show, StringComparison.Ordinal));
     }
@@ -63,7 +63,7 @@ public sealed class SearchGuardTests
         Assert.Matches(@"return ShowsResults \|\| IsInSearch\(focused\)\s*\? null", Body(Main, "CurrentCard"));
         Assert.Contains("if (inFolder && !ShowsResults)", Body(Header, "OnMoreClick"), StringComparison.Ordinal);
 
-        foreach (string method in new[] { "EnterSelectedFolder", "LeaveFolder", "CreateNoteInOpenFolder", "OpenRecycleBin", "FocusInput" })
+        foreach (string method in new[] { "EnterFolder", "LeaveFolder", "CreateNoteInOpenFolder", "OpenRecycleBin", "FocusInput" })
         {
             Assert.Contains("CloseSearch(restoreFocus: false);", Body(Main, method), StringComparison.Ordinal);
         }
@@ -127,7 +127,7 @@ public sealed class SearchGuardTests
         Assert.StartsWith("{\n        CloseSearch(restoreFocus: false);", open.ReplaceLineEndings("\n"), StringComparison.Ordinal);
 
         // A failed save on leaving keeps the stack, the card and its text: nothing else happens.
-        Assert.Matches(@"LeaveFolder\(\);\s*if \(_openFolderId is not null\)\s*\{\s*return;\s*\}", open);
+        Assert.Matches(@"if \(_openFolderId is not null && !LeaveForAnotherFolder\(\)\)\s*\{\s*return;\s*\}", open);
 
         // The edit is queued after the folder's read and focus, which EnterSelectedFolder queues first.
         Assert.True(open.IndexOf("EnterSelectedFolder();", StringComparison.Ordinal) < open.IndexOf("() => EditFromSearch(id, caret)", StringComparison.Ordinal));

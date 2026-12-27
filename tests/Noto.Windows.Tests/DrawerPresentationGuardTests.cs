@@ -117,12 +117,11 @@ public sealed class DrawerPresentationGuardTests
 
         // In the narrowest drawer what has no room is in More, which is built from the same test.
         string headers = Body(Main, "RefreshHeaders");
-        Assert.Contains("SearchButton.Visibility = When(wide && Notes.Count > 0);", headers, StringComparison.Ordinal);
+        Assert.Contains("SearchButton.Visibility = When(roomy && Notes.Count > 0 && !IsSideBySide);", headers, StringComparison.Ordinal);
         Assert.Contains("NewFolderButton.Visibility = FolderSearchField.Visibility", headers, StringComparison.Ordinal);
-        Assert.Contains("KeepOpenToggle.Visibility = When(_pinned && wide);", headers, StringComparison.Ordinal);
+        Assert.Contains("KeepOpenToggle.Visibility = When(_pinned && roomy);", headers, StringComparison.Ordinal);
         Assert.Contains("if (inFolder && IsNarrow && Notes.Count > 0)", Body(Main, "OnMoreClick"), StringComparison.Ordinal);
         Assert.Contains("RefreshHeaders();", Body(Main, "SetPinned"), StringComparison.Ordinal);
-        Assert.Contains("private void OnDrawerLayoutChanged(object? sender, EventArgs e) => RefreshHeaders();", Main, StringComparison.Ordinal);
         Assert.Equal("OnDrawerLayoutChanged", (string?)Named("DrawerLayout").Attribute("LayoutChanged"));
 
         // + makes a folder on the list; New note, with the sunrise disc, makes a note, on both surfaces. Ctrl+N is each one's own.
@@ -233,7 +232,7 @@ public sealed class DrawerPresentationGuardTests
 
         // Order on the landing: the header, search, the notices, the folders (with the empty state in their place), the foot.
         Assert.Equal(
-            ["FoldersHeader", "FolderSearchField", "FolderCard", "EmptyState"],
+            ["PaneFill", "FoldersHeader", "FolderSearchField", "FolderCard", "EmptyState"],
             Named("PaneRoot").Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>());
         Assert.Equal(["RecycleBinButton", "FoldersNewNoteButton"], Named("PaneRoot").Elements().Last().Elements(Xaml + "Button").Select(e => (string?)e.Attribute(X + "Name")));
     }

@@ -48,7 +48,7 @@ public sealed class FolderSortGuardTests
     {
         Assert.Contains("public NoteSort NoteSort { get; set; }", Row, StringComparison.Ordinal);
         Assert.Contains("{ NoteSort = folder.NoteSort, ", Body(Main, "Refresh"), StringComparison.Ordinal);
-        Assert.Contains("_stack.Open(_openFolderId.Value, item.NoteSort);", Body(Main, "EnterSelectedFolder"), StringComparison.Ordinal);
+        Assert.Contains("_stack.Open(_openFolderId.Value, item.NoteSort);", Body(Main, "EnterFolder"), StringComparison.Ordinal);
     }
 
     [Fact]

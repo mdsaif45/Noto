@@ -49,6 +49,8 @@
 
     <Thickness x:Key="FolderRowPadding">8,9,8,9</Thickness>
     <Thickness x:Key="PanePadding">8</Thickness>
+    <!-- Undoes it, for what fills the pane to its edges. -->
+    <Thickness x:Key="PaneBleed">-8</Thickness>
 
     <!--
         A note's card (the visual refresh): a step more room inside than a list row, so a note reads as a page rather
@@ -80,6 +82,8 @@
     <x:Double x:Key="TileSize">36</x:Double>
     <!-- The box that names a folder in its row: from where the name starts (less the box's own padding) to the row's end. -->
     <Thickness x:Key="RowEditorInset">50,0,12,0</Thickness>
+    <!-- The same box over a folder's name in the pane beside the notes: 12 + a 16 icon + 8, less the box's own 10. -->
+    <Thickness x:Key="PaneRowEditorInset">26,0,0,0</Thickness>
 
     <!-- The notes end this far above the New note button that floats over them: its height, 48, and a gap of 16. -->
     <x:Double x:Key="FloatingButtonRoom">64</x:Double>

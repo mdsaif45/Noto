@@ -55,6 +55,20 @@ public sealed class LayoutRulesTests
         Assert.Equal(expected, LayoutRules.WidthClass(width, 1, current, 640));
 
     [Theory]
+    // 184 beside the notes, 224 from 800, with the same margin; at 150 % text, both and the boundary are half as large again.
+    [InlineData(576, 1, null, 184)]
+    [InlineData(799.9, 1, null, 184)]
+    [InlineData(800, 1, null, 224)]
+    [InlineData(790, 1, 224.0, 224)]
+    [InlineData(783.9, 1, 224.0, 184)]
+    [InlineData(810, 1, 184.0, 184)]
+    [InlineData(816, 1, 184.0, 224)]
+    [InlineData(900, 1.5, null, 276)]
+    [InlineData(1200, 1.5, null, 336)]
+    public void The_pane_is_wider_where_there_is_room_and_grows_with_the_text(double width, double scale, double? current, double expected) =>
+        Assert.Equal(expected, LayoutRules.PaneWidth(width, scale, current));
+
+    [Theory]
     [InlineData(479.9, null, true)]
     [InlineData(480, null, false)]
     [InlineData(495.9, true, true)]

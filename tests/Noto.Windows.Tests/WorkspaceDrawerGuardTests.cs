@@ -45,12 +45,12 @@ public sealed partial class WorkspaceDrawerGuardTests
         // Collapsing the folder list takes keyboard focus with it, and the framework hands it to a header button,
         // where Escape does nothing (measured, by Ctrl+Down and on every build before this). Entering moves focus onto
         // the note surface after the read, as leaving moves it back.
-        string enter = Code(Body(Main, "EnterSelectedFolder"));
+        string enter = Code(Body(Main, "void EnterFolder"));
         Assert.True(
             Index(enter, "DispatcherQueue.TryEnqueueGuarded(RefreshNotes);")
-                < Index(enter, "DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);"));
+                < enter.LastIndexOf("DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);", StringComparison.Ordinal));
         Assert.Matches(
-            @"Control destination = _noteState != NoteState\.Loaded \? BackButton : Notes\.Count > 0 \? NoteList : EmptyNewNoteButton;[\s\S]*?if \(destination == EmptyNewNoteButton\)\s*\{\s*EmptyNotes\.UpdateLayout\(\);\s*\}\s*if \(!destination\.Focus\(FocusState\.Programmatic\)\)\s*\{\s*_ = BackButton\.Focus\(FocusState\.Programmatic\);",
+            @"Button header = IsSideBySide \? NotesMoreButton : BackButton;\s*Control destination = _noteState != NoteState\.Loaded \? header : Notes\.Count > 0 \? NoteList : EmptyNewNoteButton;[\s\S]*?if \(destination == EmptyNewNoteButton\)\s*\{\s*EmptyNotes\.UpdateLayout\(\);\s*\}\s*if \(!destination\.Focus\(FocusState\.Programmatic\)\)\s*\{\s*_ = header\.Focus\(FocusState\.Programmatic\);",
             Code(Body(Main, "MoveFocusToNotes")));
 
         // Every destination is inside the note surface, and that surface hears Escape.
