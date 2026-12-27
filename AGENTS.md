@@ -9,6 +9,7 @@ Windows-native, local-first contextual notes app (`Noto.sln`, .NET / Windows App
 - `src/Noto.Infrastructure/` — storage and external integrations
 - `src/Noto.Platform.Windows/` — Windows platform services
 - `src/Noto.UI/` & `src/Noto.Windows/` — UI and Windows host
+- `src/Noto.Setup/` — the installer's window, around Velopack's Setup (ADR-008)
 - `tests/` — unit and integration test projects
 
 ## Ground Rules

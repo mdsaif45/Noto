@@ -47,8 +47,8 @@ Download `Noto.App-win-Setup.exe` from the
 [latest release](https://github.com/mdsaif45/Noto/releases/latest) and run it.
 It needs 64-bit Windows 11.
 
-- **No administrator rights and no wizard.** It installs for you alone,
-  creates a *Noto* entry in the Start menu, and Noto starts.
+- **No administrator rights and no wizard.** One small window installs it for
+  you alone, with a *Noto* entry in the Start menu. **OK** starts Noto.
 - **The installer is not signed yet.** The first time, Windows shows *Windows
   protected your PC*: choose *More info*, then *Run anyway*. On a PC with Smart
   App Control turned on, Windows blocks it.

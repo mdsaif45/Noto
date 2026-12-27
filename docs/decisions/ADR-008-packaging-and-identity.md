@@ -257,7 +257,7 @@ Sources, read 2026-10-13:
 
 | File | What it is |
 | ---- | ---------- |
-| `Noto.App-win-Setup.exe` (76.7 MB) | The installer. Per user, no administrator, no wizard: a splash, then Noto starts |
+| `Noto.App-win-Setup.exe` (76.7 MB) | The installer. Per user, no administrator, no wizard: one small window, then Noto starts (*The installer's own window*, below) |
 | `Noto.App-<version>-full.nupkg` (69.5 MB) | The release package |
 | `releases.win.json`, `assets.win.json`, `RELEASES` | Velopack's release feed. Nothing reads it in v0.1 |
 
@@ -377,3 +377,29 @@ Revisit if:
 
 The signing requirement is the most likely thing to force a rethink, and it
 should be confirmed early rather than discovered at release time.
+
+### The installer's own window
+
+> **Added 2026-12-27.** Velopack stays the installer; this puts a window of Noto's around it. The owner chose this over an
+> installer of our own, and drew it in Figma first ("12 Installer").
+
+**What a person sees.** One window of 440 by 320, in Light or Dark as Windows' apps are, or in Windows' high-contrast colours:
+the logo, *Installing Noto* and a thin line; then *Noto installed successfully* and **OK**, which starts Noto; or, if it fails,
+*Noto could not be installed* with **Close** and **Try again**. It keeps its size and the logo its place. It cannot be closed
+while it installs, since closing it would only hide work that goes on.
+
+**How it is made.** `src/Noto.Setup` is a separate program that holds Velopack's Setup inside it. It writes that to a folder of its
+own under `%TEMP%`, runs it with `--silent`, and removes the folder. `New-Release.ps1` builds it around the Setup Velopack has just
+made and gives it the same file name, so the feed, the download page and the upgrade path are as they were. It adds 0.1 MB.
+
+- **Everything an install does is still Velopack's:** the folder, the Apps entry, the shortcut, the hooks, the upgrade and the
+  uninstall. The window writes no registry value and never opens the notes.
+- **No administrator question.** The manifest says `asInvoker`. Without it Windows guesses from a name with *Setup* in it that a
+  program needs an administrator, and asks. A per-user install has no use for one.
+- **.NET Framework 4.7.2, not .NET 9.** It is part of every Windows Noto runs on, so the window needs nothing installed first and
+  ships as one small file. It references no other Noto project.
+- **The line is measured.** Velopack says nothing while it installs silently, so what it has written is compared with what an
+  install writes, which the release script measures. The line never goes back, and is full only once Velopack has succeeded.
+- **Its arguments pass through** (`--silent`, `--installto`, `--log`), so `Invoke-Install.ps1` runs it as it ran Velopack's. With
+  `--silent` there is no window, and it ends with Velopack's exit code.
+- **Signing.** `-SignParams` signs this file too, with `signtool` from the PATH. Not tried: there is no certificate.

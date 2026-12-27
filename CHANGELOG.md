@@ -54,6 +54,8 @@ format or behavior. Breaking changes are always called out explicitly.
 - Settings › Shortcuts has one line for each shortcut: its name, its keys and its switch. Select the keys to change them, also while
   the shortcut is off. The shortcuts that work *From any app* are apart from the ones *Inside Noto*, which are now listed (#375).
 - Settings › About shows a short version, such as 0.4.0. *Copy version* still copies all of it (#375).
+- The installer has a window of its own: Noto's logo, a line that shows how far it is, then *Noto installed successfully* and *OK*,
+  which starts Noto. If something goes wrong it says so and offers *Try again*. As before, it asks for no administrator (#375).
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
