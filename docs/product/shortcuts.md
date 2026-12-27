@@ -72,8 +72,13 @@ the G52 decision below:
 | `Ctrl+Shift+Win+S` | Change side | off | G5 | `SettingKeys.ChangeSideHotkeyBinding` |
 | `Ctrl+Shift+Win+K` | Keep Noto open | off | G6 | `SettingKeys.KeepOpenHotkeyBinding` |
 
-Each one can be recorded again in Settings (`SettingsPage` recorders, `App.RebindHotkey`). The recorder refuses a chord
-another application holds, refuses another of these six by name, and refuses any chord Noto uses inside its own window
+Settings calls these **From any app**. They are long on purpose: a global chord is taken from every other application, so its
+default must be one no application uses. The five that matter most while Noto is in front (`Ctrl+N`, `Ctrl+F`, `Ctrl+,`,
+`Ctrl+D`, `Ctrl+W`) are listed under them, as **Inside Noto**, and cannot be changed ([G52](#g52--rebinding-in-app-shortcuts-not-now)).
+
+Each one can be recorded again in Settings, whether it is on or off (`SettingsPage` recorders, `App.RebindHotkey`): select its
+keys and press the new ones. Off, the new chord is tried, let go and stored, and it is registered when the shortcut is turned
+on. The recorder refuses a chord another application holds, refuses another of these six by name, on or off, and refuses any chord Noto uses inside its own window
 (`InAppChords`, #272): the editor's, the folder list's, the stack's and Search's, `Ctrl+R` and `Ctrl+Shift+C` among them. A guard test (`HotkeyRebindGuardTests`) fails when a handler names a letter or digit key that the list lacks.
 
 ### Window (every surface)

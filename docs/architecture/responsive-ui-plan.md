@@ -99,7 +99,7 @@ All in `Noto.UI/Controls`, presentation only, with no reference to the rest of N
 | `AdaptiveHost` | nothing, new | Owns the class |
 | `SurfaceHeader` | Icon row + four title rows | Actions move into More by priority |
 | `ActionBar` | Bin footer, card bar, formatting toolbar | Overflow into More |
-| `SettingRow`, `SettingsGroup` | 63 rows | Compact: control goes under its label |
+| `SettingRow`, `SettingsGroup` | 62 rows | Compact: control goes under its label |
 | `IconButton` + icon registry | 21 buttons, 28 glyphs | |
 | `Notice`, `EmptyState` | Hand-placed text and live regions | Wrap; centre in the pane |
 | `SearchField` | The landing's button and the search page's box | Fills the pane |
@@ -200,7 +200,10 @@ What phase 6 left for later phases, and where it differs from the drawings:
 
 - The preview note at the top of Appearance and the choice of Mode shown whole were drawn for the narrow window only. Both are there at
   every width.
-- A page's settings stop at 640 and stay in the middle of a wider window.
+- A page's settings stop at 640 and stay in the middle of a wider window, at the same place on every page. The size checks had stopped
+  at 760, so pages that started at different places in a wider window were found by a person; they now go to 1500.
+- Shortcuts has two groups, *From any app* and *Inside Noto*, and one row for each shortcut. About shows a release's number alone, and a
+  test build's with a short commit; *Copy version* copies all of it.
 
 What phase 7 decided on the way, and where it differs from the drawings:
 

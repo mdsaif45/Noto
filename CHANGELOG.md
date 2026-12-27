@@ -51,6 +51,9 @@ format or behavior. Breaking changes are always called out explicitly.
   At any width, Enter now opens the selected folder.
 - The last parts, the eighth step (#375): the welcome tour has a picture, a mark for each step and an icon beside each line, and its
   buttons stay in one place. The formatting toolbar floats over the note like a menu. Selected text is easier to read.
+- Settings › Shortcuts has one line for each shortcut: its name, its keys and its switch. Select the keys to change them, also while
+  the shortcut is off. The shortcuts that work *From any app* are apart from the ones *Inside Noto*, which are now listed (#375).
+- Settings › About shows a short version, such as 0.4.0. *Copy version* still copies all of it (#375).
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when

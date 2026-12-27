@@ -734,6 +734,12 @@ These are held by `ComponentGuardTests`, `LayoutRulesTests` and `tools/validatio
 - **`SettingRow.Notes`** is what else a setting says under its name (a path, a result, a button about it). The row places it
   itself: a `ContentPresenter` bound to nothing takes the control's own Content, and one element in two places throws.
 - **`AdaptiveHost.WideFrom`** lets a window say from what width it is Wide: 640 for Settings, 560 for the drawer.
+- **`CenteredColumn`** puts a surface's one column in the middle by the room alone. A `MaxWidth` on what a `ScrollViewer`
+  scrolls is centred by the width its words wish for, so in a Settings window wider than about 860 each page started somewhere
+  else. What scrolls and has a widest size goes in this.
+- **A shortcut is one row**: its name, its keys, its switch. The keys are the button that changes them (`SettingRow.Beside`,
+  `SettingKeysButtonStyle`), so they are said once, and they can be changed while the shortcut is off. `KeyCaps` draws them:
+  *Active* with an edge, *Idle* as an outline, *Fixed* as a fill with no edge, which is never something to press.
 
 ---
 
