@@ -228,6 +228,9 @@ Order: 2 needs 1; 3 needs 2; 4, 5 and 7 need 3. 6 needs only 2.
 - New guard: no view reads a width to choose a layout; only `AdaptiveHost` does.
 - For phase 7: resize across the boundary while editing; the caret, undo and text must survive.
 - Cold start and idle memory stay inside the budgets in [quality-gates.md](quality-gates.md), measured for phases 3 and 7.
+  One run each on 2026-12-27, Release builds, `main` (fd68f18) and then this branch's phase 8: window 1,679 and 1,962 ms, folder list 2,223
+  and 2,697 ms, first start 3,804 and 4,471 ms. **The branch starts slower, and it is not settled why**: a second pair of runs is
+  owed, and so is `main`'s memory (the branch: 8.1 MB hidden, 92.4 MB shown).
 - By hand, by the owner: real 225% text, High Contrast, Narrator, and a second display at another scale (#30).
 
 ## 7. Risks
