@@ -381,7 +381,7 @@ should be confirmed early rather than discovered at release time.
 ### The installer's own window
 
 > **Added 2026-12-27.** Velopack stays the installer; this puts a window of Noto's around it. The owner chose this over an
-> installer of our own, and drew it in Figma first ("12 Installer").
+> installer of our own, and it was drawn in Figma first ("12 Installer"). Issue #408.
 
 **What a person sees.** One window of 440 by 320, in Light or Dark as Windows' apps are, or in Windows' high-contrast colours:
 the logo, *Installing Noto* and a thin line; then *Noto installed successfully* and **OK**, which starts Noto; or, if it fails,

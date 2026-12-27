@@ -55,7 +55,7 @@ format or behavior. Breaking changes are always called out explicitly.
   the shortcut is off. The shortcuts that work *From any app* are apart from the ones *Inside Noto*, which are now listed (#375).
 - Settings › About shows a short version, such as 0.4.0. *Copy version* still copies all of it (#375).
 - The installer has a window of its own: Noto's logo, a line that shows how far it is, then *Noto installed successfully* and *OK*,
-  which starts Noto. If something goes wrong it says so and offers *Try again*. As before, it asks for no administrator (#375).
+  which starts Noto. If something goes wrong it says so and offers *Try again*. As before, it asks for no administrator (#408).
 - The welcome tour says where things are now: + is at the top of the folder list, and *Settings › About* shows the tour again
   (#375).
 - A note longer than 10 lines scrolls inside its card: the mouse wheel moves it three lines a notch (and moves the page when
@@ -476,5 +476,5 @@ newer version, run its installer; your notes are kept.
 Your notes are stored in `%LOCALAPPDATA%\Noto`.
 
 [Unreleased]: https://github.com/mdsaif45/Noto/compare/v0.2.0...main
-[0.2.0]: https://github.com/mdsaif45/Noto/releases/tag/v0.2.0
+[0.2.0]: https://github.com/mdsaif45/Noto/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mdsaif45/Noto/releases/tag/v0.1.0

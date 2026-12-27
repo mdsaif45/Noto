@@ -1,6 +1,6 @@
 # ADR-024 — The release process: versions, stages, gates, and what the workflow enforces
 
-**Status:** Accepted (2026-12-04, by the merge of the pull request that adds it and replaces `release.yml` and `build.yml`)
+**Status:** Accepted, amended 2026-12-27 ([the owner's decisions](#amendment-the-owners-decisions-2026-12-27), which close D1 to D3 and change R2, R4, R7 and R8) (2026-12-04, by the merge of the pull request that adds it and replaces `release.yml` and `build.yml`)
 **Date:** 2026-12-04
 **Related:**
 - ADR-008 (packaging: Velopack, self-contained, signing and the owner's decision to ship unsigned), ADR-002 (local-first: no network in the product, so no update check)
@@ -231,3 +231,37 @@ The owner decides. Each has a recommendation and its reason.
 - A certificate exists: signing moves from the owner's *unsigned* decision to a gate (ADR-008).
 - More than one person cuts releases: reconsider a protected-tag rule and required reviewers on the release environment.
 - Releases become frequent enough that the release PR is the bottleneck: reconsider generating the CHANGELOG move.
+
+---
+
+## Amendment: the owner's decisions (2026-12-27)
+
+The page of releases did not look like a product's: a draft that was never published, a missing 0.3, and a beta of a version two ahead.
+The owner decided the open questions and asked for one standard.
+
+**The history is set right.**
+- **D1, the alternative:** `v0.4.0-beta.1` is deleted, release and tag. Each of its files had been downloaded once. Its number is
+  retired: the first pre-release of 0.4.0, if there is one, is `beta.2`. All of its product code is on `main`. This is R1's one exception, used.
+- **D2, as recommended:** `v0.1.0` is published as history, with an annotated tag on `f429bd7`, not *Latest*. No draft is left.
+- **D3, reversed: 0.3.0 is cut.** It holds everything since v0.2.0: what the plans called v0.3 and v0.4, and the redesign. No minor is
+  skipped. "v0.4" in a document older than this amendment means work that ships in 0.3.0.
+
+**R2, stages: the page shows finished versions.** The normal release is a stable one. A beta or an rc is published only when people outside
+the project are asked to test it; otherwise what it proves is proved on the **draft** of the stable, before it is published. The names,
+the meaning of each stage and what the workflow checks are unchanged.
+
+**R8, gates: with no rc, the rc column is run on the stable's draft,** the exact files that are published. A fix to product code means the
+draft and its tag are deleted, and the version is cut again from `main` (R4). The *Windows 10 22H2* gate starts with 1.0.0: until then
+Noto is offered for Windows 11 only (README), and #32 is in that milestone.
+
+**R4, the release page is written for the person who downloads it.** The workflow puts the CHANGELOG's section on the draft; before
+publishing it is replaced by a page made from [the template](../project/release-page-template.md): one sentence, *Highlights*, *Fixed*,
+*Known issues*, *Install or upgrade*, the checksums, and a link to the CHANGELOG, which stays the complete record. Every release has the
+same title (`Noto vX.Y.Z`) and the same parts in the same order; v0.1.0 and v0.2.0 were rewritten to it.
+
+**R7, milestones are versions.** Each is named exactly as its tag (`v0.3.0`). There are three kinds of open ones: the version being made,
+the next one, and `v1.0.0`; everything else is in `Backlog`, which has no version on purpose. The capability phases M0 to M9 are the
+[roadmap](../roadmap/roadmap.md)'s and are no longer milestones on GitHub. Each release has one issue, *Release vX.Y.Z*, that carries its
+checklist, and its milestone is closed when it is published.
+
+**D4** (delete merged branches) stays open.
