@@ -58,6 +58,8 @@
       compiled here rather than Noto.UI referenced: the boundary above holds.
     -->
     <Compile Include="..\..\src\Noto.UI\Layout\*.cs" LinkBase="Layout" />
+    <!-- The installer's window is a .NET Framework program no test here can reference: its two rules are compiled the same way. -->
+    <Compile Include="..\..\src\Noto.Setup\SetupArguments.cs;..\..\src\Noto.Setup\SetupProgress.cs" LinkBase="Setup" />
   </ItemGroup>
 
 </Project>
