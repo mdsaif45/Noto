@@ -38,6 +38,11 @@
     <Content Include="Assets\Noto.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- A build given no version is a test build, and Settings' About page names its commit (AppVersion.BriefOf). A release is given one (tools/packaging/New-Release.ps1). -->
+  <ItemGroup Condition="'$(Version)' == ''">
+    <AssemblyMetadata Include="TestBuild" Value="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
     <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" />

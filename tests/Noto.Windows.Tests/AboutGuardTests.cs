@@ -31,8 +31,12 @@ public sealed class AboutGuardTests
             .Select(Path.GetFileName);
         Assert.Empty(readers);
 
-        // Shown as "Version <version>", never with a path.
-        Assert.Contains("AboutVersionText.Text = $\"Version {BuildVersion}\";", About, StringComparison.Ordinal);
+        // Shown without the whole commit: a release its number, a test build (one given no version) its number and a short commit.
+        Assert.Contains("AboutVersionText.Text = $\"Version {AppVersion.BriefOf(typeof(SettingsPage).Assembly)}\";", About, StringComparison.Ordinal);
+        XElement mark = XDocument.Load(Path.Join(Windows, "Noto.Windows.csproj")).Descendants("AssemblyMetadata").Single();
+        Assert.Equal(("TestBuild", "true"), ((string?)mark.Attribute("Include"), (string?)mark.Attribute("Value")));
+        Assert.Equal("'$(Version)' == ''", (string?)mark.Parent!.Attribute("Condition"));
+        Assert.Contains("\"-p:Version=$Version\"", File.ReadAllText(SourcePath("tools", "packaging", "New-Release.ps1")), StringComparison.Ordinal);
     }
 
     [Fact]

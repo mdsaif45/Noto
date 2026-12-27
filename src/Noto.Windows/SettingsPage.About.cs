@@ -16,7 +16,7 @@ public sealed partial class SettingsPage
 
     private void ShowAbout()
     {
-        AboutVersionText.Text = $"Version {BuildVersion}";
+        AboutVersionText.Text = $"Version {AppVersion.BriefOf(typeof(SettingsPage).Assembly)}";
     }
 
     private void OnCopyVersionClick(object sender, RoutedEventArgs e)
