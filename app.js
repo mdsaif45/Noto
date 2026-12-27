@@ -26,6 +26,14 @@
   addEventListener("resize", scrub);
   scrub();
 
+  // ── new: the wide drawer, folders beside notes ──
+  $("#wideShot").append(mk(S.wide()));
+
+  // The newest release, so the page never names an old one. Without an answer it says what is written here.
+  fetch("https://api.github.com/repos/mdsaif45/Noto/releases/latest").then((r) => (r.ok ? r.json() : null)).then((r) => {
+    if (/^v\d+\.\d+\.\d+$/.test(r?.tag_name ?? "")) $$("[data-version]").forEach((e) => { e.textContent = r.tag_name; });
+  }).catch(() => {});
+
   // ── features: one sticky drawer, screen follows the copy ──
   const device = $("#device"), label = $("#devLabel");
   const screens = {};
@@ -91,9 +99,9 @@
   function render() {
     if (!folder) {
       app.innerHTML = `
-        <div class="a-head"><span class="t"><span>Noto</span></span><button class="ib" data-close title="Hide (Esc)" aria-label="Hide">${ic("hide")}</button></div>
-        <div class="a-body">${Object.keys(data).map((n) => `
-          <button class="folder" data-open="${esc(n)}" style="all:unset;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:4px;cursor:pointer">${ic("folder")}<span class="nm" style="flex:1">${esc(n)}</span><span class="ct" style="color:var(--tx2);font-size:12px">${data[n].length}</span></button>`).join("")}
+        <div class="a-head big"><span class="t"><span>Folders</span></span><button class="ib" data-close title="Hide (Esc)" aria-label="Hide">${ic("hide")}</button></div>
+        <div class="a-body"><div class="list">${Object.keys(data).map((n) => `
+          <button class="folder" data-open="${esc(n)}" style="border:0;background:none;font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer"><span class="tile">${ic("folder")}</span><span class="nm">${esc(n)}<small>${data[n].length} ${data[n].length === 1 ? "note" : "notes"}</small></span><span class="go">${ic("hide")}</span></button>`).join("")}</div>
           <form data-newfolder style="margin-top:6px"><input class="input" style="width:100%;font:inherit;color:var(--tx)" placeholder="New folder name" aria-label="New folder name" maxlength="40"></form>
         </div>
         <div class="a-foot"><span>${ic("trash")} Recycle Bin</span><span class="mono" style="font-size:11px">demo</span></div>`;
