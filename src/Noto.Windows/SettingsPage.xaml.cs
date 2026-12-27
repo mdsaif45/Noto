@@ -622,52 +622,29 @@ public sealed partial class SettingsPage : UserControl
         }
     }
 
-    // Each stored chord, on its description line and in its recorder's text and name; a recorder only while its
-    // shortcut is on, since an off shortcut has nothing to rebind.
+    // Each stored chord, as the keys on its recorder and in the recorder's name, whether its shortcut is on or off.
     private void ShowShortcut(WorkspacePreferences preferences)
     {
-        string shown = HotkeyChord.TryParse(preferences.HotkeyBinding, out HotkeyChord chord) ? HotkeyRebinding.Show(chord) : preferences.HotkeyBinding;
+        foreach (GlobalAction action in Enum.GetValues<GlobalAction>())
+        {
+            string stored = preferences.HotkeyBindingFor(action);
+            string shown = HotkeyChord.TryParse(stored, out HotkeyChord chord) ? HotkeyRebinding.Show(chord) : stored;
+            string name = action switch
+            {
+                GlobalAction.NewNote => "New note",
+                GlobalAction.NoteFromClipboard => "New note from clipboard",
+                GlobalAction.Search => "Search",
+                GlobalAction.ChangeSide => "Change side",
+                GlobalAction.KeepOpen => "Keep Noto open",
+                _ => "Show and hide",
+            };
 
-        HotkeyChordText.Text = shown;
-        HotkeyRecorder.Content = $"{shown}   Change";
-        HotkeyRecorder.IsEnabled = preferences.HotkeyEnabled;
-        AutomationProperties.SetName(HotkeyRecorder, $"Show and hide shortcut, {shown}. Select to change it.");
-
-        string note = HotkeyChord.TryParse(preferences.NewNoteHotkeyBinding, out HotkeyChord noteChord) ? HotkeyRebinding.Show(noteChord) : preferences.NewNoteHotkeyBinding;
-
-        NewNoteHotkeyChordText.Text = note;
-        NewNoteHotkeyRecorder.Content = $"{note}   Change";
-        NewNoteHotkeyRecorder.IsEnabled = preferences.NewNoteHotkeyEnabled;
-        AutomationProperties.SetName(NewNoteHotkeyRecorder, $"New note shortcut, {note}. Select to change it.");
-
-        string clip = HotkeyChord.TryParse(preferences.ClipboardNoteHotkeyBinding, out HotkeyChord clipChord) ? HotkeyRebinding.Show(clipChord) : preferences.ClipboardNoteHotkeyBinding;
-
-        ClipboardNoteHotkeyChordText.Text = clip;
-        ClipboardNoteHotkeyRecorder.Content = $"{clip}   Change";
-        ClipboardNoteHotkeyRecorder.IsEnabled = preferences.ClipboardNoteHotkeyEnabled;
-        AutomationProperties.SetName(ClipboardNoteHotkeyRecorder, $"New note from clipboard shortcut, {clip}. Select to change it.");
-
-        string find = HotkeyChord.TryParse(preferences.SearchHotkeyBinding, out HotkeyChord findChord) ? HotkeyRebinding.Show(findChord) : preferences.SearchHotkeyBinding;
-
-        SearchHotkeyChordText.Text = find;
-        SearchHotkeyRecorder.Content = $"{find}   Change";
-        SearchHotkeyRecorder.IsEnabled = preferences.SearchHotkeyEnabled;
-        AutomationProperties.SetName(SearchHotkeyRecorder, $"Search shortcut, {find}. Select to change it.");
-
-        string side = HotkeyChord.TryParse(preferences.ChangeSideHotkeyBinding, out HotkeyChord sideChord) ? HotkeyRebinding.Show(sideChord) : preferences.ChangeSideHotkeyBinding;
-
-        ChangeSideHotkeyChordText.Text = side;
-        ChangeSideHotkeyRecorder.Content = $"{side}   Change";
-        ChangeSideHotkeyRecorder.IsEnabled = preferences.ChangeSideHotkeyEnabled;
-        AutomationProperties.SetName(ChangeSideHotkeyRecorder, $"Change side shortcut, {side}. Select to change it.");
-
-        string keep = HotkeyChord.TryParse(preferences.KeepOpenHotkeyBinding, out HotkeyChord keepChord) ? HotkeyRebinding.Show(keepChord) : preferences.KeepOpenHotkeyBinding;
-
-        KeepOpenHotkeyChordText.Text = keep;
-        KeepOpenHotkeyRecorder.Content = $"{keep}   Change";
-        KeepOpenHotkeyRecorder.IsEnabled = preferences.KeepOpenHotkeyEnabled;
-        AutomationProperties.SetName(KeepOpenHotkeyRecorder, $"Keep Noto open shortcut, {keep}. Select to change it.");
+            ShowKeys(action, shown, preferences.HotkeyEnabledFor(action) ? KeyCapLook.Active : KeyCapLook.Idle);
+            AutomationProperties.SetName(RecorderOf(action), $"{name} shortcut, {shown}. Select to change it.");
+        }
     }
+
+    private void ShowKeys(GlobalAction action, string keys, KeyCapLook look) => RecorderOf(action).Content = new KeyCaps { Keys = keys, Look = look };
 
     /// <summary>Whether a recorder is listening: it owns the keyboard, Ctrl+Enter included (#255).</summary>
     internal bool IsRecording => _recording;
@@ -695,7 +672,7 @@ public sealed partial class SettingsPage : UserControl
             : ReferenceEquals(sender, ChangeSideHotkeyRecorder) ? GlobalAction.ChangeSide
             : ReferenceEquals(sender, KeepOpenHotkeyRecorder) ? GlobalAction.KeepOpen
             : GlobalAction.ShowHide;
-        if (_recording || _context is null || !_context.Preferences.HotkeyEnabledFor(action))
+        if (_recording || _context is null)
         {
             return;
         }
@@ -743,7 +720,7 @@ public sealed partial class SettingsPage : UserControl
         switch (kind)
         {
             case RecordedKind.Modifier:
-                RecorderOf(_recordingAction).Content = HotkeyRecording.Partial(held);
+                ShowKeys(_recordingAction, HotkeyRecording.Partial(held), KeyCapLook.Active);
                 break;
 
             case RecordedKind.Unsupported:

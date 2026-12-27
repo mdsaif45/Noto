@@ -140,7 +140,8 @@ public sealed class WelcomeGuardTests
         Assert.Equal(
             ["{StaticResource SubtleButtonStyle}", "{StaticResource SubtleButtonStyle}", "{StaticResource PrimaryButtonStyle}"],
             buttons.Select(b => (string?)b.Attribute("Style")));
-        Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Attribute("MaxWidth"));
+        Assert.Equal("CenteredColumn", Named("WelcomeLayout").Parent!.Name.LocalName); // each step starts at the same place
+        Assert.Equal("{StaticResource ReadingWidth}", (string?)Named("WelcomeLayout").Parent!.Attribute("ColumnWidth"));
 
         // The actions are at the page's foot, outside what scrolls, so Next is in one place on every step.
         Assert.DoesNotContain(buttons, b => b.Ancestors().Any(a => a.Name.LocalName == "ScrollViewer"));

@@ -583,7 +583,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.DoesNotContain("SettingsBackButton", names);
         Assert.Equal(["SettingsPageTitle"], headings.Select(h => (string?)h.Attribute(X + "Name")));
         Assert.Equal(
-            ["Startup", "Opening notes", "New notes", "Position and keys", "Screen edge", "Open Bar", "Notification area", "Colours and theme", "Note colours", "Note text", "Editing", "Importing", "Show and hide Noto", "Notes and search", "The window", "Your notes", "Automatic backup", "Restore, export and import", "Export pictures", "Getting started", "Version and logs"],
+            ["Startup", "Opening notes", "New notes", "Position and keys", "Screen edge", "Open Bar", "Notification area", "Colours and theme", "Note colours", "Note text", "Editing", "Importing", "From any app", "Inside Noto", "Your notes", "Automatic backup", "Restore, export and import", "Export pictures", "Getting started", "Version and logs"],
             PageXaml.Descendants(Ui + "SettingsGroup").Select(g => (string?)g.Attribute("Caption")));
 
         // Messages announce themselves; the text is the name.
@@ -607,29 +607,29 @@ public sealed class SettingsSurfaceGuardTests
         var rows = PageXaml.Descendants(Ui + "SettingRow").ToList();
         var failures = new List<string>();
 
-        Assert.Equal(21, groups.Count);
+        Assert.Equal(20, groups.Count);
         Assert.All(groups, g =>
         {
             XElement panel = Assert.Single(g.Elements());
             Assert.Equal("StackPanel", panel.Name.LocalName);
             Assert.All(panel.Elements(), e => Assert.Equal(Ui + "SettingRow", e.Name));
         });
-        Assert.Equal(63, rows.Count);
+        Assert.Equal(62, rows.Count);
 
         foreach (XElement row in rows)
         {
-            var controls = row.Elements().Where(e => e.Name != Ui + "SettingRow.Notes").ToList();
+            var controls = row.Elements().Where(e => e.Name != Ui + "SettingRow.Notes" && e.Name != Ui + "SettingRow.Beside").ToList();
             string name = (string?)controls.FirstOrDefault()?.Attribute(X + "Name") ?? $"row {rows.IndexOf(row)}";
 
-            if (controls.Count != 1 || controls[0].Name.LocalName is not ("ToggleSwitch" or "ComboBox" or "Button" or "SegmentedChoice"))
+            if (controls.Count != 1 || controls[0].Name.LocalName is not ("ToggleSwitch" or "ComboBox" or "Button" or "SegmentedChoice" or "KeyCaps"))
             {
                 failures.Add($"{name} is not a row's one control");
                 continue;
             }
 
-            if ((controls[0].Name.LocalName == "ToggleSwitch") != ((string?)row.Attribute("KeepsSide") == "True"))
+            if ((controls[0].Name.LocalName is "ToggleSwitch" or "KeyCaps") != ((string?)row.Attribute("KeepsSide") == "True"))
             {
-                failures.Add($"{name}: only a switch stays beside its text in a narrow window");
+                failures.Add($"{name}: only a switch or fixed keys stay beside their text in a narrow window");
             }
 
             // The row places its control: a place of its own here would leave it off the column in one of the two layouts.
@@ -807,7 +807,7 @@ public sealed class SettingsSurfaceGuardTests
         Assert.DoesNotContain("ScrollBarGutter", File.ReadAllText(SourcePath("src", "Noto.UI", "Tokens", "Tokens.xaml")), StringComparison.Ordinal);
         Assert.Equal("{StaticResource SettingChoiceMinWidth}", Setter("SettingComboBoxStyle", "MinWidth"));
 
-        foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle" })
+        foreach (string style in new[] { "SettingComboBoxStyle", "SettingButtonStyle", "SettingKeysButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle" })
         {
             Assert.Equal("{StaticResource RadiusRow}", Setter(style, "CornerRadius"));
         }
@@ -815,7 +815,7 @@ public sealed class SettingsSurfaceGuardTests
         var unrounded = scroll.Descendants()
             .Where(e => e.Name.LocalName is "Button" or "ComboBox")
             .Select(e => (string?)e.Attribute("Style"))
-            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
+            .Where(s => s is not ("{StaticResource SettingButtonStyle}" or "{StaticResource SettingKeysButtonStyle}" or "{StaticResource SettingSubtleButtonStyle}" or "{StaticResource SettingDestructiveButtonStyle}" or "{StaticResource SettingComboBoxStyle}"))
             .ToList();
         Assert.True(unrounded.Count == 0, "A control in a settings group without a settings style: " + string.Join(", ", unrounded));
 
@@ -891,7 +891,7 @@ public sealed class SettingsSurfaceGuardTests
 
         // Each page is a panel under the one scroll viewer, named for its item's tag; the first is visible, the rest collapsed.
         XElement scroll = Named(PageXaml, "SettingsScroll");
-        XElement host = Assert.Single(scroll.Elements());
+        XElement host = Assert.Single(Assert.Single(scroll.Elements()).Elements());
         Assert.Equal(["SettingsPageTitle", .. pages.Select(p => p + "Page")], host.Elements().Select(e => (string?)e.Attribute(X + "Name")));
         Assert.Equal(["General"], host.Elements().Skip(1).Where(e => (string?)e.Attribute("Visibility") != "Collapsed").Select(e => ((string)e.Attribute(X + "Name")!)[..^4]));
 
@@ -924,7 +924,7 @@ public sealed class SettingsSurfaceGuardTests
             ["About"] = ["ShowWelcomeButton", "CopyVersionButton", "OpenLogsButton"],
         };
 
-        XElement host = Named(PageXaml, "SettingsScroll").Elements().Single();
+        XElement host = Named(PageXaml, "SettingsPages");
         var controls = host.Descendants()
             .Where(e => e.Name.LocalName is "ToggleSwitch" or "ComboBox" or "SegmentedChoice" or "Button" && e.Attribute(X + "Name") is not null)
             .Select(e => (string)e.Attribute(X + "Name")!)

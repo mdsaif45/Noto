@@ -101,73 +101,74 @@
             </Grid>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" local:ScrollBars.Themed="True">
-                <StackPanel
-                    x:Name="WelcomeLayout"
-                    MaxWidth="{StaticResource ReadingWidth}"
-                    Padding="{StaticResource WelcomePadding}"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Top"
-                    Spacing="{StaticResource SpaceXL}">
+                <ui:CenteredColumn ColumnWidth="{StaticResource ReadingWidth}">
+                    <StackPanel
+                        x:Name="WelcomeLayout"
+                        Padding="{StaticResource WelcomePadding}"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Top"
+                        Spacing="{StaticResource SpaceXL}">
 
-                    <StackPanel Spacing="{StaticResource SpaceM}">
-                        <!-- One mark for each step, filled as far as the reader is: decoration, so the words under it are the one thing read. -->
-                        <Grid
-                            x:Name="WelcomeMarks"
-                            ColumnSpacing="{StaticResource SpaceXS}"
-                            AutomationProperties.AccessibilityView="Raw" />
-                        <StackPanel Spacing="{StaticResource SpaceXS}">
-                            <!-- Where the reader is, in words. A change of step is announced by the page (WelcomePage.ShowStep). -->
-                            <TextBlock
-                                x:Name="WelcomeProgressText"
-                                Style="{StaticResource SettingDescriptionStyle}"
-                                AutomationProperties.AutomationId="WelcomeProgressText" />
-                            <TextBlock
-                                x:Name="WelcomeTitle"
-                                Style="{StaticResource LandingTitleStyle}"
-                                TextWrapping="Wrap"
-                                TextTrimming="None"
-                                AutomationProperties.AutomationId="WelcomeTitle"
-                                AutomationProperties.HeadingLevel="Level1" />
-                            <TextBlock
-                                x:Name="WelcomeSummary"
-                                Style="{StaticResource FolderPaneGuidanceStyle}"
-                                AutomationProperties.AutomationId="WelcomeSummary" />
+                        <StackPanel Spacing="{StaticResource SpaceM}">
+                            <!-- One mark for each step, filled as far as the reader is: decoration, so the words under it are the one thing read. -->
+                            <Grid
+                                x:Name="WelcomeMarks"
+                                ColumnSpacing="{StaticResource SpaceXS}"
+                                AutomationProperties.AccessibilityView="Raw" />
+                            <StackPanel Spacing="{StaticResource SpaceXS}">
+                                <!-- Where the reader is, in words. A change of step is announced by the page (WelcomePage.ShowStep). -->
+                                <TextBlock
+                                    x:Name="WelcomeProgressText"
+                                    Style="{StaticResource SettingDescriptionStyle}"
+                                    AutomationProperties.AutomationId="WelcomeProgressText" />
+                                <TextBlock
+                                    x:Name="WelcomeTitle"
+                                    Style="{StaticResource LandingTitleStyle}"
+                                    TextWrapping="Wrap"
+                                    TextTrimming="None"
+                                    AutomationProperties.AutomationId="WelcomeTitle"
+                                    AutomationProperties.HeadingLevel="Level1" />
+                                <TextBlock
+                                    x:Name="WelcomeSummary"
+                                    Style="{StaticResource FolderPaneGuidanceStyle}"
+                                    AutomationProperties.AutomationId="WelcomeSummary" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
 
-                    <ItemsControl x:Name="WelcomeLines" IsTabStop="False" AutomationProperties.AutomationId="WelcomeLines">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="{StaticResource SpaceM}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="local:WelcomeRow">
-                                <Grid ColumnSpacing="{StaticResource SpaceM}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid
-                                        Width="{StaticResource TileSize}"
-                                        Height="{StaticResource TileSize}"
-                                        VerticalAlignment="Top"
-                                        AutomationProperties.AccessibilityView="Raw">
-                                        <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
-                                        <Border
-                                            CornerRadius="{StaticResource RadiusRow}"
-                                            Background="{ThemeResource SurfaceCardBrush}"
-                                            BorderBrush="{ThemeResource BorderCardBrush}"
-                                            BorderThickness="{StaticResource BorderThicknessSubtle}">
-                                            <FontIcon Glyph="{x:Bind Glyph}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
-                                        </Border>
+                        <ItemsControl x:Name="WelcomeLines" IsTabStop="False" AutomationProperties.AutomationId="WelcomeLines">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{StaticResource SpaceM}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:WelcomeRow">
+                                    <Grid ColumnSpacing="{StaticResource SpaceM}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid
+                                            Width="{StaticResource TileSize}"
+                                            Height="{StaticResource TileSize}"
+                                            VerticalAlignment="Top"
+                                            AutomationProperties.AccessibilityView="Raw">
+                                            <ui:SoftShadow Opacity="{ThemeResource ShadowOpacity}" />
+                                            <Border
+                                                CornerRadius="{StaticResource RadiusRow}"
+                                                Background="{ThemeResource SurfaceCardBrush}"
+                                                BorderBrush="{ThemeResource BorderCardBrush}"
+                                                BorderThickness="{StaticResource BorderThicknessSubtle}">
+                                                <FontIcon Glyph="{x:Bind Glyph}" Style="{StaticResource IconStyle}" Foreground="{ThemeResource TextPrimaryBrush}" />
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource FolderPaneGuidanceStyle}"><Run Text="{x:Bind Lead}" FontWeight="{StaticResource FontWeightEmphasis}" Foreground="{ThemeResource TextPrimaryBrush}" /><Run Text="{x:Bind Rest}" /></TextBlock>
                                     </Grid>
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource FolderPaneGuidanceStyle}"><Run Text="{x:Bind Lead}" FontWeight="{StaticResource FontWeightEmphasis}" Foreground="{ThemeResource TextPrimaryBrush}" /><Run Text="{x:Bind Rest}" /></TextBlock>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ui:CenteredColumn>
             </ScrollViewer>
 
             <Grid Grid.Row="2" MaxWidth="{StaticResource ReadingWidth}" Padding="{StaticResource WelcomeActionsPadding}" ColumnSpacing="{StaticResource SpaceXS}">

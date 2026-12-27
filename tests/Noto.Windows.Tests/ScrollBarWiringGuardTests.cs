@@ -130,7 +130,7 @@ public sealed class ScrollBarWiringGuardTests
                 {
                     Assert.DoesNotContain(viewer.Attributes(), a => a.Name.LocalName is "Margin" or "Padding");
                     Assert.DoesNotContain(viewer.Ancestors(), a => a.Attribute("Padding") is not null);
-                    Assert.Equal("{StaticResource WelcomePadding}", (string?)viewer.Elements().Single().Attribute("Padding"));
+                    Assert.Equal("{StaticResource WelcomePadding}", (string?)viewer.Elements().Single().Elements().Single().Attribute("Padding"));
                     continue;
                 }
 

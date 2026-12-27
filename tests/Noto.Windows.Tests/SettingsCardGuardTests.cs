@@ -42,6 +42,12 @@ public sealed class SettingsCardGuardTests
                 groups.RemoveAt(0);
             }
 
+            if (name == "ShortcutsPage")
+            {
+                Assert.Equal("ShortcutsHint", (string?)groups[0].Attribute(X + "Name"));
+                groups.RemoveAt(0);
+            }
+
             Assert.InRange(groups.Count, 1, 4);
             Assert.All(groups, g => Assert.Equal(Ui + "SettingsGroup", g.Name));
             var captions = groups.Select(g => (string?)g.Attribute("Caption")).ToList();
@@ -79,7 +85,15 @@ public sealed class SettingsCardGuardTests
         Assert.Equal("{StaticResource SettingsWideFrom}", (string?)host.Attribute("WideFrom"));
         Assert.Equal("640", Tokens["SettingsWideFrom"]);
         Assert.Equal("640", Tokens["SettingsMaxWidth"]);
-        Assert.Equal("{StaticResource SettingsMaxWidth}", (string?)Named("SettingsPages").Attribute("MaxWidth"));
+
+        // One column, placed by the room alone: a MaxWidth in a scroller is centred by its words, so each page started elsewhere.
+        foreach (string name in new[] { "SettingsPages", "SettingsNoticeText" })
+        {
+            XElement column = Named(name).Parent!;
+            Assert.Equal(Ui + "CenteredColumn", column.Name);
+            Assert.Equal("{StaticResource SettingsMaxWidth}", (string?)column.Attribute("ColumnWidth"));
+            Assert.Null(Named(name).Attribute("MaxWidth"));
+        }
 
         foreach (string narrow in new[] { "Regular", "Compact" })
         {

@@ -47,7 +47,11 @@ public sealed class HotkeyRebindGuardTests
 
         Assert.Matches(@"HotkeyRebinding\.Rebind\(\s*candidate,\s*current,\s*HotkeyOf\(action\),\s*chord => RegisterHotkey\(chord, action\),\s*static old => old\.Dispose\(\),\s*chord => preferences\.SetHotkeyBindingFor\(action, chord\)\);", rebind);
         Assert.Contains("SetHotkeyOf(action, result.Active);", rebind, StringComparison.Ordinal);
-        Assert.Matches(@"if \(!preferences\.HotkeyEnabledFor\(action\)\)\s*\{\s*return \(HotkeyRebindOutcome\.Off,", rebind);
+
+        // Off, the keys change all the same, by the procedure that leaves nothing registered.
+        Assert.Matches(@"if \(!preferences\.HotkeyEnabledFor\(action\)\)\s*\{[^}]*HotkeyRebinding\.ChangeWhileOff\(\s*candidate,\s*current,\s*chord => RegisterHotkey\(chord, action\),\s*static probe => probe\.Dispose\(\),\s*chord => preferences\.SetHotkeyBindingFor\(action, chord\)\);", rebind);
+        Assert.DoesNotContain("HotkeyEnabledFor", Body(Page, "OnRecorderClick"), StringComparison.Ordinal);
+        Assert.Contains("if (HotkeyChord.TryParse(preferences.HotkeyBindingFor(other), out HotkeyChord taken) && candidate == taken)", rebind, StringComparison.Ordinal);
 
         // Another of Noto's own chords is refused by name before Windows is asked (F17).
         Assert.True(rebind.IndexOf("is already Noto's shortcut to", StringComparison.Ordinal) < rebind.IndexOf("HotkeyRebinding.Rebind(", StringComparison.Ordinal));
@@ -171,7 +175,57 @@ public sealed class HotkeyRebindGuardTests
     {
         // The recorder reads back what is stored, which after a rebind is the chord now registered.
         Assert.Contains("ShowShortcut(_context.Preferences);", Body(Page, "EndRecording"), StringComparison.Ordinal);
-        Assert.Contains("HotkeyRecorder.IsEnabled = preferences.HotkeyEnabled;", Body(Page, "ShowShortcut"), StringComparison.Ordinal);
+
+        // On or off, a recorder can be used, and its keys say which it is.
+        string show = Body(Page, "ShowShortcut");
+        Assert.DoesNotContain("IsEnabled", show, StringComparison.Ordinal);
+        Assert.Contains("ShowKeys(action, shown, preferences.HotkeyEnabledFor(action) ? KeyCapLook.Active : KeyCapLook.Idle);", show, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_global_shortcut_is_one_row_its_keys_then_its_switch_and_its_messages_under_both()
+    {
+        var rows = Group("From any app").Descendants(Ui + "SettingRow").ToList();
+        Assert.Equal(Enum.GetValues<Noto.Core.Activation.GlobalAction>().Length, rows.Count);
+
+        foreach (XElement row in rows)
+        {
+            Assert.Equal("Button", row.Element(Ui + "SettingRow.Beside")!.Elements().Single().Name.LocalName);
+            Assert.Equal("ToggleSwitch", row.Elements().Last().Name.LocalName);
+            Assert.Equal("True", (string?)row.Attribute("KeepsSide"));
+            Assert.Equal(2, row.Element(Ui + "SettingRow.Notes")!.Descendants().Count(e => (string?)e.Attribute("AutomationProperties.LiveSetting") == "Assertive"));
+        }
+
+        Assert.DoesNotContain("ChordText", PageXaml.ToString(), StringComparison.Ordinal); // the keys are said once
+    }
+
+    [Fact]
+    public void The_keys_listed_for_inside_noto_are_ones_it_answers_and_none_is_a_button()
+    {
+        var keys = Group("Inside Noto").Descendants(Ui + "KeyCaps").ToList();
+        Assert.Equal(["Ctrl+N", "Ctrl+F", "Ctrl+,", "Ctrl+D", "Ctrl+W"], keys.Select(k => (string?)k.Attribute("Keys")));
+        Assert.All(keys, k => Assert.Equal("Fixed", (string?)k.Attribute("Look")));
+
+        // Ctrl+, is no chord a global shortcut could take, so it is on no list; the window makes it (OnSettingsAccelerator).
+        foreach (XElement key in keys.Where(k => (string?)k.Attribute("Keys") != "Ctrl+,"))
+        {
+            Assert.NotNull(InAppChords.CommandFor(HotkeyChord.Parse((string)key.Attribute("Keys")!)));
+        }
+
+        Assert.Contains("Key = (VirtualKey)0xBC, Modifiers = VirtualKeyModifiers.Control", Main, StringComparison.Ordinal);
+        Assert.DoesNotContain(Group("Inside Noto").Descendants(), e => e.Name.LocalName == "Button");
+    }
+
+    private static readonly XNamespace Ui = "using:Noto.UI.Controls";
+
+    private static XElement Group(string caption) => PageXaml.Descendants(Ui + "SettingsGroup").Single(g => (string?)g.Attribute("Caption") == caption);
+
+    [Fact]
+    public void A_shortcuts_keys_are_read_as_one_text()
+    {
+        string caps = Code(SourcePath("src", "Noto.UI", "Controls", "KeyCaps.cs"));
+        Assert.Contains("GetNameCore() => ((KeyCaps)Owner).Keys;", caps, StringComparison.Ordinal);
+        Assert.Contains("GetChildrenCore() => [];", caps, StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- accessibility
@@ -188,7 +242,7 @@ public sealed class HotkeyRebindGuardTests
         Assert.Null(status.Attribute("AutomationProperties.Name"));
 
         // The current chord is part of the recorder's name, kept current.
-        Assert.Contains("AutomationProperties.SetName(HotkeyRecorder, $\"Show and hide shortcut, {shown}. Select to change it.\");", Page, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetName(RecorderOf(action), $\"{name} shortcut, {shown}. Select to change it.\");", Page, StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- window chords (#272)

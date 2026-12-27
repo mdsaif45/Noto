@@ -17,13 +17,17 @@ public sealed partial class SettingRow : ContentControl
         DependencyProperty.Register(nameof(Description), typeof(string), typeof(SettingRow), new PropertyMetadata(string.Empty, (sender, _) => ((SettingRow)sender).ApplyStates()));
 
     public static readonly DependencyProperty NotesProperty =
-        DependencyProperty.Register(nameof(Notes), typeof(UIElement), typeof(SettingRow), new PropertyMetadata(null, (sender, _) => ((SettingRow)sender).PlaceNotes()));
+        DependencyProperty.Register(nameof(Notes), typeof(UIElement), typeof(SettingRow), new PropertyMetadata(null, (sender, _) => ((SettingRow)sender).PlaceParts()));
 
     public static readonly DependencyProperty KeepsSideProperty =
         DependencyProperty.Register(nameof(KeepsSide), typeof(bool), typeof(SettingRow), new PropertyMetadata(false, (sender, _) => ((SettingRow)sender).ApplyStates()));
 
+    public static readonly DependencyProperty BesideProperty =
+        DependencyProperty.Register(nameof(Beside), typeof(UIElement), typeof(SettingRow), new PropertyMetadata(null, (sender, _) => ((SettingRow)sender).PlaceParts()));
+
     private AdaptiveHost? _host;
     private Border? _notesHost;
+    private Border? _besideHost;
     private bool _first;
 
     public SettingRow()
@@ -70,6 +74,16 @@ public sealed partial class SettingRow : ContentControl
         set => SetValue(NotesProperty, value);
     }
 
+    /// <summary>
+    /// A second control, before the first: a shortcut's keys before its switch. Under the name where there is no room for both.
+    /// The row's <see cref="Notes"/> then go under everything, so neither moves when they appear.
+    /// </summary>
+    public UIElement? Beside
+    {
+        get => (UIElement?)GetValue(BesideProperty);
+        set => SetValue(BesideProperty, value);
+    }
+
     /// <summary>The control stays at the right in every width: a switch.</summary>
     public bool KeepsSide
     {
@@ -92,22 +106,28 @@ public sealed partial class SettingRow : ContentControl
     {
         base.OnApplyTemplate();
 
-        // An element is in one place at a time: out of the last template's part before it goes into this one's.
-        if (_notesHost is not null)
-        {
-            _notesHost.Child = null;
-        }
-
-        _notesHost = GetTemplateChild("NotesHost") as Border;
-        PlaceNotes();
+        PlaceParts();
         ApplyStates();
     }
 
-    private void PlaceNotes()
+    private void PlaceParts()
     {
-        if (_notesHost is not null)
+        // An element is in one place at a time: out of the last part it was in before it goes into another.
+        Fill(_notesHost, null);
+        Fill(_besideHost, null);
+
+        _notesHost = GetTemplateChild(Beside is null ? "NotesHost" : "NotesBelowHost") as Border;
+        _besideHost = GetTemplateChild("BesideHost") as Border;
+
+        Fill(_notesHost, Notes);
+        Fill(_besideHost, Beside);
+
+        static void Fill(Border? host, UIElement? part)
         {
-            _notesHost.Child = Notes;
+            if (host is not null)
+            {
+                host.Child = part;
+            }
         }
     }
 
@@ -143,6 +163,7 @@ public sealed partial class SettingRow : ContentControl
         bool side = KeepsSide || _host is null || _host.LayoutClass == LayoutClass.Wide;
         _ = VisualStateManager.GoToState(this, side ? "Side" : "Under", useTransitions: false);
         PlaceControl(side);
+        _ = VisualStateManager.GoToState(this, Beside is null ? "NoBeside" : _host is null || _host.LayoutClass == LayoutClass.Wide ? "BesideAtSide" : "BesideUnder", useTransitions: false);
         _ = VisualStateManager.GoToState(this, _first ? "First" : "Following", useTransitions: false);
         _ = VisualStateManager.GoToState(this, string.IsNullOrEmpty(Header) ? "NoHeader" : "WithHeader", useTransitions: false);
         _ = VisualStateManager.GoToState(this, string.IsNullOrEmpty(Description) ? "NoDescription" : "WithDescription", useTransitions: false);

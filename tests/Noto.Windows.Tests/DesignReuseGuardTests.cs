@@ -16,7 +16,7 @@ public sealed class DesignReuseGuardTests
     private static readonly string[] Roles =
     [
         "PrimaryButtonStyle", "SecondaryButtonStyle", "SubtleButtonStyle", "DestructiveButtonStyle", "IconButtonStyle", "HeaderToggleButtonStyle",
-        "CompactButtonStyle", "CardIconButtonStyle", "NewButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle",
+        "CompactButtonStyle", "CardIconButtonStyle", "NewButtonStyle", "FoldPillButtonStyle", "SettingButtonStyle", "SettingSubtleButtonStyle", "SettingDestructiveButtonStyle", "SettingKeysButtonStyle",
         // A surface's title that opens a menu (the open folder's): a subtle button around the title's own line.
         "HeaderTitleButtonStyle",
         // The page shown in a narrow Settings window, which opens the others: as wide as the settings (the redesign, phase 6).

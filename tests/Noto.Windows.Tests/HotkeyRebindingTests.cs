@@ -103,6 +103,43 @@ public sealed class HotkeyRebindingTests(ITestOutputHelper output)
         Assert.Contains("could not be saved", HotkeyRebinding.Describe(result.Outcome, result.Refusal, New, Old), StringComparison.Ordinal);
     }
 
+    // ---------------------------------------------------------------- a shortcut that is turned off
+
+    [Fact]
+    public void An_off_shortcuts_keys_change_and_nothing_stays_registered()
+    {
+        var world = new World(Old, registered: false);
+
+        Assert.Equal((HotkeyRebindOutcome.StoredOff, HotkeyRegistrationStatus.Registered), world.ChangeWhileOff(New));
+        Assert.Equal(["register Ctrl+Alt+Win+K", "release Ctrl+Alt+Win+K", "persist Ctrl+Alt+Win+K"], world.Log);
+        Assert.Empty(world.Held);
+        Assert.Equal(New, world.Stored);
+        Assert.Equal("The shortcut is now Ctrl+Alt+Win+K. Turn it on to use it.", HotkeyRebinding.Describe(HotkeyRebindOutcome.StoredOff, HotkeyRegistrationStatus.Registered, New, Old));
+    }
+
+    [Fact]
+    public void Off_a_chord_that_is_taken_is_refused_and_the_same_one_does_nothing()
+    {
+        var world = new World(Old, registered: false) { Refuse = { [New] = HotkeyRegistrationStatus.Conflict } };
+
+        Assert.Equal((HotkeyRebindOutcome.Refused, HotkeyRegistrationStatus.Conflict), world.ChangeWhileOff(New));
+        Assert.Equal(["register Ctrl+Alt+Win+K"], world.Log);
+        Assert.Equal(HotkeyRebindOutcome.Unchanged, world.ChangeWhileOff(Old).Outcome);
+        Assert.Single(world.Log);
+        Assert.Equal(Old, world.Stored);
+        Assert.Empty(world.Held);
+    }
+
+    [Fact]
+    public void Off_a_chord_that_cannot_be_stored_leaves_the_old_one_and_holds_nothing()
+    {
+        var world = new World(Old, registered: false) { PersistFails = true };
+
+        Assert.Equal(HotkeyRebindOutcome.NotSavedRestored, world.ChangeWhileOff(New).Outcome);
+        Assert.Equal(Old, world.Stored);
+        Assert.Empty(world.Held);
+    }
+
     // ---------------------------------------------------------------- what is announced
 
     [Fact]
@@ -288,6 +325,9 @@ public sealed class HotkeyRebindingTests(ITestOutputHelper output)
 
         public HotkeyRebindResult<Handle> Rebind(HotkeyChord candidate) =>
             HotkeyRebinding.Rebind(candidate, Stored, Active, Register, Release, Persist);
+
+        public (HotkeyRebindOutcome Outcome, HotkeyRegistrationStatus Refusal) ChangeWhileOff(HotkeyChord candidate) =>
+            HotkeyRebinding.ChangeWhileOff<Handle>(candidate, Stored, Register, Release, Persist);
 
         private (HotkeyRegistration, Handle?) Register(HotkeyChord chord)
         {

@@ -130,6 +130,25 @@
                             </ui:SettingRow.Notes>
                             <Button Style="{StaticResource SettingButtonStyle}" Content="Choose…" />
                         </ui:SettingRow>
+                        <ui:SettingRow Header="Show and hide Noto" KeepsSide="True">
+                            <ui:SettingRow.Beside>
+                                <Button Style="{StaticResource SettingKeysButtonStyle}">
+                                    <ui:KeyCaps Keys="Ctrl+Alt+Win+Space" Look="Active" />
+                                </Button>
+                            </ui:SettingRow.Beside>
+                            <ToggleSwitch Style="{StaticResource SettingToggleSwitchStyle}" IsOn="True" />
+                        </ui:SettingRow>
+                        <ui:SettingRow Header="New note from clipboard" KeepsSide="True">
+                            <ui:SettingRow.Beside>
+                                <Button Style="{StaticResource SettingKeysButtonStyle}">
+                                    <ui:KeyCaps Keys="Ctrl+Shift+Win+V" Look="Idle" />
+                                </Button>
+                            </ui:SettingRow.Beside>
+                            <ToggleSwitch Style="{StaticResource SettingToggleSwitchStyle}" />
+                        </ui:SettingRow>
+                        <ui:SettingRow Header="Search" KeepsSide="True">
+                            <ui:KeyCaps Keys="Ctrl+F" Look="Fixed" />
+                        </ui:SettingRow>
                         <ui:SettingRow Header="Not available now" IsEnabled="False">
                             <Button Style="{StaticResource SettingButtonStyle}" Content="Choose…" IsEnabled="False" />
                         </ui:SettingRow>

@@ -393,6 +393,17 @@
     <Thickness x:Key="SettingRowPadding">18,14,18,14</Thickness>
     <Thickness x:Key="SettingDividerInset">18,0,18,0</Thickness>
     <Thickness x:Key="SettingControlUnderGap">0,12,0,0</Thickness>
+    <Thickness x:Key="SettingControlGap">24,0,0,0</Thickness>
+    <!--
+        A shortcut's row: its keys are a button before the switch, and under the name where there is no room. The button's
+        room around the keys (KeysButtonPadding) is taken off its gaps, so the keys themselves stand on the text's line.
+    -->
+    <Thickness x:Key="KeysButtonPadding">4,0,4,0</Thickness>
+    <Thickness x:Key="SettingBesideGap">20,0,0,0</Thickness>
+    <Thickness x:Key="SettingBesideControlGap">12,0,0,0</Thickness>
+    <Thickness x:Key="SettingBesideUnderGap">-4,6,0,0</Thickness>
+    <Thickness x:Key="SettingNotesBelowGap">0,8,0,0</Thickness>
+    <Thickness x:Key="KeyCapPadding">8,0,8,0</Thickness>
     <!-- A choice shown whole, side by side (SegmentedChoice): 3 between its track and its segments. -->
     <Thickness x:Key="SegmentTrackPadding">3</Thickness>
     <Thickness x:Key="SegmentPadding">12,0,12,0</Thickness>

@@ -111,6 +111,15 @@ public sealed class LayoutRulesTests
         Assert.Equal([false, false, false], ActionFit.Overflowed(WithHidden, Equal, 8, 36, 158));
     }
 
+    [Theory]
+    [InlineData(400, 0, 400)]
+    [InlineData(640, 0, 640)]
+    [InlineData(788, 74, 640)]
+    [InlineData(1284, 322, 640)]
+    [InlineData(double.PositiveInfinity, 0, 640)]
+    public void A_column_is_in_the_middle_of_its_room_and_never_wider_than_it_may_be(double room, double start, double width) =>
+        Assert.Equal((start, width), ColumnPlace.In(room, 640));
+
     private static readonly double[] Widths = [80, 160, 70];
     private static readonly double[] WithHidden = [80, 0, 70];
     private static readonly int[] Priorities = [2, 1, 0];

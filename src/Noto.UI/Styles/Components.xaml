@@ -445,12 +445,14 @@
                             VerticalAlignment="Top"
                             BorderBrush="{ThemeResource BorderSubtleBrush}"
                             BorderThickness="{StaticResource BorderThicknessDivider}" />
-                        <Grid Padding="{StaticResource SettingRowPadding}" ColumnSpacing="{StaticResource SpaceXL}">
+                        <Grid Padding="{StaticResource SettingRowPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -460,7 +462,10 @@
                                 <!-- Filled by the row: a ContentPresenter bound to no Notes shows the row's own Content, the control, a second time, and that throws. -->
                                 <Border x:Name="NotesHost" />
                             </StackPanel>
-                            <ContentPresenter x:Name="Control" Grid.Column="1" Content="{TemplateBinding Content}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <Border x:Name="BesideHost" Grid.Column="1" Margin="{StaticResource SettingBesideGap}" VerticalAlignment="Center" Visibility="Collapsed" />
+                            <ContentPresenter x:Name="Control" Grid.Column="2" Margin="{StaticResource SettingControlGap}" Content="{TemplateBinding Content}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <!-- A row with something beside its control says the rest here, under them all, so they stay where they are when it appears. -->
+                            <Border x:Name="NotesBelowHost" Grid.Row="2" Grid.ColumnSpan="3" />
                         </Grid>
 
                         <VisualStateManager.VisualStateGroups>
@@ -468,12 +473,31 @@
                                 <VisualState x:Name="Side" />
                                 <VisualState x:Name="Under">
                                     <VisualState.Setters>
-                                        <Setter Target="Texts.(Grid.ColumnSpan)" Value="2" />
+                                        <Setter Target="Texts.(Grid.ColumnSpan)" Value="3" />
                                         <Setter Target="Control.(Grid.Row)" Value="1" />
                                         <Setter Target="Control.(Grid.Column)" Value="0" />
-                                        <Setter Target="Control.(Grid.ColumnSpan)" Value="2" />
+                                        <Setter Target="Control.(Grid.ColumnSpan)" Value="3" />
                                         <Setter Target="Control.HorizontalAlignment" Value="Stretch" />
                                         <Setter Target="Control.Margin" Value="{StaticResource SettingControlUnderGap}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="BesideStates">
+                                <VisualState x:Name="NoBeside" />
+                                <VisualState x:Name="BesideAtSide">
+                                    <VisualState.Setters>
+                                        <Setter Target="BesideHost.Visibility" Value="Visible" />
+                                        <Setter Target="Control.Margin" Value="{StaticResource SettingBesideControlGap}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="BesideUnder">
+                                    <VisualState.Setters>
+                                        <Setter Target="BesideHost.Visibility" Value="Visible" />
+                                        <Setter Target="BesideHost.(Grid.Row)" Value="1" />
+                                        <Setter Target="BesideHost.(Grid.Column)" Value="0" />
+                                        <Setter Target="BesideHost.(Grid.ColumnSpan)" Value="3" />
+                                        <Setter Target="BesideHost.HorizontalAlignment" Value="Left" />
+                                        <Setter Target="BesideHost.Margin" Value="{StaticResource SettingBesideUnderGap}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -512,6 +536,66 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                     </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        A shortcut's keys. Active stands off the card by an edge, Idle is only its outline, and Fixed is a quiet fill with no
+        edge, so what can be pressed never looks like what cannot. Each has a fill of its own, so its text reads while the button
+        around it is hovered, in high contrast too.
+    -->
+    <Style TargetType="ui:KeyCaps">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{StaticResource SpaceXS}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style TargetType="ui:KeyCap">
+        <Setter Property="MinHeight" Value="{StaticResource ControlHeightSmall}" />
+        <Setter Property="MinWidth" Value="{StaticResource ControlHeightSmall}" />
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBody}" />
+        <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
+        <Setter Property="FontWeight" Value="{StaticResource FontWeightEmphasis}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextSecondaryBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:KeyCap">
+                    <Border
+                        x:Name="Cap"
+                        Background="{ThemeResource SurfaceCardBrush}"
+                        BorderBrush="{ThemeResource BorderSubtleBrush}"
+                        BorderThickness="{StaticResource BorderThicknessSubtle}"
+                        CornerRadius="{StaticResource RadiusSegment}">
+                        <ContentPresenter
+                            x:Name="Label"
+                            Padding="{StaticResource KeyCapPadding}"
+                            Content="{TemplateBinding Content}"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            TextWrapping="NoWrap" />
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="LookStates">
+                                <VisualState x:Name="Idle" />
+                                <VisualState x:Name="Active">
+                                    <VisualState.Setters>
+                                        <Setter Target="Cap.Background" Value="{ThemeResource SurfaceControlBrush}" />
+                                        <Setter Target="Cap.BorderBrush" Value="{ThemeResource BorderControlBrush}" />
+                                        <Setter Target="Label.Foreground" Value="{ThemeResource TextPrimaryBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Fixed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Cap.Background" Value="{ThemeResource SurfaceControlBrush}" />
+                                        <Setter Target="Cap.BorderBrush" Value="Transparent" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

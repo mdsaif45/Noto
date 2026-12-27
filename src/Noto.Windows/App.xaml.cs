@@ -256,11 +256,6 @@ public partial class App : Application
     {
         HotkeyChord current = HotkeyChord.Parse(preferences.HotkeyBindingFor(action));
 
-        if (!preferences.HotkeyEnabledFor(action))
-        {
-            return (HotkeyRebindOutcome.Off, HotkeyRebinding.Describe(HotkeyRebindOutcome.Off, HotkeyRegistrationStatus.Failed, candidate, current));
-        }
-
         // A chord Noto answers inside its own window is refused by name too: registered system-wide it would take the
         // chord from the editor and every other app (#272).
         if (InAppChords.CommandFor(candidate) is { } command)
@@ -269,10 +264,11 @@ public partial class App : Application
             return (HotkeyRebindOutcome.Refused, $"{HotkeyRebinding.Show(candidate)} is Noto's {command} shortcut. The shortcut is still {HotkeyRebinding.Show(current)}.");
         }
 
-        // Another of Noto's own shortcuts is refused by name: Windows would only say the chord is taken.
+        // Another of Noto's own shortcuts is refused by name: Windows would only say the chord is taken, and says nothing of one
+        // that is turned off, which would then fail when it is turned on.
         foreach (GlobalAction other in Enum.GetValues<GlobalAction>().Where(a => a != action))
         {
-            if (HotkeyOf(other) is { IsRegistered: true } && HotkeyChord.TryParse(preferences.HotkeyBindingFor(other), out HotkeyChord taken) && candidate == taken)
+            if (HotkeyChord.TryParse(preferences.HotkeyBindingFor(other), out HotkeyChord taken) && candidate == taken)
             {
                 Trace.WriteLine($"Noto.Hotkey rebind outcome=Refused refusal=Noto from={current} to={candidate} action={action}");
                 string what = other switch
@@ -286,6 +282,19 @@ public partial class App : Application
                 };
                 return (HotkeyRebindOutcome.Refused, $"{HotkeyRebinding.Show(candidate)} is already Noto's shortcut to {what}. The shortcut is still {HotkeyRebinding.Show(current)}.");
             }
+        }
+
+        if (!preferences.HotkeyEnabledFor(action))
+        {
+            (HotkeyRebindOutcome changed, HotkeyRegistrationStatus refusal) = HotkeyRebinding.ChangeWhileOff(
+                candidate,
+                current,
+                chord => RegisterHotkey(chord, action),
+                static probe => probe.Dispose(),
+                chord => preferences.SetHotkeyBindingFor(action, chord));
+
+            Trace.WriteLine($"Noto.Hotkey rebind outcome={changed} refusal={refusal} from={current} to={candidate} registered=False action={action}");
+            return (changed, HotkeyRebinding.Describe(changed, refusal, candidate, current));
         }
 
         HotkeyRebindResult<GlobalHotkey> result = HotkeyRebinding.Rebind(
