@@ -18,6 +18,8 @@
      8  the Recycle Bin takes the notes' place, the folders staying; a click on the open folder brings the notes back
      9  deleting the open folder opens the next one
     10  renaming the open folder renames it over its notes
+    11  a deleted note: Undo stands in New note's place, puts the note back where it was with the keyboard on it, and goes
+    12  not taken, Undo goes by itself and the note stays in the bin
 
 .EXAMPLE
   pwsh -NoProfile -File tools/validation/Invoke-Wide.ps1 -NotoExe <path>\Noto.exe
@@ -52,7 +54,7 @@ $Scope = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $Value = [System.Windows.Automation.ValuePattern]
 $Selection = [System.Windows.Automation.SelectionItemPattern]
-$Enter = 0x0D; $Escape = 0x1B; $Down = 0x28; $Delete = 0x2E; $F2 = 0x71; $Ctrl = 0x11
+$Enter = 0x0D; $Escape = 0x1B; $Down = 0x28; $Delete = 0x2E; $F2 = 0x71; $Ctrl = 0x11; $Alt = 0x12; $Backspace = 0x08
 
 function By-Id([string] $Id) { $AE::FromHandle($script:noto.Hwnd).FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::AutomationIdProperty, $Id)) }
 function Is-Shown([string] $Id) { $e = By-Id $Id; [bool]($e -and -not $e.Current.IsOffscreen) }
@@ -215,6 +217,26 @@ exit (Invoke-IsolatedRun $run -Title 'Wide' -Body {
     Shot '10-rename'
     Press 0x41 @($Ctrl); Type-Text 'Later'; Press $Enter
     Add-Result $run '10 renaming the open folder renames it over its notes' ((Open-Name) -eq 'Later' -and (Chosen) -like 'Later*') "open=$(Open-Name) chosen=$(Chosen)"
+
+    # 11, 12 - Undo after a delete (ADR-016 §7)
+    function Cards { @(Rows 'NoteList' | ForEach-Object { $_.Current.Name }) }
+    Click (Rows 'FolderList')[0]
+    $before = Cards
+    (Rows 'NoteList')[1].SetFocus(); Start-Sleep -Milliseconds 200
+    Press $Backspace @($Ctrl, $Alt) 700
+    $offered = (Is-Shown 'ToastAction') -and -not (Is-Shown 'NewNoteButton') -and @(Cards).Count -eq $before.Count - 1
+    Shot '11-undo'
+    if ($offered) { Click (Find-ById 'ToastAction') }
+    $after = Cards
+    $focused = $AE::FocusedElement.Current.Name
+    Add-Result $run '11 Undo stands in New note''s place, and puts the note back where it was with the keyboard on it' ($offered -and ($after -join '|') -eq ($before -join '|') -and $focused -eq $before[1] -and -not (Is-Shown 'ToastAction') -and (Is-Shown 'NewNoteButton')) "offered=$offered same order=$(($after -join '|') -eq ($before -join '|')) keyboard='$focused'"
+
+    Press $Backspace @($Ctrl, $Alt) 700
+    $offered = Is-Shown 'ToastAction'
+    # The pointer still rests where Undo was, so the message came up under it; then it leaves. Two stays (Toast.Stay) at the most.
+    $r = (Find-ById 'NoteFolderTitle').Current.BoundingRectangle; [void][NotoVal.Win32]::SetCursorPos([int]$r.Left, [int]$r.Top)
+    for ($i = 0; $i -lt 34 -and (Is-Shown 'ToastAction'); $i++) { Start-Sleep -Milliseconds 500 }
+    Add-Result $run '12 not taken, Undo goes by itself, New note is back and the note stays deleted' ($offered -and -not (Is-Shown 'ToastAction') -and (Is-Shown 'NewNoteButton') -and @(Cards).Count -eq $before.Count - 1) "offered=$offered gone=$(-not (Is-Shown 'ToastAction')) notes=$(@(Cards).Count) of $($before.Count)"
 
     Add-Result $run 'Noto exits cleanly' (Stop-Noto $noto) ''
 })

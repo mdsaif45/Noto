@@ -159,6 +159,7 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     Add-Result $run '2  keyboard only: Enter walks steps 2, 3 and 4; the last action is Get started' ($ok -and $walk[2].Next -eq 'Get started' -and $walk[1].Next -eq 'Next' -and (Focused) -eq 'WelcomeNextButton') (($walk | ForEach-Object { "$($_.Progress) '$($_.Title)' [$($_.Next)]" }) -join ' | ')
 
     # 3 - Back by keyboard, to the first step
+    Send-ToNoto @($VK_SHIFT) $VK_TAB   # Skip is between Next and Back
     Send-ToNoto @($VK_SHIFT) $VK_TAB
     $onBack = Focused
     $back = @(for ($i = 1; $i -le 3; $i++) { Send-ToNoto @() $VK_ENTER; Step })
