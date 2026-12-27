@@ -86,6 +86,9 @@ public sealed partial class SettingsWindow : Window
     /// <summary>Whether the window is on screen. A hidden one is not Noto shown, in front, or anything else to the application (D6).</summary>
     internal bool IsShown => AppWindow.IsVisible;
 
+    /// <summary>The user closed the window, which is about to be hidden and still in front if it was: the application says what is in front next.</summary>
+    internal event EventHandler? Hiding;
+
     /// <summary>The user closed the window and it was hidden, not destroyed; the application stops counting it as shown.</summary>
     internal event EventHandler? Hidden;
 
@@ -228,6 +231,7 @@ public sealed partial class SettingsWindow : Window
             presenter.IsAlwaysOnTop = false;
         }
 
+        Hiding?.Invoke(this, EventArgs.Empty);
         AppWindow.Hide();
         Trace.WriteLine("Noto.Settings closed");
         Hidden?.Invoke(this, EventArgs.Empty);

@@ -498,6 +498,7 @@ public partial class App : Application
             _settingsWindow = window;
             window.Page.Imported += (_, _) => _main?.RefreshAfterImport();
             window.Page.WelcomeRequested += (_, _) => ShowWelcomeInDrawer();
+            window.Hiding += (_, _) => BringDrawerForwardFromSettings();
             window.Hidden += (_, _) => OnSettingsWindowHidden();
             window.ApplyTheme(ThemeFor(_preferences.Theme));
             PlaceSettingsWindow(window);
@@ -543,6 +544,19 @@ public partial class App : Application
         {
             // Left where Windows put it: shown, only not placed clear of the drawer.
             Debug.WriteLine($"Placing the Settings window failed: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Before the Settings window is hidden: the drawer, when it is on screen, comes forward from it. Windows would choose the
+    /// next window itself, and at times it chose another application's (measured, Invoke-Settings.ps1 cases 5 and 30): that is
+    /// leaving Noto, and the drawer hid with Settings. Only while Settings is in front, so nothing is taken from another application.
+    /// </summary>
+    private void BringDrawerForwardFromSettings()
+    {
+        if (!_closing && _windowHandle is { } drawer && SettingsInFront() && WindowActivation.PresenceOf(drawer) == WorkspacePresence.Background)
+        {
+            _ = WindowActivation.BringToForeground(drawer);
         }
     }
 

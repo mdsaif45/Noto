@@ -343,6 +343,14 @@ public sealed class SettingsSurfaceGuardTests
         string hide = Body(SettingsWindowCode, "HideKept");
         Assert.True(Index(hide, "AppWindow.Hide();") < Index(hide, "Hidden?.Invoke(this, EventArgs.Empty);"));
 
+        // Before that, the drawer comes forward when it is on screen and Settings is in front: Windows' own choice of the next
+        // window can be another application's, and the drawer then hides with Settings.
+        Assert.True(Index(hide, "Hiding?.Invoke(this, EventArgs.Empty);") < Index(hide, "AppWindow.Hide();"));
+        Assert.Contains("window.Hiding += (_, _) => BringDrawerForwardFromSettings();", Body(App, "OpenSettingsWindow"), StringComparison.Ordinal);
+        Assert.Matches(
+            @"if \(!_closing && _windowHandle is \{ \} drawer && SettingsInFront\(\) && WindowActivation\.PresenceOf\(drawer\) == WorkspacePresence\.Background\)\s*\{\s*_ = WindowActivation\.BringToForeground\(drawer\);",
+            Body(App, "BringDrawerForwardFromSettings"));
+
         // Close() from code destroys the window without raising AppWindow.Closing: only the application's end may call it.
         Assert.Equal(1, Regex.Count(SettingsWindowCode, @"(?<![\w.])Close\(\);"));
         Assert.Contains("private (double Width, double Height)? _size;", SettingsWindowCode, StringComparison.Ordinal);

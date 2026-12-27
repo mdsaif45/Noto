@@ -223,6 +223,7 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ### Fixed
 
+- Closing Settings no longer hides Noto now and then: Noto comes to the front as Settings goes (#375).
 - A coloured note is its colour while you edit it, too: the editor no longer draws a plain card-coloured box inside the
   tint (#331).
 - The right-click menu in a note you are editing is drawn in Noto's theme, not dark grey over a light card: every menu

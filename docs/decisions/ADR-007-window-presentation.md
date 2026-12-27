@@ -989,6 +989,9 @@ and Noto's own measurements of popups and the IME.
   drawn in the page's colours. Windows still draws the three buttons and does the dragging, the double-click and the menu.
   The background is still solid, with no backdrop.
 
+**Closing Settings gives the front to the drawer** (2026-12-27, #375), when the drawer is on screen and Settings was in front. Left
+to Windows, the next window was at times another application's, which counts as leaving Noto, so the drawer hid with Settings.
+
 **Not verified (built from the documentation, not run).** Whether moving focus
 between the drawer and the Settings window raises `WM_ACTIVATEAPP` on the
 drawer; the placement on a real display, including a second display and Dock
