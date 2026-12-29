@@ -28,7 +28,8 @@ public sealed record WelcomeLine(WelcomeMark Mark, string Lead, string Rest)
 }
 
 /// <summary>One page of the welcome: its title, one line under it, and what it says.</summary>
-public sealed record WelcomeStep(string Title, string Summary, IReadOnlyList<WelcomeLine> Lines);
+/// <param name="OffersStartup">The step also offers to start Noto with Windows (#415, ADR-015).</param>
+public sealed record WelcomeStep(string Title, string Summary, IReadOnlyList<WelcomeLine> Lines, bool OffersStartup = false);
 
 /// <summary>
 /// The welcome's four steps and where the reader is in them (ADR-021).
@@ -69,10 +70,10 @@ public sealed class WelcomeTour
     public string PrimaryLabel => IsLast ? "Get started" : "Next";
 
     /// <summary>
-    /// The welcome, telling the reader the show/hide shortcut they have: <paramref name="hotkey"/>, or
-    /// <see langword="null"/> when it is turned off.
+    /// The welcome, telling the reader what is true for them: the show/hide shortcut they have, <paramref name="hotkey"/>,
+    /// or <see langword="null"/> when it is turned off; and whether one click opens a folder, <paramref name="singleClick"/>.
     /// </summary>
-    public static WelcomeTour For(string? hotkey) => new(
+    public static WelcomeTour For(string? hotkey, bool singleClick) => new(
     [
         new(
             "Welcome to Noto",
@@ -88,7 +89,7 @@ public sealed class WelcomeTour
             "Organize",
             "Folders hold your notes.",
             [
-                new(WelcomeMark.Add, "Press +", " at the top of the folder list, or Ctrl+N, to make a folder. Double-click it, or press Enter, to open it."),
+                new(WelcomeMark.Add, "Press +", $" at the top of the folder list, or Ctrl+N, to make a folder. {(singleClick ? "Click" : "Double-click")} it, or press Enter, to open it."),
                 new(WelcomeMark.App, "In a folder, Ctrl+N", " writes a new note."),
                 new(WelcomeMark.Pin, "Right-click", " a folder or a note to pin it to the top, fold a note, or move it to another folder."),
                 new(WelcomeMark.Order, "Drag", " to put things in order, or press Ctrl+Alt+Shift+Up or Down."),
@@ -111,7 +112,8 @@ public sealed class WelcomeTour
                 new(WelcomeMark.Backup, "Settings > Data", " backs everything up to one file, and restores it."),
                 new(WelcomeMark.Export, "Export", " saves every note as Markdown. Import adds Markdown files."),
                 new(WelcomeMark.About, "Settings > About", " shows this tour again."),
-            ]),
+            ],
+            OffersStartup: true),
     ]);
 
     /// <summary>Moves to the next step.</summary>

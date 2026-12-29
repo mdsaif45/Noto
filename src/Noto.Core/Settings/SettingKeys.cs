@@ -357,16 +357,17 @@ public static class SettingKeys
         new("workspace.dock", false);
 
     /// <summary>
-    /// Whether one click opens a folder or a note (parity J7, C4); otherwise a
-    /// double click does.
+    /// Whether one click opens a folder (parity J7, C4); otherwise a double
+    /// click does.
     /// </summary>
     /// <remarks>
-    /// Default <see langword="false"/>: double click, the behaviour Noto has
-    /// always had. A pointer setting only: the keyboard paths (<c>Ctrl+Down</c>,
-    /// <c>Enter</c>) are the same either way.
+    /// Default <see langword="true"/> since #415: a new user clicks a folder
+    /// once and expects it to open. It was double click before, and a choice
+    /// stored either way is kept. A pointer setting only: the keyboard paths
+    /// (<c>Ctrl+Down</c>, <c>Enter</c>) are the same either way.
     /// </remarks>
     public static readonly SettingKey<bool> WorkspaceSingleClickOpen =
-        new("workspace.single-click-open", false);
+        new("workspace.single-click-open", true);
 
     /// <summary>
     /// Whether Noto starts in the folder last opened (parity C14, J10, #193), when it still exists; otherwise on the

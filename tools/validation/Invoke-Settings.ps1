@@ -1432,7 +1432,8 @@ try {
             $entered = Until { Visible-Id 'NoteList' }
             $xy = Centre (Items 'NoteList')[0]; Click-At $xy[0] $xy[1]
             $opened = Until { Visible-Id 'NoteEditor' }
-            Add-Result $run '7  on: one click enters a folder; one click on a card edits it (as with the setting off)' ($entered -and $opened -and (Stored 'workspace.single-click-open') -eq 'True') "entered=$entered opened=$opened"
+            # On is the default since #415: nothing is stored until the user chooses.
+            Add-Result $run '7  on, the default: one click enters a folder; one click on a card edits it (as with the setting off)' ($entered -and $opened -and (Stored 'workspace.single-click-open') -ne 'False') "entered=$entered opened=$opened"
             To-FolderList
             $xy = Centre (Items 'FolderList')[0]; Click-At $xy[0] $xy[1] -Double
             $entered = Until { Visible-Id 'NoteList' }; $editing = Visible-Id 'NoteEditor'
@@ -1540,9 +1541,9 @@ try {
             $themed = Until { (Trace-Since 0) -match 'Noto\.Settings theme=System' }
             Noto-Front '12'
             Open-Settings-ByKeys
-            Add-Result $run '12 unreadable rows read as their defaults and are left as they were' ($themed -and (Combo-Value 'ThemeSetting') -eq 'Use Windows setting' -and -not (Is-On 'SingleClickSetting') -and (Stored 'appearance.theme') -eq 'Purple' -and (Stored 'workspace.single-click-open') -eq 'perhaps') "theme=$(Combo-Value 'ThemeSetting') stored=$(Stored 'appearance.theme')"
+            Add-Result $run '12 unreadable rows read as their defaults and are left as they were' ($themed -and (Combo-Value 'ThemeSetting') -eq 'Use Windows setting' -and (Is-On 'SingleClickSetting') -and (Stored 'appearance.theme') -eq 'Purple' -and (Stored 'workspace.single-click-open') -eq 'perhaps') "theme=$(Combo-Value 'ThemeSetting') stored=$(Stored 'appearance.theme')"
             Choose 'ThemeSetting' 'Light'; Choose 'ThemeSetting' 'Use Windows setting'
-            Set-Toggle 'SingleClickSetting' $true; Set-Toggle 'SingleClickSetting' $false
+            Set-Toggle 'SingleClickSetting' $false
             Add-Result $run '12 choosing a value replaces the unreadable row' ((Stored 'appearance.theme') -eq 'System' -and (Stored 'workspace.single-click-open') -eq 'False') ''
         }
 

@@ -91,6 +91,24 @@ Moving is bounded by the tour: Back on the first step and Next on the last do no
 - **The actions stay at the foot** while the words scroll, so Next is in one place on every step: Back on the left, Skip and the
   primary action on the right. Next is a Primary button (ADR-011). Tab order is Back, Skip, Next.
 
+**Amended 2026-12-29 (#415): from the first start to the first note.** Running the published 0.3.0 on an empty data folder showed
+that the welcome ended on *No folders yet*: a folder had to be made and named, then opened with a double-click, before anything
+could be written, and nothing had said that Noto is not there after a restart.
+
+- **A new workspace is left with a folder, *Notes*, open.** Made by `CreateFolder` when the welcome this start opened with ends,
+  finished or skipped, and only if the workspace still holds nothing (`Onboarding.TakeFirstFolder`). The keyboard is on its New
+  note button. No note is made: an empty one would be the user's to tidy away.
+- **Not at the database's creation.** A folder made then would make the workspace look used, and a start that stopped early would
+  never show the welcome again ("owed until it ends", section 1).
+- **The folder first, then the end is recorded.** A start that stops between the two finds a folder and owes no welcome, so there is
+  never a second one. The other order could lose the folder for good.
+- **Never for anyone else.** The tour opened again from Settings > About, an upgraded workspace, a restored one and one that has come
+  to hold anything get no folder. A folder that cannot be made says why, over the empty folder list as it was before.
+- **The last step offers Start Noto with Windows** (ADR-015): the same switch as Settings, read from Windows as the step is shown,
+  off until the user turns it on, above the step's lines so it is seen without scrolling. It acts when it is switched; Get started
+  and Skip change nothing about it. It is left out where this copy of Noto cannot be registered.
+- **What the tour says about opening a folder follows the setting,** which is one click by default since this change (J7).
+
 ## Rationale
 
 - The database's creation is the one fact that tells a new workspace from an old one without guessing from data: an upgraded empty workspace and a fresh one look the same in their tables.
@@ -101,7 +119,7 @@ Moving is bounded by the tour: Back on the first step and Next on the last do no
 
 - One new setting key, one Core enum and model, one use case, one surface. `NotoDatabase.Initialize` now says whether it created the database.
 - **Performance.** An ordinary start adds one read of the in-memory settings cache; the three table reads happen only while the welcome is owed, and a workspace that turns out to hold data stops owing it, so they never repeat on a workspace with notes. Measured in the PR.
-- The validation harness skips the welcome when it starts Noto on a new data root (`Start-Noto`; `-KeepWelcome` keeps it), and stops a run if a new data root does not show it.
+- The validation harness skips the welcome when it starts Noto on a new data root (`Start-Noto`; `-KeepWelcome` keeps it), and stops a run if a new data root does not show it. Since #415 it then takes the first folder out and starts Noto again, so a run still begins on an empty folder list.
 
 ## Alternatives rejected
 

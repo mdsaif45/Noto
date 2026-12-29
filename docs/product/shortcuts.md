@@ -143,7 +143,8 @@ Pin and unpin are on the card's menu and the folder's menu too, and both show `A
 
 No double-click on a note card (#339): it was B12's fold and unfold gesture (#190), replaced by the Fold button and the pill,
 and the menu and the chords above are unchanged. A second click on a card is a click in its editor, and a double-click there
-selects a word. A double-click on a folder opens it (C4) and on a file link opens it (D34); neither is a card's.
+selects a word. One click on a folder opens it, or a double-click with the setting off (C4), and a double-click on a file link
+opens it (D34); neither is a card's.
 
 The card bar's expand / collapse button (*Show full note* / *Show 10 lines*, #326) has no chord: no key in the tables here
 is a natural fit that is free, and the rules under "Rules for a new chord" rule out the rest. It is a button on the card's

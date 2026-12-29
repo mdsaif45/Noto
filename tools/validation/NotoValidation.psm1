@@ -380,9 +380,11 @@ function Start-ShortLived {
 function Start-Noto {
     <#
       Starts Noto on an isolated data root and waits for its window. A data root with no database is a new workspace,
-      which opens with the welcome (ADR-021): it is skipped here, by its own Skip button through UI Automation (no keys),
-      so a run starts on the folder list as before. -KeepWelcome leaves it open (Invoke-Welcome.ps1). A new workspace
-      that does not open with the welcome is a failure of the rule, and stops the run.
+      which opens with the welcome (ADR-021): it is skipped here, by its own Skip button through UI Automation (no keys).
+      Skipping it makes the workspace's first folder (#415), so Noto is then closed, that folder and its place in the
+      history are taken out of the database, and Noto is started again: a run starts on an empty folder list, and seeds its
+      own. -KeepWelcome does none of this (Invoke-Welcome.ps1). A new workspace that does not open with the welcome is a
+      failure of the rule, and stops the run.
     #>
     param($Run, [Parameter(Mandatory)] [string] $Exe, [Parameter(Mandatory)] [string] $DataRoot, [switch] $KeepWelcome)
     Assert-UnderRun $Run $DataRoot
@@ -398,8 +400,12 @@ function Start-Noto {
     }
     if ($h -eq [IntPtr]::Zero) { throw "Noto $($p.Pid) showed no window" }
     Start-Sleep -Seconds 2   # docking completes after the first frame
-    if ($fresh -and -not $KeepWelcome) { Skip-NotoWelcome $h }
-    [pscustomobject]@{ Pid = $p.Pid; Hwnd = $h; Parent = $p.Parent; DataRoot = $DataRoot }
+    $noto = [pscustomobject]@{ Pid = $p.Pid; Hwnd = $h; Parent = $p.Parent; DataRoot = $DataRoot }
+    if (-not $fresh -or $KeepWelcome) { return $noto }
+    Skip-NotoWelcome $h
+    if (-not (Stop-Noto $noto)) { throw 'the start that skipped the welcome did not exit cleanly' }
+    $null = Invoke-NotoSql $Run -Exe $Exe -DataRoot $DataRoot -Sql "DELETE FROM Folders; DELETE FROM Settings WHERE Key = 'workspace.recent-folders'"
+    Start-Noto $Run -Exe $Exe -DataRoot $DataRoot
 }
 
 function Skip-NotoWelcome {

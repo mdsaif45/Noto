@@ -135,6 +135,51 @@ public sealed class OnboardingTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_welcome_a_new_workspace_opened_with_leaves_it_owed_one_folder_and_only_once(bool created)
+    {
+        // #415. Created now, or by an earlier start that stopped before its welcome ended.
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.OnboardingWelcome.Name, WelcomeState.Due);
+        var onboarding = new Onboarding(store);
+        Assert.True(onboarding.ShowAtStart(created, restored: false, Empty));
+
+        Assert.True(onboarding.TakeFirstFolder(Empty));
+
+        // The tour opened again from Settings, by a user who has since deleted every folder for good.
+        Assert.False(onboarding.TakeFirstFolder(Empty));
+    }
+
+    [Fact]
+    public void A_workspace_that_came_to_hold_anything_or_cannot_say_is_given_no_folder()
+    {
+        var imported = new Onboarding(new FakeSettings());
+        _ = imported.ShowAtStart(created: true, restored: false, Empty);
+        Assert.False(imported.TakeFirstFolder(Holding));
+
+        var unreadable = new Onboarding(new FakeSettings());
+        _ = unreadable.ShowAtStart(created: true, restored: false, Empty);
+        Assert.False(unreadable.TakeFirstFolder(() => throw new StorageException(StorageFailure.Corrupt, "Simulated failure.")));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void A_start_without_the_welcome_owes_no_folder_and_does_not_look(bool created, bool restored, bool holds)
+    {
+        // Existing, restored, or holding data at the start: the tour opened from Settings in such a start gives nothing.
+        var onboarding = new Onboarding(new FakeSettings());
+        Assert.False(onboarding.ShowAtStart(created, restored, () => holds));
+
+        bool asked = false;
+        Assert.False(onboarding.TakeFirstFolder(() => asked = true));
+        Assert.False(asked);
+    }
+
     [Fact]
     public void A_failed_write_never_stops_startup_and_the_new_workspace_still_opens_with_it()
     {

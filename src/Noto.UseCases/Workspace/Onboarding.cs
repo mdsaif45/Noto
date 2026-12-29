@@ -27,10 +27,21 @@ namespace Noto.UseCases.Workspace;
 /// start stands, and the worst outcome is a welcome shown once more, or not at all. Settings themselves never stop
 /// startup (#9).
 /// </para>
+/// <para>
+/// <b>A new workspace is left with somewhere to write.</b> When the welcome this start opened with ends, finished or
+/// skipped, a workspace that still holds nothing is owed its first folder (#415). Not at the database's creation: a
+/// folder then would make the workspace look used, and a start that stopped early would never show its welcome again.
+/// </para>
 /// </remarks>
 public sealed class Onboarding(ISettingsStore settings)
 {
+    /// <summary>The name of the folder a new workspace is given.</summary>
+    public const string FirstFolderName = "Notes";
+
     private readonly ISettingsStore _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    // This start opened with the welcome, and it has not ended yet: the tour opened from Settings later is not this one.
+    private bool _opened;
 
     /// <summary>Where this workspace stands with its welcome.</summary>
     public WelcomeState State => _settings.Read(SettingKeys.OnboardingWelcome);
@@ -69,6 +80,7 @@ public sealed class Onboarding(ISettingsStore settings)
         switch (Holds(holdsData))
         {
             case false:
+                _opened = true;
                 return true;
 
             case true:
@@ -93,6 +105,21 @@ public sealed class Onboarding(ISettingsStore settings)
         ArgumentNullException.ThrowIfNull(notes);
 
         return folders.ListActive().Count > 0 || folders.ListDeleted().Count > 0 || notes.ListDeleted().Count > 0;
+    }
+
+    /// <summary>
+    /// Whether the welcome ending now leaves a new workspace without a folder, so that it is given its first. True at most
+    /// once, for the welcome this start opened with; never for the tour opened again from Settings, for a workspace that has
+    /// come to hold anything meanwhile (an import while it was open), or for one that cannot say what it holds.
+    /// </summary>
+    /// <param name="holdsData">Whether the workspace holds any folder or note. Asked only for that welcome.</param>
+    public bool TakeFirstFolder(Func<bool> holdsData)
+    {
+        ArgumentNullException.ThrowIfNull(holdsData);
+
+        bool owed = _opened;
+        _opened = false;
+        return owed && Holds(holdsData) == false;
     }
 
     /// <summary>Records that the welcome was finished.</summary>

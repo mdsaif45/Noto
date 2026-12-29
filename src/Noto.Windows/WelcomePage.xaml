@@ -17,6 +17,9 @@
         step: Back on the left, Skip and the primary action, Next or Get started, on the right. A short surface leaves the
         picture out, which says nothing the words do not. Tab order is document order, which is the visual order.
 
+        The last step also offers Start Noto with Windows (#415): the same switch as Settings has, off until the user turns it
+        on, over the step's lines so that it is seen without scrolling.
+
         Every visual value is a token.
     -->
 
@@ -134,6 +137,35 @@
                                     AutomationProperties.AutomationId="WelcomeSummary" />
                             </StackPanel>
                         </StackPanel>
+
+                        <ui:Card x:Name="WelcomeStartup" Padding="0" Visibility="Collapsed" HorizontalContentAlignment="Stretch">
+                            <Grid Padding="{StaticResource SettingRowPadding}" ColumnSpacing="{StaticResource SpaceM}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Start Noto with Windows" Style="{StaticResource SettingLabelStyle}" />
+                                    <TextBlock Text="Starts hidden, ready when you need it." Style="{StaticResource SettingDescriptionStyle}" />
+                                    <TextBlock
+                                        x:Name="WelcomeStartupNote"
+                                        Style="{StaticResource SettingDescriptionStyle}"
+                                        Visibility="Collapsed"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        local:Accessible.Announces="True"
+                                        AutomationProperties.AutomationId="WelcomeStartupNote" />
+                                </StackPanel>
+                                <ToggleSwitch
+                                    x:Name="WelcomeStartupSwitch"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource SettingToggleSwitchStyle}"
+                                    Toggled="OnStartupToggled"
+                                    AutomationProperties.AutomationId="WelcomeStartupSwitch"
+                                    AutomationProperties.Name="Start Noto with Windows"
+                                    AutomationProperties.HelpText="Starts Noto hidden when you sign in." />
+                            </Grid>
+                        </ui:Card>
 
                         <ItemsControl x:Name="WelcomeLines" IsTabStop="False" AutomationProperties.AutomationId="WelcomeLines">
                             <ItemsControl.ItemsPanel>

@@ -1,9 +1,11 @@
 using Microsoft.Data.Sqlite;
+using Noto.Core;
 using Noto.Core.Portability;
 using Noto.Core.Workspace;
 using Noto.Infrastructure.Portability;
 using Noto.Infrastructure.Storage;
 using Noto.Infrastructure.Tests.Portability;
+using Noto.UseCases.Folders;
 using Noto.UseCases.Workspace;
 using Xunit;
 
@@ -85,6 +87,27 @@ public sealed class WelcomeLifecycleTests : IDisposable
         (bool show, Onboarding onboarding) = Start();
         Assert.True(show);
         Assert.Equal(WelcomeState.Due, onboarding.State);
+    }
+
+    [Fact]
+    public void A_start_that_stopped_after_the_first_folder_and_before_the_end_was_recorded_makes_no_second()
+    {
+        // #415: the folder is made first, then the end is recorded. Stopped between the two, the workspace holds a folder:
+        // the next start shows no welcome, so nothing asks for another.
+        (bool show, Onboarding onboarding) = Start();
+        Assert.True(show);
+        var folders = new SqliteFolderRepository(_database!);
+        var notes = new SqliteNoteRepository(_database!);
+        Assert.True(onboarding.TakeFirstFolder(() => Onboarding.HoldsAnything(folders, notes)));
+        Assert.True(new CreateFolderHandler(folders, SystemClock.Instance).Handle(new CreateFolder(Onboarding.FirstFolderName)).IsSuccess);
+        Stop();
+
+        (show, onboarding) = Start();
+        folders = new SqliteFolderRepository(_database!);
+        notes = new SqliteNoteRepository(_database!);
+        Assert.False(show);
+        Assert.False(onboarding.TakeFirstFolder(() => Onboarding.HoldsAnything(folders, notes)));
+        Assert.Equal("Notes", Assert.Single(folders.ListActive()).Name);
     }
 
     [Fact]

@@ -583,15 +583,15 @@ public sealed class SettingsStoreTests : IDisposable
         var store = _context.LoadedStore();
 
         Assert.Equal(WorkspaceTheme.System, store.Read(SettingKeys.AppearanceTheme));
-        Assert.False(store.Read(SettingKeys.WorkspaceSingleClickOpen));
+        Assert.True(store.Read(SettingKeys.WorkspaceSingleClickOpen)); // one click opens a folder since #415
 
         Assert.True(store.Write(SettingKeys.AppearanceTheme, WorkspaceTheme.Dark));
-        Assert.True(store.Write(SettingKeys.WorkspaceSingleClickOpen, true));
+        Assert.True(store.Write(SettingKeys.WorkspaceSingleClickOpen, false));
 
         // A fresh load is a restart: the values come back from the database, by name.
         var restarted = _context.LoadedStore();
         Assert.Equal(WorkspaceTheme.Dark, restarted.Read(SettingKeys.AppearanceTheme));
-        Assert.True(restarted.Read(SettingKeys.WorkspaceSingleClickOpen));
+        Assert.False(restarted.Read(SettingKeys.WorkspaceSingleClickOpen));
         Assert.Equal("Dark", _context.RawValueOf("appearance.theme"));
     }
 
@@ -640,7 +640,7 @@ public sealed class SettingsStoreTests : IDisposable
         var store = _context.LoadedStore();
 
         Assert.Equal(WorkspaceTheme.System, store.Read(SettingKeys.AppearanceTheme));
-        Assert.False(store.Read(SettingKeys.WorkspaceSingleClickOpen));
+        Assert.True(store.Read(SettingKeys.WorkspaceSingleClickOpen));
         Assert.Equal(stored, _context.RawValueOf(key));
     }
 

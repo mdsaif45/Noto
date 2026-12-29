@@ -42,7 +42,7 @@ public sealed class WelcomeGuardTests
         string launch = Body(App, "OnLaunched");
 
         Assert.Contains("main.WelcomeEnded = outcome => _ = outcome == WelcomeState.Completed ? onboarding.Complete() : onboarding.Skip();", launch, StringComparison.Ordinal);
-        Assert.Contains("main.WelcomeTour = () => WelcomeTour.For(preferences.HotkeyEnabled ? preferences.HotkeyBinding : null);", launch, StringComparison.Ordinal);
+        Assert.Contains("main.WelcomeTour = () => WelcomeTour.For(preferences.HotkeyEnabled ? preferences.HotkeyBinding : null, preferences.SingleClickOpen);", launch, StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(App, @"onboarding\.Complete\(\)"));
         Assert.Equal(1, Regex.Count(App, @"onboarding\.Skip\(\)"));
         Assert.DoesNotContain("Onboarding", Main + Welcome + Page, StringComparison.Ordinal);
@@ -53,7 +53,52 @@ public sealed class WelcomeGuardTests
         Assert.Matches(@"if \(e\.Key == VirtualKey\.Escape && WelcomeSurface is \{ \} page\)\s*\{\s*e\.Handled = true;\s*page\.End\(WelcomeState\.Skipped\);", Body(Welcome, "OnWelcomeKeyDown"));
         Assert.Equal(1, Regex.Count(Page, @"End\(WelcomeState\.Completed\)"));
         Assert.Equal(2, Regex.Count(Page + Welcome, @"End\(WelcomeState\.Skipped\)"));
-        Assert.Matches(@"CloseWelcome\(\);\s*WelcomeEnded\?\.Invoke\(outcome\);", Body(Welcome, "OnWelcomeEnded"));
+        Assert.Matches(@"CloseWelcome\(\);[\s\S]*WelcomeEnded\?\.Invoke\(outcome\);", Body(Welcome, "OnWelcomeEnded"));
+    }
+
+    [Fact]
+    public void A_new_workspace_is_given_its_first_folder_as_the_welcome_ends_before_the_end_is_recorded()
+    {
+        // #415. Whether one is owed is Onboarding's, asked in one place; the folder is made by the command every folder is.
+        Assert.Contains(
+            "main.FirstFolder = () => onboarding.TakeFirstFolder(() => Onboarding.HoldsAnything(folders, notes)) ? Onboarding.FirstFolderName : null;",
+            Body(App, "OnLaunched"),
+            StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(App, @"\.TakeFirstFolder\("));
+        Assert.Equal(1, Regex.Count(Main + Welcome, @"FirstFolder\?\.Invoke\(\)"));
+
+        // Recorded after: a start that stops between the two finds a folder and owes nothing, never the other way round.
+        Assert.Matches(
+            @"CloseWelcome\(\);\s*if \(FirstFolder\?\.Invoke\(\) is \{ \} name\)\s*\{\s*OpenFirstFolder\(name\);\s*\}\s*WelcomeEnded\?\.Invoke\(outcome\);",
+            Body(Welcome, "OnWelcomeEnded"));
+
+        string first = Body(Welcome, "OpenFirstFolder");
+        Assert.Matches(@"if \(!MakeFolder\(name\)\)\s*\{\s*return;\s*\}\s*EnterSelectedFolder\(\);\s*_ = DispatcherQueue\.TryEnqueueGuarded\([^;]*DispatcherQueuePriority\.Low, MoveFocusToNotes\);", first);
+        string make = Body(Code(Path.Join(Windows, "MainWindow.Automation.cs")), "MakeFolder");
+        Assert.Contains("_commands.Dispatch(new CreateFolder(name))", make, StringComparison.Ordinal);
+        Assert.Matches(@"_selectedId = result\.Value\.Value;\s*Refresh\(\);\s*return true;", make);
+    }
+
+    [Fact]
+    public void Start_with_Windows_is_offered_as_Windows_has_it_and_changed_only_by_the_switch()
+    {
+        // #415, ADR-015: read as its step is shown, through the one registration Settings uses, and never remembered.
+        Assert.Contains("main.LoginStartup = new LoginStartupChoice(() => _login?.State(), SetLoginStartupFromWelcome);", Body(App, "OnLaunched"), StringComparison.Ordinal);
+        Assert.Contains("LoginStartupState? startup = step.OffersStartup ? _startup?.State() : null;", Body(Page, "ShowStep"), StringComparison.Ordinal);
+        Assert.Matches(@"SetLoginStartup\(on, ""welcome""\);\s*_settingsWindow\?\.Page\.Refresh\(\);", Body(App, "SetLoginStartupFromWelcome"));
+
+        // One call sets it, the switch's own: not Get started, not Skip, not showing the step.
+        Assert.Equal(1, Regex.Count(Page, @"_startup\.Set\("));
+        Assert.Contains("_startup.Set(requested)", Body(Page, "OnStartupToggled"), StringComparison.Ordinal);
+        Assert.Matches(@"if \(_showingStartup \|\| _startup is null\)\s*\{\s*return;", Body(Page, "OnStartupToggled"));
+        Assert.Matches(@"_showingStartup = true;\s*WelcomeStartupSwitch\.IsOn = row\.Checked;\s*_showingStartup = false;", Body(Page, "ShowStartup"));
+
+        // Off, and out of sight, until a step that offers it says otherwise.
+        Assert.Equal("Collapsed", (string?)Named("WelcomeStartup").Attribute("Visibility"));
+        XElement toggle = Named("WelcomeStartupSwitch");
+        Assert.Null(toggle.Attribute("IsOn"));
+        Assert.Equal("Start Noto with Windows", (string?)toggle.Attribute("AutomationProperties.Name"));
+        Assert.Equal("{StaticResource SettingToggleSwitchStyle}", (string?)toggle.Attribute("Style"));
     }
 
     [Fact]

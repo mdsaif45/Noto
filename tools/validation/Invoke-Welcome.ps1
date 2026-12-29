@@ -16,14 +16,16 @@
      2  keyboard only: Enter walks steps 2, 3 and 4, each with its title and progress; the last action is Get started
      3  Shift+Tab then Enter on Back goes back; on step 1 Back is gone and focus is on Next again
      4  Tab goes round the page's buttons in reading order, Skip then Next (no Back on step 1), and nothing behind the page
-     5  Get started closes it to the folder list, empty (D10): No folders yet, focus on its New folder button, the name
-        box not shown until New is asked for; recorded Completed
-     6  a completed welcome is not shown at the next start
-     7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends it
-     8  Skip (a second new workspace) closes it; recorded Skipped; two more starts never show it
-     9  Escape (a third new workspace) closes it to the empty folder list; recorded Skipped
+     5  the last step offers Start Noto with Windows, off, as Windows has it (never switched here: Invoke-Settings case 9
+        is the registration's own check); Get started closes the welcome into the workspace's first folder, Notes, open and
+        empty, focus on its New note button (#415); recorded Completed
+     6  a completed welcome is not shown at the next start; one real click opens the folder, with nothing in Settings changed
+     7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends it,
+        and makes no second folder
+     8  Skip (a second new workspace) closes it, the folder made; recorded Skipped; two more starts never show it, and make none
+     9  Escape (a third new workspace) closes it into the first folder; recorded Skipped
     10  a start killed with the welcome open (a fourth new workspace): the next start shows it again, still owed
-    11  an existing workspace from a Noto without the welcome (no row) never shows it: with a folder, and empty
+    11  an existing workspace from a Noto without the welcome (no row) never shows it, and is given no folder: with one, and empty
     12  Light and Dark: every step captured for review; the column and its actions fit inside the floating card
     13  every start in the run ended cleanly (no crash)
 
@@ -109,6 +111,15 @@ function Lines-Read {
     @((By-Id 'WelcomeRoot').FindAll($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.Name -notin $known }).Count
 }
 function State([string] $Data) { [string](Get-NotoScalar $run -Exe $NotoExe -DataRoot $Data -Sql "SELECT Value FROM Settings WHERE Key = 'onboarding.welcome'") }
+function Click-At([int] $X, [int] $Y) {
+    <# A real click, only where the root window under the point is Noto. #>
+    $pt = New-Object NotoVal.Win32+POINT; $pt.X = $X; $pt.Y = $Y
+    if ([NotoVal.Win32]::GetAncestor([NotoVal.Win32]::WindowFromPoint($pt), 2) -ne $script:noto.Hwnd) { throw "refusing to click at ($X,$Y): it is not Noto" }
+    [void][NotoVal.Win32]::SetCursorPos($X, $Y); Start-Sleep -Milliseconds 150
+    [NotoVal.Win32]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); [NotoVal.Win32]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+}
+function Folders-In([string] $Data) { [string](Get-NotoScalar $run -Exe $NotoExe -DataRoot $Data -Sql "SELECT group_concat(Name, ',') FROM Folders") }
+function In-FirstFolder { (Gone 'WelcomeRoot') -and (Shown 'EmptyNewNoteButton') -and -not (Shown 'FolderNameInput') -and (Focused) -eq 'EmptyNewNoteButton' }
 function New-Root([string] $Name) { $d = Join-Path $run.Root $Name; New-Item -ItemType Directory $d | Out-Null; $d }
 function Start-On([string] $Data, [switch] $Keep) { $script:noto = Start-Noto $run -Exe $NotoExe -DataRoot $Data -KeepWelcome:$Keep; $script:noto }
 function Stop-Clean { if (Stop-Noto $script:noto) { $script:clean++ } else { $script:unclean++ } }
@@ -178,15 +189,23 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     # 5 - Get started
     foreach ($i in 1..3) { Send-ToNoto @() $VK_ENTER }
     $last = Step
-    Send-ToNoto @() $VK_ENTER 1200
-    $focus = Focused
-    Add-Result $run '5  Get started closes it to the empty folder list, focus on its New folder button, the name box not shown; recorded Completed' ($last.Next -eq 'Get started' -and (Gone 'WelcomeRoot') -and (Shown 'EmptyNewFolderButton') -and -not (Shown 'FolderNameInput') -and $focus -eq 'EmptyNewFolderButton' -and (State $a) -eq 'Completed') "last='$($last.Next)' focus='$focus' state='$(State $a)'"
+    $switch = Find-ById 'WelcomeStartupSwitch'
+    $on = $switch.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
+    Add-Result $run '5  the last step offers Start Noto with Windows: in sight, named, off' (-not $switch.Current.IsOffscreen -and $switch.Current.IsEnabled -and $switch.Current.Name -eq 'Start Noto with Windows' -and $on -eq 'Off') "state=$on enabled=$($switch.Current.IsEnabled) offscreen=$($switch.Current.IsOffscreen)"
+    Send-ToNoto @() $VK_ENTER 1500
+    $in = In-FirstFolder; $focus = Focused
+    $null = Shot 'after-get-started'
+    Add-Result $run '5  Get started closes it into the first folder, Notes, focus on New note; recorded Completed' ($last.Next -eq 'Get started' -and $in -and (Folders-In $a) -eq 'Notes' -and (State $a) -eq 'Completed') "last='$($last.Next)' focus='$focus' folders='$(Folders-In $a)' state='$(State $a)'"
     Stop-Clean
 
     # 6 - not again
     $null = Start-On $a -Keep
     Bring-Forward
     Add-Result $run '6  a completed welcome is not shown at the next start' (-not (Shown 'WelcomeRoot') -and (State $a) -eq 'Completed') "welcome=$(Shown 'WelcomeRoot') state='$(State $a)'"
+    $row = (Find-ById 'FolderList').FindFirst($Scope::Descendants, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)).Current.BoundingRectangle
+    Click-At ([int]($row.X + $row.Width / 2)) ([int]($row.Y + $row.Height / 2))
+    $deadline = (Get-Date).AddSeconds(5); while ((Get-Date) -lt $deadline -and -not (Shown 'EmptyNewNoteButton')) { Start-Sleep -Milliseconds 150 }
+    Add-Result $run '6  one click opens the folder, nothing in Settings changed' ((Shown 'EmptyNewNoteButton') -and -not (Shown 'FolderList')) "opened=$(Shown 'EmptyNewNoteButton')"
 
     # 7 - from Settings > About, the tour opens in the drawer and Settings stays open (#386, ADR-021)
     Send-ToNoto @($VK_CTRL) $VK_COMMA 1400
@@ -202,7 +221,7 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     $settingsOpen = Shown 'SettingsRoot'
     Send-ToNoto @() $VK_ESC 1200
     $focusBack = Focused
-    Add-Result $run '7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends the tour, and Settings is still open' ($s.Progress -eq 'Step 1 of 4' -and $s.Title -eq $Titles[0] -and $focusIn -eq 'WelcomeNextButton' -and $front -and $settingsOpen -and (Gone 'WelcomeRoot') -and (Shown 'SettingsRoot') -and (Settings-Hwnd) -ne [IntPtr]::Zero) "opened at '$($s.Progress)' focus '$focusIn' drawer in front=$front settings open then=$settingsOpen; after Escape settings=$(Shown 'SettingsRoot') focus '$focusBack'"
+    Add-Result $run '7  Settings > About > Show tour shows the drawer and opens the tour there at step 1, Settings stays open; Escape ends the tour, Settings is still open, and there is no second folder' ((Folders-In $a) -eq 'Notes' -and $s.Progress -eq 'Step 1 of 4' -and $s.Title -eq $Titles[0] -and $focusIn -eq 'WelcomeNextButton' -and $front -and $settingsOpen -and (Gone 'WelcomeRoot') -and (Shown 'SettingsRoot') -and (Settings-Hwnd) -ne [IntPtr]::Zero) "opened at '$($s.Progress)' focus '$focusIn' drawer in front=$front settings open then=$settingsOpen; after Escape settings=$(Shown 'SettingsRoot') focus '$focusBack'"
     # The Settings window is closed by its title bar's close (WM_CLOSE), as a person would.
     $h = Settings-Hwnd; if ($h -ne [IntPtr]::Zero) { [void][NotoVal.Win32]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 900 }
     Stop-Clean
@@ -211,17 +230,17 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
     $b = New-Root 'b'
     $null = Start-On $b -Keep
     (Find-ById 'WelcomeSkipButton').GetCurrentPattern($Invoke).Invoke(); Start-Sleep -Milliseconds 1000
-    $closed = Gone 'WelcomeRoot'; $state = State $b
+    $closed = Gone 'WelcomeRoot'; $state = State $b; $made = Folders-In $b
     Stop-Clean
     $again = @(foreach ($i in 1..2) { $null = Start-On $b -Keep; Start-Sleep -Milliseconds 800; Shown 'WelcomeRoot'; Stop-Clean })
-    Add-Result $run '8  Skip closes it; recorded Skipped; two more starts never show it' ($closed -and $state -eq 'Skipped' -and @($again | Where-Object { $_ }).Count -eq 0) "closed=$closed state='$state' later starts showed=$($again -join ',')"
+    Add-Result $run '8  Skip closes it, the first folder made; recorded Skipped; two more starts never show it or make another' ($made -eq 'Notes' -and (Folders-In $b) -eq 'Notes' -and $closed -and $state -eq 'Skipped' -and @($again | Where-Object { $_ }).Count -eq 0) "closed=$closed state='$state' later starts showed=$($again -join ',')"
 
     # 9 - Escape
     $c = New-Root 'c'
     $null = Start-On $c -Keep
     Bring-Forward
-    Send-ToNoto @() $VK_ESC 1200
-    Add-Result $run '9  Escape closes it to the empty folder list, the name box not shown; recorded Skipped' ((Gone 'WelcomeRoot') -and (State $c) -eq 'Skipped' -and (Shown 'EmptyNewFolderButton') -and -not (Shown 'FolderNameInput')) "state='$(State $c)' focus='$(Focused)'"
+    Send-ToNoto @() $VK_ESC 1500
+    Add-Result $run '9  Escape closes it into the first folder, focus on New note; recorded Skipped' ((In-FirstFolder) -and (Folders-In $c) -eq 'Notes' -and (State $c) -eq 'Skipped') "state='$(State $c)' focus='$(Focused)' folders='$(Folders-In $c)'"
     Stop-Clean
 
     # 10 - killed with the welcome open
@@ -246,9 +265,10 @@ exit (Invoke-IsolatedRun $run -Title 'Welcome (ADR-021)' -Body {
         $null = Start-On $e -Keep; Start-Sleep -Milliseconds 1000
         $seen = Shown 'WelcomeRoot'; $row = State $e
         Stop-Clean
-        "folder=$withFolder welcome=$seen row='$row'"
+        $kept = (Folders-In $e) -eq $(if ($withFolder) { 'Mine' } else { '' })
+        "folder=$withFolder kept=$kept welcome=$seen row='$row'"
     }
-    Add-Result $run '11 an existing workspace without the welcome row never shows it: with a folder, and empty' (@($results | Where-Object { $_ -notlike '*welcome=False row=''''' }).Count -eq 0) ($results -join ' | ')
+    Add-Result $run '11 an existing workspace without the welcome row never shows it and is given no folder: with one, and empty' (@($results | Where-Object { $_ -notlike '*kept=True welcome=False row=''''' }).Count -eq 0) ($results -join ' | ')
 
     # 12 - Light and Dark, every step
     $shots = @(); $fits = @()
