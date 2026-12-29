@@ -10,6 +10,18 @@ format or behavior. Breaking changes are always called out explicitly.
 
 ## [Unreleased]
 
+### Added
+
+- A new workspace starts with a folder, *Notes*, open when the welcome tour ends, so the first note is one step away. Only a
+  new one: a workspace you already have, or one restored from a backup, is left as it is (#415).
+- The tour's last step offers *Start Noto with Windows*. It is off until you turn it on, and is the same switch as in
+  Settings (#415).
+
+### Changed
+
+- One click opens a folder. If you had set Settings › *Open with a single click* yourself, your choice is kept; if you never
+  touched it, folders now open on one click after the update. Turn it off there to go back to a double-click (#415).
+
 ## [0.3.0] - 2026-12-27
 
 A new look on every screen, folders beside your notes, themes, printing and an installer with a window of its own. It holds everything

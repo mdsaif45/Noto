@@ -261,7 +261,7 @@ B6 adds no feature. It audits A–B5 and fixes what the audit found.
 | anywhere | Ctrl+W | hide | root accelerator |
 | anywhere | Ctrl+, | open or focus the Settings window (#386) | root accelerator; the editor hands it up |
 | folder list | Ctrl+N | focus the new-folder box | the pane's accelerator |
-| folder list | Ctrl+Down; double-click, or one click by the setting | enter the folder | PreviewKeyDown, after reorder (Enter is deliberately unbound here) |
+| folder list | Ctrl+Down; one click, or double-click by the setting | enter the folder | PreviewKeyDown, after reorder (Enter is deliberately unbound here) |
 | folder list | F2 / Delete | rename / delete (confirmed) | KeyDown on the list |
 | folder list | Ctrl+Alt+Shift+Up/Down | move the folder | PreviewKeyDown, first |
 | folder list | Alt+P (G26, #274) | pin or unpin the folder | `MainWindow.xaml`, PaneRoot |

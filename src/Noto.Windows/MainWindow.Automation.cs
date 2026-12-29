@@ -124,6 +124,17 @@ public sealed partial class MainWindow
             return;
         }
 
+        if (MakeFolder(name) && _selectedId is { } made)
+        {
+            FocusRow(made);
+            ShowStatus("Folder created.");
+        }
+    }
+
+    /// <summary>A new folder through CreateFolder, selected on the folder list; one that cannot be made says why there.</summary>
+    /// <returns>Whether it was made.</returns>
+    private bool MakeFolder(string name)
+    {
         try
         {
             CommandResult<FolderId> result = _commands.Dispatch(new CreateFolder(name));
@@ -131,17 +142,17 @@ public sealed partial class MainWindow
             if (!result.IsSuccess)
             {
                 ShowNotice(Describe(result.Failure!));
-                return;
+                return false;
             }
 
             _selectedId = result.Value.Value;
             Refresh();
-            FocusRow(_selectedId);
-            ShowStatus("Folder created.");
+            return true;
         }
         catch (StorageException ex)
         {
             ShowNotice(FailureNotice.Could("create the folder", ex));
+            return false;
         }
     }
 

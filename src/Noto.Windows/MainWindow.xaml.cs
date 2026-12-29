@@ -3804,12 +3804,8 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Double-click enters a folder (parity C4).
+    /// Double-click enters a folder when single-click opening is off (parity C4, J7).
     /// </summary>
-    /// <remarks>
-    /// Double-click and not single-click: C4 documents single-click opening
-    /// as an optional setting, and no settings system exists (#9).
-    /// </remarks>
     private void OnFolderListDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         e.Handled = true;
@@ -3823,7 +3819,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>One click on a folder enters it, when single-click opening is on (parity J7, C4).</summary>
+    /// <summary>One click on a folder enters it, unless single-click opening is off (parity J7, C4; on by default, #415).</summary>
     private void OnFolderListTapped(object sender, TappedRoutedEventArgs e)
     {
         // Beside the notes, one click has already chosen the folder, and choosing it opens it (FollowSelection).

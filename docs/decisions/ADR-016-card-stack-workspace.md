@@ -213,7 +213,8 @@ list bottom bar:  "12 notes"  ·  +  ·  list menu ▾   (B18, C19)
 >   stay.)
 > - **No double click on a note card.** B12's double-click fold and unfold (#190) is removed: its second-press handler, its
 >   bookkeeping and Core's `DoubleClick` rule, which nothing else used. A second click is a click in the editor, and a
->   double-click there selects a word, as the editor does. Folders keep the double click to open (J7, C4).
+>   double-click there selects a word, as the editor does. Folders keep the double click to open (J7, C4). (Since 2026-12-29, #415, one click
+>   opens a folder by default, and the double click is the setting's other choice.)
 > - **The mini view is entered and left by buttons on the mouse's side:** the card bar's Fold button and the "+ N lines" pill.
 >   The card's menu and the keyboard chords are not mouse gestures and stay; they are in `docs/product/shortcuts.md`.
 > - **Motion.** The change between 5 and 10 lines is the card change of #337: the cards below move (`Translation.Y`) and the

@@ -1094,7 +1094,7 @@ public partial class App : Application
             portability,
             preferences,
             () => _login?.State(),
-            SetLoginStartup,
+            on => SetLoginStartup(on, "settings"),
             () => ShellLaunch.OpenFolder(paths.Root),
             () => Directory.Exists(paths.LogsDirectory),
             () => ShellLaunch.OpenFolder(paths.LogsDirectory),
@@ -1136,9 +1136,13 @@ public partial class App : Application
         main.Portability = portability;
 
         // The welcome, telling the shortcut as it is when it opens; how it ended is recorded, and only that.
-        main.WelcomeTour = () => WelcomeTour.For(preferences.HotkeyEnabled ? preferences.HotkeyBinding : null);
+        main.WelcomeTour = () => WelcomeTour.For(preferences.HotkeyEnabled ? preferences.HotkeyBinding : null, preferences.SingleClickOpen);
         main.WelcomeEnded = outcome => _ = outcome == WelcomeState.Completed ? onboarding.Complete() : onboarding.Skip();
         main.WelcomeAtStart = welcome;
+
+        // #415: a new workspace is left with a folder to write in, and is offered a start with Windows, off until chosen.
+        main.FirstFolder = () => onboarding.TakeFirstFolder(() => Onboarding.HoldsAnything(folders, notes)) ? Onboarding.FirstFolderName : null;
+        main.LoginStartup = new LoginStartupChoice(() => _login?.State(), SetLoginStartupFromWelcome);
 
         // #192: this start's link or verb, done once the folder list has first loaded, as a later launch's is.
         if (automation is not null)
@@ -1717,11 +1721,11 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Start Noto with Windows set from Settings (Slice 1): on or off, judged on what Windows has now, through the
-    /// same registration the tray flips. Turned off in Windows' Startup apps stays as it is: Noto never changes that.
+    /// Start Noto with Windows set from Settings (Slice 1) or the welcome (#415): on or off, judged on what Windows has
+    /// now, through one registration. Turned off in Windows' Startup apps stays as it is: Noto never changes that.
     /// </summary>
     /// <returns>What Windows has afterwards; <see langword="null"/> when there is no registration to change.</returns>
-    private LoginStartupState? SetLoginStartup(bool on)
+    private LoginStartupState? SetLoginStartup(bool on, string source)
     {
         if (_login is null)
         {
@@ -1736,7 +1740,15 @@ public partial class App : Application
             _ => before,
         };
 
-        Trace.WriteLine($"Noto.Login before={before} after={after} source=settings");
+        Trace.WriteLine($"Noto.Login before={before} after={after} source={source}");
+        return after;
+    }
+
+    /// <summary>The welcome's choice. A Settings window open beside the welcome shows what Windows has now.</summary>
+    private LoginStartupState? SetLoginStartupFromWelcome(bool on)
+    {
+        LoginStartupState? after = SetLoginStartup(on, "welcome");
+        _settingsWindow?.Page.Refresh();
         return after;
     }
 

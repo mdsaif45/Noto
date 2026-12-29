@@ -86,7 +86,8 @@ public sealed class AutomationGuardTests
         Assert.Contains("NewNoteFromShortcut(content: request.Text);", Method(Automation, "NewNoteFromAutomation"), StringComparison.Ordinal);
         Assert.Contains("OpenFromSearch(target, null, 0);", run, StringComparison.Ordinal);
         Assert.Contains("LeaveForFolderList()", run, StringComparison.Ordinal);
-        Assert.Contains("_commands.Dispatch(new CreateFolder(name))", Method(Automation, "NewFolderFromAutomation"), StringComparison.Ordinal);
+        Assert.Contains("if (MakeFolder(name) && _selectedId is { } made)", Method(Automation, "NewFolderFromAutomation"), StringComparison.Ordinal);
+        Assert.Contains("_commands.Dispatch(new CreateFolder(name))", Method(Automation, "MakeFolder"), StringComparison.Ordinal);
         Assert.Contains("OpenSearchFromShortcut();", run, StringComparison.Ordinal);
         Assert.Contains("SearchSurface?.ShowQuery(search.Query)", run, StringComparison.Ordinal);
         Assert.Contains("internal void ShowQuery(string query) => SearchBox.Text = query;", File.ReadAllText(SourcePath("src", "Noto.Windows", "SearchResultsView.xaml.cs")), StringComparison.Ordinal);

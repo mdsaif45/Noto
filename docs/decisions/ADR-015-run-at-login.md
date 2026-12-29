@@ -48,7 +48,9 @@ workspace; Noto should simply be there when they do.
   one.
 - **The only writes** are the tray's "Start Noto with Windows" turning it on or
   off, and, since the Settings surface arrived, its "Start Noto with Windows"
-  switch (the same registration, read the same way). The installer's uninstall
+  switch (the same registration, read the same way), and, since 2026-12-29
+  (#415), the same switch on the welcome's last step (ADR-021). It is off there
+  until the user turns it on: a new user is told, never signed up. The installer's uninstall
   hook removes the value only when it starts that installed copy (ADR-008).
   Nothing registers or corrects itself at startup, so another copy of Noto
   (a debug build, a test copy) never takes over the registration by running.

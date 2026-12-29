@@ -462,10 +462,10 @@ try {
                 if ((Fg) -ne $noto.Hwnd) { Bring-Forward }
                 Skip-NotoWelcome $noto.Hwnd
                 Start-Sleep -Milliseconds 700
-                $null = Find-ById 'EmptyNewFolderButton'
+                $null = Find-ById 'EmptyNewNoteButton'
                 if ((Fg) -ne $noto.Hwnd) { throw 'Noto is not in front, so its focus cannot be read' }
                 $f = $AE::FocusedElement.Current
-                Add-Result $run 'notes-ui-5 the welcome skipped on an empty workspace: focus is on the New folder button' ($f.ProcessId -eq $noto.Pid -and $f.AutomationId -eq 'EmptyNewFolderButton') "focused: $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' name='$($f.Name)' offscreen=$($f.IsOffscreen) pid=$($f.ProcessId) (Noto $($noto.Pid)); name box shown=$(Visible-Id 'FolderNameInput')"
+                Add-Result $run 'notes-ui-5 the welcome skipped on a new workspace: its first folder is open, focus on the New note button (#415)' ($f.ProcessId -eq $noto.Pid -and $f.AutomationId -eq 'EmptyNewNoteButton') "focused: $($f.ControlType.ProgrammaticName) id='$($f.AutomationId)' name='$($f.Name)' offscreen=$($f.IsOffscreen) pid=$($f.ProcessId) (Noto $($noto.Pid)); name box shown=$(Visible-Id 'FolderNameInput')"
             }
 
             Case 'WIN-5' {

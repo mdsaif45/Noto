@@ -23,6 +23,15 @@ public sealed partial class MainWindow
     /// <summary>How the welcome ended, Completed or Skipped, for the composition root to record.</summary>
     internal Action<WelcomeState>? WelcomeEnded { get; set; }
 
+    /// <summary>
+    /// The name of the folder to make as the welcome ends, or <see langword="null"/> for none: a new workspace is left with
+    /// somewhere to write (#415). Asked once each time the welcome ends, before the end is recorded.
+    /// </summary>
+    internal Func<string?>? FirstFolder { get; set; }
+
+    /// <summary>Start Noto with Windows, as the welcome offers it (ADR-015); without it, the welcome does not.</summary>
+    internal LoginStartupChoice? LoginStartup { get; set; }
+
     /// <summary>Open the welcome once the folder list has first loaded: this start is a new workspace's first.</summary>
     internal bool WelcomeAtStart { get; set; }
 
@@ -60,7 +69,7 @@ public sealed partial class MainWindow
         ((Panel)PaneRoot.Parent).Children.Add(page);
         WelcomeSurface = page;
 
-        page.Show(WelcomeTour());
+        page.Show(WelcomeTour(), LoginStartup);
         ArrangePanes();
         page.Visibility = Visibility.Visible;
         Motion.EnterSurface(page, forward: true);
@@ -102,8 +111,33 @@ public sealed partial class MainWindow
     private void OnWelcomeEnded(object? sender, WelcomeState outcome)
     {
         CloseWelcome();
+
+        // Before the end is recorded: a start that stops between the two finds a folder, and owes no welcome.
+        if (FirstFolder?.Invoke() is { } name)
+        {
+            OpenFirstFolder(name);
+        }
+
         WelcomeEnded?.Invoke(outcome);
         Trace.WriteLine($"Noto.Welcome ended {outcome}");
+    }
+
+    /// <summary>
+    /// Makes a new workspace's first folder and opens it, with the keyboard on its New note button. One that cannot be made
+    /// says why over the empty folder list, where a folder can be made by hand.
+    /// </summary>
+    private void OpenFirstFolder(string name)
+    {
+        if (!MakeFolder(name))
+        {
+            return;
+        }
+
+        EnterSelectedFolder();
+
+        // After the focus the welcome gives back as it closes, which is queued already.
+        _ = DispatcherQueue.TryEnqueueGuarded(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, MoveFocusToNotes);
+        Trace.WriteLine("Noto.Welcome first folder");
     }
 
     /// <summary>Escape puts the welcome away as Skip does: it is not opened again at start.</summary>

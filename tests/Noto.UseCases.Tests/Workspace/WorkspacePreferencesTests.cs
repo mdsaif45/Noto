@@ -318,7 +318,7 @@ public sealed class WorkspacePreferencesTests
         Assert.Equal(NoteColorStyle.Fill, preferences.NoteColorStyle);
         Assert.Equal(TextSpacing.Normal, preferences.LineHeight);
         Assert.Equal(TextSpacing.Normal, preferences.ParagraphSpacing);
-        Assert.False(preferences.SingleClickOpen);
+        Assert.True(preferences.SingleClickOpen);
         Assert.False(preferences.OpenLastFolder);
         Assert.Empty(preferences.RecentOpenedFolders);
         Assert.True(preferences.HideOnDeactivation);
@@ -380,7 +380,7 @@ public sealed class WorkspacePreferencesTests
         { "SetCtrlEnterHides", SettingKeys.WorkspaceCtrlEnterHides.Name, true },
         { "SetHideOnDeactivation", SettingKeys.WorkspaceHideOnDeactivation.Name, false },
         { "SetDock", SettingKeys.WorkspaceDock.Name, true },
-        { "SetSingleClickOpen", SettingKeys.WorkspaceSingleClickOpen.Name, true },
+        { "SetSingleClickOpen", SettingKeys.WorkspaceSingleClickOpen.Name, false },
         { "SetHotSide", SettingKeys.HotSideEnabled.Name, true },
         { "SetDragReveal", SettingKeys.DragRevealEnabled.Name, true },
         { "SetOpenBar", SettingKeys.OpenBarMode.Name, OpenBarMode.HideWhenIdle },
@@ -533,7 +533,20 @@ public sealed class WorkspacePreferencesTests
         var preferences = new WorkspacePreferences(store);
 
         Assert.Equal(WorkspaceTheme.System, preferences.Theme);
-        Assert.False(preferences.SingleClickOpen);
+        Assert.True(preferences.SingleClickOpen);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_click_choice_already_stored_is_kept_whatever_the_default_is(bool chosen)
+    {
+        // #415 made one click the default: a user who had turned it off, or on, before keeps that.
+        var store = new FakeSettings();
+        store.Seed(SettingKeys.WorkspaceSingleClickOpen.Name, chosen);
+
+        Assert.Equal(chosen, new WorkspacePreferences(store).SingleClickOpen);
+        Assert.Empty(store.Writes);
     }
 
     // ------------------------------------- folder history (#193)
